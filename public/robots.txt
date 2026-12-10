@@ -1,0 +1,38 @@
+# CAT Siap ASN 2027 — Robots & AI Search Discovery Policy
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /reset-password
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /reset-password
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /reset-password
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /reset-password
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /reset-password
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /reset-password
+
+Sitemap: https://cat.domainutama.com/sitemap.xml

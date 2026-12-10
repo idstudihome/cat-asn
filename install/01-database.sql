@@ -1,0 +1,837 @@
+begin;
+
+-- Pastikan skema auth dan fungsi auth.uid() tersedia (kompatibel penuh dengan Supabase & PGlite test)
+create schema if not exists auth;
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'auth' and p.proname = 'uid'
+  ) then
+    execute $fn$
+      create function auth.uid()
+      returns uuid
+      language sql
+      stable
+      set search_path = ''
+      as $body$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+      $body$;
+    $fn$;
+  end if;
+end $$;
+
+-- A. PEMISAHAN SKEMA & PROTEKSI AKSES
+create schema if not exists cat_private;
+revoke all on schema cat_private from public, anon, authenticated;
+grant usage on schema cat_private to service_role;
+
+-- Tabel pengguna internal dengan role, hash Kode Masuk 8 Angka, dan token sesi tunggal
+create table if not exists cat_private.users(
+  id uuid primary key references auth.users(id) on delete cascade,
+  role text not null default 'participant' check(role in ('participant','admin','owner')),
+  enabled boolean not null default false,
+  login_code_hash text,
+  active_session_token text,
+  created_at timestamptz default now()
+);
+
+alter table cat_private.users add column if not exists login_code_hash text;
+alter table cat_private.users add column if not exists active_session_token text;
+
+-- Tabel bank soal & kunci jawaban/pembahasan (terisolasi di cat_private)
+create table if not exists cat_private.questions(
+  code text primary key,
+  version integer not null default 1,
+  payload jsonb not null,
+  archived boolean default false,
+  updated_at timestamptz default now()
+);
+
+-- Tabel konfigurasi paket soal
+create table if not exists cat_private.packages(
+  id text primary key,
+  title text not null,
+  mode text not null check(mode in ('learn','exam')),
+  duration integer not null check(duration between 60 and 14400),
+  codes text[] not null,
+  published boolean default false,
+  official_format boolean default false
+);
+
+-- B. STRUKTUR TABEL HEMAT RUANG & INTEGRITAS DATA
+-- 1. Tabel public.exam_attempts (ringkas, tanpa salinan teks soal atau gambar base64)
+create table if not exists public.exam_attempts(
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references cat_private.users(id) on delete cascade,
+  package_code text not null,
+  status text not null default 'in_progress' check(status in ('in_progress','submitted','expired')),
+  attempt_seed text not null default '',
+  started_at timestamptz not null default clock_timestamp(),
+  expires_at timestamptz not null,
+  submitted_at timestamptz,
+  score_total smallint,
+  score_breakdown jsonb,
+  answers_json jsonb not null default '{}'::jsonb,
+  integrity_meta jsonb not null default '{"tab_switch_count":0,"blur_count":0,"away_duration_ms":0}'::jsonb,
+  idempotency_key text,
+  created_at timestamptz not null default clock_timestamp()
+);
+
+alter table public.exam_attempts add column if not exists package_code text not null default 'simulasi-110';
+alter table public.exam_attempts add column if not exists attempt_seed text not null default '';
+alter table public.exam_attempts add column if not exists submitted_at timestamptz;
+alter table public.exam_attempts add column if not exists score_total smallint;
+alter table public.exam_attempts add column if not exists score_breakdown jsonb;
+alter table public.exam_attempts add column if not exists answers_json jsonb not null default '{}'::jsonb;
+alter table public.exam_attempts add column if not exists integrity_meta jsonb not null default '{"tab_switch_count":0,"blur_count":0,"away_duration_ms":0}'::jsonb;
+alter table public.exam_attempts add column if not exists idempotency_key text;
+alter table public.exam_attempts add column if not exists created_at timestamptz not null default clock_timestamp();
+
+-- 2. Tabel cat_private.attempts (kompatibel penuh dengan engine snapshot & kontrak RPC)
+create table if not exists cat_private.attempts(
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references cat_private.users(id) on delete cascade,
+  request_id uuid not null,
+  package_id text not null,
+  package_code text not null default 'simulasi-110',
+  title text not null,
+  mode text not null,
+  official_format boolean not null,
+  attempt_seed text not null default '',
+  started_at timestamptz not null default clock_timestamp(),
+  expires_at timestamptz not null,
+  submitted_at timestamptz,
+  status text not null default 'active' check(status in ('active','in_progress','submitted','expired')),
+  snapshot jsonb not null,
+  answers jsonb not null default '{}'::jsonb,
+  answers_json jsonb not null default '{}'::jsonb,
+  revision integer not null default 0,
+  writer uuid not null,
+  score_total smallint,
+  score_breakdown jsonb,
+  result jsonb,
+  idempotency_key text,
+  flags jsonb not null default '{}'::jsonb,
+  telemetry jsonb not null default '{"tab_switch_count":0,"blur_count":0,"away_duration_ms":0}'::jsonb,
+  integrity_meta jsonb not null default '{"tab_switch_count":0,"blur_count":0,"away_duration_ms":0}'::jsonb,
+  created_at timestamptz not null default clock_timestamp(),
+  unique(user_id,request_id)
+);
+
+alter table cat_private.attempts add column if not exists package_code text not null default 'simulasi-110';
+alter table cat_private.attempts add column if not exists attempt_seed text not null default '';
+alter table cat_private.attempts add column if not exists submitted_at timestamptz;
+alter table cat_private.attempts add column if not exists answers_json jsonb not null default '{}'::jsonb;
+alter table cat_private.attempts add column if not exists score_total smallint;
+alter table cat_private.attempts add column if not exists score_breakdown jsonb;
+alter table cat_private.attempts add column if not exists idempotency_key text;
+alter table cat_private.attempts add column if not exists flags jsonb not null default '{}'::jsonb;
+alter table cat_private.attempts add column if not exists telemetry jsonb not null default '{"tab_switch_count":0,"blur_count":0,"away_duration_ms":0}'::jsonb;
+alter table cat_private.attempts add column if not exists integrity_meta jsonb not null default '{"tab_switch_count":0,"blur_count":0,"away_duration_ms":0}'::jsonb;
+alter table cat_private.attempts add column if not exists created_at timestamptz not null default clock_timestamp();
+
+create table if not exists cat_private.receipts(
+  attempt_id uuid references cat_private.attempts(id) on delete cascade,
+  request_id uuid,
+  payload jsonb not null,
+  primary key(attempt_id,request_id)
+);
+
+create table if not exists cat_private.audit(
+  id bigint generated always as identity primary key,
+  actor uuid,
+  action text,
+  detail jsonb,
+  created_at timestamptz default now()
+);
+
+create table if not exists cat_private.rate_limits(
+  actor uuid primary key,
+  window_at timestamptz not null,
+  hits integer not null
+);
+
+-- Tabel Single Active Session Lock (mencegah 1 Kode Masuk 8 Angka dipakai paralel di banyak perangkat)
+create table if not exists cat_private.active_sessions(
+  user_id uuid primary key references cat_private.users(id) on delete cascade,
+  session_token text not null,
+  writer uuid not null,
+  updated_at timestamptz not null default clock_timestamp()
+);
+
+-- Tabel Server-Side Rate Limit & Lockout Login (maks 5 gagal per 15 menit)
+create table if not exists cat_private.login_attempts(
+  identifier text primary key,
+  failed_count integer not null default 0,
+  first_failed_at timestamptz not null default clock_timestamp(),
+  attempted_at timestamptz not null default clock_timestamp(),
+  locked_until timestamptz
+);
+
+alter table cat_private.login_attempts add column if not exists attempted_at timestamptz not null default clock_timestamp();
+
+-- C. INDEKS WAJIB UNTUK PERFORMA 2.000+ PENGGUNA
+-- 1. Indeks pada kolom foreign key dan kolom klausa RLS (user_id)
+create index if not exists idx_exam_attempts_user_id on public.exam_attempts(user_id);
+create index if not exists idx_attempts_user_id on cat_private.attempts(user_id);
+create index if not exists idx_receipts_attempt_id on cat_private.receipts(attempt_id);
+create index if not exists idx_audit_actor on cat_private.audit(actor);
+
+-- 2. Indeks komposit (user_id, created_at DESC) untuk riwayat peserta dan pagination admin
+create index if not exists idx_exam_attempts_user_created on public.exam_attempts(user_id, created_at desc);
+create index if not exists idx_attempts_user_created on cat_private.attempts(user_id, created_at desc);
+create index if not exists cat_attempt_user on cat_private.attempts(user_id, started_at desc);
+
+-- 3. Partial unique index (user_id, package_code) WHERE status = 'in_progress' (dan guard sesi aktif)
+create unique index if not exists idx_exam_attempts_one_in_progress on public.exam_attempts(user_id, package_code) where status = 'in_progress';
+create unique index if not exists idx_attempts_one_in_progress on cat_private.attempts(user_id, package_code) where status = 'in_progress';
+create unique index if not exists cat_one_active on cat_private.attempts(user_id) where status = 'active';
+
+-- 4. Unique index pada idempotency_key (WHERE idempotency_key IS NOT NULL) untuk mencegah double-submit
+create unique index if not exists idx_exam_attempts_idempotency_key on public.exam_attempts(idempotency_key) where idempotency_key is not null;
+create unique index if not exists idx_attempts_idempotency_key on cat_private.attempts(idempotency_key) where idempotency_key is not null;
+
+-- 5. Indeks (identifier, attempted_at DESC) pada cat_private.login_attempts untuk pengecekan lockout cepat
+create index if not exists idx_login_attempts_identifier_attempted on cat_private.login_attempts(identifier, attempted_at desc);
+
+-- D. KEBIJAKAN ROW LEVEL SECURITY (RLS) KETAT & TEROPTIMASI
+alter table public.exam_attempts enable row level security;
+alter table cat_private.users enable row level security;
+alter table cat_private.questions enable row level security;
+alter table cat_private.packages enable row level security;
+alter table cat_private.attempts enable row level security;
+alter table cat_private.receipts enable row level security;
+alter table cat_private.audit enable row level security;
+alter table cat_private.rate_limits enable row level security;
+alter table cat_private.active_sessions enable row level security;
+alter table cat_private.login_attempts enable row level security;
+
+-- Tolak INSERT, UPDATE, DELETE langsung dari browser pada public.exam_attempts
+revoke all on table public.exam_attempts from public, anon, authenticated;
+grant select on table public.exam_attempts to authenticated;
+grant all on table public.exam_attempts to service_role;
+
+-- Fungsi helper cat_private.is_owner() bertipe STABLE SECURITY DEFINER SET search_path = ''
+create or replace function cat_private.is_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists(
+    select 1
+    from cat_private.users
+    where id = (select auth.uid())
+      and enabled = true
+      and role in ('owner', 'admin')
+  );
+$$;
+
+create or replace function cat_private.is_owner_or_admin(p_uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists(
+    select 1
+    from cat_private.users
+    where id = p_uid
+      and enabled = true
+      and role in ('owner', 'admin')
+  );
+$$;
+
+-- Policy pada public.exam_attempts: peserta HANYA boleh SELECT baris miliknya sendiri (initPlan auth.uid())
+drop policy if exists exam_attempts_select_own on public.exam_attempts;
+create policy exam_attempts_select_own on public.exam_attempts
+  for select
+  to authenticated
+  using (user_id = (select auth.uid()) or cat_private.is_owner());
+
+-- Policy pada cat_private.users
+drop policy if exists users_self_or_owner on cat_private.users;
+drop policy if exists users_select_own_or_owner on cat_private.users;
+create policy users_select_own_or_owner on cat_private.users
+  for select
+  to authenticated
+  using (id = (select auth.uid()) or cat_private.is_owner());
+
+drop policy if exists users_owner_manage on cat_private.users;
+create policy users_owner_manage on cat_private.users
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+-- Policy pada cat_private.attempts: peserta HANYA boleh SELECT baris miliknya sendiri
+drop policy if exists attempts_self_or_owner on cat_private.attempts;
+drop policy if exists attempts_select_own on cat_private.attempts;
+create policy attempts_select_own on cat_private.attempts
+  for select
+  to authenticated
+  using (user_id = (select auth.uid()) or cat_private.is_owner());
+
+drop policy if exists attempts_owner_manage on cat_private.attempts;
+create policy attempts_owner_manage on cat_private.attempts
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+-- Policy pada cat_private.active_sessions
+drop policy if exists active_sessions_self_or_owner on cat_private.active_sessions;
+drop policy if exists active_sessions_select_own_or_owner on cat_private.active_sessions;
+create policy active_sessions_select_own_or_owner on cat_private.active_sessions
+  for select
+  to authenticated
+  using (user_id = (select auth.uid()) or cat_private.is_owner());
+
+drop policy if exists active_sessions_owner_manage on cat_private.active_sessions;
+create policy active_sessions_owner_manage on cat_private.active_sessions
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+-- Policy pada cat_private.questions (khusus owner/admin)
+drop policy if exists questions_owner_only on cat_private.questions;
+create policy questions_owner_only on cat_private.questions
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+-- Policy pada cat_private.packages
+drop policy if exists packages_published_or_owner on cat_private.packages;
+drop policy if exists packages_select_published_or_owner on cat_private.packages;
+create policy packages_select_published_or_owner on cat_private.packages
+  for select
+  to authenticated
+  using (published = true or cat_private.is_owner());
+
+drop policy if exists packages_owner_manage on cat_private.packages;
+create policy packages_owner_manage on cat_private.packages
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+-- Policy pada cat_private.receipts, audit, rate_limits, dan login_attempts (khusus owner/admin)
+drop policy if exists receipts_owner_only on cat_private.receipts;
+create policy receipts_owner_only on cat_private.receipts
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+drop policy if exists audit_owner_only on cat_private.audit;
+create policy audit_owner_only on cat_private.audit
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+drop policy if exists rate_limits_owner_only on cat_private.rate_limits;
+create policy rate_limits_owner_only on cat_private.rate_limits
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+drop policy if exists login_attempts_owner_only on cat_private.login_attempts;
+create policy login_attempts_owner_only on cat_private.login_attempts
+  for all
+  to authenticated
+  using (cat_private.is_owner())
+  with check (cat_private.is_owner());
+
+grant all on all tables in schema cat_private to service_role;
+grant usage, select on all sequences in schema cat_private to service_role;
+
+create or replace function cat_private.validate_question(q jsonb) returns boolean language plpgsql immutable set search_path='' as $$
+declare o jsonb; s integer; total integer:=0; best integer:=0; seen text[]:='{}';
+begin
+ if coalesce(q->>'category','') not in ('TWK','TIU','TKP') or coalesce(length(q->>'stem'),0) not between 10 and 6000 or coalesce(length(q->>'explanation'),0)<10 or coalesce(jsonb_typeof(q->'options'),'')<>'array' or jsonb_array_length(q->'options')<>5 then return false; end if;
+ for o in select value from jsonb_array_elements(q->'options') loop
+  if coalesce(length(o->>'text'),0) not between 1 and 2000 or o->>'id' not in ('A','B','C','D','E') or (o->>'id')=any(seen) then return false; end if;
+  seen:=array_append(seen,o->>'id'); s:=(o->>'score')::integer;
+  if s is null or (q->>'category'='TKP' and s not between 1 and 5) or (q->>'category'<>'TKP' and s not in (0,5)) then return false; end if;
+  total:=total+s; if s=5 then best:=best+1; end if;
+ end loop;
+ if (select count(distinct trim(value->>'text')) from jsonb_array_elements(q->'options'))<>5 then return false; end if;
+ return best=1 and (q->>'category'='TKP' or total=5);
+exception when others then return false;
+end $$;
+
+-- Pengacakan deterministik berbasis seed attempt_id/request_id
+create or replace function cat_private.shuffle_snapshot(p_qs jsonb, p_seed text) returns jsonb language sql immutable set search_path='' as $$
+  select coalesce(
+    jsonb_agg(q order by md5(coalesce(p_seed,'') || ':' || coalesce(q->>'code', pos::text)), pos),
+    '[]'::jsonb
+  )
+  from jsonb_array_elements(p_qs) with ordinality as x(q, pos);
+$$;
+
+-- Server-side login rate limit & 15-minute lockout (maks 5 gagal per 15 menit)
+create or replace function cat_private.check_login_lockout(p_identifier text, p_record_failure boolean default false, p_reset boolean default false)
+returns jsonb language plpgsql set search_path='' as $$
+declare
+  v_key text := lower(trim(coalesce(p_identifier, '')));
+  v_row cat_private.login_attempts;
+  v_now timestamptz := clock_timestamp();
+begin
+  if v_key = '' then
+    raise exception 'INVALID_REQUEST';
+  end if;
+
+  select identifier, failed_count, first_failed_at, attempted_at, locked_until
+    into v_row
+    from cat_private.login_attempts
+   where identifier = v_key
+   for update;
+
+  if found and v_row.locked_until is not null and v_row.locked_until > v_now then
+    raise exception 'LOGIN_LOCKED';
+  end if;
+
+  if p_reset then
+    delete from cat_private.login_attempts where identifier = v_key;
+    return jsonb_build_object('locked', false, 'failed_count', 0);
+  end if;
+
+  if p_record_failure then
+    if not found or v_row.first_failed_at < v_now - interval '15 minutes' then
+      insert into cat_private.login_attempts(identifier, failed_count, first_failed_at, attempted_at, locked_until)
+      values (v_key, 1, v_now, v_now, null)
+      on conflict (identifier) do update
+        set failed_count = 1,
+            first_failed_at = v_now,
+            attempted_at = v_now,
+            locked_until = null
+      returning identifier, failed_count, first_failed_at, attempted_at, locked_until into v_row;
+    else
+      update cat_private.login_attempts
+         set failed_count = v_row.failed_count + 1,
+             attempted_at = v_now,
+             locked_until = case when v_row.failed_count + 1 >= 5 then v_now + interval '15 minutes' else null end
+       where identifier = v_key
+      returning identifier, failed_count, first_failed_at, attempted_at, locked_until into v_row;
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'locked', (v_row.locked_until is not null and v_row.locked_until > v_now),
+    'failed_count', coalesce(v_row.failed_count, 0)
+  );
+end $$;
+
+create or replace function cat_private.finish(aid uuid, finish_status text) returns void language plpgsql set search_path='' as $$
+declare
+  a cat_private.attempts;
+  q jsonb;
+  o jsonb;
+  pts integer;
+  twk integer := 0;
+  tiu integer := 0;
+  tkp integer := 0;
+  n integer := 0;
+  counts jsonb := '{"TWK":0,"TIU":0,"TKP":0}';
+  v_result jsonb;
+  v_now timestamptz := clock_timestamp();
+begin
+ select * into a from cat_private.attempts where id=aid for update;
+ if a.status<>'active' then return; end if;
+ for q in select value from jsonb_array_elements(a.snapshot) loop
+  pts:=0;
+  if a.answers ? (q->>'code') then n:=n+1; end if;
+  for o in select value from jsonb_array_elements(q->'options') loop
+   if o->>'id'=a.answers->(q->>'code')->>'option' then pts:=(o->>'score')::integer; end if;
+  end loop;
+  counts:=jsonb_set(counts,array[q->>'category'],to_jsonb((counts->>(q->>'category'))::int+1));
+  case q->>'category' when 'TWK' then twk:=twk+pts; when 'TIU' then tiu:=tiu+pts; else tkp:=tkp+pts; end case;
+ end loop;
+ v_result := jsonb_build_object(
+   'TWK', twk,
+   'TIU', tiu,
+   'TKP', tkp,
+   'total', twk + tiu + tkp,
+   'maximum', jsonb_array_length(a.snapshot) * 5,
+   'answered', n,
+   'count', jsonb_array_length(a.snapshot),
+   'counts', counts,
+   'finished_at', v_now,
+   'passed', case when a.official_format then twk >= 65 and tiu >= 80 and tkp >= 166 else null end
+ );
+ update cat_private.attempts
+    set status = finish_status,
+        submitted_at = v_now,
+        score_total = (twk + tiu + tkp)::smallint,
+        score_breakdown = v_result,
+        answers_json = a.answers,
+        integrity_meta = a.telemetry,
+        result = v_result
+  where id = aid;
+
+ update public.exam_attempts
+    set status = case when finish_status = 'active' then 'in_progress' else finish_status end,
+        submitted_at = v_now,
+        score_total = (twk + tiu + tkp)::smallint,
+        score_breakdown = v_result,
+        answers_json = a.answers,
+        integrity_meta = a.telemetry,
+        idempotency_key = a.idempotency_key
+  where id = aid;
+end $$;
+
+create or replace function cat_private.attempt_view(aid uuid) returns jsonb language plpgsql set search_path='' as $$
+declare a cat_private.attempts; qs jsonb; v_bank_ver integer;
+begin
+ select * into a from cat_private.attempts where id=aid;
+ select coalesce(sum(version)::int, 1) into v_bank_ver from cat_private.questions where not archived;
+ select jsonb_agg(case when a.status<>'active' or (a.mode='learn' and a.answers ? (q->>'code')) then q else (q-'explanation'-'tip'-'steps') || jsonb_build_object('options',(select jsonb_agg(o-'score'-'reason') from jsonb_array_elements(q->'options') o)) end order by pos) into qs from jsonb_array_elements(a.snapshot) with ordinality x(q,pos);
+ return jsonb_build_object('id',a.id,'package_id',a.package_id,'title',a.title,'mode',a.mode,'status',a.status,'started_at',a.started_at,'expires_at',a.expires_at,'server_now',clock_timestamp(),'revision',a.revision,'questions',qs,'answers',a.answers,'flags',a.flags,'telemetry',a.telemetry,'idempotency_key',a.idempotency_key,'bank_version',v_bank_ver,'result',a.result,'official_format',a.official_format);
+end $$;
+
+create or replace function public.cat_api(p_actor uuid,p_action text,p_data jsonb default '{}') returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  u cat_private.users;
+  a cat_private.attempts;
+  p cat_private.packages;
+  aid uuid;
+  q jsonb;
+  qs jsonb;
+  prev jsonb;
+  hits integer;
+  qcode text;
+  opt text;
+  req uuid;
+  expected integer;
+  v_writer uuid;
+  ids text[];
+  target uuid;
+  v_idem text;
+  v_batch_answers jsonb;
+  v_new_answers jsonb;
+  v_limit integer;
+  v_offset integer;
+  v_started timestamptz;
+  v_expires timestamptz;
+begin
+ if p_action='login_guard' then
+  return cat_private.check_login_lockout(
+    p_data->>'identifier',
+    coalesce((p_data->>'record_failure')::boolean, false),
+    coalesce((p_data->>'reset')::boolean, false)
+  );
+ end if;
+
+ if p_actor is null then raise exception 'AUTH_REQUIRED'; end if;
+ insert into cat_private.users(id) values(p_actor) on conflict do nothing;
+ select id, role, enabled, login_code_hash, active_session_token, created_at into u from cat_private.users where id=p_actor;
+ if p_action='profile' then return jsonb_build_object('role',u.role,'enabled',u.enabled); end if;
+ if not u.enabled then raise exception 'ACCESS_PENDING'; end if;
+
+ insert into cat_private.rate_limits values(p_actor,clock_timestamp(),1)
+   on conflict(actor) do update
+   set hits=case when cat_private.rate_limits.window_at<clock_timestamp()-interval '1 minute' then 1 else cat_private.rate_limits.hits+1 end,
+       window_at=case when cat_private.rate_limits.window_at<clock_timestamp()-interval '1 minute' then clock_timestamp() else cat_private.rate_limits.window_at end
+   returning rate_limits.hits into hits;
+ if hits>180 then raise exception 'RATE_LIMIT'; end if;
+
+ if p_action='packages' then
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id',id,'title',title,'mode',mode,'duration',duration,'count',cardinality(codes),'official_format',official_format
+    ))
+    from cat_private.packages where published
+  ),'[]');
+ end if;
+
+ if p_action='package_manifest' then
+  return jsonb_build_object(
+    'bank_version', coalesce((select sum(version)::int from cat_private.questions where not archived), 1),
+    'packages', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',id,'title',title,'mode',mode,'duration',duration,'count',cardinality(codes),'official_format',official_format
+      ))
+      from cat_private.packages where published
+    ),'[]')
+  );
+ end if;
+
+ if p_action='history' then
+  for aid in select id from cat_private.attempts where user_id=p_actor and status='active' and expires_at<=clock_timestamp() loop
+    perform cat_private.finish(aid,'expired');
+  end loop;
+  return coalesce((
+    select jsonb_agg(t) from (
+      select id,package_id,title,mode,status,started_at,expires_at,result
+      from cat_private.attempts
+      where user_id=p_actor
+      order by created_at desc
+      limit 50
+    ) t
+  ),'[]');
+ end if;
+
+ if p_action='start' then
+  perform pg_advisory_xact_lock(hashtextextended(p_actor::text,0));
+  req:=(p_data->>'request_id')::uuid; v_writer:=(p_data->>'writer')::uuid;
+  if req is null or v_writer is null then raise exception 'INVALID_REQUEST'; end if;
+
+  -- Catat Single Active Session Lock pada tabel active_sessions & kolom users.active_session_token
+  update cat_private.users
+     set active_session_token = coalesce(p_data->>'session_token', v_writer::text)
+   where id = p_actor;
+
+  insert into cat_private.active_sessions(user_id, session_token, writer, updated_at)
+  values (p_actor, coalesce(p_data->>'session_token', v_writer::text), v_writer, clock_timestamp())
+  on conflict (user_id) do update
+    set session_token = excluded.session_token,
+        writer = excluded.writer,
+        updated_at = clock_timestamp();
+
+  select * into a from cat_private.attempts where user_id=p_actor and request_id=req;
+  if found then
+   if a.package_id<>p_data->>'package_id' then raise exception 'REQUEST_CONFLICT'; end if;
+   if a.status='active' and a.expires_at<=clock_timestamp() then perform cat_private.finish(a.id,'expired'); end if;
+   return cat_private.attempt_view(a.id);
+  end if;
+
+  for aid in select id from cat_private.attempts where user_id=p_actor and status='active' and expires_at<=clock_timestamp() loop
+    perform cat_private.finish(aid,'expired');
+  end loop;
+  if exists(select 1 from cat_private.attempts where user_id=p_actor and status='active') then raise exception 'ACTIVE_EXISTS'; end if;
+  select id, title, mode, duration, codes, published, official_format into p from cat_private.packages where id=p_data->>'package_id' and published;
+  if not found then raise exception 'PACKAGE_UNAVAILABLE'; end if;
+  select jsonb_agg(z.payload || jsonb_build_object('code',z.code,'version',z.version) order by k.pos) into qs
+    from unnest(p.codes) with ordinality k(code,pos)
+    join cat_private.questions z on z.code=k.code and not z.archived;
+  if coalesce(jsonb_array_length(qs),0)<>cardinality(p.codes) then raise exception 'PACKAGE_INCOMPLETE'; end if;
+
+  if coalesce((p_data->>'shuffle')::boolean, false) then
+    qs := cat_private.shuffle_snapshot(qs, req::text);
+  end if;
+
+  v_started := clock_timestamp();
+  v_expires := v_started + make_interval(secs => p.duration);
+
+  insert into cat_private.attempts(
+    user_id, request_id, package_id, package_code, title, mode, official_format,
+    attempt_seed, started_at, expires_at, snapshot, writer, created_at
+  )
+  values(
+    p_actor, req, p.id, p.id, p.title, p.mode, p.official_format,
+    req::text, v_started, v_expires, qs, v_writer, v_started
+  )
+  returning id into aid;
+
+  insert into public.exam_attempts(
+    id, user_id, package_code, status, attempt_seed, started_at, expires_at,
+    answers_json, integrity_meta, created_at
+  )
+  values(
+    aid, p_actor, p.id, 'in_progress', req::text, v_started, v_expires,
+    '{}'::jsonb, '{"tab_switch_count":0,"blur_count":0,"away_duration_ms":0}'::jsonb, v_started
+  )
+  on conflict (id) do nothing;
+
+  return cat_private.attempt_view(aid);
+ end if;
+
+ -- SUBMIT EXAM (2-Request Batch Sync dengan Idempotency Key & 60s Server Grace Period)
+ if p_action='submit_batch' then
+  select * into a from cat_private.attempts where id=(p_data->>'attempt_id')::uuid and user_id=p_actor for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+
+  v_idem := nullif(trim(coalesce(p_data->>'idempotency_key', '')), '');
+  if v_idem is null then raise exception 'INVALID_REQUEST'; end if;
+
+  -- Idempotent retry: bila sudah submitted dengan idempotency_key yang sama, kembalikan hasil
+  if a.status='submitted' then
+    if a.idempotency_key = v_idem then
+      return cat_private.attempt_view(a.id);
+    end if;
+    raise exception 'REQUEST_CONFLICT';
+  end if;
+
+  if a.status<>'active' then
+    return cat_private.attempt_view(a.id);
+  end if;
+
+  v_writer:=(p_data->>'writer')::uuid;
+  if v_writer is null then raise exception 'INVALID_WRITER'; end if;
+  if v_writer<>a.writer then raise exception 'WRITER_CONFLICT'; end if;
+
+  -- Server-Authoritative Timer: tolak jika melewati expires_at + 60 detik grace period jaringan
+  if clock_timestamp() > a.expires_at + interval '60 seconds' then
+    perform cat_private.finish(a.id, 'expired');
+    raise exception 'EXAM_TIME_EXCEEDED';
+  end if;
+
+  v_batch_answers := coalesce(p_data->'answers', '{}'::jsonb);
+  if jsonb_typeof(v_batch_answers) <> 'object' then
+    raise exception 'INVALID_REQUEST';
+  end if;
+
+  v_new_answers := a.answers;
+  for qcode, opt in select key, case when jsonb_typeof(value)='object' then value->>'option' else value #>> '{}' end from jsonb_each(v_batch_answers) loop
+    select value into q from jsonb_array_elements(a.snapshot) where value->>'code'=qcode;
+    if q is null or not exists(select 1 from jsonb_array_elements(q->'options') o where o->>'id'=opt) then
+      raise exception 'INVALID_OPTION';
+    end if;
+    v_new_answers := jsonb_set(
+      v_new_answers,
+      array[qcode],
+      jsonb_build_object('option', opt, 'saved_at', clock_timestamp())
+    );
+  end loop;
+
+  update cat_private.attempts
+     set answers = v_new_answers,
+         answers_json = v_new_answers,
+         flags = coalesce(p_data->'flags', a.flags),
+         telemetry = coalesce(p_data->'telemetry', a.telemetry),
+         integrity_meta = coalesce(p_data->'telemetry', a.telemetry),
+         idempotency_key = v_idem,
+         revision = a.revision + 1
+   where id = a.id;
+
+  perform cat_private.finish(a.id, 'submitted');
+  return cat_private.attempt_view(a.id);
+ end if;
+
+ if p_action in ('get','save','finalize','takeover') then
+  select * into a from cat_private.attempts where id=(p_data->>'attempt_id')::uuid and user_id=p_actor for update;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if a.status='active' and a.expires_at<=clock_timestamp() then perform cat_private.finish(a.id,'expired'); return cat_private.attempt_view(a.id); end if;
+  if a.status<>'active' or p_action='get' then return cat_private.attempt_view(a.id); end if;
+  v_writer:=(p_data->>'writer')::uuid;
+  if v_writer is null then raise exception 'INVALID_WRITER'; end if;
+  if p_action='takeover' then
+    update cat_private.attempts set writer=v_writer where id=a.id;
+    update cat_private.users set active_session_token=v_writer::text where id=p_actor;
+    insert into cat_private.active_sessions(user_id, session_token, writer, updated_at)
+    values (p_actor, v_writer::text, v_writer, clock_timestamp())
+    on conflict (user_id) do update set session_token=excluded.session_token, writer=excluded.writer, updated_at=clock_timestamp();
+    return cat_private.attempt_view(a.id);
+  end if;
+  if v_writer<>a.writer then raise exception 'WRITER_CONFLICT'; end if;
+  if p_action='finalize' then perform cat_private.finish(a.id,'submitted'); return cat_private.attempt_view(a.id); end if;
+  req:=(p_data->>'request_id')::uuid; if req is null then raise exception 'INVALID_REQUEST'; end if;
+  select payload into prev from cat_private.receipts where attempt_id=a.id and request_id=req;
+  if found then if prev<>p_data then raise exception 'REQUEST_CONFLICT'; end if; return cat_private.attempt_view(a.id); end if;
+  expected:=(p_data->>'revision')::int;
+  if expected is null or expected<>a.revision then raise exception 'REVISION_CONFLICT'; end if;
+  qcode:=p_data->>'code'; opt:=p_data->>'option';
+  select value into q from jsonb_array_elements(a.snapshot) where value->>'code'=qcode;
+  if q is null or not exists(select 1 from jsonb_array_elements(q->'options') o where o->>'id'=opt) then raise exception 'INVALID_OPTION'; end if;
+  if a.mode='learn' and a.answers ? qcode then raise exception 'ANSWER_LOCKED'; end if;
+  v_new_answers := jsonb_set(a.answers, array[qcode], jsonb_build_object('option', opt, 'saved_at', clock_timestamp()));
+  update cat_private.attempts
+     set answers = v_new_answers,
+         answers_json = v_new_answers,
+         revision = revision + 1
+   where id = a.id;
+  update public.exam_attempts
+     set answers_json = v_new_answers
+   where id = a.id;
+  insert into cat_private.receipts values(a.id,req,p_data);
+  return cat_private.attempt_view(a.id);
+ end if;
+
+ if u.role not in ('admin','owner') then raise exception 'FORBIDDEN'; end if;
+
+ v_limit := least(greatest(coalesce((p_data->>'limit')::int, 1000), 1), 1000);
+ v_offset := greatest(coalesce((p_data->>'offset')::int, 0), 0);
+
+ if p_action='admin_questions' then
+  return coalesce((
+    select jsonb_agg(t) from (
+      select code,version,payload,archived
+      from cat_private.questions
+      order by code
+      limit v_limit offset v_offset
+    ) t
+  ),'[]');
+ end if;
+ if p_action='admin_packages' then
+  return coalesce((
+    select jsonb_agg(t) from (
+      select id,title,mode,duration,codes,published,official_format
+      from cat_private.packages
+      order by id
+    ) t
+  ),'[]');
+ end if;
+ if p_action='admin_users' then
+  return coalesce((
+    select jsonb_agg(t) from (
+      select c.id,c.role,c.enabled,c.created_at,a.email
+      from cat_private.users c
+      join auth.users a on a.id=c.id
+      order by c.created_at desc
+      limit least(v_limit, 200) offset v_offset
+    ) t
+  ),'[]');
+ end if;
+ if p_action='admin_results' then
+  return coalesce((
+    select jsonb_agg(t) from (
+      select id,user_id,title,status,started_at,result,telemetry,score_total,score_breakdown
+      from cat_private.attempts
+      order by created_at desc
+      limit least(v_limit, 200) offset v_offset
+    ) t
+  ),'[]');
+ end if;
+ if p_action='admin_import' then
+  if jsonb_typeof(p_data->'questions')<>'array' or jsonb_array_length(p_data->'questions') not between 1 and 200 then raise exception 'INVALID_BATCH'; end if;
+  if (select count(distinct value->>'code') from jsonb_array_elements(p_data->'questions'))<>jsonb_array_length(p_data->'questions') then raise exception 'DUPLICATE_CODES'; end if;
+  for q in select value from jsonb_array_elements(p_data->'questions') loop
+   if not cat_private.validate_question(q) or coalesce(q->>'code','') !~ '^[A-Za-z0-9_-]{1,40}$' then raise exception 'INVALID_QUESTION: %',q->>'code'; end if;
+   insert into cat_private.questions(code,payload) values(q->>'code',q) on conflict(code) do update set payload=excluded.payload,version=cat_private.questions.version+1,updated_at=clock_timestamp();
+  end loop;
+  insert into cat_private.audit(actor,action,detail) values(p_actor,p_action,jsonb_build_object('count',jsonb_array_length(p_data->'questions')));
+  return jsonb_build_object('ok',true);
+ end if;
+ if p_action='admin_archive' then
+  insert into cat_private.audit(actor,action,detail) values(p_actor,p_action,jsonb_build_object('code',p_data->>'code','archived',p_data->'archived'));
+  update cat_private.questions set archived=coalesce((p_data->>'archived')::boolean,true) where code=p_data->>'code';
+  return jsonb_build_object('ok',true);
+ end if;
+ if p_action='admin_package' then
+  ids:=array(select jsonb_array_elements_text(p_data->'codes'));
+  if cardinality(ids) not between 1 and 200 or cardinality(ids)<>(select count(distinct x) from unnest(ids)x) then raise exception 'INVALID_CODES'; end if;
+  if (select count(*) from cat_private.questions where code=any(ids) and not archived)<>cardinality(ids) then raise exception 'PACKAGE_INCOMPLETE'; end if;
+  if coalesce((p_data->>'official_format')::bool,false) then
+   if cardinality(ids)<>110 or (p_data->>'duration')::int<>6000 or p_data->>'mode'<>'exam' or (select count(*) from cat_private.questions where code=any(ids) and payload->>'category'='TWK')<>30 or (select count(*) from cat_private.questions where code=any(ids) and payload->>'category'='TIU')<>35 then raise exception 'INVALID_OFFICIAL_FORMAT'; end if;
+  end if;
+  if coalesce(length(p_data->>'title'),0) not between 3 and 160 or coalesce(p_data->>'id','') !~ '^[a-z0-9_-]{1,60}$' then raise exception 'INVALID_PACKAGE'; end if;
+  insert into cat_private.packages values(p_data->>'id',p_data->>'title',p_data->>'mode',(p_data->>'duration')::int,ids,coalesce((p_data->>'published')::bool,false),coalesce((p_data->>'official_format')::bool,false)) on conflict(id) do update set title=excluded.title,mode=excluded.mode,duration=excluded.duration,codes=excluded.codes,published=excluded.published,official_format=excluded.official_format;
+  insert into cat_private.audit(actor,action,detail) values(p_actor,p_action,jsonb_build_object('id',p_data->>'id'));
+  return jsonb_build_object('ok',true);
+ end if;
+ if p_action='admin_access' then
+  target:=(p_data->>'user_id')::uuid;
+  if target=p_actor or exists(select 1 from cat_private.users where id=target and role<>'participant') then raise exception 'PROTECTED_USER'; end if;
+  update cat_private.users set enabled=(p_data->>'enabled')::bool where id=target;
+  insert into cat_private.audit(actor,action,detail) values(p_actor,p_action,jsonb_build_object('target',target,'enabled',p_data->'enabled'));
+  return jsonb_build_object('ok',true);
+ end if;
+ raise exception 'UNKNOWN_ACTION';
+end $$;
+
+revoke all on all functions in schema cat_private from public,anon,authenticated;
+grant execute on all functions in schema cat_private to service_role;
+grant execute on function cat_private.is_owner() to authenticated, service_role;
+grant execute on function cat_private.is_owner_or_admin(uuid) to authenticated, service_role;
+revoke all on function public.cat_api(uuid,text,jsonb) from public,anon,authenticated;
+grant execute on function public.cat_api(uuid,text,jsonb) to service_role;
+commit;

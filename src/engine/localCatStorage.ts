@@ -1,0 +1,1337 @@
+import { getQuestionsForPackage2027, PACKAGES_2027 } from '../data/bank2027';
+import type {
+  Attempt,
+  ManagedUser2027,
+  OrderRecord2027,
+  ParticipantProfile2027,
+  PromoConfig2027,
+  PublicContent2027,
+  Question,
+  Result,
+  SalesPackage2027,
+  Testimonial2027
+} from '../types';
+
+const STORAGE_KEY = 'cat_siap_asn_2027_v1';
+const SCHEMA_VERSION = 9;
+
+export const ADMIN_WHATSAPP_NUMBER =
+  (import.meta.env.VITE_ADMIN_WHATSAPP || '6285111581115').replace(
+    /[^0-9]/g,
+    ''
+  ) || '6285111581115';
+
+export type LocalCatState = {
+  schemaVersion: number;
+  profile: ParticipantProfile2027;
+  promoConfig: PromoConfig2027;
+  salesPackages: SalesPackage2027[];
+  publicContent: PublicContent2027;
+  testimonials: Testimonial2027[];
+  orders: OrderRecord2027[];
+  managedUsers: ManagedUser2027[];
+  activeMemberEmail: string | null;
+  activePackageId: string | null;
+  localVipRole: 'participant' | 'admin' | null;
+  attempts: Record<string, Attempt>;
+  flagsByAttempt: Record<string, Record<string, boolean>>;
+};
+
+export const DEFAULT_PARTICIPANT_2027: ParticipantProfile2027 = {
+  fullName: 'PESERTA SIMULASI ASN 2027',
+  nik: '3171012708990001',
+  participantNumber: '27-3001-1945-0082',
+  formation: 'Analis Kebijakan Ahli Pertama / Fungsional',
+  agency: 'Instansi Pusat & Daerah (Simulasi SSCASN 2027)',
+  location: 'Tilok Mandiri CAT BKN · Stasiun Simulasi Web',
+  pinSession: '202788'
+};
+
+export const DEFAULT_PROMO_CONFIG_2027: PromoConfig2027 = {
+  promoTitle: 'Paket Fokus Sesuai Lowongan Formasi Terbanyak Wajib Tes CAT BKN 2027',
+  originalPrice: 499000,
+  discountPrice: 149000,
+  discountBadge: 'HEMAT 70% · PROMO BATCH TERBATAS',
+  urgencyNote:
+    'Pembayaran QRIS sekali bayar. Kode masuk 8 angka dikirim via WhatsApp setelah pembayaran diverifikasi.',
+  merchantName: 'CAT SIAP ASN OFFICIAL EDU',
+  nmid: 'ID2027089945110',
+  qrisImageUrl: '',
+  whatsappNumber: ADMIN_WHATSAPP_NUMBER,
+  quotaRemaining: 9
+};
+
+export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
+  {
+    id: 'paket-pppk-guru-bidang',
+    trackType: 'pppk_guru_bidang',
+    badge: 'KUOTA #1 · WAJIB CAT · ~410.000+ LOWONGAN',
+    title: 'Paket PPPK Guru & Bidang Lainnya',
+    subtitle:
+      'Khusus Guru Kelas, Guru Mapel & Pendidik. Latihan soal kasus mengajar di kelas & tes CAT BKN.',
+    targetFields:
+      'Guru SD / SMP / SMA / SMK · Guru Kelas & Mata Pelajaran · Guru Honorer & Lulusan PPG · Pengawas & Tenaga Kependidikan',
+    originalPrice: 499000,
+    discountPrice: 149000,
+    qrisImageUrl: '',
+    questionCountLabel: 'Simulasi CAT BKN Guru + Studi Kasus Kelas + Manajerial & Wawancara',
+    passingGradeSummary:
+      'Tes Kasus Mengajar (Bobot 1–5) · Manajerial & Sosiokultural min. 117/180 · Wawancara min. 24/40.',
+    bestStrategy:
+      'Pilih jawaban yang paling mengutamakan keselamatan dan kebutuhan belajar murid serta kerja sama antar guru.',
+    formationResearch2027:
+      'Lowongan Daerah Terbanyak (~410.000+ kursi): Wajib tes CAT BKN di sekolah negeri seluruh Pemda & Kemendikdasmen untuk menggantikan ratusan ribu guru pensiun 2027.',
+    features: [
+      'Simulasi CAT BKN studi kasus kelas & pedagogik (SJT Guru)',
+      'Latihan Manajerial, Sosiokultural & Wawancara bobot 1–5',
+      'Materi alih status PPPK ke PNS sesuai UU ASN terbaru',
+      'Pembahasan ringkas & perhitungan ambang batas otomatis'
+    ],
+    examPackageIds: [
+      'pppk-guru-2027',
+      'pppk-ke-pns-2027',
+      'pppk-kompetensi-25',
+      'tkp-45'
+    ]
+  },
+  {
+    id: 'paket-pppk-nakes',
+    trackType: 'pppk_nakes',
+    badge: 'KUOTA #2 · WAJIB CAT · ~265.000+ LOWONGAN',
+    title: 'Paket PPPK-PNS Tenaga Kesehatan',
+    subtitle:
+      'Khusus Perawat, Bidan, Dokter & Nakes. Fokus soal tindakan medis, keselamatan pasien & CAT BKN.',
+    targetFields:
+      'Perawat · Bidan · Dokter Umum/Gigi · Apoteker & Asisten Apoteker · Analis Lab · Penyuluh Kesehatan · Rekam Medis & Sanitarian',
+    originalPrice: 499000,
+    discountPrice: 149000,
+    qrisImageUrl: '',
+    questionCountLabel: 'Simulasi CAT BKN Nakes + Kasus Pasien + Manajerial & Wawancara',
+    passingGradeSummary:
+      'Kompetensi Teknis Medis min. 65%–70% · Manajerial-Sosiokultural min. 117/180 · Wawancara min. 24/40.',
+    bestStrategy:
+      'Utamakan langkah penyelamatan nyawa (triase darurat), 6 sasaran keselamatan pasien, dan aturan UU Kesehatan terbaru.',
+    formationResearch2027:
+      'Lowongan Faskes Terbanyak (~265.000+ kursi): Wajib tes CAT BKN untuk pemerataan Puskesmas, RSUD Kabupaten/Kota, dan RS Kemenkes di seluruh Indonesia.',
+    features: [
+      'Simulasi CAT BKN kasus klinis, triase & keselamatan pasien',
+      'Ringkasan regulasi layanan Puskesmas & RS terbaru',
+      'Latihan Manajerial, Sosiokultural & Wawancara faskes',
+      'Pembahasan langkah klinis & evaluasi kelulusan otomatis'
+    ],
+    examPackageIds: [
+      'pppk-nakes-2027',
+      'pppk-kompetensi-25',
+      'pppk-ke-pns-2027',
+      'tkp-45'
+    ]
+  },
+  {
+    id: 'paket-non-guru',
+    trackType: 'non_guru',
+    badge: 'KUOTA TERBESAR · SMA/D3/S1 · ~480.000+ LOWONGAN',
+    title: 'Paket Non-Guru',
+    subtitle:
+      'Khusus Lulusan SMA/SMK, D3 & S1 Semua Jurusan. Formasi Administrasi, Operasional Kantor & Layanan.',
+    targetFields:
+      'Operator Layanan Operasional (SMA/SMK) · Pengelola Layanan (D3) · Penata Layanan Operasional (S1 Semua Jurusan) · Staf Administrasi Kantor · Penjaga Tahanan & Satpol PP',
+    originalPrice: 499000,
+    discountPrice: 139000,
+    qrisImageUrl: '',
+    questionCountLabel: 'Simulasi CAT BKN Non-Guru + Administrasi Kantor + SKD 110 Soal',
+    passingGradeSummary:
+      'Tes Teknis Operasional Kantor + Manajerial-Sosiokultural min. 117/180 + Wawancara min. 24/40.',
+    bestStrategy:
+      'Pahami cara melayani warga dengan cepat tanpa pungli, surat-menyurat elektronik (SRIKANDI), dan kerapian arsip kantor.',
+    formationResearch2027:
+      'Lowongan Semua Jurusan Terbesar (~480.000+ kursi): Wajib tes CAT BKN untuk lulusan SMA/D3/S1 di kantor Pemda, Kementerian, Kemenkumham, Kejaksaan, dan Bawaslu.',
+    features: [
+      'Simulasi CAT BKN pelayanan publik, surat dinas & kearsipan',
+      'Soal operasional kantor untuk pelamar SMA/SMK, D3 & S1',
+      'Simulasi penuh CAT BKN 110 soal + Manajerial & Wawancara',
+      'Pembahasan ringkas & evaluasi ambang batas otomatis'
+    ],
+    examPackageIds: [
+      'non-guru-ke-asn-2027',
+      'teknis-lainnya-2027',
+      'simulasi-110',
+      'tkp-45'
+    ]
+  },
+  {
+    id: 'paket-cpns-teknis',
+    trackType: 'cpns_teknis',
+    badge: 'FAVORIT CPNS 2027 · WAJIB CAT · ~320.000+ LOWONGAN',
+    title: 'Paket CPNS & Bidang Teknis Lainnya',
+    subtitle:
+      'Khusus Pelamar Umum & Fresh Graduate (S1/D4/D3). Fokus Lulus SKD (TWK, TIU, TKP) & SKB Teknis.',
+    targetFields:
+      'Auditor (BPK/BPKP/Inspektorat) · Pranata Komputer & IT · Analis Kebijakan & Hukum · Pengawas Keuangan & Pajak · Arsiparis & Perencana Instansi Pusat/Daerah',
+    originalPrice: 499000,
+    discountPrice: 149000,
+    qrisImageUrl: '',
+    questionCountLabel: 'Simulasi Penuh SKD 110 Soal + SKB Teknis + Fokus TWK/TIU/TKP',
+    passingGradeSummary:
+      'Wajib Lulus 3 Subtes SKD: TWK min. 65 · TIU min. 80 · TKP min. 166 (Total min. 311, Skor Aman ≥ 435/550).',
+    bestStrategy:
+      'Kejar poin tinggi di TKP (45 soal) dan TIU hitung cepat 30 detik, lalu kuasai studi kasus teknis sesuai jabatan.',
+    formationResearch2027:
+      'Lowongan CPNS Reguler Terbanyak (~320.000+ kursi): 100% kelulusan ditentukan skor murni layar CAT BKN (SKD 40% + SKB CAT 60%) di Kementerian Pusat, IKN & Pemda.',
+    features: [
+      'Simulasi penuh SKD CAT BKN (110 soal · 100 menit)',
+      'Latihan hitung cepat TIU, penalaran TWK & pemetaan skor TKP',
+      'Materi SKB CAT Auditor, Pranata Komputer, Analis & Arsiparis',
+      'Pembahasan terstruktur & analisis pemeringkatan ambang batas'
+    ],
+    examPackageIds: [
+      'simulasi-110',
+      'teknis-lainnya-2027',
+      'twk-30',
+      'tiu-35',
+      'tkp-45',
+      'latihan-100'
+    ]
+  }
+];
+
+export const DEFAULT_PUBLIC_CONTENT_2027: PublicContent2027 = {
+  pageEyebrow: 'PERSIAPAN TERKALIBRASI SSCASN 2027 · CPNS & PPPK-PNS',
+  pageHeadline: 'Selangkah lebih siap.',
+  pageSubheadline:
+    'Pilih paket sesuai lowongan formasi terbanyak yang wajib tes CAT BKN 2027: Guru, Tenaga Kesehatan, Non-Guru (SMA/D3/S1 Umum), atau CPNS & Teknis.',
+  heroBadge: 'HEMAT 70% · PROMO BATCH TERBATAS',
+  heroTitle:
+    'Selisih 1 Poin Menentukan NIP Anda di 2027. Fokus di Paket Bidang Formasi Anda.',
+  heroDescription:
+    'Simulasi CAT BKN CPNS dan PPPK dengan timer asli, hitung ambang batas otomatis, dan pembahasan ringkas sesuai formasi yang Anda lamar.',
+  heroFootnote: 'Uji coba dulu soal gratis tanpa akun!',
+  heroTargetScore: '458 / 550',
+  whatsappAdmin: ADMIN_WHATSAPP_NUMBER
+};
+
+export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = [
+  {
+    id: 'usr-admin-1',
+    name: 'Administrator Utama',
+    email: 'idstudihome@gmail.com',
+    whatsapp: '6285111581115',
+    role: 'admin',
+    packageId: 'paket-pppk-guru-bidang',
+    packageTitle: 'Akses Penuh Administrator',
+    loginCode: '858585',
+    enabled: true,
+    approvedAt: '2026-11-26T10:00:00.000Z'
+  },
+  {
+    id: 'usr-guru-1',
+    name: 'Rina Kartika, S.Pd.',
+    email: 'rina.guru@siapasn.id',
+    whatsapp: '6281234567801',
+    role: 'participant',
+    packageId: 'paket-pppk-guru-bidang',
+    packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+    loginCode: '84920173',
+    enabled: true,
+    approvedAt: '2026-11-26T15:10:00.000Z'
+  },
+  {
+    id: 'usr-nakes-1',
+    name: 'dr. Sinta Wulandari',
+    email: 'sinta.nakes@siapasn.id',
+    whatsapp: '6281234567803',
+    role: 'participant',
+    packageId: 'paket-pppk-nakes',
+    packageTitle: 'Paket PPPK-PNS Tenaga Kesehatan',
+    loginCode: '73619042',
+    enabled: true,
+    approvedAt: '2026-11-26T16:20:00.000Z'
+  },
+  {
+    id: 'usr-nonguru-1',
+    name: 'Budi Santoso, S.AP.',
+    email: 'budi.teknis@siapasn.id',
+    whatsapp: '6281234567802',
+    role: 'participant',
+    packageId: 'paket-non-guru',
+    packageTitle: 'Paket Non-Guru',
+    loginCode: '59204816',
+    enabled: true,
+    approvedAt: '2026-11-26T12:45:00.000Z'
+  },
+  {
+    id: 'usr-cpns-1',
+    name: 'Dimas Pratama, S.Kom.',
+    email: 'dimas.cpns@siapasn.id',
+    whatsapp: '6281234567804',
+    role: 'participant',
+    packageId: 'paket-cpns-teknis',
+    packageTitle: 'Paket CPNS & Bidang Teknis Lainnya',
+    loginCode: '61840295',
+    enabled: true,
+    approvedAt: '2026-11-26T17:00:00.000Z'
+  }
+];
+
+export const DEFAULT_ORDERS_2027: OrderRecord2027[] = [
+  {
+    id: 'ORD-2027-903',
+    buyerName: 'Dewi Lestari, S.Pd.',
+    buyerEmail: 'dewi.lestari@gmail.com',
+    buyerWhatsapp: '081298765432',
+    packageId: 'paket-pppk-guru-bidang',
+    packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+    amount: 149000,
+    status: 'pending',
+    loginCode: '',
+    createdAt: '2026-11-26T19:30:00.000Z'
+  },
+  {
+    id: 'ORD-2027-902',
+    buyerName: 'Rina Kartika, S.Pd.',
+    buyerEmail: 'rina.guru@siapasn.id',
+    buyerWhatsapp: '081234567801',
+    packageId: 'paket-pppk-guru-bidang',
+    packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+    amount: 149000,
+    status: 'approved',
+    loginCode: '84920173',
+    createdAt: '2026-11-26T15:10:00.000Z'
+  },
+  {
+    id: 'ORD-2027-901',
+    buyerName: 'Budi Santoso, S.AP.',
+    buyerEmail: 'budi.teknis@siapasn.id',
+    buyerWhatsapp: '081234567802',
+    packageId: 'paket-non-guru',
+    packageTitle: 'Paket Non-Guru',
+    amount: 139000,
+    status: 'approved',
+    loginCode: '59204816',
+    createdAt: '2026-11-26T12:45:00.000Z'
+  }
+];
+
+export const DEFAULT_TESTIMONIALS_2027: Testimonial2027[] = [
+  {
+    id: 'testi-1',
+    name: 'Rina Marlina, S.Pd. — PPPK Guru SD',
+    text: 'Awalnya bingung soal SJT pedagogik yang pilihannya mirip semua. Setelah latihan rutin di sini, akhirnya paham pola jawaban bobot 5 yang fokus ke murid.'
+  },
+  {
+    id: 'testi-2',
+    name: 'Dedi Kurniawan, S.Pd. — PPPK Guru Matematika SMP',
+    text: 'Simulasi CAT-nya beneran mirip waktu tes kemarin. Pembahasan alih status PPPK ke PNS juga ngebantu banget buat persiapan tahun depan.'
+  },
+  {
+    id: 'testi-3',
+    name: 'Siti Nurhaliza, S.Pd. — PPPK Guru Kelas SD',
+    text: 'Suka banget karena nggak perlu baca materi tebal-tebal. Langsung latihan soal kasus kelas dan pembahasannya to the point.'
+  },
+  {
+    id: 'testi-4',
+    name: 'Hendra Wijaya, S.Pd. — PPPK Guru Bahasa Indonesia SMA',
+    text: 'Biasanya kehabisan waktu di soal cerita yang panjang. Latihan pakai timer di sini bikin manajemen waktu saya jauh lebih tenang.'
+  },
+  {
+    id: 'testi-5',
+    name: 'Lilis Suryani, S.Pd. — PPPK Guru BK SMP',
+    text: 'Soal manajerial dan sosiokulturalnya pas banget sama kondisi nyata di sekolah. Nggak nyesel ambil paket guru, praktis dibuka dari HP.'
+  },
+  {
+    id: 'testi-6',
+    name: 'Ahmad Fauzi, S.Pd.I. — PPPK Guru PAI SD',
+    text: 'Habis ngajar tinggal buka ruang belajar 20 menit sehari. Penjelasan bobot nilainya jelas, jadi tahu kenapa opsi A lebih tinggi dari opsi B.'
+  },
+  {
+    id: 'testi-7',
+    name: 'Ratna Dewi, S.Pd. — PPPK Guru IPA SMP',
+    text: 'Kisi-kisi 2027-nya rapi dan fokus ke formasi guru. Nggak campur aduk sama materi yang nggak keluar di jabatan kita.'
+  },
+  {
+    id: 'testi-8',
+    name: 'Wahyu Pratama, S.Pd. — PPPK Guru PJOK SD',
+    text: 'Dari skor awal masih pas-pasan, sekarang simulasi sudah tembus di atas ambang batas. Tampilan aplikasinya juga bersih dan ringan di HP.'
+  },
+  {
+    id: 'testi-9',
+    name: 'Nining Rahmawati, S.Pd. — PPPK Guru TK/PAUD',
+    text: 'Bahasa pembahasannya enak dibaca, nggak kaku. Buat guru honorer yang sibuk ngajar kayak saya, pola belajarnya sangat efisien.'
+  },
+  {
+    id: 'testi-10',
+    name: 'Agus Setiawan, S.Pd. — PPPK Guru Produktif SMK',
+    text: 'Baru kali ini nemu latihan CAT yang bedah kasus pembelajarannya relevan sama kurikulum sekarang. Sangat direkomendasikan buat rekan guru.'
+  },
+  {
+    id: 'testi-11',
+    name: 'Yuniarti, S.Pd. — PPPK Guru IPS SMP',
+    text: 'Latihan soal wawancaranya ngebuka wawasan soal integritas ASN. Jadi jauh lebih pede menghadapi seleksi.'
+  },
+  {
+    id: 'testi-12',
+    name: 'dr. Maya Putri — PPPK Tenaga Kesehatan',
+    text: 'Kasus triase, keselamatan pasien, sama regulasi UU Kesehatan terbaru lengkap dibahas. Ringkas dan langsung nyambung ke praktik faskes.'
+  },
+  {
+    id: 'testi-13',
+    name: 'Ns. Fitri Handayani, S.Kep. — PPPK Perawat RSUD',
+    text: 'Pulang shift malam masih bisa latihan 1–2 subtes karena tampilannya nyaman di mata dan langsung ada pembahasan.'
+  },
+  {
+    id: 'testi-14',
+    name: 'Budi Santoso, S.AP. — PPPK Penata Layanan Operasional',
+    text: 'Soal tata naskah SRIKANDI dan arsip digitalnya akurat banget. Pas buat teman-teman non-guru teknis administrasi.'
+  },
+  {
+    id: 'testi-15',
+    name: 'Rizky Ramadhan — PPPK Operator Layanan Operasional',
+    text: 'Dulu takut sama soal prosedur operasional dan pelayanan publik. Setelah coba simulasi di sini jadi paham trik pilih jawaban tertinggi.'
+  },
+  {
+    id: 'testi-16',
+    name: 'Fajar Nugroho, S.Kom. — CPNS Pranata Komputer',
+    text: 'TWK penalaran dan TKP dilema birokrasinya berbobot. Evaluasi passing grade otomatisnya bikin kita tahu subtes mana yang harus dikejar.'
+  }
+];
+
+const DEFAULT_STATE: LocalCatState = {
+  schemaVersion: SCHEMA_VERSION,
+  profile: DEFAULT_PARTICIPANT_2027,
+  promoConfig: DEFAULT_PROMO_CONFIG_2027,
+  salesPackages: DEFAULT_SALES_PACKAGES_2027,
+  publicContent: DEFAULT_PUBLIC_CONTENT_2027,
+  testimonials: DEFAULT_TESTIMONIALS_2027,
+  orders: DEFAULT_ORDERS_2027,
+  managedUsers: DEFAULT_MANAGED_USERS_2027,
+  activeMemberEmail: null,
+  activePackageId: null,
+  localVipRole: null,
+  attempts: {},
+  flagsByAttempt: {}
+};
+
+export function generateEightDigitLoginCode(): string {
+  const num = Math.floor(10000000 + Math.random() * 90000000);
+  return String(num);
+}
+
+export function generateLoginCodeForPackage(
+  _packageId?: string,
+  _seedName = ''
+): string {
+  return generateEightDigitLoginCode();
+}
+
+export function normalizeWhatsappPhone(raw: string): string {
+  const digits = (raw || '').replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) {
+    return '62' + digits.slice(1);
+  }
+  if (digits.startsWith('8')) {
+    return '62' + digits;
+  }
+  return digits;
+}
+
+export function buildWhatsAppConfirmationUrl(params: {
+  buyerName: string;
+  buyerEmail?: string;
+  buyerWhatsapp?: string;
+  packageTitle: string;
+  amount: number;
+  whatsappNumber?: string;
+}): string {
+  const targetPhone =
+    normalizeWhatsappPhone(params.whatsappNumber || ADMIN_WHATSAPP_NUMBER) ||
+    ADMIN_WHATSAPP_NUMBER;
+  const nameText = (params.buyerName || 'Peserta CAT ASN 2027').trim();
+  const emailText = (params.buyerEmail || '-').trim();
+  const waText = (params.buyerWhatsapp || '-').trim();
+  const message =
+    `Halo Admin, saya sudah melakukan pembayaran. Produk: ${params.packageTitle} Nama: ${nameText} Email Login: ${emailText} No. WhatsApp: ${waText} Berikut saya lampirkan bukti pembayaran:\n\n` +
+    `Terima kasih.`;
+  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildCustomerWhatsAppApprovalUrl(params: {
+  customerName: string;
+  customerEmail: string;
+  customerWhatsapp: string;
+  packageTitle: string;
+  loginCode: string;
+}): string {
+  const targetPhone =
+    normalizeWhatsappPhone(params.customerWhatsapp) || '6281234567890';
+  const message =
+    `Halo ${params.customerName}, pembayaran Anda untuk *${params.packageTitle}* telah *DISETUJUI* oleh Admin CAT Siap ASN.\n\n` +
+    `Akun Anda kini sudah *AKTIF*. Silakan masuk menggunakan data login berikut:\n` +
+    `Email / No. WA: ${params.customerEmail}${
+      params.customerWhatsapp ? ` / ${params.customerWhatsapp}` : ''
+    }\n` +
+    `Kode Masuk (8 Angka): *${params.loginCode}*\n\n` +
+    `Selamat belajar dan semoga sukses lulus ASN 2027!`;
+  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
+}
+
+export function migrateState(raw: unknown): LocalCatState {
+  if (!raw || typeof raw !== 'object') {
+    return structuredClone(DEFAULT_STATE);
+  }
+  const obj = raw as Partial<LocalCatState>;
+  const profile: ParticipantProfile2027 = {
+    ...DEFAULT_PARTICIPANT_2027,
+    ...(obj.profile && typeof obj.profile === 'object' ? obj.profile : {})
+  };
+  const promoRaw: Partial<PromoConfig2027> =
+    obj.promoConfig && typeof obj.promoConfig === 'object' ? obj.promoConfig : {};
+  const promoConfig: PromoConfig2027 = {
+    ...DEFAULT_PROMO_CONFIG_2027,
+    ...promoRaw,
+    originalPrice:
+      Number.isFinite(Number(promoRaw.originalPrice)) &&
+      Number(promoRaw.originalPrice) > 0
+        ? Number(promoRaw.originalPrice)
+        : DEFAULT_PROMO_CONFIG_2027.originalPrice,
+    discountPrice:
+      Number.isFinite(Number(promoRaw.discountPrice)) &&
+      Number(promoRaw.discountPrice) > 0
+        ? Number(promoRaw.discountPrice)
+        : DEFAULT_PROMO_CONFIG_2027.discountPrice,
+    quotaRemaining:
+      Number.isFinite(Number(promoRaw.quotaRemaining)) &&
+      Number(promoRaw.quotaRemaining) >= 1
+        ? Number(promoRaw.quotaRemaining)
+        : DEFAULT_PROMO_CONFIG_2027.quotaRemaining
+  };
+
+  let salesPackages: SalesPackage2027[];
+  const isOlderSchema = (obj.schemaVersion ?? 0) < SCHEMA_VERSION;
+  if (Array.isArray(obj.salesPackages) && obj.salesPackages.length >= 4) {
+    salesPackages = obj.salesPackages.map((sp, idx) => {
+      const fallback =
+        DEFAULT_SALES_PACKAGES_2027.find(d => d.id === sp.id) ||
+        DEFAULT_SALES_PACKAGES_2027[idx] ||
+        DEFAULT_SALES_PACKAGES_2027[0];
+      return {
+        ...fallback,
+        ...sp,
+        badge: isOlderSchema ? fallback.badge : sp.badge || fallback.badge,
+        subtitle: isOlderSchema ? fallback.subtitle : sp.subtitle || fallback.subtitle,
+        targetFields: isOlderSchema
+          ? fallback.targetFields
+          : sp.targetFields || fallback.targetFields,
+        passingGradeSummary: isOlderSchema
+          ? fallback.passingGradeSummary
+          : sp.passingGradeSummary || fallback.passingGradeSummary,
+        bestStrategy: isOlderSchema
+          ? fallback.bestStrategy
+          : sp.bestStrategy || fallback.bestStrategy,
+        formationResearch2027: isOlderSchema
+          ? fallback.formationResearch2027
+          : sp.formationResearch2027 || fallback.formationResearch2027,
+        originalPrice:
+          Number.isFinite(Number(sp.originalPrice)) && Number(sp.originalPrice) > 0
+            ? Number(sp.originalPrice)
+            : fallback.originalPrice,
+        discountPrice:
+          Number.isFinite(Number(sp.discountPrice)) && Number(sp.discountPrice) > 0
+            ? Number(sp.discountPrice)
+            : fallback.discountPrice,
+        features:
+          isOlderSchema || !Array.isArray(sp.features)
+            ? fallback.features
+            : sp.features
+      };
+    });
+  } else if (Array.isArray(obj.salesPackages) && obj.salesPackages.length > 0) {
+    const byId = new Map(obj.salesPackages.map(p => [p.id, p]));
+    salesPackages = DEFAULT_SALES_PACKAGES_2027.map(def => {
+      const saved = byId.get(def.id);
+      if (!saved) return structuredClone(def);
+      return {
+        ...def,
+        ...saved,
+        passingGradeSummary:
+          saved.passingGradeSummary || def.passingGradeSummary,
+        bestStrategy: saved.bestStrategy || def.bestStrategy,
+        formationResearch2027:
+          saved.formationResearch2027 || def.formationResearch2027,
+        examPackageIds:
+          Array.isArray(saved.examPackageIds) && saved.examPackageIds.length >= 4
+            ? saved.examPackageIds
+            : def.examPackageIds
+      };
+    });
+  } else {
+    salesPackages = structuredClone(DEFAULT_SALES_PACKAGES_2027);
+  }
+
+  const publicContent: PublicContent2027 = {
+    ...DEFAULT_PUBLIC_CONTENT_2027,
+    ...(obj.publicContent && typeof obj.publicContent === 'object'
+      ? obj.publicContent
+      : {}),
+    heroDescription: isOlderSchema
+      ? DEFAULT_PUBLIC_CONTENT_2027.heroDescription
+      : obj.publicContent?.heroDescription ||
+        DEFAULT_PUBLIC_CONTENT_2027.heroDescription,
+    heroFootnote: isOlderSchema
+      ? DEFAULT_PUBLIC_CONTENT_2027.heroFootnote
+      : obj.publicContent?.heroFootnote ||
+        DEFAULT_PUBLIC_CONTENT_2027.heroFootnote
+  };
+
+  let testimonials: Testimonial2027[];
+  if (Array.isArray(obj.testimonials) && obj.testimonials.length > 0) {
+    testimonials = obj.testimonials
+      .filter(
+        t =>
+          t &&
+          typeof t === 'object' &&
+          typeof t.name === 'string' &&
+          typeof t.text === 'string' &&
+          t.name.trim().length > 0 &&
+          t.text.trim().length > 0
+      )
+      .map((t, idx) => ({
+        id: typeof t.id === 'string' && t.id ? t.id : `testi-${idx + 1}`,
+        name: t.name.trim(),
+        text: t.text.trim()
+      }));
+    if (testimonials.length === 0) {
+      testimonials = structuredClone(DEFAULT_TESTIMONIALS_2027);
+    }
+  } else {
+    testimonials = structuredClone(DEFAULT_TESTIMONIALS_2027);
+  }
+
+  const orders: OrderRecord2027[] = Array.isArray(obj.orders)
+    ? obj.orders.map(o => ({
+        ...o,
+        buyerWhatsapp: o.buyerWhatsapp || '081234567890'
+      }))
+    : structuredClone(DEFAULT_ORDERS_2027);
+
+  let managedUsers: ManagedUser2027[];
+  if (Array.isArray(obj.managedUsers) && obj.managedUsers.length > 0) {
+    const existingList = obj.managedUsers.map(u => {
+      if (u.id === 'usr-admin-1' || u.role === 'admin') {
+        return {
+          ...u,
+          email: 'idstudihome@gmail.com',
+          loginCode: '858585',
+          whatsapp: u.whatsapp || '6285111581115',
+          enabled: true
+        };
+      }
+      return {
+        ...u,
+        whatsapp: u.whatsapp || '081234567890'
+      };
+    });
+    const existingEmails = new Set(existingList.map(u => u.email.toLowerCase()));
+    const missingDefaults = DEFAULT_MANAGED_USERS_2027.filter(
+      d => !existingEmails.has(d.email.toLowerCase())
+    );
+    managedUsers = [...existingList, ...missingDefaults];
+  } else {
+    managedUsers = structuredClone(DEFAULT_MANAGED_USERS_2027);
+  }
+
+  const localVipRole =
+    obj.localVipRole === 'participant' || obj.localVipRole === 'admin'
+      ? obj.localVipRole
+      : null;
+
+  const activeMemberEmail =
+    typeof obj.activeMemberEmail === 'string' ? obj.activeMemberEmail : null;
+  const activePackageId =
+    typeof obj.activePackageId === 'string' ? obj.activePackageId : null;
+
+  const attempts: Record<string, Attempt> =
+    obj.attempts && typeof obj.attempts === 'object' && !Array.isArray(obj.attempts)
+      ? obj.attempts
+      : {};
+  const flagsByAttempt: Record<string, Record<string, boolean>> =
+    obj.flagsByAttempt &&
+    typeof obj.flagsByAttempt === 'object' &&
+    !Array.isArray(obj.flagsByAttempt)
+      ? obj.flagsByAttempt
+      : {};
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    profile,
+    promoConfig,
+    salesPackages,
+    publicContent,
+    testimonials,
+    orders,
+    managedUsers,
+    activeMemberEmail,
+    activePackageId,
+    localVipRole,
+    attempts,
+    flagsByAttempt
+  };
+}
+
+export function loadLocalCatState(): LocalCatState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_STATE);
+    return migrateState(JSON.parse(raw));
+  } catch {
+    return structuredClone(DEFAULT_STATE);
+  }
+}
+
+export function saveLocalCatState(state: LocalCatState): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Graceful fallback if storage quota is full or blocked in private browsing
+  }
+}
+
+export function getParticipantProfile(): ParticipantProfile2027 {
+  return loadLocalCatState().profile;
+}
+
+export function saveParticipantProfile(
+  patch: Partial<ParticipantProfile2027>
+): ParticipantProfile2027 {
+  const state = loadLocalCatState();
+  state.profile = { ...state.profile, ...patch };
+  saveLocalCatState(state);
+  return state.profile;
+}
+
+export function getPromoConfig(): PromoConfig2027 {
+  return loadLocalCatState().promoConfig;
+}
+
+export function savePromoConfig(patch: Partial<PromoConfig2027>): PromoConfig2027 {
+  const state = loadLocalCatState();
+  const merged = { ...state.promoConfig, ...patch };
+  state.promoConfig = {
+    ...merged,
+    originalPrice: Math.max(1000, Math.round(Number(merged.originalPrice) || 499000)),
+    discountPrice: Math.max(1000, Math.round(Number(merged.discountPrice) || 149000)),
+    quotaRemaining: Math.max(1, Math.min(999, Math.round(Number(merged.quotaRemaining) || 9)))
+  };
+  saveLocalCatState(state);
+  return state.promoConfig;
+}
+
+export function getSalesPackages(): SalesPackage2027[] {
+  return loadLocalCatState().salesPackages;
+}
+
+export function saveSalesPackages(packages: SalesPackage2027[]): SalesPackage2027[] {
+  const state = loadLocalCatState();
+  state.salesPackages = packages.map(p => ({
+    ...p,
+    originalPrice: Math.max(1000, Math.round(Number(p.originalPrice) || 499000)),
+    discountPrice: Math.max(1000, Math.round(Number(p.discountPrice) || 149000))
+  }));
+  if (state.salesPackages[0]) {
+    state.promoConfig = {
+      ...state.promoConfig,
+      originalPrice: state.salesPackages[0].originalPrice,
+      discountPrice: state.salesPackages[0].discountPrice
+    };
+  }
+  saveLocalCatState(state);
+  return state.salesPackages;
+}
+
+export function getPublicContent(): PublicContent2027 {
+  return loadLocalCatState().publicContent;
+}
+
+export function savePublicContent(
+  patch: Partial<PublicContent2027>
+): PublicContent2027 {
+  const state = loadLocalCatState();
+  state.publicContent = { ...state.publicContent, ...patch };
+  saveLocalCatState(state);
+  return state.publicContent;
+}
+
+export function getTestimonials(): Testimonial2027[] {
+  return loadLocalCatState().testimonials;
+}
+
+export function saveTestimonials(list: Testimonial2027[]): Testimonial2027[] {
+  const state = loadLocalCatState();
+  const cleaned = list
+    .map((t, idx) => ({
+      id: (t.id || `testi-${Date.now()}-${idx}`).trim(),
+      name: (t.name || '').trim(),
+      text: (t.text || '').trim()
+    }))
+    .filter(t => t.name.length > 0 && t.text.length > 0);
+  state.testimonials =
+    cleaned.length > 0 ? cleaned : structuredClone(DEFAULT_TESTIMONIALS_2027);
+  saveLocalCatState(state);
+  return state.testimonials;
+}
+
+export function getOrders(): OrderRecord2027[] {
+  return loadLocalCatState().orders;
+}
+
+export function createOrder(input: {
+  buyerName: string;
+  buyerEmail: string;
+  buyerWhatsapp?: string;
+  packageId: string;
+  packageTitle: string;
+  amount: number;
+}): OrderRecord2027 {
+  const state = loadLocalCatState();
+  const id = `ORD-2027-${Math.floor(1000 + Math.random() * 9000)}`;
+  const cleanName = input.buyerName.trim() || 'Peserta Baru ASN 2027';
+  const cleanEmail =
+    input.buyerEmail.trim().toLowerCase() || 'peserta@siapasn.id';
+  const cleanWa = (input.buyerWhatsapp || '081234567890').trim();
+
+  const record: OrderRecord2027 = {
+    id,
+    buyerName: cleanName,
+    buyerEmail: cleanEmail,
+    buyerWhatsapp: cleanWa,
+    packageId: input.packageId,
+    packageTitle: input.packageTitle,
+    amount: input.amount,
+    status: 'pending',
+    loginCode: '',
+    createdAt: new Date().toISOString()
+  };
+  state.orders = [record, ...state.orders];
+
+  // Daftarkan pengguna dalam status belum aktif (enabled: false) sampai Admin klik Setujui
+  const existingIdx = state.managedUsers.findIndex(
+    u => u.email.toLowerCase() === cleanEmail
+  );
+  if (existingIdx === -1) {
+    state.managedUsers = [
+      {
+        id: `usr-pending-${Date.now()}`,
+        name: cleanName,
+        email: cleanEmail,
+        whatsapp: cleanWa,
+        role: 'participant',
+        packageId: input.packageId,
+        packageTitle: input.packageTitle,
+        loginCode: '',
+        enabled: false,
+        approvedAt: ''
+      },
+      ...state.managedUsers
+    ];
+  }
+
+  saveLocalCatState(state);
+  return record;
+}
+
+export function approveOrder(orderId: string): {
+  order: OrderRecord2027;
+  user: ManagedUser2027;
+  orders: OrderRecord2027[];
+  users: ManagedUser2027[];
+} {
+  const state = loadLocalCatState();
+  const target = state.orders.find(o => o.id === orderId);
+  if (!target) {
+    throw new Error('Data order tidak ditemukan.');
+  }
+  const code =
+    /^\d{8}$/.test(target.loginCode)
+      ? target.loginCode
+      : generateEightDigitLoginCode();
+
+  const updatedOrder: OrderRecord2027 = {
+    ...target,
+    status: 'approved',
+    loginCode: code
+  };
+
+  state.orders = state.orders.map(o => (o.id === orderId ? updatedOrder : o));
+
+  const existingUserIdx = state.managedUsers.findIndex(
+    u => u.email.toLowerCase() === target.buyerEmail.toLowerCase()
+  );
+
+  let savedUser: ManagedUser2027;
+  if (existingUserIdx >= 0) {
+    savedUser = {
+      ...state.managedUsers[existingUserIdx],
+      name: target.buyerName,
+      whatsapp:
+        target.buyerWhatsapp ||
+        state.managedUsers[existingUserIdx].whatsapp ||
+        '081234567890',
+      packageId: target.packageId,
+      packageTitle: target.packageTitle,
+      loginCode: code,
+      enabled: true,
+      approvedAt: new Date().toISOString()
+    };
+    state.managedUsers[existingUserIdx] = savedUser;
+  } else {
+    savedUser = {
+      id: `usr-${Date.now()}`,
+      name: target.buyerName,
+      email: target.buyerEmail.toLowerCase(),
+      whatsapp: target.buyerWhatsapp || '081234567890',
+      role: 'participant',
+      packageId: target.packageId,
+      packageTitle: target.packageTitle,
+      loginCode: code,
+      enabled: true,
+      approvedAt: new Date().toISOString()
+    };
+    state.managedUsers = [savedUser, ...state.managedUsers];
+  }
+
+  saveLocalCatState(state);
+  return {
+    order: updatedOrder,
+    user: savedUser,
+    orders: state.orders,
+    users: state.managedUsers
+  };
+}
+
+export function rejectOrder(orderId: string): {
+  orders: OrderRecord2027[];
+  users: ManagedUser2027[];
+} {
+  const state = loadLocalCatState();
+  const target = state.orders.find(o => o.id === orderId);
+  if (!target) {
+    throw new Error('Data order tidak ditemukan.');
+  }
+  state.orders = state.orders.map(o =>
+    o.id === orderId ? { ...o, status: 'rejected', loginCode: '' } : o
+  );
+  state.managedUsers = state.managedUsers.map(u =>
+    u.email.toLowerCase() === target.buyerEmail.toLowerCase() && u.role !== 'admin'
+      ? { ...u, enabled: false }
+      : u
+  );
+  saveLocalCatState(state);
+  return { orders: state.orders, users: state.managedUsers };
+}
+
+export function getManagedUsers(): ManagedUser2027[] {
+  return loadLocalCatState().managedUsers;
+}
+
+export function saveManagedUsers(users: ManagedUser2027[]): ManagedUser2027[] {
+  const state = loadLocalCatState();
+  state.managedUsers = users;
+  saveLocalCatState(state);
+  return state.managedUsers;
+}
+
+export function regenerateUserLoginCode(userId: string): {
+  user: ManagedUser2027;
+  users: ManagedUser2027[];
+  orders: OrderRecord2027[];
+} {
+  const state = loadLocalCatState();
+  const target = state.managedUsers.find(u => u.id === userId);
+  if (!target) {
+    throw new Error('Data pengguna tidak ditemukan.');
+  }
+  const newCode = generateEightDigitLoginCode();
+
+  const updatedUser: ManagedUser2027 = {
+    ...target,
+    loginCode: newCode,
+    enabled: true
+  };
+  state.managedUsers = state.managedUsers.map(u =>
+    u.id === userId ? updatedUser : u
+  );
+  state.orders = state.orders.map(o =>
+    o.buyerEmail.toLowerCase() === target.email.toLowerCase() &&
+    o.status === 'approved'
+      ? { ...o, loginCode: newCode }
+      : o
+  );
+  saveLocalCatState(state);
+  return { user: updatedUser, users: state.managedUsers, orders: state.orders };
+}
+
+export function isPendingApprovalUser(identifierInput: string): boolean {
+  const state = loadLocalCatState();
+  const cleanId = identifierInput.trim().toLowerCase();
+  const normWa = normalizeWhatsappPhone(identifierInput);
+  if (!cleanId) return false;
+  return state.managedUsers.some(
+    u =>
+      !u.enabled &&
+      (u.email.toLowerCase() === cleanId ||
+        u.name.toLowerCase() === cleanId ||
+        (normWa && normalizeWhatsappPhone(u.whatsapp) === normWa))
+  );
+}
+
+export function authenticateLocalUser(
+  identifierInput: string,
+  codeInput: string
+): ManagedUser2027 | null {
+  const state = loadLocalCatState();
+  const cleanId = identifierInput.trim().toLowerCase();
+  const normWa = normalizeWhatsappPhone(identifierInput);
+  const cleanCode = codeInput.trim().toUpperCase();
+  if (!cleanId || !cleanCode) return null;
+
+  const matched = state.managedUsers.find(u => {
+    if (!u.enabled) return false;
+    if (u.role === 'admin') {
+      return (
+        u.email.toLowerCase() === cleanId &&
+        u.loginCode.trim().toUpperCase() === cleanCode
+      );
+    }
+    const idMatches =
+      u.email.toLowerCase() === cleanId ||
+      u.name.toLowerCase() === cleanId ||
+      (normWa.length >= 8 && normalizeWhatsappPhone(u.whatsapp) === normWa);
+    if (!idMatches) return false;
+    const storedCode = u.loginCode.trim().toUpperCase();
+    return storedCode === cleanCode;
+  });
+  if (!matched) return null;
+
+  state.localVipRole = matched.role;
+  state.activeMemberEmail = matched.email;
+  state.activePackageId = matched.packageId;
+  state.profile = {
+    ...state.profile,
+    fullName: matched.name.toUpperCase(),
+    formation: matched.packageTitle
+  };
+  saveLocalCatState(state);
+  return matched;
+}
+
+export function getActiveManagedUser(): ManagedUser2027 | null {
+  const state = loadLocalCatState();
+  if (!state.localVipRole) return null;
+  if (state.activeMemberEmail) {
+    const found = state.managedUsers.find(
+      u => u.email.toLowerCase() === state.activeMemberEmail?.toLowerCase()
+    );
+    if (found) return found;
+  }
+  return (
+    state.managedUsers.find(u => u.role === state.localVipRole) ||
+    state.managedUsers[0] ||
+    null
+  );
+}
+
+export function getLocalVipRole(): 'participant' | 'admin' | null {
+  return loadLocalCatState().localVipRole;
+}
+
+export function setLocalVipRole(
+  role: 'participant' | 'admin' | null,
+  packageId?: string
+): void {
+  const state = loadLocalCatState();
+  state.localVipRole = role;
+  if (!role) {
+    state.activeMemberEmail = null;
+    state.activePackageId = null;
+  } else {
+    const fallbackUser = state.managedUsers.find(u => u.role === role);
+    if (fallbackUser) {
+      state.activeMemberEmail = fallbackUser.email;
+      state.activePackageId = packageId || fallbackUser.packageId;
+    }
+  }
+  saveLocalCatState(state);
+}
+
+export function formatRupiah(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+  return 'Rp' + safe.toLocaleString('id-ID');
+}
+
+export function calculateDiscountPercent(
+  originalPrice: number,
+  discountPrice: number
+): number {
+  if (!Number.isFinite(originalPrice) || originalPrice <= 0) return 0;
+  if (!Number.isFinite(discountPrice) || discountPrice >= originalPrice) return 0;
+  return Math.round(((originalPrice - discountPrice) / originalPrice) * 100);
+}
+
+export function getAttemptFlags(attemptId: string): Record<string, boolean> {
+  if (!attemptId) return {};
+  const state = loadLocalCatState();
+  return state.flagsByAttempt[attemptId] || {};
+}
+
+export function setAttemptFlags(
+  attemptId: string,
+  flags: Record<string, boolean>
+): void {
+  if (!attemptId) return;
+  const state = loadLocalCatState();
+  state.flagsByAttempt[attemptId] = flags;
+  saveLocalCatState(state);
+}
+
+export function calculateAttemptResult(attempt: Attempt, fullQuestions: Question[]): Result {
+  let TWK = 0;
+  let TIU = 0;
+  let TKP = 0;
+  let TEKNIS = 0;
+  let MANAJERIAL = 0;
+  let SOSIOKULTURAL = 0;
+  let WAWANCARA = 0;
+  let answered = 0;
+  const counts: Record<string, number> = { TWK: 0, TIU: 0, TKP: 0 };
+
+  for (const q of fullQuestions) {
+    counts[q.category] = (counts[q.category] || 0) + 1;
+    if (q.subTrack) {
+      counts[q.subTrack] = (counts[q.subTrack] || 0) + 1;
+    }
+    const ans = attempt.answers[q.code];
+    let pts = 0;
+    if (ans?.option) {
+      answered += 1;
+      const opt = q.options.find(o => o.id === ans.option);
+      pts = opt?.score ?? 0;
+    }
+    if (q.category === 'TWK') TWK += pts;
+    else if (q.category === 'TIU') TIU += pts;
+    else TKP += pts;
+
+    if (q.subTrack === 'TEKNIS') TEKNIS += pts;
+    else if (q.subTrack === 'MANAJERIAL') MANAJERIAL += pts;
+    else if (q.subTrack === 'SOSIOKULTURAL') SOSIOKULTURAL += pts;
+    else if (q.subTrack === 'WAWANCARA') WAWANCARA += pts;
+  }
+
+  const total = TWK + TIU + TKP;
+  const maximum = fullQuestions.length * 5;
+  let passed: boolean | null = null;
+  if (attempt.official_format) {
+    passed = TWK >= 65 && TIU >= 80 && TKP >= 166;
+  } else if (attempt.exam_track === 'PPPK' || attempt.package_id === 'pppk-kompetensi-25') {
+    const mansos = MANAJERIAL + SOSIOKULTURAL;
+    passed = TEKNIS >= 35 && mansos >= 38 && WAWANCARA >= 20;
+  }
+
+  return {
+    TWK,
+    TIU,
+    TKP,
+    TEKNIS,
+    MANAJERIAL,
+    SOSIOKULTURAL,
+    WAWANCARA,
+    total,
+    maximum,
+    answered,
+    count: fullQuestions.length,
+    counts,
+    passed,
+    finished_at: new Date().toISOString()
+  };
+}
+
+export function startLocalAttempt(packageId: string): Attempt {
+  const state = loadLocalCatState();
+  const pkg = PACKAGES_2027.find(p => p.id === packageId) || PACKAGES_2027[0];
+  const questions = structuredClone(getQuestionsForPackage2027(pkg.id));
+  const nowMs = Date.now();
+  const id = `local-${crypto.randomUUID()}`;
+
+  const attempt: Attempt = {
+    id,
+    package_id: pkg.id,
+    title: pkg.title,
+    mode: pkg.mode,
+    status: 'active',
+    started_at: new Date(nowMs).toISOString(),
+    expires_at: new Date(nowMs + pkg.duration * 1000).toISOString(),
+    server_now: new Date(nowMs).toISOString(),
+    revision: 0,
+    questions,
+    answers: {},
+    result: null,
+    official_format: pkg.official_format,
+    is_local: true,
+    exam_track: pkg.exam_track || 'CPNS',
+    pin_session: state.profile.pinSession
+  };
+
+  state.attempts[id] = attempt;
+  state.flagsByAttempt[id] = {};
+  saveLocalCatState(state);
+  return attempt;
+}
+
+export function getLocalAttempt(attemptId: string): Attempt {
+  const state = loadLocalCatState();
+  const attempt = state.attempts[attemptId];
+  if (!attempt) {
+    throw new Error('Sesi simulasi lokal tidak ditemukan.');
+  }
+  const nowMs = Date.now();
+  attempt.server_now = new Date(nowMs).toISOString();
+  if (attempt.status === 'active' && Date.parse(attempt.expires_at) <= nowMs) {
+    attempt.status = 'expired';
+    attempt.result = calculateAttemptResult(attempt, attempt.questions);
+    state.attempts[attemptId] = attempt;
+    saveLocalCatState(state);
+  }
+  return structuredClone(attempt);
+}
+
+export function saveLocalAnswer(attemptId: string, code: string, option: string): Attempt {
+  const state = loadLocalCatState();
+  const attempt = state.attempts[attemptId];
+  if (!attempt) {
+    throw new Error('Sesi simulasi lokal tidak ditemukan.');
+  }
+  const nowMs = Date.now();
+  attempt.server_now = new Date(nowMs).toISOString();
+  if (attempt.status === 'active' && Date.parse(attempt.expires_at) <= nowMs) {
+    attempt.status = 'expired';
+    attempt.result = calculateAttemptResult(attempt, attempt.questions);
+    state.attempts[attemptId] = attempt;
+    saveLocalCatState(state);
+    return structuredClone(attempt);
+  }
+  if (attempt.status !== 'active') {
+    return structuredClone(attempt);
+  }
+  if (attempt.mode === 'learn' && attempt.answers[code]) {
+    throw new Error('Jawaban latihan sudah diperiksa dan tidak dapat diubah.');
+  }
+  attempt.answers[code] = {
+    option,
+    saved_at: new Date(nowMs).toISOString()
+  };
+  attempt.revision += 1;
+  state.attempts[attemptId] = attempt;
+  saveLocalCatState(state);
+  return structuredClone(attempt);
+}
+
+export function finalizeLocalAttempt(attemptId: string): Attempt {
+  const state = loadLocalCatState();
+  const attempt = state.attempts[attemptId];
+  if (!attempt) {
+    throw new Error('Sesi simulasi lokal tidak ditemukan.');
+  }
+  const nowMs = Date.now();
+  attempt.server_now = new Date(nowMs).toISOString();
+  if (attempt.status === 'active') {
+    attempt.status = 'submitted';
+    attempt.result = calculateAttemptResult(attempt, attempt.questions);
+    state.attempts[attemptId] = attempt;
+    saveLocalCatState(state);
+  }
+  return structuredClone(attempt);
+}
+
+export function getLocalHistory(): Attempt[] {
+  const state = loadLocalCatState();
+  const nowMs = Date.now();
+  let mutated = false;
+  const list = Object.values(state.attempts).map(a => {
+    if (a.status === 'active' && Date.parse(a.expires_at) <= nowMs) {
+      a.status = 'expired';
+      a.result = calculateAttemptResult(a, a.questions);
+      mutated = true;
+    }
+    return a;
+  });
+  if (mutated) {
+    saveLocalCatState(state);
+  }
+  return list.sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
+}
+
+export function clockHMS(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  return `${String(hours).padStart(2, '0')} : ${String(minutes).padStart(2, '0')} : ${String(seconds).padStart(2, '0')}`;
+}
+
+export function sanitizeCsvCell(value: unknown): string {
+  const raw = String(value ?? '').replace(/\r?\n/g, ' ').trim();
+  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  const escaped = neutralized.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
+export function buildSafeCsvFromQuestions(questions: Question[]): string {
+  const headers = [
+    'code',
+    'exam_track',
+    'category',
+    'sub_track',
+    'topic',
+    'regulation_ref',
+    'stem',
+    'option_a',
+    'score_a',
+    'option_b',
+    'score_b',
+    'option_c',
+    'score_c',
+    'option_d',
+    'score_d',
+    'option_e',
+    'score_e',
+    'explanation',
+    'tip'
+  ];
+
+  const rows = questions.map(q => {
+    const byId = Object.fromEntries(q.options.map(o => [o.id, o]));
+    return [
+      q.code,
+      q.examTrack || 'CPNS',
+      q.category,
+      q.subTrack || q.category,
+      q.topic,
+      q.regulationRef || '',
+      q.stem,
+      byId.A?.text || '',
+      byId.A?.score ?? 0,
+      byId.B?.text || '',
+      byId.B?.score ?? 0,
+      byId.C?.text || '',
+      byId.C?.score ?? 0,
+      byId.D?.text || '',
+      byId.D?.score ?? 0,
+      byId.E?.text || '',
+      byId.E?.score ?? 0,
+      q.explanation || '',
+      q.tip || ''
+    ]
+      .map(sanitizeCsvCell)
+      .join(',');
+  });
+
+  return [headers.join(','), ...rows].join('\n');
+}

@@ -1,0 +1,55 @@
+name: Supabase Free Keep-Alive (Anti-Pause)
+
+on:
+  schedule:
+    # Berjalan otomatis setiap 3 hari sekali pukul 02:00 UTC (09:00 WIB)
+    - cron: '0 2 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    name: Ping Supabase REST & Auth Health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send lightweight authenticated REST query to prevent 7-day auto-pause
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::GitHub Secrets SUPABASE_URL atau SUPABASE_ANON_KEY belum dikonfigurasi."
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+
+          # 1. Ping PostgREST root schema endpoint (mencatat aktivitas proyek & database)
+          HTTP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+            --max-time 20 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/rest/v1/")
+
+          if [ "${HTTP_STATUS}" -lt 200 ] || [ "${HTTP_STATUS}" -ge 300 ]; then
+            echo "::error::Supabase REST keep-alive gagal dengan HTTP status ${HTTP_STATUS}."
+            exit 1
+          fi
+
+          # 2. Ping Auth health endpoint
+          AUTH_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+            --max-time 20 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/auth/v1/health")
+
+          if [ "${AUTH_STATUS}" -lt 200 ] || [ "${AUTH_STATUS}" -ge 300 ]; then
+            echo "::error::Supabase Auth health check gagal dengan HTTP status ${AUTH_STATUS}."
+            exit 1
+          fi
+
+          echo "Supabase keep-alive berhasil (REST: ${HTTP_STATUS}, Auth: ${AUTH_STATUS})."
