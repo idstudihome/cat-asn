@@ -17,7 +17,12 @@ if ('serviceWorker' in navigator) {
     try {
       const isTopLevel = window.self === window.top;
       if (import.meta.env.PROD && window.isSecureContext && isTopLevel) {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        navigator.serviceWorker
+          .register('/sw.js', { updateViaCache: 'none' })
+          .then(reg => {
+            void reg.update().catch(() => {});
+          })
+          .catch(() => {});
       } else if (!import.meta.env.PROD) {
         navigator.serviceWorker
           .getRegistrations()

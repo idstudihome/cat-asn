@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   const siteUrl = (
     env.VITE_SITE_URL ||
     process.env.VITE_SITE_URL ||
-    'https://cat.domainutama.com'
+    'https://cat.studihome.id'
   ).replace(/\/+$/, '');
 
   return {
