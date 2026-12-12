@@ -65,7 +65,7 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
   {
     id: 'paket-pppk-guru-bidang',
     trackType: 'pppk_guru_bidang',
-    badge: 'KUOTA #1 · WAJIB CAT · ~410.000+ LOWONGAN',
+    badge: 'PPPK Guru',
     title: 'Paket PPPK Guru & Bidang Lainnya',
     subtitle:
       'Khusus Guru Kelas, Guru Mapel & Pendidik. Latihan soal kasus mengajar di kelas & tes CAT BKN.',
@@ -97,7 +97,7 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
   {
     id: 'paket-pppk-nakes',
     trackType: 'pppk_nakes',
-    badge: 'KUOTA #2 · WAJIB CAT · ~265.000+ LOWONGAN',
+    badge: 'PPPK & PNS Nakes',
     title: 'Paket PPPK-PNS Tenaga Kesehatan',
     subtitle:
       'Khusus Perawat, Bidan, Dokter & Nakes. Fokus soal tindakan medis, keselamatan pasien & CAT BKN.',
@@ -129,7 +129,7 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
   {
     id: 'paket-non-guru',
     trackType: 'non_guru',
-    badge: 'KUOTA TERBESAR · SMA/D3/S1 · ~480.000+ LOWONGAN',
+    badge: 'PPPK Non-Guru',
     title: 'Paket Non-Guru',
     subtitle:
       'Khusus Lulusan SMA/SMK, D3 & S1 Semua Jurusan. Formasi Administrasi, Operasional Kantor & Layanan.',
@@ -161,7 +161,7 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
   {
     id: 'paket-cpns-teknis',
     trackType: 'cpns_teknis',
-    badge: 'FAVORIT CPNS 2027 · WAJIB CAT · ~320.000+ LOWONGAN',
+    badge: 'CPNS & Teknis',
     title: 'Paket CPNS & Bidang Teknis Lainnya',
     subtitle:
       'Khusus Pelamar Umum & Fresh Graduate (S1/D4/D3). Fokus Lulus SKD (TWK, TIU, TKP) & SKB Teknis.',
@@ -199,7 +199,7 @@ export const DEFAULT_PUBLIC_CONTENT_2027: PublicContent2027 = {
   pageHeadline: 'Selangkah lebih siap.',
   pageSubheadline:
     'Pilih paket sesuai lowongan formasi terbanyak yang wajib tes CAT BKN 2027: Guru, Tenaga Kesehatan, Non-Guru (SMA/D3/S1 Umum), atau CPNS & Teknis.',
-  heroBadge: 'HEMAT 70% · PROMO BATCH TERBATAS',
+  heroBadge: 'Batch Terbatas',
   heroTitle:
     'Selisih 1 Poin Menentukan NIP Anda di 2027. Fokus di Paket Bidang Formasi Anda.',
   heroDescription:
@@ -1199,6 +1199,24 @@ export function getLocalAttempt(attemptId: string): Attempt {
     state.attempts[attemptId] = attempt;
     saveLocalCatState(state);
   }
+  return structuredClone(attempt);
+}
+
+export function resumeLocalAttemptWithRemainingSeconds(
+  attemptId: string,
+  remainingSeconds: number
+): Attempt | null {
+  const state = loadLocalCatState();
+  const attempt = state.attempts[attemptId];
+  if (!attempt || attempt.status !== 'active') {
+    return null;
+  }
+  const nowMs = Date.now();
+  const safeSeconds = Math.max(1, Math.floor(remainingSeconds));
+  attempt.server_now = new Date(nowMs).toISOString();
+  attempt.expires_at = new Date(nowMs + safeSeconds * 1000).toISOString();
+  state.attempts[attemptId] = attempt;
+  saveLocalCatState(state);
   return structuredClone(attempt);
 }
 

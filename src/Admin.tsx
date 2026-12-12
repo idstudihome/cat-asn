@@ -33,6 +33,13 @@ import {
   PPPK_2027_QUESTIONS
 } from './data/bank2027';
 import {
+  ADMIN_DUAL_MODE_QUESTIONS,
+  classifyQuestionEdition,
+  classifyQuestionTrack,
+  getTrackLabel,
+  TRIAL_TRACKS
+} from './data/dualModeBanks';
+import {
   approveOrder,
   buildCustomerWhatsAppApprovalUrl,
   buildSafeCsvFromQuestions,
@@ -59,13 +66,15 @@ import {
   saveTestimonials
 } from './engine/localCatStorage';
 import type {
+  ExamEdition,
   ManagedUser2027,
   OrderRecord2027,
   PromoConfig2027,
   PublicContent2027,
   Question,
   SalesPackage2027,
-  Testimonial2027
+  Testimonial2027,
+  TrialTrackId
 } from './types';
 
 type Row = {
@@ -75,9 +84,16 @@ type Row = {
   archived: boolean;
 };
 
-const fresh = (): Question => ({
+const fresh = (
+  defaultTrack: TrialTrackId = 'CPNS_UMUM',
+  defaultEdition: ExamEdition = '2027'
+): Question => ({
   code: '',
   category: 'TWK',
+  subTrack: 'TWK',
+  examTrack: defaultTrack === 'CPNS_UMUM' ? 'CPNS' : 'PPPK',
+  testTrack: defaultTrack,
+  examEdition: defaultEdition,
   topic: '',
   stem: '',
   options: ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
@@ -108,7 +124,7 @@ export default function Admin({
   const [tab, setTab] = useState('orders');
   const tabContentRef = useRef<HTMLDivElement | null>(null);
   const [rows, setRows] = useState<Row[]>(() =>
-    ALL_2027_QUESTIONS.map(q => ({
+    ADMIN_DUAL_MODE_QUESTIONS.map(q => ({
       code: q.code,
       version: 1,
       payload: q,
@@ -218,7 +234,7 @@ export default function Admin({
     }
     if (!configured) {
       setRows(
-        ALL_2027_QUESTIONS.map(q => ({
+        ADMIN_DUAL_MODE_QUESTIONS.map(q => ({
           code: q.code,
           version: 1,
           payload: q,
@@ -263,6 +279,13 @@ export default function Admin({
   }
 
   const [questionPage, setQuestionPage] = useState(1);
+  const [bankTrackFilter, setBankTrackFilter] = useState<TrialTrackId | 'ALL'>(
+    'CPNS_UMUM'
+  );
+  const [bankEditionFilter, setBankEditionFilter] = useState<
+    ExamEdition | 'ALL'
+  >('ALL');
+  const [bankSubtestFilter, setBankSubtestFilter] = useState<string>('ALL');
   const [orderStatusFilter, setOrderStatusFilter] = useState<
     'all' | 'pending' | 'approved' | 'rejected'
   >('all');
@@ -270,17 +293,78 @@ export default function Admin({
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const QUESTION_PAGE_SIZE = 25;
 
+  const bankTrackStats = useMemo(() => {
+    const map: Record<
+      TrialTrackId,
+      { total: number; count2025: number; count2026: number; count2027: number }
+    > = {
+      CPNS_UMUM: { total: 0, count2025: 0, count2026: 0, count2027: 0 },
+      PPPK_GURU: { total: 0, count2025: 0, count2026: 0, count2027: 0 },
+      PPPK_NAKES: { total: 0, count2025: 0, count2026: 0, count2027: 0 },
+      PPPK_NONGURU_TEKNIS: { total: 0, count2025: 0, count2026: 0, count2027: 0 }
+    };
+    rows.forEach(r => {
+      const tr = classifyQuestionTrack(r.payload);
+      const ed = classifyQuestionEdition(r.payload);
+      map[tr].total += 1;
+      if (ed === '2025') map[tr].count2025 += 1;
+      else if (ed === '2026') map[tr].count2026 += 1;
+      else map[tr].count2027 += 1;
+    });
+    return map;
+  }, [rows]);
+
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      r =>
+    return rows.filter(r => {
+      const tr = classifyQuestionTrack(r.payload);
+      const ed = classifyQuestionEdition(r.payload);
+      const sub = (r.payload.subTrack || r.payload.category).toUpperCase();
+      if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+      if (bankEditionFilter !== 'ALL' && ed !== bankEditionFilter) return false;
+      if (bankSubtestFilter !== 'ALL' && sub !== bankSubtestFilter)
+        return false;
+      if (!q) return true;
+      return (
         r.code.toLowerCase().includes(q) ||
         r.payload.category.toLowerCase().includes(q) ||
+        sub.toLowerCase().includes(q) ||
         r.payload.topic.toLowerCase().includes(q) ||
-        r.payload.stem.toLowerCase().includes(q)
-    );
-  }, [rows, query]);
+        r.payload.stem.toLowerCase().includes(q) ||
+        (r.payload.regulationRef || '').toLowerCase().includes(q)
+      );
+    });
+  }, [rows, query, bankTrackFilter, bankEditionFilter, bankSubtestFilter]);
+
+  const activeTrack2025Count = useMemo(
+    () =>
+      rows.filter(r => {
+        const tr = classifyQuestionTrack(r.payload);
+        if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+        return classifyQuestionEdition(r.payload) === '2025';
+      }).length,
+    [rows, bankTrackFilter]
+  );
+
+  const activeTrack2026Count = useMemo(
+    () =>
+      rows.filter(r => {
+        const tr = classifyQuestionTrack(r.payload);
+        if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+        return classifyQuestionEdition(r.payload) === '2026';
+      }).length,
+    [rows, bankTrackFilter]
+  );
+
+  const activeTrack2027Count = useMemo(
+    () =>
+      rows.filter(r => {
+        const tr = classifyQuestionTrack(r.payload);
+        if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+        return classifyQuestionEdition(r.payload) === '2027';
+      }).length,
+    [rows, bankTrackFilter]
+  );
 
   const totalQuestionPages = Math.max(
     1,
@@ -1663,17 +1747,164 @@ export default function Admin({
         </section>
       )}
 
-      {/* TAB 4: BANK SOAL */}
+      {/* TAB 4: BANK SOAL TERSTRUKTUR PER JENIS TES & 2 MODE (CAT 2025 & CAT 2027) */}
       {tab === 'questions' && (
-        <section className="question-card admin-section-card">
+        <section
+          className="question-card admin-section-card"
+          data-testid="admin-question-bank-section"
+        >
           <div className="admin-section-header-bar">
             <div>
-              <h2>Bank Soal ({rows.length} Butir)</h2>
+              <h2>
+                Bank Soal Terklasifikasi ({filteredRows.length} dari{' '}
+                {rows.length} Butir)
+              </h2>
               <p>
-                Cari, tambah, impor JSON/CSV, atau edit soal beserta
-                pembahasannya.
+                Kelola bank soal per jenis tes dalam 3 mode siap pakai:{' '}
+                <b>CAT 2025</b>, <b>CAT 2026</b>, dan <b>CAT 2027</b>.
               </p>
             </div>
+          </div>
+
+          {/* 1. PILIH JENIS TES (4 JALUR SPESIFIK + SEMUA) */}
+          <div
+            className="admin-bank-track-grid"
+            role="tablist"
+            aria-label="Filter jenis tes bank soal admin"
+            data-testid="admin-bank-track-tabs"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={bankTrackFilter === 'ALL'}
+              className={`admin-bank-track-card ${
+                bankTrackFilter === 'ALL' ? 'active' : ''
+              }`}
+              onClick={() => {
+                setBankTrackFilter('ALL');
+                setQuestionPage(1);
+              }}
+            >
+              <span className="admin-track-title">Semua Jenis Tes</span>
+              <strong className="tabular-num">{rows.length} Soal</strong>
+              <small className="tabular-num">
+                4 Jalur · CAT 2025, 2026 &amp; 2027
+              </small>
+            </button>
+            {TRIAL_TRACKS.map(track => {
+              const st = bankTrackStats[track.id];
+              const isSelected = bankTrackFilter === track.id;
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  data-testid={`admin-track-tab-${track.id}`}
+                  className={`admin-bank-track-card ${
+                    isSelected ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    setBankTrackFilter(track.id);
+                    setQuestionPage(1);
+                  }}
+                >
+                  <span className="admin-track-title">{track.label}</span>
+                  <strong className="tabular-num">{st.total} Soal</strong>
+                  <small className="tabular-num">
+                    2025: {st.count2025} · 2026: {st.count2026} · 2027: {st.count2027}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 2. PILIH MODE SOAL (MODE CAT 2025, 2026 & 2027) */}
+          <div
+            className="admin-bank-mode-bar"
+            role="tablist"
+            aria-label="Mode edisi soal CAT 2025, 2026 dan 2027"
+            data-testid="admin-bank-mode-switcher"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={bankEditionFilter === 'ALL'}
+              data-testid="admin-mode-ALL"
+              className={`admin-mode-btn tabular-num ${
+                bankEditionFilter === 'ALL' ? 'active' : ''
+              }`}
+              onClick={() => {
+                setBankEditionFilter('ALL');
+                setQuestionPage(1);
+              }}
+            >
+              Semua Mode ({activeTrack2025Count + activeTrack2026Count + activeTrack2027Count})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={bankEditionFilter === '2025'}
+              data-testid="admin-mode-2025"
+              className={`admin-mode-btn is-2025 tabular-num ${
+                bankEditionFilter === '2025' ? 'active' : ''
+              }`}
+              onClick={() => {
+                setBankEditionFilter('2025');
+                setQuestionPage(1);
+              }}
+            >
+              CAT 2025 ({activeTrack2025Count})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={bankEditionFilter === '2026'}
+              data-testid="admin-mode-2026"
+              className={`admin-mode-btn is-2026 tabular-num ${
+                bankEditionFilter === '2026' ? 'active' : ''
+              }`}
+              onClick={() => {
+                setBankEditionFilter('2026');
+                setQuestionPage(1);
+              }}
+            >
+              CAT 2026 ({activeTrack2026Count})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={bankEditionFilter === '2027'}
+              data-testid="admin-mode-2027"
+              className={`admin-mode-btn is-2027 tabular-num ${
+                bankEditionFilter === '2027' ? 'active' : ''
+              }`}
+              onClick={() => {
+                setBankEditionFilter('2027');
+                setQuestionPage(1);
+              }}
+            >
+              CAT 2027 ({activeTrack2027Count})
+            </button>
+
+            <select
+              aria-label="Filter subtes bank soal"
+              className="admin-subtest-select"
+              value={bankSubtestFilter}
+              onChange={e => {
+                setBankSubtestFilter(e.target.value);
+                setQuestionPage(1);
+              }}
+            >
+              <option value="ALL">Semua Subtes</option>
+              <option value="TWK">TWK</option>
+              <option value="TIU">TIU</option>
+              <option value="TKP">TKP</option>
+              <option value="TEKNIS">Kompetensi Teknis / SJT</option>
+              <option value="MANAJERIAL">Manajerial</option>
+              <option value="SOSIOKULTURAL">Sosiokultural</option>
+              <option value="WAWANCARA">Wawancara</option>
+            </select>
           </div>
 
           <div className="admin-toolbar admin-questions-toolbar">
@@ -1681,16 +1912,26 @@ export default function Admin({
               <Search size={16} />
               <input
                 aria-label="Cari soal"
-                placeholder="Cari kode, materi, atau isi soal…"
+                placeholder="Cari kode, regulasi, materi, atau isi soal…"
                 value={query}
-                onChange={e => setQuery(e.target.value)}
+                onChange={e => {
+                  setQuery(e.target.value);
+                  setQuestionPage(1);
+                }}
               />
             </label>
             <div className="admin-questions-actions">
               <button
                 type="button"
                 className="btn secondary small"
-                onClick={() => setEdit(fresh())}
+                onClick={() =>
+                  setEdit(
+                    fresh(
+                      bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
+                      bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
+                    )
+                  )
+                }
               >
                 <Plus size={15} />
                 Tambah soal
@@ -1830,32 +2071,34 @@ export default function Admin({
             <button
               className="text-button"
               onClick={() => {
-                const blob = new Blob(
-                  [JSON.stringify(rows.map(r => r.payload), null, 2)],
-                  { type: 'application/json' }
-                );
+                const exportList = filteredRows.map(r => r.payload);
+                const blob = new Blob([JSON.stringify(exportList, null, 2)], {
+                  type: 'application/json'
+                });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'bank-soal-admin.json';
+                a.download = `bank-soal-${bankTrackFilter.toLowerCase()}-${bankEditionFilter.toLowerCase()}.json`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
               }}
             >
-              Ekspor bank JSON (termasuk kunci, khusus admin)
+              Ekspor JSON filter aktif ({filteredRows.length} soal)
             </button>
 
             <button
               className="text-button"
               onClick={() => {
-                const csv = buildSafeCsvFromQuestions(rows.map(r => r.payload));
+                const csv = buildSafeCsvFromQuestions(
+                  filteredRows.map(r => r.payload)
+                );
                 const blob = new Blob([csv], {
                   type: 'text/csv;charset=utf-8;'
                 });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'bank-soal-admin-aman.csv';
+                a.download = `bank-soal-${bankTrackFilter.toLowerCase()}-${bankEditionFilter.toLowerCase()}-aman.csv`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
               }}
@@ -1864,7 +2107,7 @@ export default function Admin({
                 size={13}
                 style={{ verticalAlign: 'middle', marginRight: 4 }}
               />
-              Ekspor CSV Aman (Anti-Formula Injection)
+              Ekspor CSV Aman ({filteredRows.length} soal)
             </button>
           </div>
 
@@ -1873,6 +2116,7 @@ export default function Admin({
               <thead>
                 <tr>
                   <th>Kode</th>
+                  <th>Jenis Tes &amp; Mode</th>
                   <th>Materi</th>
                   <th>Soal</th>
                   <th>Versi</th>
@@ -1880,29 +2124,50 @@ export default function Admin({
                 </tr>
               </thead>
               <tbody>
-                {pagedRows.map(r => (
-                  <tr key={r.code}>
-                    <td data-label="Kode">
-                      <strong>{r.code}</strong>
-                      {r.archived && (
-                        <small style={{ marginLeft: 6 }}>Diarsipkan</small>
-                      )}
-                    </td>
-                    <td data-label="Materi">
-                      <span className="pill">
-                        {r.payload.subTrack || r.payload.category}
-                      </span>
-                    </td>
-                    <td data-label="Soal">{r.payload.stem}</td>
-                    <td data-label="Versi">v{r.version}</td>
-                    <td data-label="Tindakan" className="admin-table-actions-cell">
-                      <button
-                        type="button"
-                        className="btn secondary small"
-                        onClick={() => setEdit(structuredClone(r.payload))}
+                {pagedRows.map(r => {
+                  const tr = classifyQuestionTrack(r.payload);
+                  const ed = classifyQuestionEdition(r.payload);
+                  return (
+                    <tr key={r.code}>
+                      <td data-label="Kode">
+                        <strong>{r.code}</strong>
+                        {r.archived && (
+                          <small style={{ marginLeft: 6 }}>Diarsipkan</small>
+                        )}
+                      </td>
+                      <td data-label="Jenis Tes & Mode">
+                        <div className="admin-row-track-badges">
+                          <span className="pill">{getTrackLabel(tr)}</span>
+                          <span className={`pill edition-pill is-${ed}`}>
+                            CAT {ed}
+                          </span>
+                        </div>
+                      </td>
+                      <td data-label="Materi">
+                        <span className="pill">
+                          {r.payload.subTrack || r.payload.category}
+                        </span>
+                      </td>
+                      <td data-label="Soal">
+                        <div>{r.payload.stem}</div>
+                        {r.payload.regulationRef && (
+                          <small className="text-muted">
+                            {r.payload.regulationRef}
+                          </small>
+                        )}
+                      </td>
+                      <td data-label="Versi">v{r.version}</td>
+                      <td
+                        data-label="Tindakan"
+                        className="admin-table-actions-cell"
                       >
-                        Edit
-                      </button>
+                        <button
+                          type="button"
+                          className="btn secondary small"
+                          onClick={() => setEdit(structuredClone(r.payload))}
+                        >
+                          Edit
+                        </button>
                       <button
                         type="button"
                         className="icon"
@@ -1943,9 +2208,10 @@ export default function Admin({
                       >
                         <Archive size={16} />
                       </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -2304,6 +2570,46 @@ export default function Admin({
                     <option>TWK</option>
                     <option>TIU</option>
                     <option>TKP</option>
+                  </select>
+                </label>
+              </div>
+              <div className="form-grid">
+                <label>
+                  Jenis Tes
+                  <select
+                    value={classifyQuestionTrack(edit)}
+                    onChange={e => {
+                      const testTrack = e.target.value as TrialTrackId;
+                      setEdit({
+                        ...edit,
+                        testTrack,
+                        examTrack: testTrack === 'CPNS_UMUM' ? 'CPNS' : 'PPPK'
+                      });
+                    }}
+                  >
+                    {TRIAL_TRACKS.map(track => (
+                      <option key={track.id} value={track.id}>
+                        {track.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Mode Soal CAT
+                  <select
+                    value={classifyQuestionEdition(edit)}
+                    onChange={e =>
+                      setEdit({
+                        ...edit,
+                        examEdition: e.target.value as ExamEdition
+                      })
+                    }
+                  >
+                    <option value="2025">Mode CAT 2025 (Arsip &amp; FR)</option>
+                    <option value="2026">Mode CAT 2026 (Aktual &amp; FR)</option>
+                    <option value="2027">
+                      Mode CAT 2027 (Kisi-kisi Terbaru)
+                    </option>
                   </select>
                 </label>
               </div>

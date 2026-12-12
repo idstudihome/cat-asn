@@ -26,6 +26,7 @@ import type {
   ParticipantProfile2027,
   Question
 } from '../types';
+import { FiguralDiagram, FiguralTileSvg } from './FiguralDiagram';
 
 export type ExamTextScale = 'normal' | 'comfort' | 'large';
 
@@ -85,6 +86,7 @@ export function SscasnQuestionBody({
       data-text-scale={textScale}
     >
       <legend className="eye-comfort-stem">{q.stem}</legend>
+      {q.visual && <FiguralDiagram visual={q.visual} />}
       <div className="options eye-comfort-options">
         {q.options.map(o => {
           const isSelected = picked === o.id;
@@ -101,8 +103,10 @@ export function SscasnQuestionBody({
             <label
               key={o.id}
               className={`option eye-comfort-option ${
-                isSelected ? 'selected' : ''
-              } ${disabled ? 'locked' : ''} ${reviewClass}`.trim()}
+                o.visualTile ? 'opt-has-visual' : ''
+              } ${isSelected ? 'selected' : ''} ${
+                disabled ? 'locked' : ''
+              } ${reviewClass}`.trim()}
             >
               <input
                 aria-label={`${o.id} ${o.text}`}
@@ -114,6 +118,15 @@ export function SscasnQuestionBody({
                 onChange={() => onPick(o.id)}
               />
               <span className="option-letter eye-comfort-letter">{o.id}</span>
+              {o.visualTile && (
+                <span className="opt-visual-preview">
+                  <FiguralTileSvg
+                    tile={o.visualTile}
+                    size={58}
+                    label={`Gambar opsi ${o.id}`}
+                  />
+                </span>
+              )}
               <span className="option-text-body">{o.text}</span>
               {reviewMode && isBestOption ? (
                 <span className="option-state-pill correct-pill">
@@ -425,13 +438,13 @@ export function SscasnExamView({
         </div>
       </header>
 
-      {/* C. COMPACT 1-ROW PROGRESS SUMMARY BAR (Tidak Memakan Layar di HP) */}
+      {/* C. COMPACT 1-ROW PROGRESS SUMMARY BAR (Status counters desktop-only; mobile shows them inside Daftar Soal) */}
       <section
         className="cat-status-bar compact-exam-summary-bar"
         aria-label="Ringkasan Status Jawaban"
       >
         <div className="compact-summary-row">
-          <div className="cat-counters compact-counters-strip">
+          <div className="cat-counters compact-counters-strip desktop-only-counters">
             <span className="cat-counter green tabular-num">
               <i aria-hidden="true">
                 <Check size={11} strokeWidth={2.6} />
@@ -505,16 +518,8 @@ export function SscasnExamView({
         )}
       </section>
 
-      {telemetryNotice && (
-        <div
-          className="notice"
-          role="status"
-          data-testid="integrity-telemetry-notice"
-        >
-          <AlertTriangle size={16} />
-          <span>{telemetryNotice}</span>
-        </div>
-      )}
+      {/* Distraction-free fullscreen simulation: zero notifications/telemetry banners */}
+      {void telemetryNotice}
 
       <div className="exam-grid eye-comfort-grid">
         <section className="question-card cat-question-panel eye-comfort-card">
@@ -603,14 +608,12 @@ export function SscasnExamView({
 
               <button
                 type="button"
-                className="btn secondary thumb-drawer-trigger mobile-only-drawer-btn tabular-num"
-                aria-label={`Daftar Soal (${index + 1}/${totalQuestions})`}
+                className="btn secondary thumb-drawer-trigger mobile-only-drawer-btn"
+                aria-label="Daftar Soal"
                 onClick={() => setDrawerOpen(true)}
               >
                 <LayoutGrid size={15} aria-hidden="true" />
-                <span>
-                  Daftar Soal ({index + 1}/{totalQuestions})
-                </span>
+                <span>Daftar Soal</span>
               </button>
             </div>
 
@@ -819,6 +822,33 @@ export function SscasnExamView({
               >
                 <X size={18} />
               </button>
+            </div>
+
+            <div
+              className="drawer-status-summary-grid tabular-num"
+              data-testid="exam-drawer-status-summary"
+            >
+              <div className="drawer-status-tile is-answered">
+                <i aria-hidden="true">
+                  <Check size={12} strokeWidth={2.6} />
+                </i>
+                <span className="drawer-status-label">Sudah Dijawab</span>
+                <strong>{answeredCount}</strong>
+              </div>
+              <div className="drawer-status-tile is-unanswered">
+                <i aria-hidden="true">
+                  <AlertTriangle size={12} strokeWidth={2.4} />
+                </i>
+                <span className="drawer-status-label">Belum Dijawab</span>
+                <strong>{unansweredCount}</strong>
+              </div>
+              <div className="drawer-status-tile is-flagged">
+                <i aria-hidden="true">
+                  <HelpCircle size={12} strokeWidth={2.4} />
+                </i>
+                <span className="drawer-status-label">Ragu-ragu</span>
+                <strong>{flaggedCount}</strong>
+              </div>
             </div>
 
             <div

@@ -9,22 +9,86 @@ export type QuestionCategory =
   | 'PPPK_KE_ASN'
   | 'NON_GURU_ASN';
 
+export type FiguralDotPosition =
+  | 'tl'
+  | 'tr'
+  | 'br'
+  | 'bl'
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'center';
+
+export type FiguralTileSpec = {
+  outer?: 'square' | 'circle' | 'triangle' | 'diamond' | 'pentagon' | 'hexagon' | 'none';
+  outerFill?: 'none' | 'solid' | 'striped' | 'half-left' | 'half-top';
+  outerRotate?: number;
+  arrowAngle?: number;
+  arrowStyle?: 'pointer' | 'chevron' | 'l-bar' | 'double';
+  dotPos?: FiguralDotPosition;
+  dotFill?: 'solid' | 'hollow';
+  dot2Pos?: FiguralDotPosition;
+  dot2Fill?: 'solid' | 'hollow';
+  innerShape?: 'circle' | 'square' | 'triangle' | 'diamond' | 'cross' | 'bars';
+  innerFill?: 'solid' | 'hollow';
+  innerCount?: number;
+  lines?: 'h' | 'v' | 'diag1' | 'diag2' | 'plus' | 'x';
+  flipX?: boolean;
+  isUnknown?: boolean;
+};
+
+export type FiguralVisualSpec =
+  | {
+      kind: 'sequence';
+      caption?: string;
+      tiles: FiguralTileSpec[];
+    }
+  | {
+      kind: 'analogy';
+      caption?: string;
+      a: FiguralTileSpec;
+      b: FiguralTileSpec;
+      c: FiguralTileSpec;
+    }
+  | {
+      kind: 'matrix3x3';
+      caption?: string;
+      cells: FiguralTileSpec[]; // 9 cells (index 8 is usually { isUnknown: true })
+    }
+  | {
+      kind: 'single';
+      tile: FiguralTileSpec;
+    };
+
 export type Option = {
   id: string;
   text: string;
   score?: number;
   reason?: string;
+  visualTile?: FiguralTileSpec;
 };
+
+export type TrialTrackId =
+  | 'CPNS_UMUM'
+  | 'PPPK_GURU'
+  | 'PPPK_NAKES'
+  | 'PPPK_NONGURU_TEKNIS';
+
+export type ExamEdition = '2025' | '2026' | '2027';
 
 export type Question = {
   code: string;
   category: 'TWK' | 'TIU' | 'TKP';
   subTrack?: QuestionCategory;
   examTrack?: 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
+  testTrack?: TrialTrackId;
+  examEdition?: ExamEdition;
   topic: string;
   regulationRef?: string;
-  difficulty?: 'Standar' | 'HOTS';
+  difficulty?: 'Standar' | 'Sedang' | 'HOTS';
   stem: string;
+  visual?: FiguralVisualSpec;
   options: Option[];
   explanation?: string;
   tip?: string;

@@ -1,0 +1,8 @@
+{
+  "name": "CAT Siap ASN 2027",
+  "description": "Platform persiapan dan simulasi CAT BKN CPNS & PPPK 2027 lengkap dengan latihan FR 2024-2025, audio tutor Gemini 3.8 TTS, simulasi layar penuh CAT 2027, dan ekspor modul PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

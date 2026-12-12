@@ -23,6 +23,7 @@ import {
   QrCode,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Target,
   TrendingUp,
   User,
@@ -39,7 +40,10 @@ import {
   writer,
   checkServerLoginGuard
 } from './api';
-import { demo } from './demo';
+import {
+  TRIAL_QUESTIONS_BY_TRACK,
+  TRIAL_TRACKS
+} from './demo';
 import {
   SscasnExamView,
   SscasnResultView,
@@ -53,6 +57,10 @@ import {
 } from './components/SscasnExamView';
 import BankExplorer2027 from './components/BankExplorer2027';
 import QrisCheckoutModal from './components/QrisCheckoutModal';
+import MemberLatihanView from './components/MemberLatihanView';
+import MemberSimulasiView from './components/MemberSimulasiView';
+import MemberAccountView from './components/MemberAccountView';
+import BackToTopButton from './components/BackToTopButton';
 import {
   ALL_2027_QUESTIONS,
   PACKAGES_2027
@@ -73,6 +81,7 @@ import {
   getSalesPackages,
   getTestimonials,
   isPendingApprovalUser,
+  resumeLocalAttemptWithRemainingSeconds,
   saveLocalAnswer,
   saveParticipantProfile,
   setAttemptFlags,
@@ -92,6 +101,15 @@ import {
   submitExamBatchWithRetry,
   toggleFlagInDraftSync
 } from './engine/catExamEngine';
+import {
+  clearActiveExamResume,
+  computeResumedExpiresAt,
+  exitAppFullscreen,
+  loadActiveExamResume,
+  requestAppFullscreen,
+  saveActiveExamResume,
+  setImmersiveExamChrome
+} from './engine/examFocusGuard';
 import type {
   Attempt,
   ExamSyncStatus,
@@ -102,7 +120,8 @@ import type {
   PublicContent2027,
   Question,
   SalesPackage2027,
-  Testimonial2027
+  Testimonial2027,
+  TrialTrackId
 } from './types';
 import type { Session } from '@supabase/supabase-js';
 
@@ -118,7 +137,17 @@ const LottieLightBadge = lazy(
   () => import('./components/motion/LottieLightBadge')
 );
 
-type Page = 'home' | 'history' | 'admin' | 'exam' | 'result' | 'demo' | 'bank2027';
+type Page =
+  | 'home'
+  | 'latihan'
+  | 'simulasi'
+  | 'account'
+  | 'history'
+  | 'admin'
+  | 'exam'
+  | 'result'
+  | 'demo'
+  | 'bank2027';
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: string }>;
@@ -181,6 +210,8 @@ export default function App() {
   const [desktop, setDesktop] = useState(
     () => !!window.matchMedia?.('(min-width:1024px)')?.matches
   );
+  const [demoTrack, setDemoTrack] = useState<TrialTrackId>('CPNS_UMUM');
+  const [demoStarted, setDemoStarted] = useState(false);
   const [demoIndex, setDemoIndex] = useState(0);
   const [demoChoice, setDemoChoice] = useState('');
   const [demoChecked, setDemoChecked] = useState(false);
@@ -191,6 +222,7 @@ export default function App() {
   const [demoNavFilter, setDemoNavFilter] = useState<NavFilterTab>('all');
   const [demoFinished, setDemoFinished] = useState(false);
   const [demoConfirmFinish, setDemoConfirmFinish] = useState(false);
+  const [examPaused, setExamPaused] = useState(false);
   const [examTextScale, setExamTextScale] = useState<ExamTextScale>(() =>
     getSavedExamTextScale()
   );
@@ -204,10 +236,18 @@ export default function App() {
   const anchor = useRef(performance.now());
   const clockOffsetRef = useRef(0);
   const awayStartRef = useRef<number | null>(null);
+  const indexRef = useRef(0);
+  const secondsRef = useRef(0);
+  const pausedRemainingRef = useRef<number | null>(null);
+  const examPausedRef = useRef(false);
   const actionLock = useRef(false);
   const autoFinished = useRef('');
   const drawer = useRef<HTMLElement | null>(null);
   const mainContentRef = useRef<HTMLElement | null>(null);
+
+  indexRef.current = index;
+  secondsRef.current = seconds;
+  examPausedRef.current = examPaused;
 
   const isPremiumUser =
     (!!session && !!profile?.enabled) || (!prodMode && localRole !== null);
@@ -259,13 +299,18 @@ export default function App() {
     );
     setSyncStatus('synced');
     anchor.current = performance.now();
-    setSeconds(
-      computeServerRemainingSeconds(
-        mergedAttempt.expires_at,
-        clockOffsetRef.current
-      )
+    const initialRemaining = computeServerRemainingSeconds(
+      mergedAttempt.expires_at,
+      clockOffsetRef.current
     );
-    if (mergedAttempt.status !== 'active') setPage('result');
+    setSeconds(initialRemaining);
+    if (mergedAttempt.status !== 'active') {
+      clearActiveExamResume();
+      void exitAppFullscreen();
+      setExamPaused(false);
+      pausedRemainingRef.current = null;
+      setPage('result');
+    }
   };
 
   async function run(fn: () => Promise<void>) {
@@ -410,8 +455,67 @@ export default function App() {
     }
   }, [sidebar, desktop]);
 
+  // Auto-resume active unfinished simulation when user reopens browser/webapp
   useEffect(() => {
-    if (page !== 'exam' || !attempt || attempt.status !== 'active') return;
+    if (prodMode) return;
+    const savedResume = loadActiveExamResume();
+    if (!savedResume || !savedResume.isLocal) return;
+    const restored = resumeLocalAttemptWithRemainingSeconds(
+      savedResume.attemptId,
+      savedResume.remainingSeconds
+    );
+    if (!restored || restored.status !== 'active') {
+      clearActiveExamResume();
+      return;
+    }
+    const targetIdx = Math.min(
+      Math.max(0, savedResume.lastQuestionIndex),
+      Math.max(0, restored.questions.length - 1)
+    );
+    setIndex(targetIdx);
+    setExamPaused(false);
+    pausedRemainingRef.current = null;
+    setSidebar(false);
+    setError('');
+    setConfirmNotice('');
+    setTelemetryNotice('');
+    setPage('exam');
+    setData(restored);
+    void requestAppFullscreen();
+  }, []);
+
+  // Distraction-free fullscreen mode for ALL CAT simulations + automatic fullscreen re-entry
+  useEffect(() => {
+    if (page !== 'exam') {
+      setImmersiveExamChrome(false);
+      void exitAppFullscreen();
+      return;
+    }
+    setImmersiveExamChrome(true);
+    void requestAppFullscreen();
+    const reenterOnGesture = () => {
+      if (page === 'exam') {
+        void requestAppFullscreen();
+      }
+    };
+    window.addEventListener('pointerdown', reenterOnGesture, { passive: true });
+    window.addEventListener('keydown', reenterOnGesture, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', reenterOnGesture);
+      window.removeEventListener('keydown', reenterOnGesture);
+    };
+  }, [page]);
+
+  // Countdown timer (strictly paused whenever examPaused === true)
+  useEffect(() => {
+    if (
+      page !== 'exam' ||
+      !attempt ||
+      attempt.status !== 'active' ||
+      examPaused
+    ) {
+      return;
+    }
     const id = setInterval(
       () =>
         setSeconds(
@@ -423,27 +527,95 @@ export default function App() {
       500
     );
     return () => clearInterval(id);
-  }, [page, attempt]);
+  }, [page, attempt, examPaused]);
 
+  // Persist last opened question index continuously during active simulation
   useEffect(() => {
     if (page !== 'exam' || !attempt || attempt.status !== 'active') return;
-    const onVisibility = () => {
-      if (document.hidden) {
-        awayStartRef.current = Date.now();
-        const currentDraft =
-          recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
-        const updatedTelemetry = recordAwayStart(
-          currentDraft.telemetry,
-          'visibility'
+    saveActiveExamResume({
+      attemptId: attempt.id,
+      packageId: attempt.package_id,
+      isLocal: Boolean(attempt.is_local),
+      lastQuestionIndex: index,
+      remainingSeconds: secondsRef.current,
+      paused: examPausedRef.current,
+      pausedAt: examPausedRef.current ? Date.now() : null
+    });
+  }, [page, attempt?.id, attempt?.status, index]);
+
+  // Auto-Pause when leaving browser/app, and Auto-Resume + Fullscreen on return (zero notifications)
+  useEffect(() => {
+    if (page !== 'exam' || !attempt || attempt.status !== 'active') return;
+
+    const pauseSimulation = (reason: 'visibility' | 'blur') => {
+      const frozenSeconds =
+        pausedRemainingRef.current !== null
+          ? pausedRemainingRef.current
+          : secondsRef.current;
+      pausedRemainingRef.current = frozenSeconds;
+      examPausedRef.current = true;
+      setExamPaused(true);
+      awayStartRef.current = Date.now();
+
+      const currentDraft =
+        recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
+      const updatedTelemetry = recordAwayStart(currentDraft.telemetry, reason);
+      persistExamDraftSync({
+        ...currentDraft,
+        currentIndex: indexRef.current,
+        telemetry: updatedTelemetry
+      });
+      saveActiveExamResume({
+        attemptId: attempt.id,
+        packageId: attempt.package_id,
+        isLocal: Boolean(attempt.is_local),
+        lastQuestionIndex: indexRef.current,
+        remainingSeconds: frozenSeconds,
+        paused: true,
+        pausedAt: Date.now()
+      });
+    };
+
+    const resumeSimulation = () => {
+      if (document.hidden) return;
+      void requestAppFullscreen();
+
+      if (examPausedRef.current && pausedRemainingRef.current !== null) {
+        const restoredSeconds = pausedRemainingRef.current;
+        pausedRemainingRef.current = null;
+        examPausedRef.current = false;
+        setExamPaused(false);
+
+        const nextExpiresAt = computeResumedExpiresAt(
+          restoredSeconds,
+          Date.now(),
+          clockOffsetRef.current
         );
-        persistExamDraftSync({
-          ...currentDraft,
-          telemetry: updatedTelemetry
+        setSeconds(restoredSeconds);
+        setAttempt(prev =>
+          prev
+            ? {
+                ...prev,
+                expires_at: nextExpiresAt,
+                server_now: new Date().toISOString()
+              }
+            : prev
+        );
+        if (attempt.is_local) {
+          resumeLocalAttemptWithRemainingSeconds(attempt.id, restoredSeconds);
+        }
+        saveActiveExamResume({
+          attemptId: attempt.id,
+          packageId: attempt.package_id,
+          isLocal: Boolean(attempt.is_local),
+          lastQuestionIndex: indexRef.current,
+          remainingSeconds: restoredSeconds,
+          paused: false,
+          pausedAt: null
         });
-        setTelemetryNotice(
-          `Integritas Sesi CAT: Perpindahan tab tercatat (${updatedTelemetry.tab_switch_count}x). Tetap fokus pada layar ujian.`
-        );
-      } else if (awayStartRef.current !== null) {
+      }
+
+      if (awayStartRef.current !== null) {
         awayStartRef.current = null;
         const currentDraft =
           recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
@@ -453,25 +625,43 @@ export default function App() {
         );
         persistExamDraftSync({
           ...currentDraft,
+          currentIndex: indexRef.current,
           telemetry: updatedTelemetry
         });
       }
     };
-    const onBlur = () => {
-      if (document.hidden) return;
-      const currentDraft =
-        recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
-      const updatedTelemetry = recordAwayStart(currentDraft.telemetry, 'blur');
-      persistExamDraftSync({
-        ...currentDraft,
-        telemetry: updatedTelemetry
-      });
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        pauseSimulation('visibility');
+      } else {
+        resumeSimulation();
+      }
     };
+    const onBlur = () => {
+      pauseSimulation('blur');
+    };
+    const onFocus = () => {
+      resumeSimulation();
+    };
+    const onPageHide = () => {
+      pauseSimulation('visibility');
+    };
+    const onPageShow = () => {
+      resumeSimulation();
+    };
+
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
     };
   }, [page, attempt?.id, attempt?.status]);
 
@@ -643,9 +833,6 @@ export default function App() {
               <span className="callout-verified-badge">
                 <CheckCircle2 size={12} /> ULASAN PESERTA TERVERIFIKASI
               </span>
-              <span className="callout-counter-badge">
-                {currentIdx + 1} / {testimonials.length}
-              </span>
             </div>
             <p className="ugc-testimonial-text">“{currentTesti.text}”</p>
           </div>
@@ -677,6 +864,9 @@ export default function App() {
       return;
     }
     setPage(p);
+    if (p === 'demo') {
+      setDemoStarted(false);
+    }
     setSidebar(false);
     setError('');
     try {
@@ -694,25 +884,66 @@ export default function App() {
 
   async function openAttempt(id: string) {
     await run(async () => {
-      const a = id.startsWith('local-')
-        ? getLocalAttempt(id)
-        : await api<Attempt>('get', { attempt_id: id });
-      setIndex(0);
+      const savedResume = loadActiveExamResume();
+      let a: Attempt;
+      if (id.startsWith('local-')) {
+        if (savedResume && savedResume.attemptId === id) {
+          a =
+            resumeLocalAttemptWithRemainingSeconds(
+              id,
+              savedResume.remainingSeconds
+            ) || getLocalAttempt(id);
+        } else {
+          a = getLocalAttempt(id);
+        }
+      } else {
+        a = await api<Attempt>('get', { attempt_id: id });
+      }
+      const resumeIdx =
+        a.status === 'active' && savedResume?.attemptId === id
+          ? Math.min(savedResume.lastQuestionIndex, Math.max(0, a.questions.length - 1))
+          : 0;
+      setIndex(resumeIdx);
+      setExamPaused(false);
+      pausedRemainingRef.current = null;
+      setError('');
+      setConfirmNotice('');
+      setTelemetryNotice('');
+      setSidebar(false);
+      if (a.status === 'active') {
+        void requestAppFullscreen();
+      }
       setPage(a.status === 'active' ? 'exam' : 'result');
       setData(a);
     });
   }
 
   function startLocalPackageSession(pkg: Package) {
+    void requestAppFullscreen();
     const a = startLocalAttempt(pkg.id);
     setIndex(0);
     setFlags({});
+    setExamPaused(false);
+    pausedRemainingRef.current = null;
+    setError('');
+    setConfirmNotice('');
+    setTelemetryNotice('');
+    setSidebar(false);
     setLogin(false);
     setShowQris(false);
     setPendingPackage(null);
     setSelectedLocalPkg(null);
     setPage('exam');
     setData(a);
+    saveActiveExamResume({
+      attemptId: a.id,
+      packageId: pkg.id,
+      isLocal: true,
+      lastQuestionIndex: 0,
+      remainingSeconds: pkg.duration,
+      paused: false,
+      pausedAt: null
+    });
     setHistory(getLocalHistory());
   }
 
@@ -723,6 +954,7 @@ export default function App() {
       setLogin(true);
       return;
     }
+    void requestAppFullscreen();
     if (
       !prodMode &&
       (pendingPackage.id === 'pppk-kompetensi-25' ||
@@ -746,8 +978,26 @@ export default function App() {
       });
       setIndex(0);
       setFlags({});
+      setExamPaused(false);
+      pausedRemainingRef.current = null;
+      setError('');
+      setConfirmNotice('');
+      setTelemetryNotice('');
+      setSidebar(false);
       setPage('exam');
       setData(a);
+      saveActiveExamResume({
+        attemptId: a.id,
+        packageId: pendingPackage.id,
+        isLocal: false,
+        lastQuestionIndex: 0,
+        remainingSeconds: computeServerRemainingSeconds(
+          a.expires_at,
+          computeClockOffsetMs(a.server_now)
+        ),
+        paused: false,
+        pausedAt: null
+      });
       setPendingPackage(null);
     });
   }
@@ -1008,12 +1258,15 @@ export default function App() {
   ];
 
   const pageLabels: Record<Page, string> = {
-    home: isPremiumUser ? 'Dashboard VIP Anda' : 'Beranda',
-    history: 'Riwayat & Evaluasi',
+    home: 'Beranda',
+    latihan: 'Latihan FR 2024–2025',
+    simulasi: 'Simulasi CAT 2027',
+    account: 'Akun & Riwayat Belajar',
+    history: 'Akun & Riwayat Belajar',
     admin: 'Panel Admin',
     exam: 'Ruang Ujian CAT BKN',
     result: 'Hasil Sesi CAT',
-    demo: 'Ruang Belajar CAT BKN',
+    demo: 'Uji Coba CAT BKN',
     bank2027: isPremiumUser
       ? 'Dashboard Bank Soal 2027'
       : 'Kisi-kisi 2027'
@@ -1036,10 +1289,37 @@ export default function App() {
       ? packages
       : defaults;
 
-  const currentDemoQ = demo[demoIndex];
-  const demoAnsweredCount = Object.keys(demoScores).length;
-  const demoAccumulatedScore = Object.values(demoScores).reduce((a, b) => a + b, 0);
+  const activeDemoQuestions = TRIAL_QUESTIONS_BY_TRACK[demoTrack];
+  const activeDemoTrackMeta =
+    TRIAL_TRACKS.find(t => t.id === demoTrack) || TRIAL_TRACKS[0];
+  const currentDemoQ = activeDemoQuestions[demoIndex] || activeDemoQuestions[0];
+  const demoAnsweredCount = activeDemoQuestions.filter(
+    item => demoScores[item.code] !== undefined
+  ).length;
+  const demoFlaggedCount = activeDemoQuestions.filter(
+    item => !!demoFlags[item.code]
+  ).length;
+  const demoAccumulatedScore = activeDemoQuestions.reduce(
+    (sum, item) => sum + (demoScores[item.code] ?? 0),
+    0
+  );
   const demoMaxPossible = demoAnsweredCount * 5;
+
+  function selectDemoTrack(nextTrack: TrialTrackId) {
+    setDemoTrack(nextTrack);
+    setDemoStarted(true);
+    setDemoIndex(0);
+    setDemoChoice('');
+    setDemoChecked(false);
+    setDemoFinished(false);
+    setDemoScoreExpanded(false);
+    setDemoNavFilter('all');
+    try {
+      window.scrollTo(0, 0);
+    } catch {
+      // Ignore in jsdom
+    }
+  }
 
   function checkCurrentDemoAnswer() {
     if (!demoChoice || !currentDemoQ) return;
@@ -1049,18 +1329,25 @@ export default function App() {
     setDemoChecked(true);
   }
 
+  const isExamFullscreen = page === 'exam';
+
   return (
-    <div className={`app ${sidebar ? 'nav-open' : 'nav-collapsed'}`}>
+    <div
+      className={`app ${sidebar && !isExamFullscreen ? 'nav-open' : 'nav-collapsed'} ${
+        isExamFullscreen ? 'exam-fullscreen-active' : ''
+      }`}
+    >
       <a className="skip-link" href="#konten-utama">
         Lewati ke konten
       </a>
-      {sidebar && !desktop && (
+      {sidebar && !desktop && !isExamFullscreen && (
         <button
           className="scrim"
           aria-label="Tutup menu"
           onClick={() => setSidebar(false)}
         />
       )}
+      {!isExamFullscreen && (
       <aside
         id="app-sidebar"
         ref={drawer}
@@ -1088,74 +1375,97 @@ export default function App() {
           {isPremiumUser ? 'DASHBOARD MEMBER VIP' : 'NAVIGASI UTAMA'}
         </div>
         <nav>
-          <button
-            className={page === 'home' ? 'active' : ''}
-            onClick={() => go('home')}
-          >
-            <LayoutDashboard size={19} />
-            {isPremiumUser ? 'Beranda' : 'Beranda'}
-          </button>
-          <button
-            className={page === 'bank2027' ? 'active' : ''}
-            onClick={() => go('bank2027')}
-          >
-            <Database size={19} />
-            {isPremiumUser
-              ? `Bank Soal (${ALL_2027_QUESTIONS.length})`
-              : 'Kisi-kisi 2027'}
-          </button>
-          <button
-            className={page === 'demo' ? 'active' : ''}
-            onClick={() => {
-              setDemoIndex(0);
-              setDemoChoice('');
-              setDemoChecked(false);
-              go('demo');
-            }}
-          >
-            <BookOpen size={19} />
-            Ruang Belajar
-          </button>
-          {isPremiumUser && (
-            <button
-              className={page === 'history' ? 'active' : ''}
-              onClick={() => go('history')}
-            >
-              <TrendingUp size={19} />
-              Riwayat belajar
-            </button>
-          )}
-          {isAdminUser && (
-            <button
-              className={page === 'admin' ? 'active' : ''}
-              onClick={() => go('admin')}
-            >
-              <ShieldCheck size={19} />
-              Panel admin
-            </button>
-          )}
-          {!isPremiumUser ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSidebar(false);
-                setLogin(true);
-              }}
-            >
-              <User size={19} />
-              Portal Akun & Kode Login
-            </button>
+          {isPremiumUser ? (
+            <>
+              <button
+                className={page === 'home' ? 'active' : ''}
+                onClick={() => go('home')}
+              >
+                <LayoutDashboard size={19} />
+                Beranda
+              </button>
+              <button
+                className={page === 'latihan' ? 'active' : ''}
+                onClick={() => go('latihan')}
+              >
+                <BookOpen size={19} />
+                Latihan
+              </button>
+              <button
+                className={page === 'simulasi' ? 'active' : ''}
+                onClick={() => go('simulasi')}
+              >
+                <Target size={19} />
+                Simulasi
+              </button>
+              <button
+                className={
+                  page === 'account' || page === 'history' ? 'active' : ''
+                }
+                onClick={() => go('account')}
+              >
+                <User size={19} />
+                Akun
+              </button>
+              {isAdminUser && (
+                <button
+                  className={page === 'admin' ? 'active' : ''}
+                  onClick={() => go('admin')}
+                >
+                  <ShieldCheck size={19} />
+                  Panel admin
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebar(false);
+                  signOutAll();
+                }}
+              >
+                <LogOut size={19} />
+                Keluar Akun
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setSidebar(false);
-                signOutAll();
-              }}
-            >
-              <LogOut size={19} />
-              Keluar Akun
-            </button>
+            <>
+              <button
+                className={page === 'home' ? 'active' : ''}
+                onClick={() => go('home')}
+              >
+                <LayoutDashboard size={19} />
+                Beranda
+              </button>
+              <button
+                className={page === 'bank2027' ? 'active' : ''}
+                onClick={() => go('bank2027')}
+              >
+                <Database size={19} />
+                Kisi-kisi 2027
+              </button>
+              <button
+                className={page === 'demo' ? 'active' : ''}
+                onClick={() => {
+                  setDemoIndex(0);
+                  setDemoChoice('');
+                  setDemoChecked(false);
+                  go('demo');
+                }}
+              >
+                <BookOpen size={19} />
+                Uji Coba
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebar(false);
+                  setLogin(true);
+                }}
+              >
+                <User size={19} />
+                Portal Akun & Kode Login
+              </button>
+            </>
           )}
         </nav>
 
@@ -1196,8 +1506,10 @@ export default function App() {
           </span>
         </div>
       </aside>
+      )}
 
       <div className="main">
+        {!isExamFullscreen && (
         <header className="topbar">
           <div className="topbar-left">
             <a
@@ -1224,54 +1536,85 @@ export default function App() {
 
           <div className="topbar-right">
             <nav className="desktop-top-nav" aria-label="Menu utama header">
-              <button
-                type="button"
-                className={page === 'home' ? 'active' : ''}
-                onClick={() => go('home')}
-              >
-                <LayoutDashboard size={16} />
-                <span>Beranda</span>
-              </button>
-              <button
-                type="button"
-                className={page === 'bank2027' ? 'active' : ''}
-                onClick={() => go('bank2027')}
-              >
-                <Database size={16} />
-                <span>Modul</span>
-              </button>
-              <button
-                type="button"
-                className={page === 'demo' ? 'active' : ''}
-                onClick={() => {
-                  setDemoIndex(0);
-                  setDemoChoice('');
-                  setDemoChecked(false);
-                  go('demo');
-                }}
-              >
-                <BookOpen size={16} />
-                <span>Ruang Belajar</span>
-              </button>
-              {isPremiumUser && (
-                <button
-                  type="button"
-                  className={page === 'history' ? 'active' : ''}
-                  onClick={() => go('history')}
-                >
-                  <TrendingUp size={16} />
-                  <span>Riwayat Belajar</span>
-                </button>
-              )}
-              {isAdminUser && (
-                <button
-                  type="button"
-                  className={page === 'admin' ? 'active' : ''}
-                  onClick={() => go('admin')}
-                >
-                  <ShieldCheck size={16} />
-                  <span>Admin</span>
-                </button>
+              {isPremiumUser ? (
+                <>
+                  <button
+                    type="button"
+                    className={page === 'home' ? 'active' : ''}
+                    onClick={() => go('home')}
+                  >
+                    <LayoutDashboard size={16} />
+                    <span>Beranda</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={page === 'latihan' ? 'active' : ''}
+                    onClick={() => go('latihan')}
+                  >
+                    <BookOpen size={16} />
+                    <span>Latihan</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={page === 'simulasi' ? 'active' : ''}
+                    onClick={() => go('simulasi')}
+                  >
+                    <Target size={16} />
+                    <span>Simulasi</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      page === 'account' || page === 'history' ? 'active' : ''
+                    }
+                    onClick={() => go('account')}
+                  >
+                    <User size={16} />
+                    <span>Akun</span>
+                  </button>
+                  {isAdminUser && (
+                    <button
+                      type="button"
+                      className={page === 'admin' ? 'active' : ''}
+                      onClick={() => go('admin')}
+                    >
+                      <ShieldCheck size={16} />
+                      <span>Admin</span>
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={page === 'home' ? 'active' : ''}
+                    onClick={() => go('home')}
+                  >
+                    <LayoutDashboard size={16} />
+                    <span>Beranda</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={page === 'bank2027' ? 'active' : ''}
+                    onClick={() => go('bank2027')}
+                  >
+                    <Database size={16} />
+                    <span>Modul</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={page === 'demo' ? 'active' : ''}
+                    onClick={() => {
+                      setDemoIndex(0);
+                      setDemoChoice('');
+                      setDemoChecked(false);
+                      go('demo');
+                    }}
+                  >
+                    <BookOpen size={16} />
+                    <span>Uji Coba</span>
+                  </button>
+                </>
               )}
             </nav>
 
@@ -1320,14 +1663,15 @@ export default function App() {
             </button>
           </div>
         </header>
+        )}
 
-        {!online && (
+        {!isExamFullscreen && !online && (
           <div className="notice warning">
             <WifiOff size={18} strokeWidth={1.75} />
             Koneksi sempat terputus. Jawaban Anda aman tersimpan di perangkat ini dan akan dikirim ulang otomatis.
           </div>
         )}
-        {error && (
+        {!isExamFullscreen && error && (
           <div className="notice error" role="alert">
             {error}
             <button
@@ -1339,7 +1683,7 @@ export default function App() {
             </button>
           </div>
         )}
-        {confirmNotice && (
+        {!isExamFullscreen && confirmNotice && (
           <div
             className="notice modern-confirm-notice"
             role="status"
@@ -1359,7 +1703,7 @@ export default function App() {
             </button>
           </div>
         )}
-        {session && profile && !profile.enabled && (
+        {!isExamFullscreen && session && profile && !profile.enabled && (
           <div className="notice warning">
             Akun Anda sedang menunggu aktivasi pengelola. Sambil menunggu, Anda tetap bisa mencoba latihan diagnostik 10 soal.
           </div>
@@ -1408,36 +1752,30 @@ export default function App() {
                     <h1 className="gsap-mask-reveal">
                       Halo, {activeUser?.name || participant.fullName}
                     </h1>
-                    <p>
-                      Pilih simulasi CAT BKN atau buka bank soal untuk melanjutkan latihan Anda.
-                    </p>
+                    <p>Paket Anda siap digunakan.</p>
 
                     <div className="question-actions" style={{ marginTop: 14 }}>
                       <button
                         type="button"
                         className="btn"
-                        onClick={() =>
-                          setPendingPackage(
-                            scopedMemberExamPackages[0] || PACKAGES_2027[0]
-                          )
-                        }
+                        onClick={() => go('latihan')}
                       >
-                        Mulai Simulasi CAT <ArrowRight size={16} strokeWidth={1.75} />
+                        <BookOpen size={16} strokeWidth={1.75} /> Mulai Latihan
                       </button>
                       <button
                         type="button"
                         className="btn secondary"
-                        onClick={() => go('bank2027')}
+                        onClick={() => go('simulasi')}
                       >
-                        <Database size={16} strokeWidth={1.75} /> Bank Soal (
-                        {ALL_2027_QUESTIONS.length} Butir)
+                        <Target size={16} strokeWidth={1.75} /> Simulasi CAT 2027{' '}
+                        <ArrowRight size={15} strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
                         className="btn secondary"
-                        onClick={() => go('history')}
+                        onClick={() => go('account')}
                       >
-                        <TrendingUp size={16} strokeWidth={1.75} /> Riwayat Skor
+                        <User size={16} strokeWidth={1.75} /> Akun &amp; Unduh PDF
                       </button>
                     </div>
                   </div>
@@ -1471,11 +1809,15 @@ export default function App() {
                   </Suspense>
                   <div className="hero-copy">
                     <div className="hero-badge-cluster">
-                      <span className="hero-label single-line-hero-label">
+                      <span
+                        className="hero-batch-kicker"
+                        data-testid="hero-batch-kicker"
+                      >
+                        <span className="hero-batch-dot" aria-hidden="true" />
+                        <strong>Batch Terbatas</strong>
+                        <span className="hero-batch-sep" aria-hidden="true">·</span>
                         <span>
-                          {publicContent.heroBadge} · SISA{' '}
-                          <b className="tabular-num">{promo.quotaRemaining}</b>{' '}
-                          SLOT HARI INI
+                          Sisa <b className="tabular-num">{promo.quotaRemaining}</b> slot hari ini
                         </span>
                       </span>
                     </div>
@@ -1498,26 +1840,27 @@ export default function App() {
 
                     <p>{publicContent.heroDescription}</p>
 
-                    <div className="hero-promo-strip spotlight-surface">
-                      <div>
-                        <span className="hero-promo-kicker">
-                          PILIHAN PAKET TERBARU SESUAI BIDANG
-                        </span>
-                        <div className="hero-price-pair">
-                          <del className="tabular-num">
-                            {formatRupiah(promo.originalPrice)}
+                    <div className="hero-promo-strip hero-offer-card spotlight-surface">
+                      <div className="hero-offer-main">
+                        <div className="hero-offer-top-row">
+                          <span className="hero-save-ribbon tabular-num">
+                            Hemat {discountPct}%
+                          </span>
+                          <del className="hero-offer-original tabular-num">
+                            {formatRupiah(promo.originalPrice).replace(/^Rp\s?/, 'Rp.')}
                           </del>
-                          <strong className="tabular-num">
-                            Mulai{' '}
+                        </div>
+                        <div className="hero-price-pair">
+                          <strong className="hero-offer-price tabular-num">
                             {formatRupiah(
                               Math.min(
                                 ...salesPackages.map(p => p.discountPrice),
                                 promo.discountPrice
                               )
-                            )}
+                            ).replace(/^Rp\s?/, 'Rp.')}
                           </strong>
-                          <span className="hero-save-badge tabular-num">
-                            Hemat {discountPct}%
+                          <span className="hero-offer-caption">
+                            Sekali bayar · Akses penuh
                           </span>
                         </div>
                       </div>
@@ -1706,20 +2049,22 @@ export default function App() {
                       <h2>Simulasi & Latihan di Paket Anda</h2>
                       <p>{activeMemberSalesPkg?.title}</p>
                     </div>
-                    <label className="member-track-switcher">
-                      <span>Ganti fokus paket</span>
-                      <select
-                        aria-label="Pilih paket aktif"
-                        value={activeMemberSalesPkg?.id || ''}
-                        onChange={e => activateLocalVip('participant', e.target.value)}
-                      >
-                        {salesPackages.map(sp => (
-                          <option key={sp.id} value={sp.id}>
-                            {sp.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    {isAdminUser && (
+                      <label className="member-track-switcher">
+                        <span>Pratinjau paket (Admin)</span>
+                        <select
+                          aria-label="Pilih paket aktif"
+                          value={activeMemberSalesPkg?.id || ''}
+                          onChange={e => activateLocalVip('admin', e.target.value)}
+                        >
+                          {salesPackages.map(sp => (
+                            <option key={sp.id} value={sp.id}>
+                              {sp.title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                   </div>
 
                   <div className="member-modules-grid">
@@ -1777,46 +2122,22 @@ export default function App() {
                             : sp.trackType === 'cpns_teknis'
                               ? 'cpns-track'
                               : 'nonguru-track';
-                      const targetChips = (sp.targetFields || '')
-                        .split('·')
-                        .map(s => s.trim())
-                        .filter(Boolean);
                       return (
                         <article
                           key={sp.id}
                           className={`sales-package-card concise-pkg-card world-class-pkg-card pkg-modern-card high-craft-card spotlight-surface ${trackClass}`}
                         >
-                          <div className="sales-pkg-head">
-                            <span className="sales-pkg-badge">{sp.badge}</span>
+                          <div className="sales-pkg-head pkg-head-clean">
+                            <div className="sales-pkg-title-group">
+                              <h3>{sp.title}</h3>
+                              <p className="sales-pkg-subtitle">{sp.subtitle}</p>
+                            </div>
                             {pkgSavePct > 0 && (
                               <span className="sales-pkg-save">
                                 Hemat {pkgSavePct}%
                               </span>
                             )}
                           </div>
-
-                          <div className="sales-pkg-title-group">
-                            <h3>{sp.title}</h3>
-                            <p className="sales-pkg-subtitle">{sp.subtitle}</p>
-                          </div>
-
-                          {targetChips.length > 0 && (
-                            <div className="pkg-vacancy-section">
-                              <span className="pkg-section-micro-label">
-                                Formasi Terkait
-                              </span>
-                              <div
-                                className="pkg-vacancy-chips"
-                                aria-label="Lowongan formasi utama"
-                              >
-                                {targetChips.map((chip, cIdx) => (
-                                  <span className="pkg-vacancy-chip" key={cIdx}>
-                                    {chip}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
 
                           <div className="pkg-obtained-box">
                             <span className="pkg-obtained-label">
@@ -1862,23 +2183,35 @@ export default function App() {
                             </div>
                           </details>
 
-                          <div className="sales-pkg-footer">
+                          <div className="sales-pkg-footer pkg-footer-dock">
                             <div className="sales-pkg-price-box">
-                              <span className="price-caption">
-                                Sekali Bayar
-                              </span>
+                              <div className="sales-pkg-price-top">
+                                <span className="price-caption">
+                                  Sekali Bayar
+                                </span>
+                                <del className="tabular-num">
+                                  {formatRupiah(sp.originalPrice)}
+                                </del>
+                              </div>
                               <div className="price-nums">
-                                <del>{formatRupiah(sp.originalPrice)}</del>
-                                <strong>{formatRupiah(sp.discountPrice)}</strong>
+                                <strong className="tabular-num">
+                                  {formatRupiah(sp.discountPrice)}
+                                </strong>
                               </div>
                             </div>
                             <button
                               type="button"
-                              className="btn gold shimmer-btn pkg-dapatkan-btn"
-                              aria-label={`DAPATKAN ${sp.title}`}
+                              className="btn gold shimmer-btn pkg-dapatkan-btn pkg-buy-action-btn"
+                              aria-label={`Beli ${sp.title}`}
+                              title={`Beli ${sp.title}`}
                               onClick={() => openQrisForPackage(sp.id)}
                             >
-                              <QrCode size={15} strokeWidth={1.75} /> DAPATKAN
+                              <ShoppingBag
+                                size={18}
+                                strokeWidth={2.1}
+                                aria-hidden="true"
+                              />
+                              <span className="pkg-btn-label">Beli</span>
                             </button>
                           </div>
                         </article>
@@ -1912,7 +2245,7 @@ export default function App() {
                           <ChevronDown size={15} strokeWidth={1.75} />
                         </summary>
                         <p>
-                          Bisa. Kerjakan 10 soal diagnostik gratis di menu Ruang Belajar tanpa perlu akun.
+                          Bisa. Kerjakan 10 soal diagnostik gratis per jalur tes di menu Uji Coba tanpa perlu akun.
                         </p>
                       </details>
                       <details className="compact-faq-item">
@@ -1962,10 +2295,66 @@ export default function App() {
               className={`cat-exam-wrapper eye-comfort-exam-room scale-${examTextScale}`}
               data-testid="demo-exam-room"
             >
-              {/* B. STICKY EXAM HEADER & TIMER/STATUS PRESISI (Maksimal 56px di HP) */}
+              {!demoStarted ? (
+                <section
+                  className="trial-picker-screen"
+                  aria-label="Pilih Jenis Tes Uji Coba CAT BKN"
+                  data-testid="trial-track-selector"
+                >
+                  <div className="trial-picker-head">
+                    <h1>Pilih Jenis Tes Uji Coba</h1>
+                    <p>
+                      Pilih jalur formasi di bawah ini untuk mulai mengerjakan soal sesuai bidang tes Anda.
+                    </p>
+                  </div>
+                  <div
+                    className="trial-picker-grid"
+                    role="list"
+                    aria-label="Daftar jenis tes uji coba"
+                  >
+                    {TRIAL_TRACKS.map(track => (
+                      <button
+                        key={track.id}
+                        type="button"
+                        data-testid={`trial-track-btn-${track.id}`}
+                        className="trial-picker-card"
+                        onClick={() => selectDemoTrack(track.id)}
+                      >
+                        <div className="trial-picker-card-body">
+                          <strong>{track.label}</strong>
+                          <p>{track.subtitle}</p>
+                          <span className="trial-picker-subtests">
+                            {track.subtestsLabel}
+                          </span>
+                        </div>
+                        <span className="trial-picker-cta">
+                          Mulai <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : (
+                <>
+                  <div className="trial-active-bar" data-testid="trial-active-bar">
+                    <button
+                      type="button"
+                      className="trial-back-btn"
+                      data-testid="trial-change-track-btn"
+                      onClick={() => setDemoStarted(false)}
+                    >
+                      <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+                      <span>Ganti Jenis Tes</span>
+                    </button>
+                    <div className="trial-active-title">
+                      <strong>{activeDemoTrackMeta.label}</strong>
+                    </div>
+                  </div>
+
+              {/* B. STICKY EXAM HEADER & STATUS PRESISI */}
               <header
                 className="exam-sticky-topbar demo-sticky-topbar"
-                aria-label="Header Ruang Belajar CAT BKN"
+                aria-label="Header Uji Coba CAT BKN"
               >
                 <div className="exam-topbar-left">
                   <span className="exam-active-q-pill tabular-num">
@@ -1974,7 +2363,7 @@ export default function App() {
                     </strong>
                     <span className="exam-q-divider">•</span>
                     <span>
-                      Soal {demoIndex + 1}/{demo.length}
+                      Soal {demoIndex + 1}/{activeDemoQuestions.length}
                     </span>
                   </span>
                   <span
@@ -1995,7 +2384,9 @@ export default function App() {
                   aria-live="polite"
                 >
                   <Clock3 size={14} strokeWidth={2} aria-hidden="true" />
-                  <strong>Diagnostik 10 Soal</strong>
+                  <strong>
+                    Uji Coba · CAT {currentDemoQ.examEdition || '2025'}
+                  </strong>
                 </div>
 
                 <div className="exam-topbar-right">
@@ -2045,7 +2436,7 @@ export default function App() {
               {/* C. KOTAK SKOR DIAGNOSTIK YANG CERDAS & TIDAK MEMAKAN LAYAR */}
               <section
                 className="cat-status-bar demo-status-bar compact-exam-summary-bar"
-                aria-label="Ringkasan status jawaban ruang belajar"
+                aria-label="Ringkasan status jawaban uji coba"
               >
                 <div className="compact-summary-row">
                   <div
@@ -2070,15 +2461,17 @@ export default function App() {
                     </div>
                     <div className="diagnostic-score-meta">
                       <small>
-                        SKOR DIAGNOSTIK ({demoAnsweredCount}/10 SOAL)
+                        SKOR UJI COBA ({demoAnsweredCount}/
+                        {activeDemoQuestions.length} SOAL)
                       </small>
                       <strong className="tabular-num">
-                        {demoAccumulatedScore} <span>/ {demo.length * 5}</span>
+                        {demoAccumulatedScore}{' '}
+                        <span>/ {activeDemoQuestions.length * 5}</span>
                       </strong>
                     </div>
                   </div>
 
-                  <div className="cat-counters demo-clean-counters compact-counters-strip">
+                  <div className="cat-counters demo-clean-counters compact-counters-strip desktop-only-counters">
                     <span className="cat-counter green tabular-num">
                       <i>
                         <Check size={11} strokeWidth={2.5} aria-hidden="true" />
@@ -2095,7 +2488,7 @@ export default function App() {
                         />
                       </i>
                       <span className="cat-counter-label">Belum Dijawab:</span>
-                      <b>{demo.length - demoAnsweredCount}</b>
+                      <b>{activeDemoQuestions.length - demoAnsweredCount}</b>
                     </span>
                     <span className="cat-counter yellow tabular-num">
                       <i>
@@ -2106,7 +2499,7 @@ export default function App() {
                         />
                       </i>
                       <span className="cat-counter-label">Ragu-ragu:</span>
-                      <b>{Object.values(demoFlags).filter(Boolean).length}</b>
+                      <b>{demoFlaggedCount}</b>
                     </span>
                   </div>
 
@@ -2132,15 +2525,16 @@ export default function App() {
                     <div className="diagnostic-scorecard-head">
                       <div>
                         <strong>
-                          Rekapitulasi Skor Diagnostik CAT BKN 2027
+                          Rekapitulasi Skor Uji Coba · {activeDemoTrackMeta.label}
                         </strong>
                         <p className="tabular-num">
-                          Terjawab {demoAnsweredCount} dari {demo.length} soal •
-                          Capaian saat ini:{' '}
+                          Terjawab {demoAnsweredCount} dari{' '}
+                          {activeDemoQuestions.length} soal • Capaian saat ini:{' '}
                           <b>
                             {demoMaxPossible > 0
                               ? Math.round(
-                                  (demoAccumulatedScore / (demo.length * 5)) *
+                                  (demoAccumulatedScore /
+                                    (activeDemoQuestions.length * 5)) *
                                     100
                                 )
                               : 0}
@@ -2156,7 +2550,7 @@ export default function App() {
                       >
                         {demoAccumulatedScore >= 35
                           ? 'MEMENUHI TARGET DIAGNOSTIK'
-                          : `${demoAccumulatedScore} / ${demo.length * 5} POIN`}
+                          : `${demoAccumulatedScore} / ${activeDemoQuestions.length * 5} POIN`}
                       </span>
                     </div>
 
@@ -2164,23 +2558,17 @@ export default function App() {
                       {(() => {
                         const groups = [
                           {
-                            key: 'SKD',
-                            label: 'SKD CPNS (TWK, TIU, TKP)',
-                            items: demo.filter(
-                              d =>
-                                d.category === 'TWK' ||
-                                d.category === 'TIU' ||
-                                d.category === 'TKP'
+                            key: 'CAT2025',
+                            label: 'Soal CAT Tahun 2025 (6 Soal)',
+                            items: activeDemoQuestions.filter(
+                              d => d.examEdition === '2025'
                             )
                           },
                           {
-                            key: 'PPPK',
-                            label: 'Kompetensi Teknis & Transisi PPPK',
-                            items: demo.filter(
-                              d =>
-                                d.category !== 'TWK' &&
-                                d.category !== 'TIU' &&
-                                d.category !== 'TKP'
+                            key: 'CAT2027',
+                            label: 'Soal Terbaru CAT 2027 (4 Soal)',
+                            items: activeDemoQuestions.filter(
+                              d => d.examEdition === '2027'
                             )
                           }
                         ];
@@ -2222,9 +2610,9 @@ export default function App() {
                 <div
                   className="demo-stepper cat-inline-stepper"
                   role="navigation"
-                  aria-label="Navigasi cepat subtes 10 soal"
+                  aria-label="Navigasi cepat 10 soal uji coba"
                 >
-                  {demo.map((item, idx) => {
+                  {activeDemoQuestions.map((item, idx) => {
                     const answeredScore = demoScores[item.code];
                     const isCurrent = idx === demoIndex;
                     return (
@@ -2248,13 +2636,20 @@ export default function App() {
                               ? 'Non-Guru'
                               : item.subTrack || item.category}
                         </span>
+                        <span
+                          className={`step-edition-dot is-${
+                            item.examEdition || '2025'
+                          }`}
+                        >
+                          {item.examEdition === '2027' ? '27' : '25'}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
               </section>
 
-              {/* GRID RUANG BELAJAR IDENTIK SIMULASI CAT BKN */}
+              {/* GRID UJI COBA IDENTIK SIMULASI CAT BKN */}
               <div className="exam-grid demo-exam-grid eye-comfort-grid">
                 <section className="question-card cat-question-panel eye-comfort-card">
                   <div className="question-top cat-question-header eye-comfort-question-top">
@@ -2262,12 +2657,12 @@ export default function App() {
                       <span className="pill dark tabular-num">
                         SOAL NO. {demoIndex + 1}
                       </span>
-                      <span className="pill">
-                        {currentDemoQ.examTrack || 'CPNS'} ·{' '}
-                        {currentDemoQ.subTrack || currentDemoQ.category}
-                      </span>
-                      <span className="pill">
-                        {currentDemoQ.category} · {currentDemoQ.topic}
+                      <span
+                        className={`pill edition-pill is-${
+                          currentDemoQ.examEdition || '2025'
+                        }`}
+                      >
+                        CAT {currentDemoQ.examEdition || '2025'}
                       </span>
                       {currentDemoQ.regulationRef && (
                         <span className="cat-reg-badge">
@@ -2275,9 +2670,6 @@ export default function App() {
                         </span>
                       )}
                     </div>
-                    <span className="text-muted tabular-num">
-                      {demoIndex + 1} / {demo.length}
-                    </span>
                   </div>
 
                   <QuestionBody
@@ -2363,13 +2755,11 @@ export default function App() {
 
                       <button
                         type="button"
-                        className="btn secondary thumb-drawer-trigger mobile-only-drawer-btn tabular-num"
-                        aria-label={`Daftar Soal (${demoIndex + 1}/${demo.length})`}
+                        className="btn secondary thumb-drawer-trigger mobile-only-drawer-btn"
+                        aria-label="Daftar Soal"
                         onClick={() => setDemoDrawerOpen(true)}
                       >
-                        <span>
-                          Daftar Soal ({demoIndex + 1}/{demo.length})
-                        </span>
+                        <span>Daftar Soal</span>
                       </button>
                     </div>
 
@@ -2383,7 +2773,7 @@ export default function App() {
                         <span>Periksa jawaban</span>{' '}
                         <CheckCircle2 size={17} strokeWidth={1.75} />
                       </button>
-                    ) : demoIndex < demo.length - 1 ? (
+                    ) : demoIndex < activeDemoQuestions.length - 1 ? (
                       <button
                         type="button"
                         className="btn thumb-primary-btn"
@@ -2428,10 +2818,13 @@ export default function App() {
                   <div className="nav-heading">
                     <h2>Navigasi Nomor Soal</h2>
                     <span className="tabular-num">
-                      {demoAnsweredCount}/{demo.length} Terjawab
+                      {demoAnsweredCount}/{activeDemoQuestions.length} Terjawab
                     </span>
                   </div>
-                  <progress value={demoAnsweredCount} max={demo.length} />
+                  <progress
+                    value={demoAnsweredCount}
+                    max={activeDemoQuestions.length}
+                  />
 
                   <div
                     className="drawer-filter-tabs"
@@ -2447,7 +2840,7 @@ export default function App() {
                       }`}
                       onClick={() => setDemoNavFilter('all')}
                     >
-                      Semua ({demo.length})
+                      Semua ({activeDemoQuestions.length})
                     </button>
                     <button
                       type="button"
@@ -2458,7 +2851,7 @@ export default function App() {
                       }`}
                       onClick={() => setDemoNavFilter('unanswered')}
                     >
-                      Belum ({demo.length - demoAnsweredCount})
+                      Belum ({activeDemoQuestions.length - demoAnsweredCount})
                     </button>
                     <button
                       type="button"
@@ -2469,8 +2862,7 @@ export default function App() {
                       }`}
                       onClick={() => setDemoNavFilter('flagged')}
                     >
-                      Ragu-ragu (
-                      {Object.values(demoFlags).filter(Boolean).length})
+                      Ragu-ragu ({demoFlaggedCount})
                     </button>
                   </div>
 
@@ -2487,7 +2879,7 @@ export default function App() {
                   </div>
 
                   <div className="number-grid eye-comfort-number-grid">
-                    {demo
+                    {activeDemoQuestions
                       .map((item, idx) => ({ item, idx }))
                       .filter(({ item }) => {
                         if (demoNavFilter === 'unanswered')
@@ -2592,7 +2984,8 @@ export default function App() {
                       <div>
                         <h3>Daftar Nomor Soal</h3>
                         <p className="tabular-num">
-                          Terjawab {demoAnsweredCount} dari {demo.length} soal
+                          Terjawab {demoAnsweredCount} dari{' '}
+                          {activeDemoQuestions.length} soal
                         </p>
                       </div>
                       <button
@@ -2603,6 +2996,35 @@ export default function App() {
                       >
                         <X size={18} />
                       </button>
+                    </div>
+
+                    <div
+                      className="drawer-status-summary-grid tabular-num"
+                      data-testid="demo-drawer-status-summary"
+                    >
+                      <div className="drawer-status-tile is-answered">
+                        <i aria-hidden="true">
+                          <Check size={12} strokeWidth={2.6} />
+                        </i>
+                        <span className="drawer-status-label">Sudah Dijawab</span>
+                        <strong>{demoAnsweredCount}</strong>
+                      </div>
+                      <div className="drawer-status-tile is-unanswered">
+                        <i aria-hidden="true">
+                          <AlertTriangle size={12} strokeWidth={2.4} />
+                        </i>
+                        <span className="drawer-status-label">Belum Dijawab</span>
+                        <strong>
+                          {activeDemoQuestions.length - demoAnsweredCount}
+                        </strong>
+                      </div>
+                      <div className="drawer-status-tile is-flagged">
+                        <i aria-hidden="true">
+                          <HelpCircle size={12} strokeWidth={2.4} />
+                        </i>
+                        <span className="drawer-status-label">Ragu-ragu</span>
+                        <strong>{demoFlaggedCount}</strong>
+                      </div>
                     </div>
 
                     <div
@@ -2619,7 +3041,7 @@ export default function App() {
                         }`}
                         onClick={() => setDemoNavFilter('all')}
                       >
-                        Semua ({demo.length})
+                        Semua ({activeDemoQuestions.length})
                       </button>
                       <button
                         type="button"
@@ -2630,7 +3052,7 @@ export default function App() {
                         }`}
                         onClick={() => setDemoNavFilter('unanswered')}
                       >
-                        Belum ({demo.length - demoAnsweredCount})
+                        Belum ({activeDemoQuestions.length - demoAnsweredCount})
                       </button>
                       <button
                         type="button"
@@ -2641,8 +3063,7 @@ export default function App() {
                         }`}
                         onClick={() => setDemoNavFilter('flagged')}
                       >
-                        Ragu-ragu (
-                        {Object.values(demoFlags).filter(Boolean).length})
+                        Ragu-ragu ({demoFlaggedCount})
                       </button>
                     </div>
 
@@ -2660,7 +3081,7 @@ export default function App() {
 
                     <div className="sheet-grid-scroll">
                       <div className="number-grid eye-comfort-number-grid">
-                        {demo
+                        {activeDemoQuestions
                           .map((item, idx) => ({ item, idx }))
                           .filter(({ item }) => {
                             if (demoNavFilter === 'unanswered')
@@ -2718,11 +3139,11 @@ export default function App() {
                     aria-labelledby="demo-finish-title"
                   >
                     <h2 id="demo-finish-title">
-                      Selesaikan Uji Coba Diagnostik?
+                      Selesaikan Uji Coba {activeDemoTrackMeta.label}?
                     </h2>
                     <p>
-                      Ringkasan pengerjaan 10 soal diagnostik Anda sebelum
-                      melihat rekapitulasi skor akhir:
+                      Ringkasan pengerjaan {activeDemoQuestions.length} soal uji
+                      coba Anda sebelum melihat rekapitulasi skor akhir:
                     </p>
                     <div className="finish-summary-grid tabular-num">
                       <div className="finish-stat-chip is-answered">
@@ -2731,25 +3152,26 @@ export default function App() {
                       </div>
                       <div className="finish-stat-chip is-flagged">
                         <span>Masih Ragu-ragu</span>
-                        <strong>
-                          {Object.values(demoFlags).filter(Boolean).length}
-                        </strong>
+                        <strong>{demoFlaggedCount}</strong>
                       </div>
                       <div className="finish-stat-chip is-unanswered">
                         <span>Belum Dijawab</span>
-                        <strong>{demo.length - demoAnsweredCount}</strong>
+                        <strong>
+                          {activeDemoQuestions.length - demoAnsweredCount}
+                        </strong>
                       </div>
                     </div>
 
                     <div className="question-actions finish-modal-actions">
-                      {demo.length - demoAnsweredCount > 0 && (
+                      {activeDemoQuestions.length - demoAnsweredCount > 0 && (
                         <button
                           type="button"
                           className="btn secondary"
                           onClick={() => {
-                            const firstUnansweredIdx = demo.findIndex(
-                              item => demoScores[item.code] === undefined
-                            );
+                            const firstUnansweredIdx =
+                              activeDemoQuestions.findIndex(
+                                item => demoScores[item.code] === undefined
+                              );
                             if (firstUnansweredIdx !== -1) {
                               setDemoIndex(firstUnansweredIdx);
                               setDemoChoice('');
@@ -2783,80 +3205,83 @@ export default function App() {
                   </section>
                 </div>
               )}
+                </>
+              )}
             </div>
           )}
 
-          {page === 'history' && (
+          {page === 'latihan' && isPremiumUser && activeMemberSalesPkg && (
+            <MemberLatihanView
+              orderedPackage={activeMemberSalesPkg}
+              allSalesPackages={salesPackages}
+              isAdmin={isAdminUser}
+              textScale={examTextScale}
+              onStepTextScale={dir => {
+                const next = stepExamTextScale(
+                  examTextScale,
+                  dir === -1 ? 'down' : 'up'
+                );
+                setExamTextScale(next);
+                saveExamTextScale(next);
+              }}
+            />
+          )}
+
+          {page === 'simulasi' && isPremiumUser && (
+            <MemberSimulasiView
+              orderedPackage={activeMemberSalesPkg}
+              allSalesPackages={salesPackages}
+              isAdmin={isAdminUser}
+              packages={PACKAGES_2027}
+              busy={busy}
+              onStartPackage={pkg => setPendingPackage(pkg)}
+              onGoLatihan={() => go('latihan')}
+            />
+          )}
+
+          {(page === 'account' || page === 'history') && isPremiumUser && (
+            <MemberAccountView
+              activeUser={activeUser}
+              sessionEmail={session?.user.email}
+              isAdmin={isAdminUser}
+              orderedPackage={activeMemberSalesPkg}
+              participant={participant}
+              history={history}
+              whatsappAdmin={
+                publicContent.whatsappAdmin || promo.whatsappNumber
+              }
+              examTextScale={examTextScale}
+              onChangeExamTextScale={scale => {
+                setExamTextScale(scale);
+                saveExamTextScale(scale);
+              }}
+              onSaveParticipant={nextProfile => {
+                setParticipant(nextProfile);
+                saveParticipantProfile(nextProfile);
+              }}
+              onOpenAttempt={id => openAttempt(id)}
+              onGoLatihan={() => go('latihan')}
+              onGoSimulasi={() => go('simulasi')}
+              onGoAdmin={() => go('admin')}
+              onLogout={signOutAll}
+            />
+          )}
+
+          {page === 'history' && !isPremiumUser && (
             <>
               <div className="page-title">
                 <div>
                   <span className="eyebrow">CATATAN LATIHAN</span>
                   <h1>Riwayat belajar</h1>
                   <p>
-                    Lanjutkan sesi yang masih berjalan atau pelajari ulang
-                    pembahasannya.
+                    Masuk ke akun Anda untuk melihat riwayat belajar dan
+                    pembahasan.
                   </p>
                 </div>
-                <button
-                  className="btn secondary"
-                  disabled={busy}
-                  onClick={() => run(loadDashboard)}
-                >
-                  Muat ulang
+                <button className="btn" onClick={() => setLogin(true)}>
+                  Masuk Akun
                 </button>
               </div>
-              {!history.length ? (
-                <div className="empty">
-                  <BookOpen size={40} strokeWidth={1.75} />
-                  <h2>Belum ada riwayat latihan.</h2>
-                  <p>
-                    Pilih salah satu modul di Beranda untuk memulai sesi latihan
-                    pertama Anda.
-                  </p>
-                  <button className="btn" onClick={() => go('home')}>
-                    Lihat paket
-                  </button>
-                </div>
-              ) : (
-                <div className="history-list">
-                  {history.map(h => (
-                    <article key={h.id}>
-                      <span className="subject-icon">
-                        <BookOpen />
-                      </span>
-                      <div>
-                        <h3>
-                          {h.title}{' '}
-                          {h.is_local && (
-                            <span className="pill" style={{ marginLeft: 6 }}>
-                              Stasiun Lokal
-                            </span>
-                          )}
-                        </h3>
-                        <p>
-                          {new Date(h.started_at!).toLocaleString('id-ID')} ·{' '}
-                          {h.status === 'active'
-                            ? 'Sedang berjalan'
-                            : h.status === 'expired'
-                              ? 'Waktu habis'
-                              : 'Selesai'}
-                        </p>
-                      </div>
-                      <strong>
-                        {h.result ? `${h.result.total}/${h.result.maximum}` : '—'}
-                      </strong>
-                      <button
-                        className="btn secondary"
-                        disabled={busy}
-                        onClick={() => openAttempt(h.id!)}
-                      >
-                        {h.status === 'active' ? 'Lanjutkan' : 'Lihat hasil'}
-                        <ArrowRight size={16} />
-                      </button>
-                    </article>
-                  ))}
-                </div>
-              )}
             </>
           )}
 
@@ -2923,70 +3348,112 @@ export default function App() {
             </Suspense>
           )}
 
-          <footer className="single-line-footer" data-testid="single-line-footer">
-            <p className="footer-casual-slogan">
-              Kenapa pakai CAT Siap ASN? Latihan terarah sesuai formasi dengan format CAT BKN dan pembahasan ringkas.
-            </p>
-          </footer>
+          {!isExamFullscreen && (
+            <footer
+              className="single-line-footer"
+              data-testid="single-line-footer"
+            >
+              <p className="footer-casual-slogan">
+                Latihan dan Simulasi terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.
+              </p>
+            </footer>
+          )}
         </main>
 
-        {/* MENU BOTTOM NAVIGATION MOBILE (4 IKON PENTING: BERANDA, MODUL, RUANG BELAJAR, MASUK) */}
+        {/* MENU BOTTOM NAVIGATION MOBILE: 4 MENU TERFOKUS */}
         {page !== 'exam' && (
           <nav
             className="mobile-bottom-dock"
             aria-label="Menu navigasi bawah mobile"
           >
-            <button
-              type="button"
-              aria-label="Navigasi Beranda"
-              className={`dock-item ${page === 'home' ? 'active' : ''}`}
-              onClick={() => go('home')}
-            >
-              <LayoutDashboard size={20} />
-              <span>Beranda</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Navigasi Modul"
-              className={`dock-item ${page === 'bank2027' ? 'active' : ''}`}
-              onClick={() => go('bank2027')}
-            >
-              <Database size={20} />
-              <span>Modul</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Navigasi Ruang Belajar"
-              className={`dock-item dock-center ${page === 'demo' ? 'active' : ''}`}
-              onClick={() => {
-                setDemoIndex(0);
-                setDemoChoice('');
-                setDemoChecked(false);
-                go('demo');
-              }}
-            >
-              <BookOpen size={20} />
-              <span>Ruang Belajar</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Navigasi Akun"
-              className={`dock-item ${login || showQris || page === 'admin' || page === 'history' ? 'active' : ''}`}
-              onClick={() => {
-                if (isAdminUser) go('admin');
-                else if (isPremiumUser) go('history');
-                else setLogin(true);
-              }}
-            >
-              <User size={20} />
-              <span>
-                {isAdminUser
-                  ? 'Admin'
-                  : isPremiumUser
-                    ? 'Riwayat'
-                    : 'Masuk'}
-              </span>
-            </button>
+            {isPremiumUser ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Navigasi Beranda"
+                  className={`dock-item ${page === 'home' ? 'active' : ''}`}
+                  onClick={() => go('home')}
+                >
+                  <LayoutDashboard size={20} />
+                  <span>Beranda</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Latihan"
+                  className={`dock-item ${page === 'latihan' ? 'active' : ''}`}
+                  onClick={() => go('latihan')}
+                >
+                  <BookOpen size={20} />
+                  <span>Latihan</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Simulasi"
+                  className={`dock-item ${page === 'simulasi' ? 'active' : ''}`}
+                  onClick={() => go('simulasi')}
+                >
+                  <Target size={20} />
+                  <span>Simulasi</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Akun"
+                  className={`dock-item ${
+                    page === 'account' || page === 'history' || page === 'admin'
+                      ? 'active'
+                      : ''
+                  }`}
+                  onClick={() => go('account')}
+                >
+                  <User size={20} />
+                  <span>Akun</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  aria-label="Navigasi Beranda"
+                  className={`dock-item ${page === 'home' ? 'active' : ''}`}
+                  onClick={() => go('home')}
+                >
+                  <LayoutDashboard size={20} />
+                  <span>Beranda</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Modul"
+                  className={`dock-item ${page === 'bank2027' ? 'active' : ''}`}
+                  onClick={() => go('bank2027')}
+                >
+                  <Database size={20} />
+                  <span>Modul</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Uji Coba"
+                  className={`dock-item dock-center ${page === 'demo' ? 'active' : ''}`}
+                  onClick={() => {
+                    setDemoIndex(0);
+                    setDemoChoice('');
+                    setDemoChecked(false);
+                    go('demo');
+                  }}
+                >
+                  <BookOpen size={20} />
+                  <span>Uji Coba</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Masuk"
+                  className={`dock-item ${login || showQris ? 'active' : ''}`}
+                  onClick={() => setLogin(true)}
+                >
+                  <User size={20} />
+                  <span>Masuk</span>
+                </button>
+              </>
+            )}
           </nav>
         )}
       </div>
@@ -3023,7 +3490,7 @@ export default function App() {
                     ? 'Pulihkan akun'
                     : selectedLocalPkg
                       ? `Buka Paket: ${selectedLocalPkg.title}`
-                      : 'Masuk Ruang Belajar & Simulasi'}
+                      : 'Masuk'}
                 </h2>
               </div>
             </div>
@@ -3177,7 +3644,7 @@ export default function App() {
                   htmlFor="login-identifier-input"
                   className="secure-input-label"
                 >
-                  Email / Nomor WhatsApp Terdaftar
+                  Email / Nomor WA
                 </label>
                 <div className="secure-input-box">
                   <User size={16} className="secure-input-icon" />
@@ -3203,7 +3670,7 @@ export default function App() {
                       htmlFor="login-code-input"
                       className="secure-input-label"
                     >
-                      Kode Masuk (8 Angka) / Password
+                      Kode / Password
                     </label>
                     <button
                       type="button"
@@ -3477,6 +3944,7 @@ export default function App() {
           </section>
         </div>
       )}
+      <BackToTopButton hidden={isExamFullscreen} />
     </div>
   );
 }
