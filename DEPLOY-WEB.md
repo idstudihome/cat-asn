@@ -69,7 +69,7 @@ Buka repository GitHub Anda -> **Settings -> Secrets and variables -> Actions ->
 | :--- | :--- | :--- | :--- |
 | `SUPABASE_URL` | `https://xyzcompany.supabase.co` | `supabase-keepalive.yml` | Endpoint REST & Auth health check setiap 3 hari sekali agar Supabase Free tidak pernah auto-pause. |
 | `SUPABASE_ANON_KEY` | `eyJhbGciOiJIUzI1NiIs...` | `supabase-keepalive.yml` | Header autentikasi `apikey` & `Bearer` untuk ping ringan ke PostgREST setiap 3 hari. |
-| `SUPABASE_DB_URL` | `postgresql://postgres.[ref]:[PASS]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres` | `supabase-backup.yml` | Connection string PostgreSQL (Session Pooler IPv4 / port 5432) untuk `pg_dump` mingguan skema `public` & `cat_private`. |
+| `SUPABASE_DB_URL` | `postgresql://postgres.[ref]:[PASS]@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres` | `supabase-backup.yml` | Connection string PostgreSQL (**salin persis dari tombol Connect -> Session Pooler di Supabase**, karena cluster Singapore bisa `aws-0` atau `aws-1`) untuk `pg_dump` mingguan skema `public` & `cat_private`. |
 | `BACKUP_ENCRYPTION_PASSPHRASE` | `Frasa-Sandi-Enkripsi-Sangat-Kuat-Minimal-32-Karakter!` | `supabase-backup.yml` | Passphrase enkripsi simetris GPG AES-256 sebelum file `.sql.gz.gpg` disimpan sebagai GitHub Actions Artifact (retensi 90 hari). |
 
 ### Cara Mendekripsi File Backup `.sql.gz.gpg` (Jika Diperlukan Pemulihan)

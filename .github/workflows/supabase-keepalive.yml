@@ -11,11 +11,11 @@ permissions:
 
 jobs:
   keepalive:
-    name: Ping Supabase REST & Auth Health
+    name: Ping Supabase Auth & REST Health
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Send lightweight authenticated REST query to prevent 7-day auto-pause
+      - name: Send lightweight keep-alive pings to prevent 7-day auto-pause
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -27,34 +27,60 @@ jobs:
             exit 1
           fi
 
+          # Pastikan nilai secret tidak pernah tercetak di log
+          echo "::add-mask::${SUPABASE_ANON_KEY}"
+
           BASE_URL="${SUPABASE_URL%/}"
-
-          # 1. Ping PostgREST root schema endpoint (kompatibel dengan kunci baru sb_publishable_* maupun anon JWT lama)
-          AUTH_ARGS=()
-          if [[ "${SUPABASE_ANON_KEY}" == eyJ* ]]; then
-            AUTH_ARGS=(-H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
-          fi
-
-          HTTP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
-            --max-time 20 \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            "${AUTH_ARGS[@]}" \
-            "${BASE_URL}/rest/v1/")
-
-          if [ "${HTTP_STATUS}" -lt 200 ] || [ "${HTTP_STATUS}" -ge 300 ]; then
-            echo "::error::Supabase REST keep-alive gagal dengan HTTP status ${HTTP_STATUS}."
+          if [[ "${BASE_URL}" != https://* ]]; then
+            echo "::error::Format SUPABASE_URL tidak valid (wajib diawali https://)."
             exit 1
           fi
 
-          # 2. Ping Auth health endpoint
-          AUTH_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+          # 1. Ping Auth Health (/auth/v1/health) — hanya header apikey (tanpa Authorization: Bearer)
+          AUTH_HEALTH_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
             --max-time 20 \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
             "${BASE_URL}/auth/v1/health")
 
-          if [ "${AUTH_STATUS}" -lt 200 ] || [ "${AUTH_STATUS}" -ge 300 ]; then
-            echo "::error::Supabase Auth health check gagal dengan HTTP status ${AUTH_STATUS}."
+          if [ "${AUTH_HEALTH_STATUS}" -lt 200 ] || [ "${AUTH_HEALTH_STATUS}" -ge 300 ]; then
+            echo "::error::Supabase Auth health check gagal dengan HTTP status ${AUTH_HEALTH_STATUS}."
             exit 1
           fi
 
-          echo "Supabase keep-alive berhasil (REST: ${HTTP_STATUS}, Auth: ${AUTH_STATUS})."
+          # 2. Ping Auth Settings (/auth/v1/settings) — memverifikasi kunci publik (sb_publishable_* / anon JWT) valid
+          AUTH_SETTINGS_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+            --max-time 20 \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            "${BASE_URL}/auth/v1/settings")
+
+          if [ "${AUTH_SETTINGS_STATUS}" -lt 200 ] || [ "${AUTH_SETTINGS_STATUS}" -ge 300 ]; then
+            echo "::error::Supabase Auth settings check gagal dengan HTTP status ${AUTH_SETTINGS_STATUS} (periksa SUPABASE_ANON_KEY)."
+            exit 1
+          fi
+
+          # 3. Ping PostgREST (/rest/v1/) untuk menjaga aktivitas Data API & database
+          if [[ "${SUPABASE_ANON_KEY}" == eyJ* ]]; then
+            REST_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+              --max-time 20 \
+              -H "apikey: ${SUPABASE_ANON_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+              "${BASE_URL}/rest/v1/")
+          else
+            REST_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+              --max-time 20 \
+              -H "apikey: ${SUPABASE_ANON_KEY}" \
+              "${BASE_URL}/rest/v1/")
+          fi
+
+          if [ "${REST_STATUS}" -ge 200 ] && [ "${REST_STATUS}" -lt 300 ]; then
+            REST_NOTE="${REST_STATUS}"
+          elif [ "${REST_STATUS}" -eq 401 ] && [[ "${SUPABASE_ANON_KEY}" == sb_publishable_* ]]; then
+            # Normal untuk proyek terkunci ketat (RLS/anon revoked) dengan kunci baru sb_publishable_*;
+            # keabsahan kunci & proyek sudah terverifikasi HTTP 200 pada /auth/v1/health & /auth/v1/settings.
+            REST_NOTE="401 (anon locked, publishable key verified via Auth 200)"
+          else
+            echo "::error::Supabase REST keep-alive gagal dengan HTTP status ${REST_STATUS}."
+            exit 1
+          fi
+
+          echo "Supabase keep-alive berhasil (Auth Health: ${AUTH_HEALTH_STATUS}, Auth Settings: ${AUTH_SETTINGS_STATUS}, REST: ${REST_NOTE})."
