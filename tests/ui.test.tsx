@@ -160,6 +160,22 @@ describe('Kerapian UI dan aksesibilitas', () => {
     expect(screen.getByRole('button', { name: /Dapatkan Akun VIP \(QRIS\)/ })).toBeTruthy();
     const submit = screen.getByRole('button', { name: /Masuk ke ruang belajar/ }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
+
+    // Klik Lupa kode? -> wajib menampilkan input Nama & No. WA + tautan WA Admin
+    fireEvent.click(screen.getByRole('button', { name: 'Lupa kode / password?' }));
+    expect(screen.getByTestId('forgot-code-wa-disabled')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Nama Lengkap'), {
+      target: { value: 'Rina Kusuma' }
+    });
+    fireEvent.change(screen.getByLabelText('Nomor WhatsApp Terdaftar'), {
+      target: { value: '081234567890' }
+    });
+    const waLink = screen.getByTestId('forgot-code-wa-link') as HTMLAnchorElement;
+    expect(waLink.href).toMatch(/^https:\/\/wa\.me\/62\d+\?text=/);
+    const decoded = decodeURIComponent(waLink.href);
+    expect(decoded).toContain('Nama: Rina Kusuma');
+    expect(decoded).toContain('No. WA: 081234567890');
+    expect(waLink.getAttribute('rel')).toBe('noopener noreferrer');
   });
 });
 

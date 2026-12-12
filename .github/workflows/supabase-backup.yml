@@ -15,10 +15,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Install PostgreSQL client & GnuPG
+      - name: Install PostgreSQL 17 client & GnuPG
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y postgresql-client gnupg gzip
+          sudo apt-get install -y gnupg gzip curl ca-certificates
+          sudo install -d /usr/share/postgresql-common/pgdg
+          if curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc >/dev/null; then
+            echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+            sudo apt-get update -y
+            sudo apt-get install -y postgresql-client-17 || sudo apt-get install -y postgresql-client
+          else
+            sudo apt-get install -y postgresql-client
+          fi
 
       - name: Dump, compress, verify size, and encrypt database schemas
         env:

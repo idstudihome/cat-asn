@@ -20,6 +20,8 @@ import {
   ListChecks,
   Lock,
   LogOut,
+  MessageCircle,
+  Phone,
   QrCode,
   Settings,
   ShieldCheck,
@@ -36,7 +38,6 @@ import {
   supabase,
   configured,
   isProdMode,
-  siteUrl,
   writer,
   safeRandomUUID,
   checkServerLoginGuard
@@ -197,6 +198,8 @@ export default function App() {
   const [failedLoginCount, setFailedLoginCount] = useState(0);
   const [loginLockedUntil, setLoginLockedUntil] = useState(0);
   const [authMode, setAuthMode] = useState<'login' | 'recover'>('login');
+  const [recoverName, setRecoverName] = useState('');
+  const [recoverWa, setRecoverWa] = useState('');
   const [authMessage, setAuthMessage] = useState('');
   const [pendingPackage, setPendingPackage] = useState<Package | null>(null);
   const [selectedLocalPkg, setSelectedLocalPkg] = useState<Package | null>(null);
@@ -3464,7 +3467,10 @@ export default function App() {
         <div
           className="modal-overlay"
           role="presentation"
-          onClick={() => setLogin(false)}
+          onClick={() => {
+            setLogin(false);
+            setAuthMode('login');
+          }}
         >
           <section
             className="modal unified-login-modal clean-secure-login-modal"
@@ -3476,7 +3482,10 @@ export default function App() {
             <button
               className="icon close"
               aria-label="Tutup login"
-              onClick={() => setLogin(false)}
+              onClick={() => {
+                setLogin(false);
+                setAuthMode('login');
+              }}
             >
               <X />
             </button>
@@ -3488,7 +3497,7 @@ export default function App() {
               <div className="unified-login-head-copy">
                 <h2 id="login-title">
                   {authMode === 'recover'
-                    ? 'Pulihkan akun'
+                    ? 'Lupa Kode Masuk'
                     : selectedLocalPkg
                       ? `Buka Paket: ${selectedLocalPkg.title}`
                       : 'Masuk'}
@@ -3608,14 +3617,6 @@ export default function App() {
                     return;
                   }
                   if (authMode === 'recover') {
-                    const { error: e } =
-                      await supabase.auth.resetPasswordForEmail(cleanIdentifier, {
-                        redirectTo: `${siteUrl}/reset-password`
-                      });
-                    if (e) throw e;
-                    setAuthMessage(
-                      'Jika email terdaftar, tautan pemulihan akan dikirim ke email Anda.'
-                    );
                     return;
                   }
                   await checkServerLoginGuard(cleanIdentifier, {
@@ -3640,120 +3641,212 @@ export default function App() {
                 });
               }}
             >
-              <div className="secure-input-group">
-                <label
-                  htmlFor="login-identifier-input"
-                  className="secure-input-label"
-                >
-                  Email / Nomor WA
-                </label>
-                <div className="secure-input-box">
-                  <User size={16} className="secure-input-icon" />
-                  <input
-                    id="login-identifier-input"
-                    autoFocus
-                    type="text"
-                    autoComplete="username"
-                    spellCheck={false}
-                    placeholder="nama@email.com atau 0812xxxxxxxx"
-                    required
-                    disabled={prodMode && !configured}
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {authMode === 'login' && (
-                <div className="secure-input-group">
-                  <div className="secure-label-row">
+              {authMode === 'login' ? (
+                <>
+                  <div className="secure-input-group">
                     <label
-                      htmlFor="login-code-input"
+                      htmlFor="login-identifier-input"
                       className="secure-input-label"
                     >
-                      Kode / Password
+                      Email / Nomor WA
                     </label>
-                    <button
-                      type="button"
-                      className="clean-forgot-code-btn"
-                      aria-label="Lupa kode / password?"
-                      onClick={() => {
-                        setAuthMode('recover');
-                        setAuthMessage('');
-                        setError('');
-                      }}
-                    >
-                      Lupa kode?
-                    </button>
+                    <div className="secure-input-box">
+                      <User size={16} className="secure-input-icon" />
+                      <input
+                        id="login-identifier-input"
+                        autoFocus
+                        type="text"
+                        autoComplete="username"
+                        spellCheck={false}
+                        placeholder="nama@email.com atau 0812xxxxxxxx"
+                        required
+                        disabled={prodMode && !configured}
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div className="secure-input-box">
-                    <KeyRound size={16} className="secure-input-icon" />
-                    <input
-                      id="login-code-input"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      spellCheck={false}
-                      placeholder="Masukkan kode masuk Anda"
-                      required
-                      minLength={6}
-                      disabled={prodMode && !configured}
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="secure-eye-toggle"
-                      aria-label={
-                        showPassword
-                          ? 'Sembunyikan kode masuk'
-                          : 'Tampilkan kode masuk'
-                      }
-                      onClick={() => setShowPassword(prev => !prev)}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-              )}
 
-              {authMode === 'recover' && (
-                <div className="recover-back-row">
+                  <div className="secure-input-group">
+                    <div className="secure-label-row">
+                      <label
+                        htmlFor="login-code-input"
+                        className="secure-input-label"
+                      >
+                        Kode / Password
+                      </label>
+                      <button
+                        type="button"
+                        className="clean-forgot-code-btn"
+                        aria-label="Lupa kode / password?"
+                        onClick={() => {
+                          const typed = email.trim();
+                          if (/^(\+?62|08)\d{6,}$/.test(typed.replace(/[\s-]/g, '')) && !recoverWa) {
+                            setRecoverWa(typed);
+                          }
+                          setAuthMode('recover');
+                          setAuthMessage('');
+                          setError('');
+                        }}
+                      >
+                        Lupa kode?
+                      </button>
+                    </div>
+                    <div className="secure-input-box">
+                      <KeyRound size={16} className="secure-input-icon" />
+                      <input
+                        id="login-code-input"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        spellCheck={false}
+                        placeholder="Masukkan kode masuk Anda"
+                        required
+                        minLength={6}
+                        disabled={prodMode && !configured}
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="secure-eye-toggle"
+                        aria-label={
+                          showPassword
+                            ? 'Sembunyikan kode masuk'
+                            : 'Tampilkan kode masuk'
+                        }
+                        onClick={() => setShowPassword(prev => !prev)}
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
                   <button
-                    type="button"
-                    className="clean-forgot-code-btn"
-                    aria-label="Kembali ke login"
-                    onClick={() => {
-                      setAuthMode('login');
-                      setAuthMessage('');
-                      setError('');
-                    }}
+                    className="btn wide secure-submit-btn"
+                    disabled={
+                      busy ||
+                      (prodMode && !configured) ||
+                      (!configured && (!email.trim() || !password.trim()))
+                    }
                   >
-                    ← Kembali ke form masuk
+                    <Lock size={15} />
+                    <span>
+                      {busy
+                        ? 'Memverifikasi Akses…'
+                        : location.pathname === '/reset-password' && session
+                          ? 'Simpan password'
+                          : 'Masuk ke ruang belajar'}
+                    </span>
                   </button>
-                </div>
-              )}
+                </>
+              ) : (
+                (() => {
+                  const rawAdminWa = (
+                    import.meta.env.VITE_ADMIN_WHATSAPP ||
+                    publicContent.whatsappAdmin ||
+                    promo.whatsappNumber ||
+                    '6285111581115'
+                  ).replace(/\D/g, '');
+                  const normalizedAdminWa = rawAdminWa.startsWith('0')
+                    ? `62${rawAdminWa.slice(1)}`
+                    : rawAdminWa || '6285111581115';
+                  const cleanName = recoverName.trim();
+                  const cleanWa = recoverWa.trim();
+                  const canOpenWa =
+                    cleanName.length >= 2 &&
+                    cleanWa.replace(/\D/g, '').length >= 8;
+                  const waMessage = [
+                    'Halo Admin CAT Siap ASN,',
+                    'Saya lupa kode masuk akun saya. Mohon bantuan pengecekan / kirim ulang kode:',
+                    `Nama: ${cleanName}`,
+                    `No. WA: ${cleanWa}`
+                  ].join('\n');
+                  const waHref = `https://wa.me/${normalizedAdminWa}?text=${encodeURIComponent(waMessage)}`;
 
-              <button
-                className="btn wide secure-submit-btn"
-                disabled={
-                  busy ||
-                  (prodMode && !configured) ||
-                  (!configured &&
-                    (!email.trim() ||
-                      (authMode === 'login' && !password.trim())))
-                }
-              >
-                <Lock size={15} />
-                <span>
-                  {busy
-                    ? 'Memverifikasi Akses…'
-                    : location.pathname === '/reset-password' && session
-                      ? 'Simpan password'
-                      : authMode === 'recover'
-                        ? 'Kirim tautan pemulihan'
-                        : 'Masuk ke ruang belajar'}
-                </span>
-              </button>
+                  return (
+                    <>
+                      <div className="secure-input-group">
+                        <label
+                          htmlFor="recover-name-input"
+                          className="secure-input-label"
+                        >
+                          Nama Lengkap
+                        </label>
+                        <div className="secure-input-box">
+                          <User size={16} className="secure-input-icon" />
+                          <input
+                            id="recover-name-input"
+                            autoFocus
+                            type="text"
+                            autoComplete="name"
+                            placeholder="Nama sesuai pendaftaran"
+                            value={recoverName}
+                            onChange={e => setRecoverName(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="secure-input-group">
+                        <label
+                          htmlFor="recover-wa-input"
+                          className="secure-input-label"
+                        >
+                          Nomor WhatsApp Terdaftar
+                        </label>
+                        <div className="secure-input-box">
+                          <Phone size={16} className="secure-input-icon" />
+                          <input
+                            id="recover-wa-input"
+                            type="tel"
+                            autoComplete="tel"
+                            placeholder="0812xxxxxxxx"
+                            value={recoverWa}
+                            onChange={e => setRecoverWa(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      {canOpenWa ? (
+                        <a
+                          href={waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn wide secure-submit-btn recover-wa-btn"
+                          data-testid="forgot-code-wa-link"
+                        >
+                          <MessageCircle size={16} />
+                          <span>Hubungi Admin via WhatsApp</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn wide secure-submit-btn"
+                          disabled
+                          data-testid="forgot-code-wa-disabled"
+                        >
+                          <MessageCircle size={16} />
+                          <span>Isi Nama &amp; No. WA untuk Chat Admin</span>
+                        </button>
+                      )}
+
+                      <div className="recover-back-row">
+                        <button
+                          type="button"
+                          className="clean-forgot-code-btn"
+                          aria-label="Kembali ke login"
+                          onClick={() => {
+                            setAuthMode('login');
+                            setAuthMessage('');
+                            setError('');
+                          }}
+                        >
+                          ← Kembali ke form masuk
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()
+              )}
             </form>
 
             {authMessage && <p role="status">{authMessage}</p>}

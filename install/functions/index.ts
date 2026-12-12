@@ -54,12 +54,27 @@ Deno.serve(async (req: Request) => {
       { auth: { persistSession: false, autoRefreshToken: false } }
     );
 
-    // Server-side login lockout check (boleh dipanggil sebelum token session diterbitkan)
+    // Server-side login lockout check (boleh dipanggil sebelum token session diterbitkan;
+    // reset penghitung gagal hanya diizinkan jika disertai token sesi yang valid)
     if (body.action === 'login_guard') {
+      const authToken = req.headers.get('Authorization')?.replace(/^Bearer /, '');
+      let actorId: string | null = null;
+      if (authToken) {
+        const { data: authData } = await client.auth.getUser(authToken);
+        actorId = authData?.user?.id ?? null;
+      }
+      const safeData = {
+        identifier:
+          typeof body.data.identifier === 'string'
+            ? body.data.identifier.slice(0, 160)
+            : '',
+        record_failure: Boolean(body.data.record_failure),
+        reset: actorId ? Boolean(body.data.reset) : false
+      };
       const { data, error } = await client.rpc('cat_api', {
-        p_actor: null,
+        p_actor: actorId,
         p_action: 'login_guard',
-        p_data: body.data
+        p_data: safeData
       });
       if (error) {
         const code = error.message.split(':')[0];

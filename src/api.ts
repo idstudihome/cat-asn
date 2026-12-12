@@ -53,14 +53,25 @@ export async function checkServerLoginGuard(
   options: { recordFailure?: boolean; reset?: boolean } = {}
 ): Promise<void> {
   if (!configured || !key) return;
+  const reqHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    apikey: key
+  };
+  if (options.reset && supabase) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.access_token) {
+        reqHeaders.Authorization = `Bearer ${data.session.access_token}`;
+      }
+    } catch {
+      // Abaikan jika sesi belum tersedia
+    }
+  }
   let response: Response;
   try {
     response = await fetch(functionUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: key
-      },
+      headers: reqHeaders,
       body: JSON.stringify({
         action: 'login_guard',
         data: {

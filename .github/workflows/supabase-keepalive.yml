@@ -29,11 +29,16 @@ jobs:
 
           BASE_URL="${SUPABASE_URL%/}"
 
-          # 1. Ping PostgREST root schema endpoint (mencatat aktivitas proyek & database)
+          # 1. Ping PostgREST root schema endpoint (kompatibel dengan kunci baru sb_publishable_* maupun anon JWT lama)
+          AUTH_ARGS=()
+          if [[ "${SUPABASE_ANON_KEY}" == eyJ* ]]; then
+            AUTH_ARGS=(-H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          fi
+
           HTTP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
             --max-time 20 \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${AUTH_ARGS[@]}" \
             "${BASE_URL}/rest/v1/")
 
           if [ "${HTTP_STATUS}" -lt 200 ] || [ "${HTTP_STATUS}" -ge 300 ]; then

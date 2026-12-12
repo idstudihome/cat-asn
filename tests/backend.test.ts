@@ -61,16 +61,19 @@ describe('CAT backend invariants',()=>{
    answers:{}
   })).rejects.toThrow('EXAM_TIME_EXCEEDED');
  });
- it('enforces server-side login lockout after 5 failed attempts within 15 minutes',async()=>{
+ it('enforces server-side login lockout after 5 failed attempts within 15 minutes and blocks unauthenticated reset',async()=>{
   const target='brute.force@peserta.id';
   for(let i=0;i<4;i++){
-   const res=await call('login_guard',{identifier:target,record_failure:true});
+   const res=await call('login_guard',{identifier:target,record_failure:true},null as any);
    expect(res.locked).toBe(false);
   }
-  const fifth=await call('login_guard',{identifier:target,record_failure:true});
+  // Unauthenticated caller attempting reset:true MUST NOT clear failed_count
+  const ignoredReset=await call('login_guard',{identifier:target,record_failure:false,reset:true},null as any);
+  expect(ignoredReset.failed_count).toBe(4);
+  const fifth=await call('login_guard',{identifier:target,record_failure:true},null as any);
   expect(fifth).toEqual({locked:true,failed_count:5});
-  await expect(call('login_guard',{identifier:target,record_failure:false})).rejects.toThrow('LOGIN_LOCKED');
-  await expect(call('login_guard',{identifier:target,record_failure:true})).rejects.toThrow('LOGIN_LOCKED');
+  await expect(call('login_guard',{identifier:target,record_failure:false},null as any)).rejects.toThrow('LOGIN_LOCKED');
+  await expect(call('login_guard',{identifier:target,record_failure:true},null as any)).rejects.toThrow('LOGIN_LOCKED');
  });
 });
 

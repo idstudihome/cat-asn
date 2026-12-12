@@ -1,9 +1,11 @@
 begin;
 
 -- Pastikan skema auth dan fungsi auth.uid() tersedia (kompatibel penuh dengan Supabase & PGlite test)
-create schema if not exists auth;
 do $$
 begin
+  if not exists (select 1 from pg_namespace where nspname = 'auth') then
+    execute 'create schema auth';
+  end if;
   if not exists (
     select 1
     from pg_proc p
@@ -453,7 +455,7 @@ begin
   for o in select value from jsonb_array_elements(q->'options') loop
    if o->>'id'=a.answers->(q->>'code')->>'option' then pts:=(o->>'score')::integer; end if;
   end loop;
-  counts:=jsonb_set(counts,array[q->>'category'],to_jsonb((counts->>(q->>'category'))::int+1));
+  counts:=jsonb_set(counts,array[q->>'category'],to_jsonb(coalesce((counts->>(q->>'category'))::int,0)+1));
   case q->>'category' when 'TWK' then twk:=twk+pts; when 'TIU' then tiu:=tiu+pts; else tkp:=tkp+pts; end case;
  end loop;
  v_result := jsonb_build_object(
@@ -527,7 +529,7 @@ begin
   return cat_private.check_login_lockout(
     p_data->>'identifier',
     coalesce((p_data->>'record_failure')::boolean, false),
-    coalesce((p_data->>'reset')::boolean, false)
+    case when p_actor is not null then coalesce((p_data->>'reset')::boolean, false) else false end
   );
  end if;
 

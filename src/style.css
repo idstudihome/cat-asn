@@ -5526,8 +5526,18 @@ body{
 
 .recover-back-row{
   display:flex;
-  justify-content:flex-start;
-  margin-top:-2px;
+  justify-content:center;
+  margin-top:2px;
+}
+
+.recover-wa-btn{
+  background:linear-gradient(135deg,#15803d 0%,#16a34a 100%)!important;
+  color:#ffffff!important;
+  text-decoration:none;
+}
+
+.recover-wa-btn:hover{
+  filter:brightness(1.05);
 }
 
 @media(max-width:699px){
