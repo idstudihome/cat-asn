@@ -52,6 +52,10 @@ export default function AdaptiveHeroVanta({ active }: AdaptiveHeroVantaProps) {
         if (cancelled || !mountRef.current) return;
 
         const THREE = (threeMod as unknown as { default?: unknown }).default || threeMod;
+        const win = window as Window & { THREE?: unknown };
+        if (!win.THREE) {
+          win.THREE = THREE;
+        }
         const vantaFactory =
           (vantaMod as unknown as { default?: (opts: Record<string, unknown>) => VantaEffectInstance })
             .default ||
@@ -94,7 +98,11 @@ export default function AdaptiveHeroVanta({ active }: AdaptiveHeroVantaProps) {
                 if (canvasEl) {
                   canvasEl.style.visibility = 'visible';
                 }
-                effect.resize?.();
+                try {
+                  effect.resize?.();
+                } catch {
+                  // Ignore transient resize errors during layout transition
+                }
               }
             },
             { threshold: 0.02 }
@@ -116,8 +124,11 @@ export default function AdaptiveHeroVanta({ active }: AdaptiveHeroVantaProps) {
       if (effect) {
         try {
           if (effect.req) cancelAnimationFrame(effect.req);
-          effect.renderer?.dispose?.();
-          effect.destroy?.();
+          if (typeof effect.destroy === 'function') {
+            effect.destroy();
+          } else {
+            effect.renderer?.dispose?.();
+          }
         } catch {
           // Ignore teardown errors
         }

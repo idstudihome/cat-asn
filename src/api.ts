@@ -129,7 +129,17 @@ export async function api<T>(
   return body.data as T;
 }
 
-export const writer = crypto.randomUUID();
+export function safeRandomUUID(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID();
+  }
+  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export const writer = safeRandomUUID();
 
 export function remaining(
   expires: string,

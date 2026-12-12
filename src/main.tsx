@@ -14,6 +14,22 @@ createRoot(document.getElementById('root')!).render(
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    try {
+      const isTopLevel = window.self === window.top;
+      if (import.meta.env.PROD && window.isSecureContext && isTopLevel) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      } else if (!import.meta.env.PROD) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then(regs => {
+            regs.forEach(reg => {
+              void reg.unregister().catch(() => {});
+            });
+          })
+          .catch(() => {});
+      }
+    } catch {
+      // Ignore cross-origin iframe / restricted storage access errors
+    }
   });
 }

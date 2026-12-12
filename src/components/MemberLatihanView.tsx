@@ -183,8 +183,11 @@ export default function MemberLatihanView({
     abortRef.current?.abort();
     abortRef.current = null;
     if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
+      audioRef.current.removeAttribute('src');
       audioRef.current = null;
     }
     stopBrowserSpeech();
@@ -231,7 +234,10 @@ export default function MemberLatihanView({
       active = false;
       abortRef.current?.abort();
       if (audioRef.current) {
+        audioRef.current.onended = null;
+        audioRef.current.onerror = null;
         audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
         audioRef.current = null;
       }
       stopBrowserSpeech();
@@ -418,14 +424,19 @@ export default function MemberLatihanView({
       }
     }
 
-    // Fallback to native Indonesian Web Speech when server Gemini TTS key is unavailable or offline
+    // Fallback to native Indonesian Web Speech when server Gemini TTS is unavailable, quota-limited, or offline
     if (
       !result.ok &&
       (result.code === 'MISSING_API_KEY' ||
+        result.code === 'INVALID_API_KEY' ||
+        result.code === 'QUOTA_EXCEEDED' ||
         result.code === 'NETWORK_ERROR' ||
         result.code === 'UPSTREAM_ERROR')
     ) {
-      if (result.code === 'MISSING_API_KEY') {
+      if (
+        result.code === 'MISSING_API_KEY' ||
+        result.code === 'INVALID_API_KEY'
+      ) {
         serverTtsConfiguredRef.current = false;
       }
       if (startBrowserFallback()) return;

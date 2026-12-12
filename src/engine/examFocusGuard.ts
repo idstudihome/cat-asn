@@ -69,13 +69,28 @@ export async function requestAppFullscreen(): Promise<boolean> {
     return false;
   }
 
+  const doc = document as FullscreenDocument & {
+    webkitFullscreenEnabled?: boolean;
+  };
+  if (
+    doc.fullscreenEnabled === false ||
+    (typeof doc.fullscreenEnabled === 'undefined' &&
+      doc.webkitFullscreenEnabled === false)
+  ) {
+    return false;
+  }
+
   const el = document.documentElement as FullscreenElement;
   try {
     if (typeof el.requestFullscreen === 'function') {
       try {
         await el.requestFullscreen({ navigationUI: 'hide' });
-      } catch {
-        await el.requestFullscreen();
+      } catch (err) {
+        if (err instanceof TypeError) {
+          await el.requestFullscreen();
+        } else {
+          return false;
+        }
       }
       return true;
     }
@@ -88,7 +103,7 @@ export async function requestAppFullscreen(): Promise<boolean> {
       return true;
     }
   } catch {
-    // Some mobile browsers (e.g. iOS Safari or non-gesture calls) restrict native Fullscreen API;
+    // Some mobile browsers (e.g. iOS Safari or restricted iframes) block native Fullscreen API;
     // immersive CSS viewport mode remains active cleanly without throwing.
   }
   return false;

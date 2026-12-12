@@ -108,7 +108,10 @@ export default function QrisCheckoutModal({
 
   function handleCopyNominal() {
     try {
-      navigator.clipboard?.writeText(String(activeDiscountPrice));
+      const p = navigator.clipboard?.writeText(String(activeDiscountPrice));
+      if (p && typeof p.catch === 'function') {
+        void p.catch(() => {});
+      }
     } catch {
       // Fallback if clipboard API is restricted
     }

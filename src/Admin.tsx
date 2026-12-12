@@ -417,7 +417,10 @@ export default function Admin({
 
   function handleCopyLoginCode(code: string) {
     try {
-      navigator.clipboard?.writeText(code);
+      const p = navigator.clipboard?.writeText(code);
+      if (p && typeof p.catch === 'function') {
+        void p.catch(() => {});
+      }
     } catch {
       // Fallback
     }

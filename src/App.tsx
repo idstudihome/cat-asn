@@ -38,6 +38,7 @@ import {
   isProdMode,
   siteUrl,
   writer,
+  safeRandomUUID,
   checkServerLoginGuard
 } from './api';
 import {
@@ -973,7 +974,7 @@ export default function App() {
     await run(async () => {
       const a = await api<Attempt>('start', {
         package_id: pendingPackage.id,
-        request_id: crypto.randomUUID(),
+        request_id: safeRandomUUID(),
         writer
       });
       setIndex(0);
@@ -1078,7 +1079,7 @@ export default function App() {
         option: picked,
         revision: attempt.revision,
         writer,
-        request_id: crypto.randomUUID()
+        request_id: safeRandomUUID()
       });
       setData(a);
       if (a.mode === 'exam' && a.status === 'active') {

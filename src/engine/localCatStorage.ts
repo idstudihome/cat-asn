@@ -1158,7 +1158,11 @@ export function startLocalAttempt(packageId: string): Attempt {
   const pkg = PACKAGES_2027.find(p => p.id === packageId) || PACKAGES_2027[0];
   const questions = structuredClone(getQuestionsForPackage2027(pkg.id));
   const nowMs = Date.now();
-  const id = `local-${crypto.randomUUID()}`;
+  const rawId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  const id = `local-${rawId}`;
 
   const attempt: Attempt = {
     id,

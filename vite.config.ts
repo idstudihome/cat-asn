@@ -14,8 +14,11 @@ export default defineConfig(({ mode }) => {
       react(),
       {
         name: 'seo-canonical-site-url',
-        transformIndexHtml(html) {
-          return html.replace(/%VITE_SITE_URL%/g, siteUrl);
+        transformIndexHtml: {
+          order: 'pre',
+          handler(html) {
+            return html.replace(/%VITE_SITE_URL%/g, siteUrl);
+          }
         }
       }
     ],
@@ -52,7 +55,9 @@ export default defineConfig(({ mode }) => {
       }
     },
     server: {
-      host: '0.0.0.0'
+      host: '0.0.0.0',
+      hmr: false,
+      ws: false
     }
   };
 });

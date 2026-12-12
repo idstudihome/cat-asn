@@ -174,9 +174,11 @@ async function createServer() {
 
     const ttsAi = getTtsAi();
     if (!ttsAi) {
-      res.status(503).json({
+      res.status(200).json({
+        ok: false,
+        fallback: 'browser_speech',
         code: 'MISSING_API_KEY',
-        error: 'GEMINI_API_KEY belum terpasang di server.'
+        error: 'Menggunakan suara browser Indonesia.'
       });
       return;
     }
@@ -184,7 +186,7 @@ async function createServer() {
     const cacheKey = text;
     const cached = ttsAudioCache.get(cacheKey);
     if (cached) {
-      res.json({ ...cached, cached: true, model: 'gemini-3.8-flash-lite-tts' });
+      res.json({ ok: true, ...cached, cached: true, model: 'gemini-3.8-flash-lite-tts' });
       return;
     }
 
@@ -197,36 +199,83 @@ async function createServer() {
       }
       ttsAudioCache.set(cacheKey, payload);
 
-      res.json({ ...payload, cached: false, model: 'gemini-3.8-flash-lite-tts' });
+      res.json({ ok: true, ...payload, cached: false, model: 'gemini-3.8-flash-lite-tts' });
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Gagal menghasilkan audio TTS.';
-      console.error('[api/tts]', message);
-      const status =
+      const code =
         message.includes('429') || message.includes('RESOURCE_EXHAUSTED')
-          ? 429
+          ? 'QUOTA_EXCEEDED'
           : message.includes('403') || message.includes('API_KEY_INVALID')
-            ? 403
-            : 502;
-      res.status(status).json({
-        code:
-          status === 429
-            ? 'QUOTA_EXCEEDED'
-            : status === 403
-              ? 'INVALID_API_KEY'
-              : 'UPSTREAM_ERROR',
+            ? 'INVALID_API_KEY'
+            : 'UPSTREAM_ERROR';
+      res.status(200).json({
+        ok: false,
+        fallback: 'browser_speech',
+        code,
         error:
-          status === 429
-            ? 'Kuota audio Gemini sementara penuh. Coba lagi beberapa saat.'
-            : 'Gagal memuat audio Gemini TTS. Coba lagi.'
+          code === 'QUOTA_EXCEEDED'
+            ? 'Kuota audio Gemini sementara penuh. Beralih ke suara perangkat.'
+            : 'Gagal memuat audio Gemini TTS. Beralih ke suara perangkat.'
       });
     }
   });
 
   if (!isProduction) {
+    // Serve a clean WebSocket-free /@vite/client module because HMR WebSockets
+    // are disabled in preview/proxy environments (prevents red WS console errors).
+    app.get('/@vite/client', (_req, res) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(`
+const sheetsMap = new Map();
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    style.textContent = content;
+    document.head.appendChild(style);
+    sheetsMap.set(id, style);
+  } else {
+    style.textContent = content;
+  }
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    acceptExports() {},
+    dispose() {},
+    prune() {},
+    decline() {},
+    invalidate() {},
+    on() {},
+    off() {},
+    send() {}
+  };
+}
+export function injectQuery(url, queryToInject) {
+  if (url[0] !== '.' && url[0] !== '/') return url;
+  const pathname = url.replace(/[?#].*$/, '');
+  const { search, hash } = new URL(url, 'http://vite.dev');
+  return pathname + '?' + queryToInject + (search ? '&' + search.slice(1) : '') + (hash || '');
+}
+export class ErrorOverlay extends HTMLElement {}
+`);
+    });
+
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa'
     });
     app.use(vite.middlewares);
