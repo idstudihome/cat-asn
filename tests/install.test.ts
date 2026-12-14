@@ -26,5 +26,60 @@ describe('Skrip instalasi cocok dengan skema asli',()=>{
   expect(readFileSync('public/sitemap.xml','utf8')).toContain('<urlset');
   expect(readFileSync('public/llms.txt','utf8')).toContain('CAT Siap ASN 2027');
  });
+ it('05-orders-realtime.sql berjalan idempoten di Postgres dan mengamankan public.cat_orders_rpc',async()=>{
+  const sql05=readFileSync('install/05-orders-realtime.sql','utf8');
+  // Jalankan 2x untuk membuktikan 100% idempoten
+  await db.exec(sql05);
+  const res=await db.exec(sql05);
+  const last=res[res.length-1];
+  expect(last.rows[0]).toEqual({orders_table_ready:true,orders_rpc_ready:true});
+
+  // 1. Order publik masuk sebagai pending
+  const ordRes=await db.query<any>('select public.cat_orders_rpc(null,$1,$2::jsonb) as d',[
+   'public_order',
+   JSON.stringify({
+    id:'ORD-TEST-001',
+    buyerName:'Rina Peserta',
+    buyerEmail:'rina.peserta@test.id',
+    buyerWhatsapp:'081234567890',
+    packageId:'paket-non-guru',
+    packageTitle:'Paket Non-Guru',
+    amount:139000
+   })
+  ]);
+  expect(ordRes.rows[0].d.status).toBe('pending');
+  expect(ordRes.rows[0].d.buyerWhatsapp).toBe('6281234567890');
+
+  // 2. Peserta biasa ditolak FORBIDDEN saat mengakses admin_orders_sync
+  const buyerId=randomUUID();
+  await db.query('insert into auth.users values($1,$2)',[buyerId,'rina.peserta@test.id']);
+  await db.query('insert into cat_private.users(id,role,enabled) values($1,$2,$3)',[buyerId,'participant',true]);
+  await expect(
+   db.query('select public.cat_orders_rpc($1,$2,$3::jsonb)',[buyerId,'admin_orders_sync','{}'])
+  ).rejects.toThrow(/FORBIDDEN/);
+
+  // 3. Owner menerima order realtime melalui admin_orders_sync
+  const syncRes=await db.query<any>('select public.cat_orders_rpc($1,$2,$3::jsonb) as d',[owner,'admin_orders_sync','{}']);
+  expect(syncRes.rows[0].d.orders.length).toBe(1);
+  expect(syncRes.rows[0].d.orders[0].buyerEmail).toBe('rina.peserta@test.id');
+
+  // 4. Owner menyetujui order -> profil peserta mendapat verified_package_ids khusus Paket Non-Guru & lookup WA aktif
+  await db.query('select public.cat_orders_rpc($1,$2,$3::jsonb)',[
+   owner,
+   'admin_finalize_approve_order',
+   JSON.stringify({order_id:'ORD-TEST-001',user_id:buyerId,login_code:'88776655'})
+  ]);
+  const profRes=await db.query<any>('select public.cat_orders_rpc($1,$2,$3::jsonb) as d',[buyerId,'get_verified_profile','{}']);
+  expect(profRes.rows[0].d.verified_package_ids).toEqual(['paket-non-guru']);
+  expect(profRes.rows[0].d.package_title).toBe('Paket Non-Guru');
+
+  const waRes=await db.query<any>('select public.cat_orders_rpc(null,$1,$2::jsonb) as d',['resolve_wa_email',JSON.stringify({whatsapp:'0812-3456-7890'})]);
+  expect(waRes.rows[0].d.email).toBe('rina.peserta@test.id');
+
+  // 5. Penolakan order mencabut akses peserta jika tidak punya order disetujui lain
+  await db.query('select public.cat_orders_rpc($1,$2,$3::jsonb)',[owner,'admin_reject_order',JSON.stringify({order_id:'ORD-TEST-001'})]);
+  const afterRej=await db.query<any>('select enabled,login_code from cat_private.users where id=$1',[buyerId]);
+  expect(afterRej.rows[0]).toEqual({enabled:false,login_code:''});
+ });
 });
 

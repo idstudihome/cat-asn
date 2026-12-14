@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const headers = {
   'Content-Type': 'application/json',
@@ -52,7 +52,6 @@ async function ensureSupabaseParticipantAuth(
   params: { email: string; password: string; fullName: string }
 ): Promise<string | null> {
   const cleanEmail = params.email.trim().toLowerCase();
-  // 1. Try creating a new confirmed Auth user directly
   const { data: created, error: createErr } =
     await adminClient.auth.admin.createUser({
       email: cleanEmail,
@@ -64,7 +63,6 @@ async function ensureSupabaseParticipantAuth(
     return created.user.id as string;
   }
 
-  // 2. If user already exists, look up via paginated listUsers and update password/confirm
   let existingId: string | null = null;
   for (let page = 1; page <= 10; page += 1) {
     const { data: listed, error: listErr } =
@@ -90,6 +88,52 @@ async function ensureSupabaseParticipantAuth(
     return existingId;
   }
   return null;
+}
+
+function mapRpcError(errorMessage: string): { code: string; status: number } {
+  const code = errorMessage.split(':')[0].trim();
+  const known = [
+    'ACCESS_PENDING',
+    'AUTH_REQUIRED',
+    'FORBIDDEN',
+    'NOT_FOUND',
+    'ACTIVE_EXISTS',
+    'REVISION_CONFLICT',
+    'WRITER_CONFLICT',
+    'REQUEST_CONFLICT',
+    'ANSWER_LOCKED',
+    'INVALID_OPTION',
+    'INVALID_REQUEST',
+    'INVALID_WRITER',
+    'INVALID_BATCH',
+    'INVALID_QUESTION',
+    'INVALID_PACKAGE',
+    'INVALID_CODES',
+    'INVALID_OFFICIAL_FORMAT',
+    'PACKAGE_INCOMPLETE',
+    'PACKAGE_UNAVAILABLE',
+    'PROTECTED_USER',
+    'UNKNOWN_ACTION',
+    'RATE_LIMIT',
+    'LOGIN_LOCKED',
+    'EXAM_TIME_EXCEEDED',
+    'BLOCK_LOCKED'
+  ];
+  if (code === 'AUTH_REQUIRED') return { code, status: 401 };
+  if (code === 'RATE_LIMIT' || code === 'LOGIN_LOCKED')
+    return { code, status: 429 };
+  if (code === 'ACCESS_PENDING' || code === 'FORBIDDEN')
+    return { code, status: 403 };
+  if (code === 'NOT_FOUND') return { code, status: 404 };
+  if (
+    code.includes('CONFLICT') ||
+    code === 'ACTIVE_EXISTS' ||
+    code === 'BLOCK_LOCKED'
+  ) {
+    return { code, status: 409 };
+  }
+  if (known.includes(code)) return { code, status: 422 };
+  return { code: 'SERVER_ERROR', status: 500 };
 }
 
 Deno.serve(async (req: Request) => {
@@ -145,10 +189,6 @@ Deno.serve(async (req: Request) => {
     const client = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
-    const privateDb = createClient(supabaseUrl, serviceRoleKey, {
-      db: { schema: 'cat_private' },
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
 
     const clientIp =
       req.headers.get('cf-connecting-ip') ||
@@ -190,46 +230,28 @@ Deno.serve(async (req: Request) => {
           ? body.data.id
           : `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
-      const createdAt = new Date().toISOString();
-      const { data: inserted, error: insertErr } = await privateDb
-        .from('orders')
-        .upsert(
-          {
+      const { data: orderData, error: orderErr } = await client.rpc(
+        'cat_orders_rpc',
+        {
+          p_actor: null,
+          p_action: 'public_order',
+          p_data: {
             id: orderId,
-            buyer_name: buyerName,
-            buyer_email: buyerEmail,
-            buyer_whatsapp: buyerWhatsapp,
-            package_id: packageId,
-            package_title: packageTitle,
-            amount,
-            status: 'pending',
-            login_code: '',
-            created_at: createdAt
-          },
-          { onConflict: 'id' }
-        )
-        .select('*')
-        .single();
-
-      if (insertErr || !inserted) {
-        return reply({ error: 'SERVER_ERROR' }, 500);
-      }
-
-      return reply({
-        data: {
-          id: inserted.id,
-          buyerName: inserted.buyer_name,
-          buyerEmail: inserted.buyer_email,
-          buyerWhatsapp: inserted.buyer_whatsapp,
-          packageId: inserted.package_id,
-          packageTitle: inserted.package_title,
-          amount: inserted.amount,
-          status: inserted.status,
-          loginCode: inserted.login_code || '',
-          createdAt: inserted.created_at,
-          approvedAt: inserted.approved_at || undefined
+            buyerName,
+            buyerEmail,
+            buyerWhatsapp,
+            packageId,
+            packageTitle,
+            amount
+          }
         }
-      });
+      );
+
+      if (orderErr || !orderData) {
+        const mapped = mapRpcError(orderErr?.message || 'SERVER_ERROR');
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: orderData });
     }
 
     // =========================================================================
@@ -252,35 +274,16 @@ Deno.serve(async (req: Request) => {
         if (wa.length < 9) {
           return reply({ error: 'INVALID_CREDENTIALS' }, 401);
         }
-        // Cari email peserta aktif berdasarkan nomor WA di orders (approved) atau users (enabled)
-        const { data: approvedOrders } = await privateDb
-          .from('orders')
-          .select('buyer_email, buyer_whatsapp, status')
-          .eq('status', 'approved')
-          .order('approved_at', { ascending: false })
-          .limit(500);
-        const orderMatch = (approvedOrders || []).find(
-          (o: { buyer_whatsapp?: string }) =>
-            normalizeWa(o.buyer_whatsapp || '') === wa
-        );
-        if (orderMatch?.buyer_email) {
-          resolvedEmail = String(orderMatch.buyer_email).trim().toLowerCase();
-        } else {
-          const { data: activeUsers } = await privateDb
-            .from('users')
-            .select('email, whatsapp, enabled')
-            .eq('enabled', true)
-            .limit(500);
-          const userMatch = (activeUsers || []).find(
-            (u: { whatsapp?: string }) =>
-              normalizeWa(u.whatsapp || '') === wa
-          );
-          if (userMatch?.email) {
-            resolvedEmail = String(userMatch.email).trim().toLowerCase();
-          } else {
-            return reply({ error: 'INVALID_CREDENTIALS' }, 401);
-          }
+        const { data: waLookup } = await client.rpc('cat_orders_rpc', {
+          p_actor: null,
+          p_action: 'resolve_wa_email',
+          p_data: { whatsapp: wa }
+        });
+        const matchedEmail = (waLookup as { email?: string | null } | null)?.email;
+        if (!matchedEmail || !isValidEmail(matchedEmail)) {
+          return reply({ error: 'INVALID_CREDENTIALS' }, 401);
         }
+        resolvedEmail = matchedEmail.trim().toLowerCase();
       }
 
       const { data: guardData, error: guardErr } = await client.rpc('cat_api', {
@@ -414,14 +417,18 @@ Deno.serve(async (req: Request) => {
 
     // 4A. Enhanced profile returning verified_package_ids + package info
     if (body.action === 'profile') {
-      const { data: verifiedProfile, error: vpErr } = await privateDb.rpc(
-        'get_verified_profile',
-        { p_actor: user.id }
+      const { data: verifiedProfile, error: vpErr } = await client.rpc(
+        'cat_orders_rpc',
+        {
+          p_actor: user.id,
+          p_action: 'get_verified_profile',
+          p_data: {}
+        }
       );
       if (!vpErr && verifiedProfile) {
         return reply({ data: verifiedProfile });
       }
-      // Fallback ke cat_api('profile') jika 05-orders-realtime.sql belum dijalankan
+      // Fallback ke cat_api('profile') bila 05-orders-realtime.sql belum dijalankan
       const { data: basicProfile, error: basicErr } = await client.rpc(
         'cat_api',
         {
@@ -434,199 +441,98 @@ Deno.serve(async (req: Request) => {
       return reply({ data: basicProfile });
     }
 
-    // Helper: cek izin Owner/Admin untuk aksi manajemen order & member
-    const requireAdminActor = async (): Promise<boolean> => {
-      const { data: actorRow } = await privateDb
-        .from('users')
-        .select('role, enabled')
-        .eq('id', user.id)
-        .single();
-      return Boolean(
-        actorRow?.enabled &&
-          (actorRow.role === 'owner' || actorRow.role === 'admin')
-      );
-    };
-
     // 4B. Admin Realtime Orders & Managed Users Sync
     if (body.action === 'admin_orders_sync') {
-      if (!(await requireAdminActor())) return reply({ error: 'FORBIDDEN' }, 403);
-      const [{ data: ordersRows, error: ordErr }, { data: usersRows, error: usrErr }] =
-        await Promise.all([
-          privateDb
-            .from('orders')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(300),
-          privateDb
-            .from('users')
-            .select('id, role, enabled, full_name, email, whatsapp, package_id, package_title, login_code, approved_at, created_at')
-            .order('created_at', { ascending: false })
-            .limit(300)
-        ]);
-      if (ordErr || usrErr) {
-        return reply({ error: 'SERVER_ERROR' }, 500);
+      const { data: syncData, error: syncErr } = await client.rpc(
+        'cat_orders_rpc',
+        {
+          p_actor: user.id,
+          p_action: 'admin_orders_sync',
+          p_data: {}
+        }
+      );
+      if (syncErr || !syncData) {
+        const mapped = mapRpcError(syncErr?.message || 'SERVER_ERROR');
+        return reply({ error: mapped.code }, mapped.status);
       }
-
-      const orders = (ordersRows || []).map(
-        // deno-lint-ignore no-explicit-any
-        (o: any) => ({
-          id: o.id,
-          buyerName: o.buyer_name,
-          buyerEmail: o.buyer_email,
-          buyerWhatsapp: o.buyer_whatsapp,
-          packageId: o.package_id,
-          packageTitle: o.package_title,
-          amount: o.amount,
-          status: o.status,
-          loginCode: o.login_code || '',
-          createdAt: o.created_at,
-          approvedAt: o.approved_at || undefined
-        })
-      );
-
-      const users = (usersRows || []).map(
-        // deno-lint-ignore no-explicit-any
-        (u: any) => ({
-          id: u.id,
-          name: u.full_name || u.email || 'Peserta ASN',
-          email: u.email || '',
-          whatsapp: u.whatsapp || '',
-          role: u.role === 'owner' || u.role === 'admin' ? 'admin' : 'participant',
-          packageId: u.package_id || '',
-          packageTitle: u.package_title || (u.role === 'participant' ? 'Belum diverifikasi' : 'Akses Penuh Administrator'),
-          loginCode: u.login_code || '',
-          enabled: Boolean(u.enabled),
-          approvedAt: u.approved_at || ''
-        })
-      );
-
-      return reply({ data: { orders, users } });
+      return reply({ data: syncData });
     }
 
     // 4C. Admin Approve Order -> Provision Auth User + Activate Verified Product
     if (body.action === 'admin_approve_order') {
-      if (!(await requireAdminActor())) return reply({ error: 'FORBIDDEN' }, 403);
       const orderId = String(body.data.order_id || '').trim();
       if (!orderId) return reply({ error: 'INVALID_REQUEST' }, 422);
 
-      const { data: ord, error: ordErr } = await privateDb
-        .from('orders')
-        .select('*')
-        .eq('id', orderId)
-        .single();
-      if (ordErr || !ord) return reply({ error: 'NOT_FOUND' }, 404);
+      const { data: ord, error: ordErr } = await client.rpc('cat_orders_rpc', {
+        p_actor: user.id,
+        p_action: 'admin_get_order',
+        p_data: { order_id: orderId }
+      });
+      if (ordErr || !ord) {
+        const mapped = mapRpcError(ordErr?.message || 'NOT_FOUND');
+        return reply({ error: mapped.code }, mapped.status);
+      }
 
+      const row = ord as {
+        buyer_email: string;
+        buyer_name: string;
+        login_code?: string;
+      };
       const code =
-        typeof ord.login_code === 'string' && /^\d{8}$/.test(ord.login_code)
-          ? ord.login_code
+        typeof row.login_code === 'string' && /^\d{8}$/.test(row.login_code)
+          ? row.login_code
           : generateSecure8DigitCode();
-      const nowIso = new Date().toISOString();
 
       const authUserId = await ensureSupabaseParticipantAuth(client, {
-        email: ord.buyer_email,
+        email: row.buyer_email,
         password: code,
-        fullName: ord.buyer_name
+        fullName: row.buyer_name
       });
       if (!authUserId) {
         return reply({ error: 'SERVER_ERROR' }, 500);
       }
 
-      await privateDb
-        .from('orders')
-        .update({
-          status: 'approved',
-          login_code: code,
-          approved_at: nowIso,
-          user_id: authUserId
-        })
-        .eq('id', orderId);
-
-      // Jangan menurunkan role bila akun yang sama adalah owner/admin
-      const { data: existingUser } = await privateDb
-        .from('users')
-        .select('role')
-        .eq('id', authUserId)
-        .maybeSingle();
-
-      const preservedRole =
-        existingUser?.role === 'owner' || existingUser?.role === 'admin'
-          ? existingUser.role
-          : 'participant';
-
-      await privateDb.from('users').upsert(
+      const { data: finalized, error: finErr } = await client.rpc(
+        'cat_orders_rpc',
         {
-          id: authUserId,
-          role: preservedRole,
-          enabled: true,
-          full_name: ord.buyer_name,
-          email: ord.buyer_email.toLowerCase(),
-          whatsapp: normalizeWa(ord.buyer_whatsapp),
-          package_id: ord.package_id,
-          package_title: ord.package_title,
-          login_code: code,
-          approved_at: nowIso
-        },
-        { onConflict: 'id' }
-      );
-
-      return reply({
-        data: {
-          order: {
-            id: ord.id,
-            buyerName: ord.buyer_name,
-            buyerEmail: ord.buyer_email,
-            buyerWhatsapp: ord.buyer_whatsapp,
-            packageId: ord.package_id,
-            packageTitle: ord.package_title,
-            amount: ord.amount,
-            status: 'approved',
-            loginCode: code,
-            createdAt: ord.created_at,
-            approvedAt: nowIso
+          p_actor: user.id,
+          p_action: 'admin_finalize_approve_order',
+          p_data: {
+            order_id: orderId,
+            user_id: authUserId,
+            login_code: code
           }
         }
-      });
+      );
+      if (finErr || !finalized) {
+        const mapped = mapRpcError(finErr?.message || 'SERVER_ERROR');
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: finalized });
     }
 
     // 4D. Admin Reject Order -> Revoke participant access if no other approved order
     if (body.action === 'admin_reject_order') {
-      if (!(await requireAdminActor())) return reply({ error: 'FORBIDDEN' }, 403);
       const orderId = String(body.data.order_id || '').trim();
       if (!orderId) return reply({ error: 'INVALID_REQUEST' }, 422);
 
-      const { data: ord } = await privateDb
-        .from('orders')
-        .select('*')
-        .eq('id', orderId)
-        .single();
-      if (!ord) return reply({ error: 'NOT_FOUND' }, 404);
-
-      await privateDb
-        .from('orders')
-        .update({ status: 'rejected', login_code: '' })
-        .eq('id', orderId);
-
-      if (ord.user_id) {
-        const { data: otherApproved } = await privateDb
-          .from('orders')
-          .select('id, package_id, package_title')
-          .eq('user_id', ord.user_id)
-          .eq('status', 'approved')
-          .limit(1);
-        if (!otherApproved || otherApproved.length === 0) {
-          await privateDb
-            .from('users')
-            .update({ enabled: false, login_code: '' })
-            .eq('id', ord.user_id)
-            .eq('role', 'participant');
+      const { data: rejData, error: rejErr } = await client.rpc(
+        'cat_orders_rpc',
+        {
+          p_actor: user.id,
+          p_action: 'admin_reject_order',
+          p_data: { order_id: orderId }
         }
+      );
+      if (rejErr) {
+        const mapped = mapRpcError(rejErr.message);
+        return reply({ error: mapped.code }, mapped.status);
       }
-      return reply({ data: { ok: true } });
+      return reply({ data: rejData });
     }
 
     // 4E. Admin Manual Create Approved Member (langsung aktif + kode 8 angka)
     if (body.action === 'admin_create_member') {
-      if (!(await requireAdminActor())) return reply({ error: 'FORBIDDEN' }, 403);
       const buyerName = String(body.data.buyerName || '').trim().slice(0, 120);
       const buyerEmail = String(body.data.buyerEmail || '')
         .trim()
@@ -648,8 +554,18 @@ Deno.serve(async (req: Request) => {
         return reply({ error: 'INVALID_REQUEST' }, 422);
       }
 
+      // Pastikan actor adalah admin sebelum membuat akun Auth
+      const { error: permErr } = await client.rpc('cat_orders_rpc', {
+        p_actor: user.id,
+        p_action: 'admin_orders_sync',
+        p_data: {}
+      });
+      if (permErr) {
+        const mapped = mapRpcError(permErr.message);
+        return reply({ error: mapped.code }, mapped.status);
+      }
+
       const code = generateSecure8DigitCode();
-      const nowIso = new Date().toISOString();
       const orderId = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
       const authUserId = await ensureSupabaseParticipantAuth(client, {
@@ -659,79 +575,44 @@ Deno.serve(async (req: Request) => {
       });
       if (!authUserId) return reply({ error: 'SERVER_ERROR' }, 500);
 
-      await privateDb.from('orders').insert({
-        id: orderId,
-        buyer_name: buyerName,
-        buyer_email: buyerEmail,
-        buyer_whatsapp: buyerWhatsapp,
-        package_id: packageId,
-        package_title: packageTitle,
-        amount,
-        status: 'approved',
-        login_code: code,
-        user_id: authUserId,
-        created_at: nowIso,
-        approved_at: nowIso
-      });
-
-      const { data: existingUser } = await privateDb
-        .from('users')
-        .select('role')
-        .eq('id', authUserId)
-        .maybeSingle();
-      const preservedRole =
-        existingUser?.role === 'owner' || existingUser?.role === 'admin'
-          ? existingUser.role
-          : 'participant';
-
-      await privateDb.from('users').upsert(
+      const { data: created, error: createErr } = await client.rpc(
+        'cat_orders_rpc',
         {
-          id: authUserId,
-          role: preservedRole,
-          enabled: true,
-          full_name: buyerName,
-          email: buyerEmail,
-          whatsapp: buyerWhatsapp,
-          package_id: packageId,
-          package_title: packageTitle,
-          login_code: code,
-          approved_at: nowIso
-        },
-        { onConflict: 'id' }
-      );
-
-      return reply({
-        data: {
-          order: {
-            id: orderId,
+          p_actor: user.id,
+          p_action: 'admin_finalize_create_member',
+          p_data: {
+            order_id: orderId,
+            user_id: authUserId,
             buyerName,
             buyerEmail,
             buyerWhatsapp,
             packageId,
             packageTitle,
             amount,
-            status: 'approved',
-            loginCode: code,
-            createdAt: nowIso,
-            approvedAt: nowIso
+            login_code: code
           }
         }
-      });
+      );
+      if (createErr || !created) {
+        const mapped = mapRpcError(createErr?.message || 'SERVER_ERROR');
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: created });
     }
 
     // 4F. Admin Regenerate 8-Digit Login Code
     if (body.action === 'admin_regenerate_code') {
-      if (!(await requireAdminActor())) return reply({ error: 'FORBIDDEN' }, 403);
       const targetUserId = String(body.data.user_id || '').trim();
       if (!targetUserId) return reply({ error: 'INVALID_REQUEST' }, 422);
 
-      const { data: targetUser } = await privateDb
-        .from('users')
-        .select('id, role, full_name, email')
-        .eq('id', targetUserId)
-        .single();
-      if (!targetUser || targetUser.role !== 'participant') {
-        return reply({ error: 'PROTECTED_USER' }, 422);
+      const { error: checkErr } = await client.rpc('cat_orders_rpc', {
+        p_actor: user.id,
+        p_action: 'admin_check_participant',
+        p_data: { user_id: targetUserId }
+      });
+      if (checkErr) {
+        const mapped = mapRpcError(checkErr.message);
+        return reply({ error: mapped.code }, mapped.status);
       }
 
       const newCode = generateSecure8DigitCode();
@@ -739,17 +620,20 @@ Deno.serve(async (req: Request) => {
         password: newCode,
         email_confirm: true
       });
-      await privateDb
-        .from('users')
-        .update({ login_code: newCode, enabled: true })
-        .eq('id', targetUserId);
-      await privateDb
-        .from('orders')
-        .update({ login_code: newCode })
-        .eq('user_id', targetUserId)
-        .eq('status', 'approved');
 
-      return reply({ data: { loginCode: newCode } });
+      const { data: updated, error: updErr } = await client.rpc(
+        'cat_orders_rpc',
+        {
+          p_actor: user.id,
+          p_action: 'admin_finalize_regenerate_code',
+          p_data: { user_id: targetUserId, login_code: newCode }
+        }
+      );
+      if (updErr || !updated) {
+        const mapped = mapRpcError(updErr?.message || 'SERVER_ERROR');
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: updated });
     }
 
     // 4G. Default RPC pass-through to public.cat_api
@@ -760,47 +644,8 @@ Deno.serve(async (req: Request) => {
     });
 
     if (error) {
-      const code = error.message.split(':')[0];
-      const known = [
-        'ACCESS_PENDING',
-        'FORBIDDEN',
-        'NOT_FOUND',
-        'ACTIVE_EXISTS',
-        'REVISION_CONFLICT',
-        'WRITER_CONFLICT',
-        'REQUEST_CONFLICT',
-        'ANSWER_LOCKED',
-        'INVALID_OPTION',
-        'INVALID_REQUEST',
-        'INVALID_WRITER',
-        'INVALID_BATCH',
-        'INVALID_QUESTION',
-        'INVALID_PACKAGE',
-        'INVALID_CODES',
-        'INVALID_OFFICIAL_FORMAT',
-        'PACKAGE_INCOMPLETE',
-        'PACKAGE_UNAVAILABLE',
-        'PROTECTED_USER',
-        'UNKNOWN_ACTION',
-        'RATE_LIMIT',
-        'LOGIN_LOCKED',
-        'EXAM_TIME_EXCEEDED',
-        'BLOCK_LOCKED'
-      ];
-      return reply(
-        { error: known.includes(code) ? code : 'SERVER_ERROR' },
-        code === 'RATE_LIMIT' || code === 'LOGIN_LOCKED'
-          ? 429
-          : code === 'ACCESS_PENDING' || code === 'FORBIDDEN'
-            ? 403
-            : code.includes('CONFLICT') ||
-                code === 'ACTIVE_EXISTS' ||
-                code === 'BLOCK_LOCKED'
-              ? 409
-              : known.includes(code)
-                ? 422
-                : 500
-      );
+      const mapped = mapRpcError(error.message);
+      return reply({ error: mapped.code }, mapped.status);
     }
     return reply({ data });
   } catch {

@@ -189,6 +189,8 @@ export default function Admin({
   const [imported, setImported] = useState<Question[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [ordersSyncWarning, setOrdersSyncWarning] = useState('');
+  const ordersApiPausedRef = useRef(false);
   const [packageJson, setPackageJson] = useState(() =>
     JSON.stringify(
       PACKAGES_2027.map(p => ({
@@ -251,22 +253,37 @@ export default function Admin({
     setRows(await api<Row[]>('admin_questions'));
   }
 
-  const syncOrdersAndUsers = async (silent = false) => {
+  const syncOrdersAndUsers = async (silent = false, forceRetry = false) => {
     if (useRemoteAdminApi) {
+      if (ordersApiPausedRef.current && !forceRetry) {
+        return;
+      }
+      if (forceRetry) {
+        ordersApiPausedRef.current = false;
+      }
       try {
         const remote = await api<{
           orders: OrderRecord2027[];
           users: ManagedUser2027[];
         }>('admin_orders_sync');
+        ordersApiPausedRef.current = false;
+        setOrdersSyncWarning('');
         setOrders(remote.orders || []);
         setManagedUsers(remote.users || []);
       } catch (err) {
-        if (!silent) {
-          onError(
-            err instanceof Error
-              ? err.message
-              : 'Gagal menyinkronkan data order server.'
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Gagal menyinkronkan data order server.';
+        if (/UNKNOWN_ACTION/i.test(msg)) {
+          ordersApiPausedRef.current = true;
+          setOrdersSyncWarning(
+            'Sinkronisasi Order Realtime menunggu pembaruan di Supabase: (1) jalankan install/05-orders-realtime.sql di SQL Editor, lalu (2) deploy ulang Edge Function cat-api dengan isi terbaru install/functions/index.ts.'
           );
+          return;
+        }
+        if (!silent) {
+          onError(msg);
         }
       }
       return;
@@ -276,8 +293,10 @@ export default function Admin({
   };
 
   useEffect(() => {
+    ordersApiPausedRef.current = false;
+    setOrdersSyncWarning('');
     task(load);
-    void syncOrdersAndUsers(true);
+    void syncOrdersAndUsers(true, true);
   }, [useRemoteAdminApi]);
 
   // Sinkronisasi orderan masuk secara realtime (polling ringan 8 detik saat tab aktif + BroadcastChannel/storage lintas tab)
@@ -902,6 +921,24 @@ export default function Admin({
         <div className="notice success admin-compact-notice">
           <CheckCircle2 size={18} />
           <span>{note}</span>
+        </div>
+      )}
+
+      {ordersSyncWarning && (
+        <div
+          className="notice warn admin-compact-notice"
+          role="status"
+          data-testid="admin-orders-sync-warning"
+        >
+          <ShieldAlert size={18} />
+          <span>{ordersSyncWarning}</span>
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => void syncOrdersAndUsers(false, true)}
+          >
+            <RefreshCw size={14} /> Coba Sinkron Ulang
+          </button>
         </div>
       )}
 
