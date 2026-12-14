@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isAuthRequiredError, setProdModeForTesting } from '../src/api';
+import {
+  isAuthRequiredError,
+  resolveApiFunctionUrl,
+  setProdModeForTesting
+} from '../src/api';
 import {
   createDraftFromAttempt,
   persistExamDraftSync,
@@ -162,6 +166,29 @@ describe('Batch 1 Security Hardening — Credentials, Draft Secrets & /api/tts G
     expect(isAuthRequiredError(new Error('Sesi login berakhir. Silakan masuk kembali.'))).toBe(true);
     expect(isAuthRequiredError(new Error('AUTH_REQUIRED'))).toBe(true);
     expect(isAuthRequiredError(new Error('Koneksi sempat terputus.'))).toBe(false);
+
+    // Self-heals bare Supabase root URLs or trailing slashes in VITE_API_FUNCTION_URL
+    expect(
+      resolveApiFunctionUrl(
+        'https://demo-project.supabase.co/',
+        'https://demo-project.supabase.co/'
+      )
+    ).toBe('https://demo-project.supabase.co/functions/v1/cat-api');
+    expect(
+      resolveApiFunctionUrl(
+        'https://demo-project.supabase.co/',
+        'https://demo-project.supabase.co/functions/v1/'
+      )
+    ).toBe('https://demo-project.supabase.co/functions/v1/cat-api');
+    expect(
+      resolveApiFunctionUrl('https://demo-project.supabase.co/', '')
+    ).toBe('https://demo-project.supabase.co/functions/v1/cat-api');
+    expect(
+      resolveApiFunctionUrl(
+        'https://demo-project.supabase.co',
+        'https://demo-project.supabase.co/functions/v1/custom-cat/'
+      )
+    ).toBe('https://demo-project.supabase.co/functions/v1/custom-cat');
   });
 
   it('strips answer keys (score, explanation, reason, tip) from active local exams and persisted drafts, then hydrates on finish', () => {

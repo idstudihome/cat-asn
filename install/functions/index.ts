@@ -7,17 +7,18 @@ const headers = {
 };
 
 Deno.serve(async (req: Request) => {
-  const origin = req.headers.get('Origin') || '';
+  const origin = (req.headers.get('Origin') || '').trim().replace(/\/+$/, '');
   const allow = (Deno.env.get('ALLOWED_ORIGINS') || '')
     .split(',')
-    .map(x => x.trim())
+    .map(x => x.trim().replace(/\/+$/, ''))
     .filter(Boolean);
-  const cors = allow.includes(origin)
+  const cors = origin && allow.includes(origin)
     ? {
         'Access-Control-Allow-Origin': origin,
         'Access-Control-Allow-Headers':
-          'authorization, apikey, content-type, x-client-info',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS'
+          'authorization, apikey, content-type, x-client-info, x-supabase-api-version',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Max-Age': '86400'
       }
     : {};
   const reply = (body: unknown, status = 200) =>
@@ -26,8 +27,12 @@ Deno.serve(async (req: Request) => {
       headers: { ...headers, ...cors }
     });
 
-  if (req.method === 'OPTIONS')
+  if (req.method === 'OPTIONS') {
+    if (origin && !allow.includes(origin)) {
+      return reply({ error: 'ORIGIN_NOT_ALLOWED' }, 403);
+    }
     return new Response(null, { status: 204, headers: { ...headers, ...cors } });
+  }
   if (req.method !== 'POST') return reply({ error: 'METHOD_NOT_ALLOWED' }, 405);
   if (origin && !allow.includes(origin))
     return reply({ error: 'ORIGIN_NOT_ALLOWED' }, 403);

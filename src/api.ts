@@ -1,15 +1,50 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key =
+export function normalizeSupabaseUrl(raw?: string): string {
+  return (raw || '').trim().replace(/\/+$/, '');
+}
+
+export function resolveApiFunctionUrl(
+  supabaseUrl?: string,
+  configuredFunctionUrl?: string
+): string {
+  const cleanBase = normalizeSupabaseUrl(supabaseUrl);
+  const rawFn = (configuredFunctionUrl || '').trim();
+  if (!rawFn) {
+    return cleanBase ? `${cleanBase}/functions/v1/cat-api` : '/functions/v1/cat-api';
+  }
+  try {
+    const parsed = new URL(rawFn);
+    const cleanPath = parsed.pathname.replace(/\/+$/, '');
+    if (!cleanPath) {
+      return `${parsed.origin}/functions/v1/cat-api`;
+    }
+    if (cleanPath === '/functions/v1') {
+      return `${parsed.origin}/functions/v1/cat-api`;
+    }
+    return `${parsed.origin}${cleanPath}${parsed.search}`;
+  } catch {
+    const cleanRaw = rawFn.replace(/\/+$/, '');
+    if (cleanRaw.endsWith('/functions/v1')) {
+      return `${cleanRaw}/cat-api`;
+    }
+    return cleanRaw;
+  }
+}
+
+const url = normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL);
+const key = (
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const functionUrl =
-  import.meta.env.VITE_API_FUNCTION_URL ||
-  `${url || ''}/functions/v1/cat-api`;
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  ''
+).trim();
+const functionUrl = resolveApiFunctionUrl(
+  url,
+  import.meta.env.VITE_API_FUNCTION_URL
+);
 
 export const siteUrl =
-  import.meta.env.VITE_SITE_URL ||
+  (import.meta.env.VITE_SITE_URL || '').trim().replace(/\/+$/, '') ||
   (typeof location !== 'undefined' ? location.origin : '');
 
 export const configured = !!url && !!key;
@@ -294,6 +329,18 @@ export async function api<T>(
         throw new Error('Permintaan dibatalkan.');
       }
       const isTimeout = err instanceof Error && err.name === 'AbortError';
+      const isExamMutation =
+        action === 'save' ||
+        action === 'submit_batch' ||
+        action === 'finalize' ||
+        action === 'start';
+      if (!isExamMutation) {
+        throw new Error(
+          isTimeout
+            ? 'Koneksi ke server melambat melewati batas tunggu. Silakan coba beberapa saat lagi.'
+            : 'Gagal terhubung ke server CAT. Periksa koneksi internet atau pengaturan URL fungsi & CORS domain.'
+        );
+      }
       throw new Error(
         isTimeout
           ? 'Koneksi melambat melewati batas tunggu. Jawaban Anda aman tersimpan di perangkat ini dan akan dikirim ulang otomatis.'

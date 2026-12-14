@@ -38,10 +38,10 @@ function checkTtsRateLimit(key: string): boolean {
 function getAllowedOrigins(request: Request, env: Env): string[] {
   const configured = (env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map(item => item.trim())
+    .map(item => item.trim().replace(/\/+$/, ''))
     .filter(Boolean);
   try {
-    const reqOrigin = new URL(request.url).origin;
+    const reqOrigin = new URL(request.url).origin.replace(/\/+$/, '');
     if (reqOrigin && !configured.includes(reqOrigin)) {
       configured.push(reqOrigin);
     }
@@ -56,7 +56,7 @@ function buildHeaders(
   env: Env,
   extra: Record<string, string> = {}
 ): Record<string, string> {
-  const origin = request.headers.get('Origin') || '';
+  const origin = (request.headers.get('Origin') || '').trim().replace(/\/+$/, '');
   const allowed = getAllowedOrigins(request, env);
   const corsHeaders: Record<string, string> =
     origin && allowed.includes(origin)
