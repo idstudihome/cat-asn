@@ -37,6 +37,7 @@ import {
   api,
   supabase,
   configured,
+  isAuthRequiredError,
   isProdMode,
   writer,
   safeRandomUUID,
@@ -439,21 +440,37 @@ export default function App() {
 
   useEffect(() => {
     let live = true;
-    if (session) {
-      api<{ role: string; enabled: boolean }>('profile')
+    const accessToken = session?.access_token;
+    if (session && accessToken) {
+      api<{ role: string; enabled: boolean }>('profile', {}, { accessToken })
         .then(async p => {
           if (!live) return;
           setProfile(p);
+          setError('');
           if (p.enabled) await loadDashboard();
         })
-        .catch(e => {
-          if (live) setError(e.message);
+        .catch(async e => {
+          if (!live) return;
+          if (isAuthRequiredError(e)) {
+            setProfile(null);
+            setSession(null);
+            if (supabase) {
+              try {
+                await supabase.auth.signOut({ scope: 'local' });
+              } catch {
+                // Abaikan bila token lokal sudah kedaluwarsa
+              }
+            }
+          }
+          setError(e instanceof Error ? e.message : 'Sesi login berakhir. Silakan masuk kembali.');
         });
+    } else if (!session) {
+      setProfile(null);
     }
     return () => {
       live = false;
     };
-  }, [session?.user.id]);
+  }, [session?.access_token]);
 
   async function flushQueuedSubmits() {
     if (!session || !configured || flushingQueueRef.current) return;
@@ -3584,6 +3601,7 @@ export default function App() {
           {page === 'admin' && isAdminUser && (
             <Suspense fallback={<p>Memuat panel admin…</p>}>
               <Admin
+                hasServerSession={Boolean(session)}
                 onError={setError}
                 onPromoUpdated={updated => setPromo(updated)}
                 onSalesPackagesUpdated={pkgs => setSalesPackages(pkgs)}
@@ -3877,11 +3895,33 @@ export default function App() {
                   if (authMode === 'recover') {
                     return;
                   }
-                  await signInWithServerGuard(cleanIdentifier, cleanCode);
+                  const { accessToken } = await signInWithServerGuard(
+                    cleanIdentifier,
+                    cleanCode
+                  );
+                  const latestSession = (await supabase.auth.getSession()).data.session;
+                  if (latestSession) {
+                    setSession(latestSession);
+                  }
+                  const verifiedProfile = await api<{
+                    role: string;
+                    enabled: boolean;
+                  }>('profile', {}, { accessToken });
+                  setProfile(verifiedProfile);
                   setFailedLoginCount(0);
+                  setLoginLockedUntil(0);
                   setLogin(false);
                   setPassword('');
                   setShowPassword(false);
+                  if (verifiedProfile.enabled) {
+                    if (verifiedProfile.role !== 'participant') {
+                      setPage('admin');
+                    } else if (selectedLocalPkg) {
+                      setPendingPackage(selectedLocalPkg);
+                    } else {
+                      setPage('home');
+                    }
+                  }
                 });
               }}
             >
@@ -3966,6 +4006,7 @@ export default function App() {
                   </div>
 
                   <button
+                    type="submit"
                     className="btn wide secure-submit-btn"
                     disabled={
                       busy ||

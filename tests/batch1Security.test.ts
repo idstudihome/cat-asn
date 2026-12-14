@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setProdModeForTesting } from '../src/api';
+import { isAuthRequiredError, setProdModeForTesting } from '../src/api';
 import {
   createDraftFromAttempt,
   persistExamDraftSync,
@@ -12,6 +12,7 @@ import {
   buildAdminConfirmPackageWaUrl,
   createOrder,
   finalizeLocalAttempt,
+  getActiveManagedUser,
   getLocalVipRole,
   isValidLoginIdentifier,
   loadLocalCatState,
@@ -88,6 +89,79 @@ describe('Batch 1 Security Hardening — Credentials, Draft Secrets & /api/tts G
     const decoded = decodeURIComponent(waUrl);
     expect(decoded).toContain('Paket PPPK-PNS Tenaga Kesehatan');
     expect(decoded).toContain('Rp149.000');
+  });
+
+  it('recovers stale pre-v11 Admin & active member localStorage records while keeping pending accounts locked and detects AUTH_REQUIRED errors', () => {
+    window.localStorage.setItem(
+      'cat_siap_asn_2027_v1',
+      JSON.stringify({
+        schemaVersion: 8,
+        managedUsers: [
+          {
+            id: 'usr-admin-1',
+            name: 'Administrator Sandbox',
+            email: 'admin.demo@siapasn.local',
+            whatsapp: '6281200000000',
+            role: 'admin',
+            packageId: 'paket-pppk-guru-bidang',
+            packageTitle: 'Akses Penuh Administrator',
+            loginCode: '',
+            enabled: false,
+            approvedAt: ''
+          },
+          {
+            id: 'usr-legacy-active',
+            name: 'Peserta Legacy',
+            email: 'legacy.active@peserta.id',
+            whatsapp: '081299887766',
+            role: 'participant',
+            packageId: 'paket-cpns-teknis',
+            packageTitle: 'Paket CPNS & Bidang Teknis Lainnya',
+            loginCode: '77889900',
+            enabled: true,
+            approvedAt: ''
+          },
+          {
+            id: 'usr-legacy-pending',
+            name: 'Peserta Pending',
+            email: 'legacy.pending@peserta.id',
+            whatsapp: '081299887700',
+            role: 'participant',
+            packageId: 'paket-cpns-teknis',
+            packageTitle: 'Paket CPNS & Bidang Teknis Lainnya',
+            loginCode: '',
+            enabled: false,
+            approvedAt: ''
+          }
+        ],
+        orders: []
+      })
+    );
+
+    const adminAuth = authenticateLocalUser(
+      'admin.demo@siapasn.local',
+      'DEV-ADMIN-2027'
+    );
+    expect(adminAuth?.role).toBe('admin');
+    expect(getActiveManagedUser()?.email).toBe('admin.demo@siapasn.local');
+    expect(getLocalVipRole()).toBe('admin');
+
+    const adminByPhone = authenticateLocalUser('081200000000', 'DEV-ADMIN-2027');
+    expect(adminByPhone?.role).toBe('admin');
+
+    const legacyMember = authenticateLocalUser(
+      'legacy.active@peserta.id',
+      '77889900'
+    );
+    expect(legacyMember?.email).toBe('legacy.active@peserta.id');
+
+    expect(
+      authenticateLocalUser('legacy.pending@peserta.id', '77889900')
+    ).toBeNull();
+
+    expect(isAuthRequiredError(new Error('Sesi login berakhir. Silakan masuk kembali.'))).toBe(true);
+    expect(isAuthRequiredError(new Error('AUTH_REQUIRED'))).toBe(true);
+    expect(isAuthRequiredError(new Error('Koneksi sempat terputus.'))).toBe(false);
   });
 
   it('strips answer keys (score, explanation, reason, tip) from active local exams and persisted drafts, then hydrates on finish', () => {

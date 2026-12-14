@@ -107,6 +107,7 @@ const fresh = (
 });
 
 export default function Admin({
+  hasServerSession = false,
   onError,
   onPromoUpdated,
   onSalesPackagesUpdated,
@@ -114,6 +115,7 @@ export default function Admin({
   onTestimonialsUpdated,
   onPreviewQris
 }: {
+  hasServerSession?: boolean;
   onError: (s: string) => void;
   onPromoUpdated?: (p: PromoConfig2027) => void;
   onSalesPackagesUpdated?: (pkgs: SalesPackage2027[]) => void;
@@ -121,6 +123,7 @@ export default function Admin({
   onTestimonialsUpdated?: (items: Testimonial2027[]) => void;
   onPreviewQris?: () => void;
 }) {
+  const useRemoteAdminApi = configured && hasServerSession;
   const [tab, setTab] = useState('orders');
   const tabContentRef = useRef<HTMLDivElement | null>(null);
   const [rows, setRows] = useState<Row[]>(() =>
@@ -226,13 +229,15 @@ export default function Admin({
   }
 
   async function load() {
-    if (isProdMode() && !configured) {
+    if (isProdMode() && (!configured || !hasServerSession)) {
       setRows([]);
       throw new Error(
-        'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+        !configured
+          ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+          : 'Sesi login berakhir. Silakan masuk kembali.'
       );
     }
-    if (!configured) {
+    if (!useRemoteAdminApi) {
       setRows(
         ADMIN_DUAL_MODE_QUESTIONS.map(q => ({
           code: q.code,
@@ -248,7 +253,7 @@ export default function Admin({
 
   useEffect(() => {
     task(load);
-  }, []);
+  }, [useRemoteAdminApi]);
 
   function validate(q: Question) {
     if (
@@ -607,10 +612,10 @@ export default function Admin({
       setOrders(getOrders());
       setManagedUsers(getManagedUsers());
     }
-    if (nextTab === 'reports' && configured) {
+    if (nextTab === 'reports' && useRemoteAdminApi) {
       task(async () => setReports(await api('admin_results')));
     }
-    if (nextTab === 'packages' && configured) {
+    if (nextTab === 'packages' && useRemoteAdminApi) {
       task(async () =>
         setPackageJson(JSON.stringify(await api('admin_packages'), null, 2))
       );
@@ -2025,12 +2030,14 @@ export default function Admin({
                   disabled={busy}
                   onClick={() =>
                     task(async () => {
-                      if (isProdMode() && !configured) {
+                      if (isProdMode() && !useRemoteAdminApi) {
                         throw new Error(
-                          'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                          !configured
+                            ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                            : 'Sesi login berakhir. Silakan masuk kembali.'
                         );
                       }
-                      if (configured) {
+                      if (useRemoteAdminApi) {
                         await api('admin_import', { questions: imported });
                         await load();
                       } else {
@@ -2186,12 +2193,14 @@ export default function Admin({
                           )
                             return;
                           task(async () => {
-                            if (isProdMode() && !configured) {
+                            if (isProdMode() && !useRemoteAdminApi) {
                               throw new Error(
-                                'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                                !configured
+                                  ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                                  : 'Sesi login berakhir. Silakan masuk kembali.'
                               );
                             }
-                            if (configured) {
+                            if (useRemoteAdminApi) {
                               await api('admin_archive', {
                                 code: r.code,
                                 archived: !r.archived
@@ -2359,12 +2368,14 @@ export default function Admin({
               onSubmit={e => {
                 e.preventDefault();
                 task(async () => {
-                  if (isProdMode() && !configured) {
+                  if (isProdMode() && !useRemoteAdminApi) {
                     throw new Error(
-                      'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                      !configured
+                        ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                        : 'Sesi login berakhir. Silakan masuk kembali.'
                     );
                   }
-                  if (configured) {
+                  if (useRemoteAdminApi) {
                     await api('admin_package', pkg);
                     setPackageJson(JSON.stringify(await api('admin_packages')));
                   } else {
@@ -2505,12 +2516,14 @@ export default function Admin({
                 e.preventDefault();
                 task(async () => {
                   validate(edit);
-                  if (isProdMode() && !configured) {
+                  if (isProdMode() && !useRemoteAdminApi) {
                     throw new Error(
-                      'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                      !configured
+                        ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                        : 'Sesi login berakhir. Silakan masuk kembali.'
                     );
                   }
-                  if (configured) {
+                  if (useRemoteAdminApi) {
                     await api('admin_import', { questions: [edit] });
                     await load();
                   } else {

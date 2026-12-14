@@ -79,6 +79,15 @@ async function fetchWithTimeout(
   }
 }
 
+export function isAuthRequiredError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return (
+    msg.includes('AUTH_REQUIRED') ||
+    msg.includes(messages.AUTH_REQUIRED) ||
+    msg.includes('Sesi login berakhir')
+  );
+}
+
 export async function getFreshAccessToken(forceRefresh = false): Promise<string> {
   if (!supabase) throw new Error('Koneksi Supabase belum dikonfigurasi.');
   if (forceRefresh) {
@@ -90,9 +99,11 @@ export async function getFreshAccessToken(forceRefresh = false): Promise<string>
   }
   const { data } = await supabase.auth.getSession();
   const current = data.session;
-  if (!current) throw new Error(messages.AUTH_REQUIRED);
+  if (!current?.access_token) throw new Error(messages.AUTH_REQUIRED);
 
   const nowSec = Math.floor(Date.now() / 1000);
+  const isAlreadyExpired =
+    typeof current.expires_at === 'number' && current.expires_at <= nowSec;
   if (
     typeof current.expires_at === 'number' &&
     current.expires_at - nowSec <= JWT_REFRESH_BUFFER_SECONDS
@@ -102,8 +113,14 @@ export async function getFreshAccessToken(forceRefresh = false): Promise<string>
       if (refreshed.session?.access_token) {
         return refreshed.session.access_token;
       }
-    } catch {
-      // Fall through to current token if offline or transient refresh failure
+      if (isAlreadyExpired) {
+        throw new Error(messages.AUTH_REQUIRED);
+      }
+    } catch (err) {
+      if (isAlreadyExpired || isAuthRequiredError(err)) {
+        throw new Error(messages.AUTH_REQUIRED);
+      }
+      // Fall through to current token if not yet expired and refresh had transient failure
     }
   }
   return current.access_token;
@@ -116,7 +133,8 @@ export async function checkServerLoginGuard(
   if (!configured || !key) return;
   const reqHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
-    apikey: key
+    apikey: key,
+    Authorization: `Bearer ${key}`
   };
   if (options.reset && supabase) {
     try {
@@ -162,7 +180,7 @@ export async function checkServerLoginGuard(
 export async function signInWithServerGuard(
   email: string,
   password: string
-): Promise<void> {
+): Promise<{ accessToken: string }> {
   if (!supabase || !configured || !key) {
     throw new Error('Layanan autentikasi sedang dalam pemeliharaan sistem.');
   }
@@ -173,7 +191,8 @@ export async function signInWithServerGuard(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        apikey: key
+        apikey: key,
+        Authorization: `Bearer ${key}`
       },
       body: JSON.stringify({
         action: 'auth_login',
@@ -191,20 +210,28 @@ export async function signInWithServerGuard(
       body = {};
     }
 
-    if (res.ok && body.data?.session?.access_token && body.data?.session?.refresh_token) {
+    if (
+      res.ok &&
+      body.data?.session?.access_token &&
+      body.data?.session?.refresh_token
+    ) {
       usedServerProxy = true;
-      const { error: setErr } = await supabase.auth.setSession({
+      const { data: setData, error: setErr } = await supabase.auth.setSession({
         access_token: body.data.session.access_token,
         refresh_token: body.data.session.refresh_token
       });
       if (setErr) throw setErr;
-      return;
+      return {
+        accessToken:
+          setData.session?.access_token || body.data.session.access_token
+      };
     }
 
     if (body.error === 'LOGIN_LOCKED' || res.status === 429) {
       throw new Error(messages.LOGIN_LOCKED);
     }
-    if (body.error === 'INVALID_CREDENTIALS' || res.status === 401) {
+    // Hanya tolak sebagai kredensial salah jika benar-benar dikembalikan oleh cat-api (bukan 401 gateway JWT)
+    if (body.error === 'INVALID_CREDENTIALS') {
       throw new Error(
         'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
       );
@@ -212,7 +239,7 @@ export async function signInWithServerGuard(
     if (body.error === 'ORIGIN_NOT_ALLOWED') {
       throw new Error(messages.ORIGIN_NOT_ALLOWED);
     }
-    // Jika Edge Function produksi belum diperbarui (UNKNOWN_ACTION / 404), lanjut fallback ke Supabase Auth langsung
+    // Jika Edge Function produksi belum mendukung auth_login atau gateway menolak JWT anon, lanjut fallback ke Supabase Auth langsung
   } catch (err) {
     if (
       err instanceof Error &&
@@ -225,23 +252,25 @@ export async function signInWithServerGuard(
     if (usedServerProxy) throw err;
   }
 
-  // Fallback kompatibilitas bila Edge Function belum menjalankan auth_login
+  // Fallback kompatibilitas ke Supabase Auth langsung
   await checkServerLoginGuard(email, { recordFailure: false });
-  const { error: signInErr } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
-  if (signInErr) {
+  const { data: signInData, error: signInErr } =
+    await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+  if (signInErr || !signInData.session?.access_token) {
     throw new Error(
       'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
     );
   }
+  return { accessToken: signInData.session.access_token };
 }
 
 export async function api<T>(
   action: string,
   data: Record<string, unknown> = {},
-  options?: { timeoutMs?: number; signal?: AbortSignal }
+  options?: { timeoutMs?: number; signal?: AbortSignal; accessToken?: string }
 ): Promise<T> {
   if (!supabase) throw new Error('Koneksi Supabase belum dikonfigurasi.');
 
@@ -273,7 +302,8 @@ export async function api<T>(
     }
   };
 
-  let accessToken = await getFreshAccessToken(false);
+  let accessToken =
+    options?.accessToken?.trim() || (await getFreshAccessToken(false));
   let response = await executeRequest(accessToken);
 
   // If a long CAT exam (100-130m) outlived the 60m access token, refresh once and retry transparently
@@ -293,11 +323,15 @@ export async function api<T>(
   } catch {
     body = {};
   }
-  if (!response.ok)
+  if (!response.ok) {
+    if (response.status === 401 && !body.error) {
+      throw new Error(messages.AUTH_REQUIRED);
+    }
     throw new Error(
       (body.error && messages[body.error]) ||
         `Permintaan belum berhasil (${body.error || response.status}).`
     );
+  }
   if (!('data' in body))
     throw new Error(
       'Respons server sedang diperbarui. Silakan muat ulang halaman atau coba beberapa saat lagi.'

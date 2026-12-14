@@ -688,10 +688,45 @@ export function migrateState(raw: unknown): LocalCatState {
     // Produksi menggunakan autentikasi server Supabase — jangan menyuntikkan akun default lokal
     managedUsers = [];
   } else if (Array.isArray(obj.managedUsers) && obj.managedUsers.length > 0) {
-    const existingList = obj.managedUsers.map(u => ({
-      ...u,
-      whatsapp: u.whatsapp || '081234567890'
-    }));
+    const defaultByEmail = new Map(
+      DEFAULT_MANAGED_USERS_2027.map(d => [d.email.toLowerCase(), d])
+    );
+    const existingList = obj.managedUsers.map(u => {
+      const def = defaultByEmail.get((u.email || '').toLowerCase());
+      const isSandboxAdmin =
+        def?.role === 'admin' || u.id === 'usr-admin-1';
+      if (isSandboxAdmin && def) {
+        return {
+          ...def,
+          ...u,
+          role: 'admin' as const,
+          enabled: true,
+          whatsapp: u.whatsapp || def.whatsapp,
+          loginCode:
+            typeof u.loginCode === 'string' && u.loginCode.trim().length >= 6
+              ? u.loginCode.trim()
+              : def.loginCode,
+          approvedAt:
+            typeof u.approvedAt === 'string' && u.approvedAt.trim()
+              ? u.approvedAt
+              : def.approvedAt
+        };
+      }
+      const hasLegacyActiveCode =
+        Boolean(u.enabled) &&
+        typeof u.loginCode === 'string' &&
+        u.loginCode.trim().length >= 6;
+      return {
+        ...u,
+        whatsapp: u.whatsapp || '081234567890',
+        approvedAt:
+          typeof u.approvedAt === 'string' && u.approvedAt.trim()
+            ? u.approvedAt
+            : hasLegacyActiveCode
+              ? def?.approvedAt || new Date().toISOString()
+              : ''
+      };
+    });
     const existingEmails = new Set(existingList.map(u => u.email.toLowerCase()));
     const missingDefaults = DEFAULT_MANAGED_USERS_2027.filter(
       d => !existingEmails.has(d.email.toLowerCase())
