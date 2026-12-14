@@ -13,12 +13,23 @@ import {
   Flag,
   HelpCircle,
   LayoutGrid,
+  Lock,
   ShieldCheck,
   Sparkles,
   Target,
   UserCheck,
   X
 } from 'lucide-react';
+import {
+  CPNS_FORMATION_RULES,
+  PPPK_OFFICIAL_BLUEPRINT,
+  getActiveExamBlock,
+  getQuestionMaxScore,
+  hasNextExamBlock,
+  isGraduatedQuestion,
+  isPppkTrack,
+  normalizeCpnsFormation
+} from '../engine/bknCompliance2027';
 import { clockHMS } from '../engine/localCatStorage';
 import type {
   Attempt,
@@ -80,6 +91,8 @@ export function SscasnQuestionBody({
   textScale?: ExamTextScale;
   onPick: (s: string) => void;
 }) {
+  const maxScore = getQuestionMaxScore(q);
+
   return (
     <fieldset
       className={`question-field eye-comfort-field scale-${textScale}`}
@@ -90,7 +103,7 @@ export function SscasnQuestionBody({
       <div className="options eye-comfort-options">
         {q.options.map(o => {
           const isSelected = picked === o.id;
-          const isBestOption = o.score === 5;
+          const isBestOption = (o.score ?? -1) === maxScore;
           const reviewClass = reviewMode
             ? isBestOption
               ? 'review-correct'
@@ -131,11 +144,13 @@ export function SscasnQuestionBody({
               {reviewMode && isBestOption ? (
                 <span className="option-state-pill correct-pill">
                   <Check size={14} strokeWidth={2.5} aria-hidden="true" />
-                  <span>Skor 5</span>
+                  <span>Skor {maxScore}</span>
                 </span>
               ) : reviewMode && isSelected && !isBestOption ? (
                 <span className="option-state-pill wrong-pill">
-                  <span>Pilihan Anda ({o.score ?? 0}/5)</span>
+                  <span>
+                    Pilihan Anda ({o.score ?? 0}/{maxScore})
+                  </span>
                 </span>
               ) : isSelected ? (
                 <span className="option-check-indicator" aria-hidden="true">
@@ -157,9 +172,10 @@ export function SscasnExplanation({
   q: Question;
   picked: string;
 }) {
+  const maxScore = getQuestionMaxScore(q);
   const selected = q.options.find(o => o.id === picked);
-  const best = q.options.find(o => o.score === 5);
-  const isGraduated = q.category === 'TKP';
+  const best = q.options.find(o => o.score === maxScore);
+  const isGraduated = isGraduatedQuestion(q);
 
   return (
     <section
@@ -171,14 +187,17 @@ export function SscasnExplanation({
         <BookOpen size={20} />
         <strong>
           {isGraduated
-            ? `Bobot pilihan Anda: ${selected?.score ?? 0}/5`
-            : selected?.score === 5
+            ? `Bobot pilihan Anda: ${selected?.score ?? 0}/${maxScore}`
+            : selected?.score === maxScore
               ? 'Tepat! Mari pahami alasannya.'
               : 'Belum tepat? Ini cara memahaminya.'}
         </strong>
       </div>
       <p className="best-answer">
-        {isGraduated ? 'Pilihan paling kuat (Skor 5)' : 'Jawaban yang tepat'}:{' '}
+        {isGraduated
+          ? `Pilihan paling kuat (Skor ${maxScore})`
+          : 'Jawaban yang tepat'}
+        :{' '}
         <b>
           {best?.id}. {best?.text}
         </b>
@@ -193,7 +212,7 @@ export function SscasnExplanation({
           {q.options.map(o => (
             <p key={o.id}>
               <b>
-                {o.id} · {o.score}/5
+                {o.id} · {o.score ?? 0}/{maxScore}
               </b>{' '}
               — {o.reason || o.text}
             </p>
@@ -278,10 +297,23 @@ export function SscasnExamView({
     onChangeTextScale?.(next);
   };
 
-  const totalQuestions = attempt.questions.length;
-  const answeredCount = Object.keys(attempt.answers).length;
-  const flaggedCount = attempt.questions.filter(
-    item => flags[item.code]
+  const activeBlock = getActiveExamBlock(attempt);
+  const hasNextBlock = hasNextExamBlock(attempt);
+  const blockStart = activeBlock ? activeBlock.startIndex : 0;
+  const blockEnd = activeBlock
+    ? activeBlock.endIndex
+    : Math.max(0, attempt.questions.length - 1);
+  const blockQuestionsWithIndex = attempt.questions
+    .map((item, i) => ({ item, i }))
+    .slice(blockStart, blockEnd + 1);
+
+  const totalQuestions = blockQuestionsWithIndex.length;
+  const blockQuestionNumber = Math.max(1, index - blockStart + 1);
+  const answeredCount = blockQuestionsWithIndex.filter(
+    ({ item }) => !!attempt.answers[item.code]?.option
+  ).length;
+  const flaggedCount = blockQuestionsWithIndex.filter(
+    ({ item }) => !!flags[item.code]
   ).length;
   const unansweredCount = Math.max(0, totalQuestions - answeredCount);
   const canSubmitAnswer =
@@ -291,8 +323,13 @@ export function SscasnExamView({
     seconds > 0;
   const optionLocked =
     busy || seconds === 0 || (attempt.mode === 'learn' && !!saved);
+  const optionIds = q.options.map(o => o.id.toUpperCase());
+  const optionRangeLabel =
+    optionIds.length > 0
+      ? `${optionIds[0]}–${optionIds[optionIds.length - 1]}`
+      : 'A–E';
 
-  // Keyboard shortcuts for authentic desktop CAT convenience (A-E to pick, R to flag)
+  // Keyboard shortcuts for authentic desktop CAT convenience (A-D/E to pick, R to flag)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -310,7 +347,7 @@ export function SscasnExamView({
         return;
       }
       const key = e.key.toUpperCase();
-      if (['A', 'B', 'C', 'D', 'E'].includes(key) && !optionLocked) {
+      if (optionIds.includes(key) && !optionLocked) {
         onPick(key);
       } else if (key === 'R' && !busy) {
         onToggleFlag(q.code);
@@ -318,16 +355,16 @@ export function SscasnExamView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [q.code, optionLocked, busy, drawerOpen, onPick, onToggleFlag]);
+  }, [q.code, optionIds.join(','), optionLocked, busy, drawerOpen, onPick, onToggleFlag]);
 
-  // Group subtest start indices for quick jump bar
+  // Group subtest start indices within the active block for quick jump bar
   const subtestGroups: { label: string; startIndex: number; count: number }[] =
     [];
-  attempt.questions.forEach((item, idx) => {
+  blockQuestionsWithIndex.forEach(({ item, i }) => {
     const key = item.subTrack || item.category;
     const last = subtestGroups[subtestGroups.length - 1];
     if (!last || last.label !== key) {
-      subtestGroups.push({ label: key, startIndex: idx, count: 1 });
+      subtestGroups.push({ label: key, startIndex: i, count: 1 });
     } else {
       last.count += 1;
     }
@@ -350,13 +387,11 @@ export function SscasnExamView({
         ? 'timer-warning'
         : 'timer-normal';
 
-  const filteredQuestions = attempt.questions
-    .map((item, i) => ({ item, i }))
-    .filter(({ item }) => {
-      if (navFilter === 'unanswered') return !attempt.answers[item.code]?.option;
-      if (navFilter === 'flagged') return !!flags[item.code];
-      return true;
-    });
+  const filteredQuestions = blockQuestionsWithIndex.filter(({ item }) => {
+    if (navFilter === 'unanswered') return !attempt.answers[item.code]?.option;
+    if (navFilter === 'flagged') return !!flags[item.code];
+    return true;
+  });
 
   return (
     <div
@@ -373,7 +408,7 @@ export function SscasnExamView({
             <strong>{q.subTrack || q.category}</strong>
             <span className="exam-q-divider">•</span>
             <span>
-              Soal {index + 1}/{totalQuestions}
+              Soal {blockQuestionNumber}/{totalQuestions}
             </span>
           </span>
           <span
@@ -433,7 +468,7 @@ export function SscasnExamView({
             onClick={onConfirmFinish}
           >
             <FileCheck2 size={14} aria-hidden="true" />
-            <span>Selesai</span>
+            <span>{hasNextBlock ? 'Lanjut Blok 2' : 'Selesai'}</span>
           </button>
         </div>
       </header>
@@ -494,6 +529,39 @@ export function SscasnExamView({
           </div>
         )}
 
+        {attempt.exam_blocks && attempt.exam_blocks.length > 1 && (
+          <div
+            className="cat-subtest-tabs"
+            role="status"
+            aria-label="Tahapan Blok Waktu CAT BKN PPPK"
+            data-testid="pppk-stage-blocks-bar"
+          >
+            {attempt.exam_blocks.map((block, bIdx) => {
+              const isCurrent = bIdx === (attempt.active_block_index ?? 0);
+              const isLocked = Boolean(block.locked);
+              return (
+                <span
+                  key={block.id}
+                  className={`cat-sub-tab ${isCurrent ? 'active' : ''}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    opacity: isLocked ? 0.65 : 1,
+                    cursor: 'default'
+                  }}
+                >
+                  {isLocked && <Lock size={13} aria-hidden="true" />}
+                  <span>
+                    {block.label} ({Math.round(block.durationSeconds / 60)}m)
+                    {isLocked ? ' · Terkunci' : isCurrent ? ' · Aktif' : ''}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
         {subtestGroups.length > 1 && (
           <div
             className="cat-subtest-tabs"
@@ -536,7 +604,7 @@ export function SscasnExamView({
               )}
             </div>
             <span className="question-progress-fraction tabular-num">
-              Soal <b>{index + 1}</b> / {totalQuestions}
+              Soal <b>{blockQuestionNumber}</b> / {totalQuestions}
             </span>
           </div>
 
@@ -574,11 +642,11 @@ export function SscasnExamView({
                   {`Jawaban (${saved}) tersimpan instan di perangkat`}
                 </>
               ) : (
-                'Pilih salah satu opsi jawaban A–E'
+                `Pilih salah satu opsi jawaban ${optionRangeLabel}`
               )}
             </div>
             <span className="cat-shortcut-hint">
-              Pintasan: [A–E] Pilih Opsi · [R] Ragu-ragu
+              Pintasan: [{optionRangeLabel}] Pilih Opsi · [R] Ragu-ragu
             </span>
           </div>
 
@@ -587,8 +655,8 @@ export function SscasnExamView({
             <button
               type="button"
               className="btn secondary thumb-nav-btn"
-              disabled={index === 0 || busy}
-              onClick={() => onNavigate(index - 1)}
+              disabled={index <= blockStart || busy}
+              onClick={() => onNavigate(Math.max(blockStart, index - 1))}
             >
               <ChevronLeft size={16} /> <span>Sebelumnya</span>
             </button>
@@ -618,7 +686,7 @@ export function SscasnExamView({
             </div>
 
             {attempt.mode === 'learn' && saved ? (
-              index < totalQuestions - 1 ? (
+              index < blockEnd ? (
                 <button
                   type="button"
                   className="btn thumb-primary-btn"
@@ -634,7 +702,8 @@ export function SscasnExamView({
                   disabled={busy}
                   onClick={onConfirmFinish}
                 >
-                  <span>Kumpulkan</span> <FileCheck2 size={16} />
+                  <span>{hasNextBlock ? 'Lanjut Blok 2' : 'Kumpulkan'}</span>{' '}
+                  <FileCheck2 size={16} />
                 </button>
               )
             ) : canSubmitAnswer ? (
@@ -647,13 +716,15 @@ export function SscasnExamView({
                 <span>
                   {attempt.mode === 'learn'
                     ? 'Periksa jawaban'
-                    : index === totalQuestions - 1
-                      ? 'Simpan & Selesai'
+                    : index === blockEnd
+                      ? hasNextBlock
+                        ? 'Simpan & Lanjut Blok 2'
+                        : 'Simpan & Selesai'
                       : 'Simpan dan Lanjutkan'}
                 </span>{' '}
                 <ArrowRight size={16} />
               </button>
-            ) : index < totalQuestions - 1 ? (
+            ) : index < blockEnd ? (
               <button
                 type="button"
                 className="btn secondary thumb-primary-btn"
@@ -669,7 +740,8 @@ export function SscasnExamView({
                 disabled={busy}
                 onClick={onConfirmFinish}
               >
-                <span>Kumpulkan</span> <FileCheck2 size={16} />
+                <span>{hasNextBlock ? 'Lanjut Blok 2' : 'Kumpulkan'}</span>{' '}
+                <FileCheck2 size={16} />
               </button>
             )}
           </div>
@@ -776,7 +848,10 @@ export function SscasnExamView({
             disabled={busy}
             onClick={onConfirmFinish}
           >
-            <FileCheck2 size={16} /> Selesai Ujian / Kumpulkan
+            <FileCheck2 size={16} />{' '}
+            {hasNextBlock
+              ? 'Selesai Blok 1 & Lanjut Wawancara'
+              : 'Selesai Ujian / Kumpulkan'}
           </button>
 
           {!attempt.is_local && onTakeover && (
@@ -964,37 +1039,61 @@ export function SscasnResultView({
   if (!res) return null;
 
   const isPppk =
-    attempt.exam_track === 'PPPK' ||
-    attempt.package_id === 'pppk-kompetensi-25';
+    res.ranking_mode === true ||
+    isPppkTrack(res.exam_track || attempt.exam_track, attempt.package_id);
+  const cpnsFormation = normalizeCpnsFormation(
+    res.cpns_formation || attempt.cpns_formation
+  );
+  const cpnsRule = CPNS_FORMATION_RULES[cpnsFormation];
+  const subMax = res.subtest_max || {};
 
-  // Build Passing Grade comparison rows
-  const subtestRows = isPppk
+  const teknisScore = res.TEKNIS ?? res.TWK + res.TIU;
+  const mansosScore = (res.MANAJERIAL ?? 0) + (res.SOSIOKULTURAL ?? 0);
+  const wawancaraScore = res.WAWANCARA ?? 0;
+
+  const teknisMax = subMax.TEKNIS ?? (res.counts.TEKNIS || 0) * 5;
+  const mansosMax =
+    (subMax.MANAJERIAL ?? (res.counts.MANAJERIAL || 0) * 4) +
+    (subMax.SOSIOKULTURAL ?? (res.counts.SOSIOKULTURAL || 0) * 4);
+  const wawancaraMax = subMax.WAWANCARA ?? (res.counts.WAWANCARA || 0) * 4;
+  const isGuruSjt =
+    (res.pppk_teknis_mode || attempt.pppk_teknis_mode) === 'GURU_SJT_1_5';
+
+  // Build Passing Grade / Ranking comparison rows
+  const subtestRows: {
+    code: string;
+    name: string;
+    score: number;
+    max: number;
+    pg: number | null;
+    rule: string;
+  }[] = isPppk
     ? [
         {
           code: 'TEKNIS',
           name: 'Kompetensi Teknis Jabatan',
-          score: res.TEKNIS ?? res.TWK + res.TIU,
-          max: (res.counts.TEKNIS || 10) * 5,
-          pg: 35,
-          rule: 'Benar +5 · Salah/Kosong 0'
+          score: teknisScore,
+          max: teknisMax,
+          pg: null,
+          rule: isGuruSjt
+            ? 'SJT Guru Instansi Daerah · Gradasi 1–5 · Kosong 0'
+            : 'Benar +5 · Salah / Kosong 0'
         },
         {
           code: 'MANSOS',
           name: 'Kompetensi Manajerial & Sosiokultural',
-          score: (res.MANAJERIAL ?? 0) + (res.SOSIOKULTURAL ?? 0),
-          max:
-            ((res.counts.MANAJERIAL || 6) + (res.counts.SOSIOKULTURAL || 4)) *
-            5,
-          pg: 38,
-          rule: 'Gradasi Bobot 1–5 (PermenPANRB 38/2017)'
+          score: mansosScore,
+          max: mansosMax,
+          pg: null,
+          rule: '4 Opsi (A–D) · Gradasi Bobot 1–4 · Kosong 0'
         },
         {
           code: 'WAWANCARA',
-          name: 'Wawancara Berbasis Komputer',
-          score: res.WAWANCARA ?? 0,
-          max: (res.counts.WAWANCARA || 5) * 5,
-          pg: 20,
-          rule: 'Gradasi Bobot 1–5 (Integritas & Moralitas)'
+          name: 'Wawancara Berbasis Komputer (Blok 2)',
+          score: wawancaraScore,
+          max: wawancaraMax,
+          pg: null,
+          rule: '4 Opsi (A–D) · Gradasi Bobot 1–4 · Kosong 0'
         }
       ]
     : [
@@ -1002,33 +1101,81 @@ export function SscasnResultView({
           code: 'TWK',
           name: 'Tes Wawasan Kebangsaan (TWK)',
           score: res.TWK,
-          max: (res.counts.TWK || 0) * 5,
-          pg: 65,
-          rule: 'Benar +5 · Salah/Kosong 0'
+          max: subMax.TWK ?? (res.counts.TWK || 0) * 5,
+          pg: attempt.official_format ? cpnsRule.twkMin : null,
+          rule: 'Benar +5 · Salah / Kosong 0'
         },
         {
           code: 'TIU',
           name: 'Tes Intelegensi Umum (TIU)',
           score: res.TIU,
-          max: (res.counts.TIU || 0) * 5,
-          pg: 80,
-          rule: 'Benar +5 · Salah/Kosong 0'
+          max: subMax.TIU ?? (res.counts.TIU || 0) * 5,
+          pg: attempt.official_format ? cpnsRule.tiuMin : null,
+          rule: 'Benar +5 · Salah / Kosong 0'
         },
         {
           code: 'TKP',
           name: 'Tes Karakteristik Pribadi (TKP)',
           score: res.TKP,
-          max: (res.counts.TKP || 0) * 5,
-          pg: 166,
-          rule: 'Nilai berdasarkan bobot pilihan (1–5)'
-        }
+          max: subMax.TKP ?? (res.counts.TKP || 0) * 5,
+          pg: attempt.official_format ? cpnsRule.tkpMin : null,
+          rule: 'Skala Gradasi 1–5 · Kosong 0'
+        },
+        ...(attempt.official_format && cpnsRule.cumulativeMin !== null
+          ? [
+              {
+                code: 'KUMULATIF',
+                name: `Nilai Kumulatif SKD (${cpnsRule.shortLabel})`,
+                score: res.total,
+                max: res.maximum,
+                pg: cpnsRule.cumulativeMin,
+                rule: 'Total TWK + TIU + TKP (Formasi Khusus)'
+              }
+            ]
+          : [])
       ];
+
+  const statCards = isPppk
+    ? [
+        {
+          label: 'TEKNIS',
+          score: teknisScore,
+          max: teknisMax,
+          note: isGuruSjt
+            ? 'SJT Guru · Bobot 1–5'
+            : 'Benar +5 · salah/kosong 0'
+        },
+        {
+          label: 'MANSOS',
+          score: mansosScore,
+          max: mansosMax,
+          note: '4 opsi · skala 1–4 · kosong 0'
+        },
+        {
+          label: 'WAWANCARA',
+          score: wawancaraScore,
+          max: wawancaraMax,
+          note: 'Blok 2 (10m) · skala 1–4'
+        }
+      ]
+    : (['TWK', 'TIU', 'TKP'] as const).map(c => ({
+        label: c,
+        score: res[c],
+        max: subMax[c] ?? (res.counts[c] || 0) * 5,
+        note:
+          c === 'TKP'
+            ? 'Skala gradasi 1–5 · kosong 0'
+            : 'Benar +5 · salah/kosong 0'
+      }));
 
   return (
     <div className="cat-result-wrapper">
       <div className="page-title">
         <div>
-          <span className="eyebrow">REKAPITULASI HASIL CAT SSCASN 2027</span>
+          <span className="eyebrow">
+            REKAPITULASI HASIL CAT BKN 2025–2027 ·{' '}
+            {isPppk ? 'SELEKSI KOMPETENSI PPPK' : cpnsRule.shortLabel.toUpperCase()}
+          </span>
           <h1>Kenali hasil, lanjutkan belajar.</h1>
           <p>
             {attempt.title} ·{' '}
@@ -1043,7 +1190,7 @@ export function SscasnResultView({
               className="btn"
               onClick={() => onRetryPackage(attempt.package_id!)}
             >
-              Simulasi Ulang Paket Ini
+              Tryout Ulang Paket Ini
             </button>
           )}
           <button className="btn secondary" onClick={onGoHome}>
@@ -1052,7 +1199,7 @@ export function SscasnResultView({
         </div>
       </div>
 
-      {/* Kartu Live Score & Status Ambang Batas Resmi */}
+      {/* Kartu Live Score & Status Ambang Batas / Pemeringkatan Resmi */}
       <section className="result-hero">
         <div>
           <span className="hero-label">SKOR TOTAL CAT</span>
@@ -1062,12 +1209,17 @@ export function SscasnResultView({
           </h2>
           <p className="tabular-num">
             {res.answered} dari {res.count} soal dijawab (
-            {Math.round((res.total / res.maximum) * 100)}% capaian skor)
+            {res.maximum > 0 ? Math.round((res.total / res.maximum) * 100) : 0}%
+            capaian skor)
           </p>
         </div>
         <div>
           <div className="cat-verdict-pill">
-            {res.passed === true ? (
+            {isPppk ? (
+              <span className="verdict-badge neutral">
+                <Award size={18} /> PEMERINGKATAN (RANKING TERBAIK)
+              </span>
+            ) : res.passed === true ? (
               <span className="verdict-badge pass">
                 <CheckCircle2 size={18} /> LULUS AMBANG BATAS (PASSING GRADE)
               </span>
@@ -1082,17 +1234,19 @@ export function SscasnResultView({
             )}
           </div>
           <h3>
-            {attempt.official_format || isPppk
-              ? res.passed
-                ? 'Memenuhi ambang batas latihan'
-                : 'Masih ada materi yang perlu diperkuat'
-              : 'Setiap latihan menambah pemahaman.'}
+            {isPppk
+              ? 'Skor PPPK masuk pemeringkatan terbaik formasi'
+              : attempt.official_format
+                ? res.passed
+                  ? `Memenuhi ambang batas ${cpnsRule.shortLabel}`
+                  : `Belum memenuhi syarat ${cpnsRule.shortLabel}`
+                : 'Setiap latihan menambah pemahaman.'}
           </h3>
           <p>
             {isPppk
-              ? 'Acuan Simulasi Kompetensi PPPK 2027: Teknis ≥ 35, Manajerial-Sosiokultural ≥ 38, Wawancara ≥ 20.'
+              ? res.pg_summary || PPPK_OFFICIAL_BLUEPRINT.rankingPolicy
               : attempt.official_format
-                ? 'Acuan umum SKD 2024/2027: TWK 65, TIU 80, TKP 166. Hasil ini bukan keputusan kelulusan CPNS.'
+                ? `${cpnsRule.label}: ${cpnsRule.ruleSummary}. Hasil tryout ini merupakan evaluasi persiapan CAT BKN.`
                 : 'Paket latihan khusus tidak dinilai memakai ambang batas resmi.'}
           </p>
         </div>
@@ -1100,40 +1254,41 @@ export function SscasnResultView({
 
       {/* Statistik 3 Kartu Subtes dengan Progress Bar Halus */}
       <section className="stats">
-        {(['TWK', 'TIU', 'TKP'] as const).map(c => {
-          const maxScore = (res.counts[c] || 0) * 5;
+        {statCards.map(card => {
           const pct =
-            maxScore > 0 ? Math.min(100, Math.round((res[c] / maxScore) * 100)) : 0;
+            card.max > 0
+              ? Math.min(100, Math.round((card.score / card.max) * 100))
+              : 0;
           return (
-            <article className="stat" key={c}>
+            <article className="stat" key={card.label}>
               <span className="stat-icon">
                 <Target />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <span className="stat-label">{c}</span>
+                <span className="stat-label">{card.label}</span>
                 <strong className="tabular-num">
-                  {res[c]} / {maxScore}
+                  {card.score} / {card.max}
                 </strong>
                 <div className="result-subtest-meter" aria-hidden="true">
                   <span style={{ width: `${pct}%` }} />
                 </div>
-                <small>
-                  {c === 'TKP'
-                    ? 'Nilai berdasarkan bobot pilihan'
-                    : 'Benar +5 · salah/kosong 0'}
-                </small>
+                <small>{card.note}</small>
               </div>
             </article>
           );
         })}
       </section>
 
-      {/* Tabel Resmi Perbandingan Nilai Peserta vs Ambang Batas (Passing Grade) CAT BKN */}
+      {/* Tabel Resmi Perbandingan Nilai Peserta vs Ambang Batas / Pemeringkatan CAT BKN */}
       <section className="question-card cat-scorecard">
         <div className="scorecard-head">
           <div>
-            <span className="eyebrow">SERTIFIKAT SIMULASI CAT BKN 2027</span>
-            <h3>Rincian Nilai Subtes & Evaluasi Passing Grade</h3>
+            <span className="eyebrow">SERTIFIKAT SIMULASI CAT BKN 2025–2027</span>
+            <h3>
+              {isPppk
+                ? 'Rincian Nilai Subtes & Evaluasi Pemeringkatan PPPK'
+                : `Rincian Nilai Subtes & Evaluasi Passing Grade (${cpnsRule.shortLabel})`}
+            </h3>
           </div>
           <div className="scorecard-participant">
             <UserCheck size={16} />
@@ -1148,7 +1303,7 @@ export function SscasnResultView({
               <tr>
                 <th>Subtes Seleksi</th>
                 <th>Skor Anda</th>
-                <th>Ambang Batas (PG)</th>
+                <th>{isPppk ? 'Sistem Kelulusan' : 'Ambang Batas (PG)'}</th>
                 <th>Skor Maksimum</th>
                 <th>Kaidah Penilaian</th>
                 <th>Status Subtes</th>
@@ -1157,7 +1312,8 @@ export function SscasnResultView({
             <tbody>
               {subtestRows.map(row => {
                 const activeSub = row.max > 0;
-                const subPassed = activeSub && row.score >= row.pg;
+                const hasPg = !isPppk && row.pg !== null;
+                const subPassed = activeSub && hasPg && row.score >= (row.pg ?? 0);
                 return (
                   <tr key={row.code}>
                     <td>
@@ -1167,14 +1323,18 @@ export function SscasnResultView({
                       <strong className="tabular-score">{row.score}</strong>
                     </td>
                     <td className="tabular-num">
-                      {attempt.official_format || isPppk ? row.pg : '—'}
+                      {isPppk
+                        ? 'Pemeringkatan'
+                        : hasPg
+                          ? `≥ ${row.pg}`
+                          : 'Tanpa PG Khusus'}
                     </td>
                     <td className="tabular-num">{row.max}</td>
                     <td>{row.rule}</td>
                     <td>
                       {!activeSub ? (
                         <span className="pill">Tidak Diujikan</span>
-                      ) : attempt.official_format || isPppk ? (
+                      ) : hasPg ? (
                         <span
                           className={`pill ${subPassed ? 'pg-pass' : 'pg-fail'}`}
                         >
@@ -1182,7 +1342,7 @@ export function SscasnResultView({
                         </span>
                       ) : (
                         <span className="pill tabular-num">
-                          {Math.round((row.score / row.max) * 100)}%
+                          {Math.round((row.score / row.max) * 100)}% Capaian
                         </span>
                       )}
                     </td>
@@ -1200,6 +1360,7 @@ export function SscasnResultView({
           const pickedOpt = attempt.answers[item.code]?.option || '';
           const optScore =
             item.options.find(o => o.id === pickedOpt)?.score ?? 0;
+          const qMax = getQuestionMaxScore(item);
           return (
             <details key={item.code}>
               <summary>
@@ -1217,13 +1378,13 @@ export function SscasnResultView({
                   className={`pill tabular-num ${
                     !pickedOpt
                       ? 'pg-fail'
-                      : optScore === 5
+                      : optScore === qMax
                         ? 'pg-pass'
                         : ''
                   }`}
                 >
                   {pickedOpt
-                    ? `Dijawab (${pickedOpt} · +${optScore})`
+                    ? `Dijawab (${pickedOpt} · +${optScore}/${qMax})`
                     : 'Kosong (0)'}
                 </span>
               </summary>

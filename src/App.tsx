@@ -40,9 +40,10 @@ import {
   isProdMode,
   writer,
   safeRandomUUID,
-  checkServerLoginGuard
+  signInWithServerGuard
 } from './api';
 import {
+  shuffleTrialQuestions,
   TRIAL_QUESTIONS_BY_TRACK,
   TRIAL_TRACKS
 } from './demo';
@@ -62,12 +63,16 @@ import QrisCheckoutModal from './components/QrisCheckoutModal';
 import MemberLatihanView from './components/MemberLatihanView';
 import MemberSimulasiView from './components/MemberSimulasiView';
 import MemberAccountView from './components/MemberAccountView';
+import HeroTestimonialCarousel from './components/HeroTestimonialCarousel';
+import PackageCardBanner from './components/PackageCardBanner';
+import PWAInstallButton from './components/PWAInstallButton';
 import BackToTopButton from './components/BackToTopButton';
 import {
   ALL_2027_QUESTIONS,
   PACKAGES_2027
 } from './data/bank2027';
 import {
+  advanceLocalAttemptBlock,
   authenticateLocalUser,
   calculateDiscountPercent,
   finalizeLocalAttempt,
@@ -83,18 +88,31 @@ import {
   getSalesPackages,
   getTestimonials,
   isPendingApprovalUser,
+  isValidLoginIdentifier,
   resumeLocalAttemptWithRemainingSeconds,
   saveLocalAnswer,
   saveParticipantProfile,
+  setAdminPreviewPackage,
   setAttemptFlags,
   setLocalVipRole,
   startLocalAttempt
 } from './engine/localCatStorage';
 import {
+  CPNS_FORMATION_LIST,
+  CPNS_FORMATION_RULES,
+  getActiveExamBlock,
+  getCpnsDurationSeconds,
+  hasNextExamBlock,
+  isPppkTrack
+} from './engine/bknCompliance2027';
+import {
   buildBatchSubmitPayload,
+  clearExamDraft,
   computeClockOffsetMs,
   computeServerRemainingSeconds,
   createDraftFromAttempt,
+  flushPendingBatchSubmits,
+  getPendingBatchSubmits,
   persistExamDraftSync,
   recoverExamDraftSync,
   recordAwayReturn,
@@ -103,6 +121,14 @@ import {
   submitExamBatchWithRetry,
   toggleFlagInDraftSync
 } from './engine/catExamEngine';
+import {
+  createMonotonicExamClock,
+  createSerializedSaveQueue,
+  mergeAnswersByTimestamp,
+  sampleMonotonicExamClock,
+  shouldAllowClientAutoPause,
+  type MonotonicExamClock
+} from './engine/examReliability';
 import {
   clearActiveExamResume,
   computeResumedExpiresAt,
@@ -114,10 +140,12 @@ import {
 } from './engine/examFocusGuard';
 import type {
   Attempt,
+  CpnsFormationCategory,
   ExamSyncStatus,
   ManagedUser2027,
   Package,
   ParticipantProfile2027,
+  PppkTeknisScoringMode,
   PromoConfig2027,
   PublicContent2027,
   Question,
@@ -127,14 +155,9 @@ import type {
 } from './types';
 import type { Session } from '@supabase/supabase-js';
 
-import TextMorph from './components/motion/TextMorph';
-import TextScramble from './components/motion/TextScramble';
 import { useLandingMotion } from './components/motion/useLandingMotion';
 
 const Admin = lazy(() => import('./Admin'));
-const AdaptiveHeroVanta = lazy(
-  () => import('./components/motion/AdaptiveHeroVanta')
-);
 const LottieLightBadge = lazy(
   () => import('./components/motion/LottieLightBadge')
 );
@@ -150,10 +173,6 @@ type Page =
   | 'result'
   | 'demo'
   | 'bank2027';
-type InstallEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: string }>;
-};
 
 export default function App() {
   const prodMode = isProdMode();
@@ -207,7 +226,6 @@ export default function App() {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [seconds, setSeconds] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
-  const [install, setInstall] = useState<InstallEvent | null>(null);
   const [sidebar, setSidebar] = useState(
     () => !!window.matchMedia?.('(min-width:1024px)')?.matches
   );
@@ -215,6 +233,9 @@ export default function App() {
     () => !!window.matchMedia?.('(min-width:1024px)')?.matches
   );
   const [demoTrack, setDemoTrack] = useState<TrialTrackId>('CPNS_UMUM');
+  const [demoQuestions, setDemoQuestions] = useState<Question[]>(() =>
+    shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK.CPNS_UMUM)
+  );
   const [demoStarted, setDemoStarted] = useState(false);
   const [demoIndex, setDemoIndex] = useState(0);
   const [demoChoice, setDemoChoice] = useState('');
@@ -236,9 +257,26 @@ export default function App() {
   );
   const [syncStatus, setSyncStatus] = useState<ExamSyncStatus>('synced');
   const [telemetryNotice, setTelemetryNotice] = useState('');
+  const [selectedCpnsFormation, setSelectedCpnsFormation] =
+    useState<CpnsFormationCategory>('UMUM');
+  const [selectedPppkTeknisMode, setSelectedPppkTeknisMode] =
+    useState<PppkTeknisScoringMode>('BINARY_5_0');
+
+  useEffect(() => {
+    if (!pendingPackage) return;
+    setSelectedPppkTeknisMode(
+      pendingPackage.pppk_teknis_mode ||
+        (pendingPackage.id === 'pppk-guru-2027' ? 'GURU_SJT_1_5' : 'BINARY_5_0')
+    );
+  }, [pendingPackage?.id, pendingPackage?.pppk_teknis_mode]);
 
   const anchor = useRef(performance.now());
   const clockOffsetRef = useRef(0);
+  const monotonicClockRef = useRef<MonotonicExamClock | null>(null);
+  const attemptRef = useRef<Attempt | null>(null);
+  const syncAbortRef = useRef<AbortController | null>(null);
+  const saveQueueRef = useRef(createSerializedSaveQueue());
+  const flushingQueueRef = useRef(false);
   const awayStartRef = useRef<number | null>(null);
   const indexRef = useRef(0);
   const secondsRef = useRef(0);
@@ -249,9 +287,19 @@ export default function App() {
   const drawer = useRef<HTMLElement | null>(null);
   const mainContentRef = useRef<HTMLElement | null>(null);
 
+  attemptRef.current = attempt;
   indexRef.current = index;
   secondsRef.current = seconds;
   examPausedRef.current = examPaused;
+
+  useEffect(() => {
+    saveQueueRef.current = createSerializedSaveQueue();
+    return () => {
+      syncAbortRef.current?.abort();
+      syncAbortRef.current = null;
+      saveQueueRef.current.cancel();
+    };
+  }, []);
 
   const isPremiumUser =
     (!!session && !!profile?.enabled) || (!prodMode && localRole !== null);
@@ -283,7 +331,7 @@ export default function App() {
       existingDraft && a.mode === 'exam' && a.status === 'active'
         ? {
             ...a,
-            answers: { ...a.answers, ...existingDraft.answers },
+            answers: mergeAnswersByTimestamp(a.answers, existingDraft.answers),
             clock_offset_ms: clockOffsetRef.current,
             telemetry: existingDraft.telemetry
           }
@@ -301,15 +349,35 @@ export default function App() {
         ? { ...getAttemptFlags(mergedAttempt.id), ...existingDraft.flags }
         : getAttemptFlags(mergedAttempt.id)
     );
-    setSyncStatus('synced');
-    anchor.current = performance.now();
-    const initialRemaining = computeServerRemainingSeconds(
-      mergedAttempt.expires_at,
-      clockOffsetRef.current
+    setSyncStatus(
+      getPendingBatchSubmits().some(item => item.attempt_id === mergedAttempt.id)
+        ? 'retry_queued'
+        : 'synced'
     );
-    setSeconds(initialRemaining);
-    if (mergedAttempt.status !== 'active') {
+    anchor.current = performance.now();
+    if (mergedAttempt.status === 'active') {
+      const blockIdx = mergedAttempt.active_block_index ?? 0;
+      const existingClock = monotonicClockRef.current;
+      const shouldReuseLocalClock =
+        Boolean(mergedAttempt.is_local) &&
+        existingClock !== null &&
+        existingClock.attemptId === mergedAttempt.id &&
+        existingClock.blockIndex === blockIdx;
+      const activeClock = shouldReuseLocalClock
+        ? existingClock!
+        : createMonotonicExamClock({
+            attemptId: mergedAttempt.id,
+            blockIndex: blockIdx,
+            expiresAtIso: mergedAttempt.expires_at,
+            serverNowIso: mergedAttempt.server_now
+          });
+      monotonicClockRef.current = activeClock;
+      setSeconds(sampleMonotonicExamClock(activeClock).remainingSeconds);
+    } else {
+      monotonicClockRef.current = null;
+      setSeconds(0);
       clearActiveExamResume();
+      void clearExamDraft(mergedAttempt.id);
       void exitAppFullscreen();
       setExamPaused(false);
       pausedRemainingRef.current = null;
@@ -387,22 +455,59 @@ export default function App() {
     };
   }, [session?.user.id]);
 
+  async function flushQueuedSubmits() {
+    if (!session || !configured || flushingQueueRef.current) return;
+    if (getPendingBatchSubmits().length === 0) return;
+    flushingQueueRef.current = true;
+    const controller = new AbortController();
+    syncAbortRef.current?.abort();
+    syncAbortRef.current = controller;
+    try {
+      const res = await flushPendingBatchSubmits<Attempt>(
+        payload =>
+          api<Attempt>('submit_batch', payload, { signal: controller.signal }),
+        {
+          signal: controller.signal,
+          onStatusChange: status => setSyncStatus(status)
+        }
+      );
+      if (res.synced.length > 0) {
+        const currentAttemptId = attemptRef.current?.id;
+        const matched = res.synced.find(s => s.attemptId === currentAttemptId);
+        if (matched) {
+          setData(matched.result);
+          setConfirmFinish(false);
+        }
+        if (profile?.enabled) {
+          await loadDashboard().catch(() => {});
+        }
+      }
+    } catch {
+      // Transient flush failure stays queued for the next reconnect
+    } finally {
+      flushingQueueRef.current = false;
+    }
+  }
+
   useEffect(() => {
-    const on = () => setOnline(true);
+    const on = () => {
+      setOnline(true);
+      void flushQueuedSubmits();
+    };
     const off = () => setOnline(false);
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstall(e as InstallEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
     return () => {
       window.removeEventListener('online', on);
       window.removeEventListener('offline', off);
-      window.removeEventListener('beforeinstallprompt', handler);
     };
-  }, []);
+  }, [session?.user.id, profile?.enabled]);
+
+  useEffect(() => {
+    if (online && session && profile?.enabled && getPendingBatchSubmits().length > 0) {
+      void flushQueuedSubmits();
+    }
+  }, [online, session?.user.id, profile?.enabled]);
 
   useEffect(() => {
     const mq = window.matchMedia?.('(min-width:1024px)');
@@ -424,6 +529,39 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sidebar, desktop]);
+
+  const [highlightedPkgId, setHighlightedPkgId] = useState<string | null>(null);
+  const highlightPkgTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightPkgTimerRef.current !== null) {
+        window.clearTimeout(highlightPkgTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleFocusPackageFromHero = (packageId: string) => {
+    setHighlightedPkgId(packageId);
+    if (highlightPkgTimerRef.current !== null) {
+      window.clearTimeout(highlightPkgTimerRef.current);
+    }
+    highlightPkgTimerRef.current = window.setTimeout(() => {
+      setHighlightedPkgId(null);
+      highlightPkgTimerRef.current = null;
+    }, 3400);
+    const targetCard = document.getElementById(`pkg-card-${packageId}`);
+    if (targetCard && typeof targetCard.scrollIntoView === 'function') {
+      const reduced =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      targetCard.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'center'
+      });
+    }
+  };
 
   const activeDialog:
     | 'demoConfirmFinish'
@@ -459,23 +597,28 @@ export default function App() {
     }
   }, [sidebar, desktop]);
 
-  // Auto-resume active unfinished simulation when user reopens browser/webapp
+  // Auto-resume active unfinished local simulation using immutable expires_at timestamp
   useEffect(() => {
     if (prodMode) return;
     const savedResume = loadActiveExamResume();
     if (!savedResume || !savedResume.isLocal) return;
-    const restored = resumeLocalAttemptWithRemainingSeconds(
-      savedResume.attemptId,
-      savedResume.remainingSeconds
-    );
+    let restored: Attempt | null = null;
+    try {
+      restored = getLocalAttempt(savedResume.attemptId);
+    } catch {
+      clearActiveExamResume();
+      return;
+    }
     if (!restored || restored.status !== 'active') {
       clearActiveExamResume();
       return;
     }
-    const targetIdx = Math.min(
-      Math.max(0, savedResume.lastQuestionIndex),
-      Math.max(0, restored.questions.length - 1)
-    );
+    const activeBlock = getActiveExamBlock(restored);
+    const minIdx = activeBlock ? activeBlock.startIndex : 0;
+    const maxIdx = activeBlock
+      ? activeBlock.endIndex
+      : Math.max(0, restored.questions.length - 1);
+    const targetIdx = Math.min(maxIdx, Math.max(minIdx, savedResume.lastQuestionIndex));
     setIndex(targetIdx);
     setExamPaused(false);
     pausedRemainingRef.current = null;
@@ -487,6 +630,51 @@ export default function App() {
     setData(restored);
     void requestAppFullscreen();
   }, []);
+
+  // Auto-resume active unfinished server-backed simulation across tab refresh using server_now/expires_at
+  useEffect(() => {
+    if (!session || !profile?.enabled) return;
+    const savedResume = loadActiveExamResume();
+    if (!savedResume || savedResume.isLocal) return;
+    if (attemptRef.current?.id === savedResume.attemptId) return;
+    let live = true;
+    api<Attempt>('get', { attempt_id: savedResume.attemptId })
+      .then(restored => {
+        if (!live) return;
+        if (restored.status === 'active') {
+          const activeBlock = getActiveExamBlock(restored);
+          const minIdx = activeBlock ? activeBlock.startIndex : 0;
+          const maxIdx = activeBlock
+            ? activeBlock.endIndex
+            : Math.max(0, restored.questions.length - 1);
+          const targetIdx = Math.min(
+            maxIdx,
+            Math.max(minIdx, savedResume.lastQuestionIndex)
+          );
+          monotonicClockRef.current = null;
+          setIndex(targetIdx);
+          setExamPaused(false);
+          pausedRemainingRef.current = null;
+          setSidebar(false);
+          setError('');
+          setConfirmNotice('');
+          setTelemetryNotice('');
+          setPage('exam');
+          setData(restored);
+          void requestAppFullscreen();
+        } else {
+          clearActiveExamResume();
+          setPage('result');
+          setData(restored);
+        }
+      })
+      .catch(() => {
+        if (live) clearActiveExamResume();
+      });
+    return () => {
+      live = false;
+    };
+  }, [session?.user.id, profile?.enabled]);
 
   // Distraction-free fullscreen mode for ALL CAT simulations + automatic fullscreen re-entry
   useEffect(() => {
@@ -510,7 +698,7 @@ export default function App() {
     };
   }, [page]);
 
-  // Countdown timer (strictly paused whenever examPaused === true)
+  // Tamper-resistant monotonic countdown timer (pauses only when allowed on local simulations)
   useEffect(() => {
     if (
       page !== 'exam' ||
@@ -520,18 +708,31 @@ export default function App() {
     ) {
       return;
     }
-    const id = setInterval(
-      () =>
-        setSeconds(
-          computeServerRemainingSeconds(
-            attempt.expires_at,
-            clockOffsetRef.current
-          )
-        ),
-      500
-    );
+    const blockIdx = attempt.active_block_index ?? 0;
+    if (
+      !monotonicClockRef.current ||
+      monotonicClockRef.current.attemptId !== attempt.id ||
+      monotonicClockRef.current.blockIndex !== blockIdx
+    ) {
+      monotonicClockRef.current = createMonotonicExamClock({
+        attemptId: attempt.id,
+        blockIndex: blockIdx,
+        expiresAtIso: attempt.expires_at,
+        serverNowIso: attempt.server_now
+      });
+    }
+    const tick = () => {
+      const clock = monotonicClockRef.current;
+      if (!clock) return;
+      const sample = sampleMonotonicExamClock(clock);
+      setSeconds(prev =>
+        prev === sample.remainingSeconds ? prev : sample.remainingSeconds
+      );
+    };
+    tick();
+    const id = setInterval(tick, 500);
     return () => clearInterval(id);
-  }, [page, attempt, examPaused]);
+  }, [page, attempt?.id, attempt?.status, attempt?.active_block_index, attempt?.expires_at, examPaused]);
 
   // Persist last opened question index continuously during active simulation
   useEffect(() => {
@@ -547,20 +748,16 @@ export default function App() {
     });
   }, [page, attempt?.id, attempt?.status, index]);
 
-  // Auto-Pause when leaving browser/app, and Auto-Resume + Fullscreen on return (zero notifications)
+  // Integrity telemetry & Auto-Pause (strictly local only; server-backed exams keep monotonic timer running)
   useEffect(() => {
     if (page !== 'exam' || !attempt || attempt.status !== 'active') return;
+    const allowPause = shouldAllowClientAutoPause({
+      isLocal: attempt.is_local,
+      mode: attempt.mode
+    });
 
     const pauseSimulation = (reason: 'visibility' | 'blur') => {
-      const frozenSeconds =
-        pausedRemainingRef.current !== null
-          ? pausedRemainingRef.current
-          : secondsRef.current;
-      pausedRemainingRef.current = frozenSeconds;
-      examPausedRef.current = true;
-      setExamPaused(true);
       awayStartRef.current = Date.now();
-
       const currentDraft =
         recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
       const updatedTelemetry = recordAwayStart(currentDraft.telemetry, reason);
@@ -569,44 +766,67 @@ export default function App() {
         currentIndex: indexRef.current,
         telemetry: updatedTelemetry
       });
-      saveActiveExamResume({
-        attemptId: attempt.id,
-        packageId: attempt.package_id,
-        isLocal: Boolean(attempt.is_local),
-        lastQuestionIndex: indexRef.current,
-        remainingSeconds: frozenSeconds,
-        paused: true,
-        pausedAt: Date.now()
-      });
+
+      if (allowPause) {
+        const frozenSeconds =
+          pausedRemainingRef.current !== null
+            ? pausedRemainingRef.current
+            : secondsRef.current;
+        pausedRemainingRef.current = frozenSeconds;
+        examPausedRef.current = true;
+        setExamPaused(true);
+        saveActiveExamResume({
+          attemptId: attempt.id,
+          packageId: attempt.package_id,
+          isLocal: Boolean(attempt.is_local),
+          lastQuestionIndex: indexRef.current,
+          remainingSeconds: frozenSeconds,
+          paused: true,
+          pausedAt: Date.now()
+        });
+      }
     };
 
     const resumeSimulation = () => {
       if (document.hidden) return;
       void requestAppFullscreen();
 
-      if (examPausedRef.current && pausedRemainingRef.current !== null) {
+      if (
+        allowPause &&
+        examPausedRef.current &&
+        pausedRemainingRef.current !== null
+      ) {
         const restoredSeconds = pausedRemainingRef.current;
         pausedRemainingRef.current = null;
         examPausedRef.current = false;
         setExamPaused(false);
 
+        const nowIso = new Date().toISOString();
         const nextExpiresAt = computeResumedExpiresAt(
           restoredSeconds,
           Date.now(),
           clockOffsetRef.current
         );
+        monotonicClockRef.current = createMonotonicExamClock({
+          attemptId: attempt.id,
+          blockIndex: attempt.active_block_index ?? 0,
+          expiresAtIso: nextExpiresAt,
+          serverNowIso: nowIso
+        });
         setSeconds(restoredSeconds);
         setAttempt(prev =>
           prev
             ? {
                 ...prev,
                 expires_at: nextExpiresAt,
-                server_now: new Date().toISOString()
+                server_now: nowIso
               }
             : prev
         );
         if (attempt.is_local) {
-          resumeLocalAttemptWithRemainingSeconds(attempt.id, restoredSeconds);
+          resumeLocalAttemptWithRemainingSeconds(attempt.id, restoredSeconds, {
+            allowExtendPastCurrentExpiry: true
+          });
         }
         saveActiveExamResume({
           attemptId: attempt.id,
@@ -617,6 +837,10 @@ export default function App() {
           paused: false,
           pausedAt: null
         });
+      } else if (!allowPause && monotonicClockRef.current) {
+        // Immediately sample monotonic/wall elapsed progress on return to screen
+        const sample = sampleMonotonicExamClock(monotonicClockRef.current);
+        setSeconds(sample.remainingSeconds);
       }
 
       if (awayStartRef.current !== null) {
@@ -667,22 +891,53 @@ export default function App() {
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
     };
-  }, [page, attempt?.id, attempt?.status]);
+  }, [page, attempt?.id, attempt?.status, attempt?.is_local, attempt?.mode, attempt?.active_block_index]);
 
   useEffect(() => {
+    const expiryKey = attempt
+      ? `${attempt.id}:${attempt.active_block_index ?? 0}`
+      : '';
     if (
       page === 'exam' &&
       attempt?.status === 'active' &&
       seconds === 0 &&
       !busy &&
-      autoFinished.current !== attempt.id
+      autoFinished.current !== expiryKey
     ) {
-      autoFinished.current = attempt.id;
+      autoFinished.current = expiryKey;
       run(async () => {
         if (attempt.is_local) {
-          const a = finalizeLocalAttempt(attempt.id);
-          setData(a);
-          setHistory(getLocalHistory());
+          if (hasNextExamBlock(attempt)) {
+            const nextAttempt = advanceLocalAttemptBlock(attempt.id);
+            const nextBlock = getActiveExamBlock(nextAttempt);
+            setData(nextAttempt);
+            if (nextBlock) {
+              setIndex(nextBlock.startIndex);
+            }
+            setConfirmFinish(false);
+            setHistory(getLocalHistory());
+          } else {
+            const a = finalizeLocalAttempt(attempt.id);
+            setData(a);
+            setHistory(getLocalHistory());
+          }
+        } else if (attempt.mode === 'exam' && hasNextExamBlock(attempt)) {
+          const currentDraft =
+            recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
+          const nextAttempt = await api<Attempt>('advance_block', {
+            attempt_id: attempt.id,
+            writer,
+            answers: currentDraft.answers,
+            flags: currentDraft.flags,
+            telemetry: currentDraft.telemetry
+          });
+          monotonicClockRef.current = null;
+          setData(nextAttempt);
+          const nextBlock = getActiveExamBlock(nextAttempt);
+          if (nextAttempt.status === 'active' && nextBlock) {
+            setIndex(nextBlock.startIndex);
+          }
+          setConfirmFinish(false);
         } else if (attempt.mode === 'exam') {
           const currentDraft =
             recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
@@ -694,10 +949,17 @@ export default function App() {
             flags: currentDraft.flags,
             telemetry: currentDraft.telemetry
           });
+          const controller = new AbortController();
+          syncAbortRef.current?.abort();
+          syncAbortRef.current = controller;
           const a = await submitExamBatchWithRetry<Attempt>(
             batchPayload,
-            payload => api<Attempt>('submit_batch', payload),
+            payload =>
+              api<Attempt>('submit_batch', payload, {
+                signal: controller.signal
+              }),
             {
+              signal: controller.signal,
               onStatusChange: status => setSyncStatus(status)
             }
           );
@@ -708,7 +970,7 @@ export default function App() {
         }
       }).catch(() => {});
     }
-  }, [seconds, page, busy, attempt?.id, attempt?.is_local]);
+  }, [seconds, page, busy, attempt?.id, attempt?.is_local, attempt?.active_block_index]);
 
   useEffect(() => {
     if (!activeDialog) return;
@@ -860,13 +1122,6 @@ export default function App() {
   }
 
   function go(p: Page) {
-    if (
-      page === 'exam' &&
-      dirty &&
-      !window.confirm('Pilihan belum tersimpan. Tinggalkan perubahan ini?')
-    ) {
-      return;
-    }
     setPage(p);
     if (p === 'demo') {
       setDemoStarted(false);
@@ -891,22 +1146,23 @@ export default function App() {
       const savedResume = loadActiveExamResume();
       let a: Attempt;
       if (id.startsWith('local-')) {
-        if (savedResume && savedResume.attemptId === id) {
-          a =
-            resumeLocalAttemptWithRemainingSeconds(
-              id,
-              savedResume.remainingSeconds
-            ) || getLocalAttempt(id);
-        } else {
-          a = getLocalAttempt(id);
-        }
+        a = getLocalAttempt(id);
       } else {
         a = await api<Attempt>('get', { attempt_id: id });
       }
+      if (a.status !== 'active' && savedResume?.attemptId === id) {
+        clearActiveExamResume();
+      }
+      const activeBlock = getActiveExamBlock(a);
+      const minIdx = activeBlock ? activeBlock.startIndex : 0;
+      const maxIdx = activeBlock
+        ? activeBlock.endIndex
+        : Math.max(0, a.questions.length - 1);
       const resumeIdx =
         a.status === 'active' && savedResume?.attemptId === id
-          ? Math.min(savedResume.lastQuestionIndex, Math.max(0, a.questions.length - 1))
-          : 0;
+          ? Math.min(maxIdx, Math.max(minIdx, savedResume.lastQuestionIndex))
+          : minIdx;
+      monotonicClockRef.current = null;
       setIndex(resumeIdx);
       setExamPaused(false);
       pausedRemainingRef.current = null;
@@ -924,8 +1180,19 @@ export default function App() {
 
   function startLocalPackageSession(pkg: Package) {
     void requestAppFullscreen();
-    const a = startLocalAttempt(pkg.id);
-    setIndex(0);
+    const a = startLocalAttempt(pkg.id, {
+      cpnsFormation: selectedCpnsFormation,
+      pppkTeknisMode: selectedPppkTeknisMode
+    });
+    const activeBlock = getActiveExamBlock(a);
+    const initialSeconds =
+      activeBlock?.durationSeconds ??
+      (isPppkTrack(pkg.exam_track, pkg.id)
+        ? pkg.duration
+        : pkg.official_format
+          ? getCpnsDurationSeconds(selectedCpnsFormation, pkg.duration)
+          : pkg.duration);
+    setIndex(activeBlock?.startIndex ?? 0);
     setFlags({});
     setExamPaused(false);
     pausedRemainingRef.current = null;
@@ -943,8 +1210,8 @@ export default function App() {
       attemptId: a.id,
       packageId: pkg.id,
       isLocal: true,
-      lastQuestionIndex: 0,
-      remainingSeconds: pkg.duration,
+      lastQuestionIndex: activeBlock?.startIndex ?? 0,
+      remainingSeconds: initialSeconds,
       paused: false,
       pausedAt: null
     });
@@ -961,7 +1228,8 @@ export default function App() {
     void requestAppFullscreen();
     if (
       !prodMode &&
-      (pendingPackage.id === 'pppk-kompetensi-25' ||
+      (pendingPackage.id === 'pppk-resmi-145' ||
+        pendingPackage.id === 'pppk-kompetensi-25' ||
         pendingPackage.id === 'pppk-guru-2027' ||
         pendingPackage.id === 'pppk-nakes-2027' ||
         pendingPackage.id === 'teknis-lainnya-2027' ||
@@ -977,10 +1245,15 @@ export default function App() {
     await run(async () => {
       const a = await api<Attempt>('start', {
         package_id: pendingPackage.id,
+        formation_category: selectedCpnsFormation,
+        pppk_teknis_mode: selectedPppkTeknisMode,
         request_id: safeRandomUUID(),
         writer
       });
-      setIndex(0);
+      const activeBlock = getActiveExamBlock(a);
+      const startIndex = activeBlock?.startIndex ?? 0;
+      monotonicClockRef.current = null;
+      setIndex(startIndex);
       setFlags({});
       setExamPaused(false);
       pausedRemainingRef.current = null;
@@ -994,7 +1267,7 @@ export default function App() {
         attemptId: a.id,
         packageId: pendingPackage.id,
         isLocal: false,
-        lastQuestionIndex: 0,
+        lastQuestionIndex: startIndex,
         remainingSeconds: computeServerRemainingSeconds(
           a.expires_at,
           computeClockOffsetMs(a.server_now)
@@ -1007,13 +1280,16 @@ export default function App() {
   }
 
   function navigate(i: number) {
-    if (
-      dirty &&
-      !window.confirm('Pilihan belum tersimpan. Pindah soal dan buang perubahan?')
-    ) {
+    if (!attempt) {
+      setIndex(Math.max(0, i));
       return;
     }
-    setIndex(i);
+    const activeBlock = getActiveExamBlock(attempt);
+    const minIdx = activeBlock ? activeBlock.startIndex : 0;
+    const maxIdx = activeBlock
+      ? activeBlock.endIndex
+      : Math.max(0, attempt.questions.length - 1);
+    setIndex(Math.min(maxIdx, Math.max(minIdx, i)));
   }
 
   function toggleFlag(code: string) {
@@ -1043,7 +1319,11 @@ export default function App() {
         }
         setData(a);
         if (a.mode === 'exam' && a.status === 'active') {
-          setIndex(Math.min(index + 1, a.questions.length - 1));
+          const activeBlock = getActiveExamBlock(a);
+          const maxBlockIdx = activeBlock
+            ? activeBlock.endIndex
+            : a.questions.length - 1;
+          setIndex(Math.min(index + 1, maxBlockIdx));
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Terjadi kesalahan.');
@@ -1060,34 +1340,53 @@ export default function App() {
         picked,
         index
       );
-      const nextAttempt: Attempt = {
-        ...attempt,
-        revision: attempt.revision + 1,
-        answers: {
-          ...attempt.answers,
-          ...(updatedDraft?.answers || {
-            [q.code]: { option: picked, saved_at: new Date().toISOString() }
-          })
-        }
-      };
-      setAttempt(nextAttempt);
+      const savedNowIso = new Date().toISOString();
+      const chosenOption = picked;
+      const chosenCode = q.code;
+      setAttempt(prev => {
+        if (!prev || prev.id !== attempt.id) return prev;
+        return {
+          ...prev,
+          revision: prev.revision + 1,
+          answers: mergeAnswersByTimestamp(
+            prev.answers,
+            updatedDraft?.answers || {
+              [chosenCode]: { option: chosenOption, saved_at: savedNowIso }
+            }
+          )
+        };
+      });
       setSyncStatus('local_saved');
-      setIndex(Math.min(index + 1, nextAttempt.questions.length - 1));
+      const activeBlock = getActiveExamBlock(attempt);
+      const maxBlockIdx = activeBlock
+        ? activeBlock.endIndex
+        : attempt.questions.length - 1;
+      setIndex(Math.min(index + 1, maxBlockIdx));
       return;
     }
-    await run(async () => {
-      const a = await api<Attempt>('save', {
-        attempt_id: attempt.id,
-        code: q.code,
-        option: picked,
-        revision: attempt.revision,
-        writer,
-        request_id: safeRandomUUID()
+    const targetAttemptId = attempt.id;
+    const targetCode = q.code;
+    const targetOption = picked;
+    saveQueueRef.current.enqueue(targetCode, targetOption, async () => {
+      await run(async () => {
+        const latestRevision = attemptRef.current?.revision ?? attempt.revision;
+        const a = await api<Attempt>('save', {
+          attempt_id: targetAttemptId,
+          code: targetCode,
+          option: targetOption,
+          revision: latestRevision,
+          writer,
+          request_id: safeRandomUUID()
+        });
+        setData(a);
+        if (a.mode === 'exam' && a.status === 'active') {
+          const activeBlock = getActiveExamBlock(a);
+          const maxBlockIdx = activeBlock
+            ? activeBlock.endIndex
+            : a.questions.length - 1;
+          setIndex(prev => Math.min(prev + 1, maxBlockIdx));
+        }
       });
-      setData(a);
-      if (a.mode === 'exam' && a.status === 'active') {
-        setIndex(Math.min(index + 1, a.questions.length - 1));
-      }
     });
   }
 
@@ -1096,6 +1395,17 @@ export default function App() {
     if (attempt.is_local) {
       try {
         setError('');
+        if (hasNextExamBlock(attempt)) {
+          const nextAttempt = advanceLocalAttemptBlock(attempt.id);
+          const nextBlock = getActiveExamBlock(nextAttempt);
+          setData(nextAttempt);
+          if (nextBlock) {
+            setIndex(nextBlock.startIndex);
+          }
+          setConfirmFinish(false);
+          setHistory(getLocalHistory());
+          return;
+        }
         const a = finalizeLocalAttempt(attempt.id);
         setData(a);
         setConfirmFinish(false);
@@ -1106,6 +1416,37 @@ export default function App() {
       return;
     }
     await run(async () => {
+      if (attempt.mode === 'exam' && hasNextExamBlock(attempt)) {
+        const currentDraft =
+          recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
+        const nextAttempt = await api<Attempt>('advance_block', {
+          attempt_id: attempt.id,
+          writer,
+          answers: currentDraft.answers,
+          flags: currentDraft.flags,
+          telemetry: currentDraft.telemetry
+        });
+        monotonicClockRef.current = null;
+        setData(nextAttempt);
+        const nextBlock = getActiveExamBlock(nextAttempt);
+        if (nextAttempt.status === 'active' && nextBlock) {
+          setIndex(nextBlock.startIndex);
+          saveActiveExamResume({
+            attemptId: nextAttempt.id,
+            packageId: nextAttempt.package_id,
+            isLocal: false,
+            lastQuestionIndex: nextBlock.startIndex,
+            remainingSeconds: computeServerRemainingSeconds(
+              nextAttempt.expires_at,
+              computeClockOffsetMs(nextAttempt.server_now)
+            ),
+            paused: false,
+            pausedAt: null
+          });
+        }
+        setConfirmFinish(false);
+        return;
+      }
       if (attempt.mode === 'exam') {
         const currentDraft =
           recoverExamDraftSync(attempt.id) || createDraftFromAttempt(attempt);
@@ -1117,10 +1458,17 @@ export default function App() {
           flags: currentDraft.flags,
           telemetry: currentDraft.telemetry
         });
+        const controller = new AbortController();
+        syncAbortRef.current?.abort();
+        syncAbortRef.current = controller;
         const a = await submitExamBatchWithRetry<Attempt>(
           batchPayload,
-          payload => api<Attempt>('submit_batch', payload),
+          payload =>
+            api<Attempt>('submit_batch', payload, {
+              signal: controller.signal
+            }),
           {
+            signal: controller.signal,
             onStatusChange: status => setSyncStatus(status)
           }
         );
@@ -1164,37 +1512,21 @@ export default function App() {
     setShowQris(true);
   }
 
-  function activateLocalVip(
-    role: 'participant' | 'admin',
-    packageId?: string
-  ) {
-    if (isProdMode()) {
-      setShowQris(false);
-      setLogin(true);
+  function switchAdminPreviewPackage(packageId: string) {
+    if (isProdMode() || !isAdminUser) {
       return;
     }
-    setLocalVipRole(role, packageId);
-    setLocalRole(role);
-    setActiveUser(getActiveManagedUser());
-    setParticipant(getParticipantProfile());
-    setShowQris(false);
-    setLogin(false);
-    if (role === 'admin') {
-      setPage('admin');
-    } else if (selectedLocalPkg) {
-      setPendingPackage(selectedLocalPkg);
-    } else {
-      setPage('home');
+    const updatedAdmin = setAdminPreviewPackage(packageId);
+    if (updatedAdmin) {
+      setActiveUser(updatedAdmin);
     }
   }
 
   function signOutAll() {
-    if (
-      page === 'exam' &&
-      !window.confirm('Waktu tetap berjalan setelah keluar. Lanjutkan?')
-    ) {
-      return;
-    }
+    syncAbortRef.current?.abort();
+    syncAbortRef.current = null;
+    saveQueueRef.current.cancel();
+    saveQueueRef.current = createSerializedSaveQueue();
     setLocalVipRole(null);
     setLocalRole(null);
     setActiveUser(null);
@@ -1251,7 +1583,7 @@ export default function App() {
     },
     {
       id: 'simulasi-110',
-      title: 'Simulasi Penuh CAT BKN · Passing Grade',
+      title: 'Tryout Penuh CAT BKN · Passing Grade',
       mode: 'exam',
       duration: 6000,
       count: 110,
@@ -1264,7 +1596,7 @@ export default function App() {
   const pageLabels: Record<Page, string> = {
     home: 'Beranda',
     latihan: 'Latihan FR 2024–2025',
-    simulasi: 'Simulasi CAT 2027',
+    simulasi: 'Tryout CAT 2027',
     account: 'Akun & Riwayat Belajar',
     history: 'Akun & Riwayat Belajar',
     admin: 'Panel Admin',
@@ -1293,7 +1625,7 @@ export default function App() {
       ? packages
       : defaults;
 
-  const activeDemoQuestions = TRIAL_QUESTIONS_BY_TRACK[demoTrack];
+  const activeDemoQuestions = demoQuestions;
   const activeDemoTrackMeta =
     TRIAL_TRACKS.find(t => t.id === demoTrack) || TRIAL_TRACKS[0];
   const currentDemoQ = activeDemoQuestions[demoIndex] || activeDemoQuestions[0];
@@ -1311,10 +1643,13 @@ export default function App() {
 
   function selectDemoTrack(nextTrack: TrialTrackId) {
     setDemoTrack(nextTrack);
+    setDemoQuestions(shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK[nextTrack]));
     setDemoStarted(true);
     setDemoIndex(0);
     setDemoChoice('');
     setDemoChecked(false);
+    setDemoScores({});
+    setDemoFlags({});
     setDemoFinished(false);
     setDemoScoreExpanded(false);
     setDemoNavFilter('all');
@@ -1400,7 +1735,7 @@ export default function App() {
                 onClick={() => go('simulasi')}
               >
                 <Target size={19} />
-                Simulasi
+                Tryout
               </button>
               <button
                 className={
@@ -1467,29 +1802,33 @@ export default function App() {
                 }}
               >
                 <User size={19} />
-                Portal Akun & Kode Login
+                Akun Saya
               </button>
             </>
           )}
         </nav>
 
         {!isPremiumUser ? (
-          <div className="sidebar-promo-box">
-            <span className="mini-promo-badge">{promo.discountBadge}</span>
-            <strong>Buka Seluruh Modul & Simulasi CAT 2027</strong>
+          <div className="sidebar-promo-box sidebar-promo-minimal" data-testid="sidebar-promo-box">
+            <div className="sidebar-promo-top">
+              <span className="mini-promo-badge">Hemat {discountPct}%</span>
+              <span className="sidebar-promo-tag">Promo Terbatas</span>
+            </div>
+            <strong>Buka Modul &amp; Tryout CAT 2027</strong>
             <div className="sidebar-price-line">
-              <del>{formatRupiah(promo.originalPrice)}</del>
               <span>{formatRupiah(promo.discountPrice)}</span>
+              <del>{formatRupiah(promo.originalPrice)}</del>
             </div>
             <button
               type="button"
-              className="btn gold small wide shimmer-btn"
+              className="btn gold small wide sidebar-promo-cta"
               onClick={() => {
                 setSidebar(false);
                 setShowQris(true);
               }}
             >
-              <QrCode size={14} /> Dapatkan Akses VIP (QRIS)
+              <span>Dapatkan Promo!</span>
+              <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
         ) : (
@@ -1501,13 +1840,9 @@ export default function App() {
           </div>
         )}
 
-        <div className="sidebar-bottom">
-          <ShieldCheck size={16} />
-          <span>
-            Simulasi mandiri
-            <br />
-            <small>Bukan aplikasi resmi BKN</small>
-          </span>
+        <div className="sidebar-bottom" data-testid="sidebar-trust-banner">
+          <ShieldCheck size={16} aria-hidden="true" />
+          <span>Jalur Terpercaya Lulus CPNS Nomor 1 di Indonesia</span>
         </div>
       </aside>
       )}
@@ -1564,7 +1899,7 @@ export default function App() {
                     onClick={() => go('simulasi')}
                   >
                     <Target size={16} />
-                    <span>Simulasi</span>
+                    <span>Tryout</span>
                   </button>
                   <button
                     type="button"
@@ -1623,13 +1958,14 @@ export default function App() {
             </nav>
 
             <div className="top-actions">
+              <PWAInstallButton compact />
               {!isPremiumUser && (
                 <button
                   type="button"
                   className="btn gold small desktop-only-btn"
                   onClick={() => setShowQris(true)}
                 >
-                  <QrCode size={14} /> Dapatkan VIP
+                  <QrCode size={14} /> Dapatkan Promo!
                 </button>
               )}
               {isPremiumUser ? (
@@ -1771,7 +2107,7 @@ export default function App() {
                         className="btn secondary"
                         onClick={() => go('simulasi')}
                       >
-                        <Target size={16} strokeWidth={1.75} /> Simulasi CAT 2027{' '}
+                        <Target size={16} strokeWidth={1.75} /> Tryout CAT 2027{' '}
                         <ArrowRight size={15} strokeWidth={1.75} />
                       </button>
                       <button
@@ -1797,160 +2133,31 @@ export default function App() {
                   </div>
                 </section>
               ) : (
-                <section className="hero hero-motion high-craft-hero">
-                  <Suspense
-                    fallback={
-                      <div
-                        className="hero-adaptive-backdrop"
-                        aria-hidden="true"
-                      >
-                        <div className="hero-mesh-aurora" />
-                        <div className="hero-micro-grain" />
-                      </div>
-                    }
-                  >
-                    <AdaptiveHeroVanta active={isLandingMotionActive} />
-                  </Suspense>
-                  <div className="hero-copy">
-                    <div className="hero-badge-cluster">
-                      <span
-                        className="hero-batch-kicker"
-                        data-testid="hero-batch-kicker"
-                      >
-                        <span className="hero-batch-dot" aria-hidden="true" />
-                        <strong>Batch Terbatas</strong>
-                        <span className="hero-batch-sep" aria-hidden="true">·</span>
-                        <span>
-                          Sisa <b className="tabular-num">{promo.quotaRemaining}</b> slot hari ini
-                        </span>
-                      </span>
-                    </div>
-
-                    <h1 className="gsap-mask-reveal">
-                      {publicContent.heroTitle}
-                    </h1>
-
-                    <div className="hero-morph-focus-line">
-                      <span>Fokus Jalur:</span>
-                      <TextMorph
-                        items={[
-                          'CPNS & Teknis',
-                          'PPPK Guru',
-                          'Tenaga Kesehatan',
-                          'PPPK Non-Guru'
-                        ]}
-                      />
-                    </div>
-
-                    <p>{publicContent.heroDescription}</p>
-
-                    <div className="hero-promo-strip hero-offer-card spotlight-surface">
-                      <div className="hero-offer-main">
-                        <div className="hero-offer-top-row">
-                          <span className="hero-save-ribbon tabular-num">
-                            Hemat {discountPct}%
-                          </span>
-                          <del className="hero-offer-original tabular-num">
-                            {formatRupiah(promo.originalPrice).replace(/^Rp\s?/, 'Rp.')}
-                          </del>
-                        </div>
-                        <div className="hero-price-pair">
-                          <strong className="hero-offer-price tabular-num">
-                            {formatRupiah(
-                              Math.min(
-                                ...salesPackages.map(p => p.discountPrice),
-                                promo.discountPrice
-                              )
-                            ).replace(/^Rp\s?/, 'Rp.')}
-                          </strong>
-                          <span className="hero-offer-caption">
-                            Sekali bayar · Akses penuh
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="hero-compact-actions">
-                      <button
-                        type="button"
-                        className="btn gold shimmer-btn tactile-btn"
-                        onClick={() => openQrisForPackage(undefined)}
-                      >
-                        <QrCode size={16} strokeWidth={1.75} />
-                        <TextScramble
-                          text="Dapatkan Paket"
-                          durationMs={280}
-                          triggerOnHover
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn secondary tactile-btn"
-                        onClick={() => {
-                          setDemoIndex(0);
-                          setDemoChoice('');
-                          setDemoChecked(false);
-                          go('demo');
-                        }}
-                      >
-                        Coba latihan gratis <ArrowRight size={16} strokeWidth={1.75} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn secondary tactile-btn"
-                        onClick={() => go('bank2027')}
-                      >
-                        Kisi-kisi 2027
-                      </button>
-                    </div>
-                    <span className="hero-foot">
-                      {publicContent.heroFootnote}
-                    </span>
-                  </div>
-
-                  <div className="hero-art" aria-hidden="true">
-                    <div className="art-card hero-scorecard-preview high-craft-card">
-                      <div className="preview-head">
-                        <span>TARGET SKOR CAT 2027</span>
-                        <strong className="tabular-num">
-                          <TextScramble
-                            text={publicContent.heroTargetScore}
-                            durationMs={350}
-                          />
-                        </strong>
-                      </div>
-                      <div className="preview-rows">
-                        <div className="preview-row">
-                          <span>TWK (Ambang 65)</span>
-                          <b className="tabular-num">115 · LULUS</b>
-                        </div>
-                        <div className="preview-row">
-                          <span>TIU (Ambang 80)</span>
-                          <b className="tabular-num">145 · LULUS</b>
-                        </div>
-                        <div className="preview-row">
-                          <span>TKP (Ambang 166)</span>
-                          <b className="tabular-num">198 · LULUS</b>
-                        </div>
-                      </div>
-                      <strong>
-                        Memenuhi Ambang Batas
-                        <br />
-                        Standar SKD CAT BKN
-                      </strong>
-                    </div>
-                  </div>
-                </section>
+                <HeroTestimonialCarousel
+                  onSelectPackage={handleFocusPackageFromHero}
+                />
               )}
 
               {/* 2. RINGKASAN PROGRES & FORMAT UJIAN */}
               <section
-                className="progress-visual-card minimal-progress-panel"
+                className="progress-visual-card minimal-progress-panel pro-progress-card"
                 aria-label="Ringkasan latihan"
+                data-testid="pro-progress-card"
               >
-                <div className="minimal-section-bar">
-                  <div className="minimal-section-title">
-                    <h2>{isPremiumUser ? 'Progres Latihan Anda' : 'Format Standar CAT BKN'}</h2>
+                <div className="pro-card-header">
+                  <div className="pro-card-heading">
+                    <h2>
+                      {isPremiumUser
+                        ? 'Progres Latihan Anda'
+                        : 'Format Standar CAT BKN'}
+                    </h2>
+                    {!isPremiumUser && (
+                      <div className="pro-format-specs tabular-num">
+                        <span>SKD 110 soal · 100 menit</span>
+                        <span className="pro-format-sep" aria-hidden="true">·</span>
+                        <span>PPPK 145 soal · 130 menit</span>
+                      </div>
+                    )}
                   </div>
                   {isPremiumUser && (
                     <button
@@ -1958,47 +2165,56 @@ export default function App() {
                       className="btn secondary small"
                       onClick={() => go('history')}
                     >
-                      <TrendingUp size={14} strokeWidth={1.75} /> Riwayat ({history.length})
+                      <TrendingUp size={15} strokeWidth={1.75} aria-hidden="true" />{' '}
+                      Riwayat ({history.length})
                     </button>
                   )}
                 </div>
 
-                <div className="stats minimal-stats-row">
-                  <Stat
-                    icon={<BookOpen size={18} strokeWidth={1.75} />}
-                    value={String(finished.length)}
-                    label="Sesi diselesaikan"
-                    detail={
-                      finished.length
+                <div className="pro-metrics-strip">
+                  <div className="pro-metric-cell">
+                    <span className="pro-metric-label">Sesi diselesaikan</span>
+                    <strong className="pro-metric-value tabular-num">
+                      {String(finished.length)}
+                    </strong>
+                    <span className="pro-metric-detail">
+                      {finished.length
                         ? 'Lanjutkan jadwal latihan Anda'
-                        : 'Mulai sesi pertama Anda'
-                    }
-                  />
-                  <Stat
-                    icon={<Target size={18} strokeWidth={1.75} />}
-                    value={best === null ? '—' : `${best}%`}
-                    label="Skor tertinggi"
-                    detail="Persentase dari skor maksimal"
-                  />
+                        : 'Mulai sesi pertama Anda'}
+                    </span>
+                  </div>
+                  <div className="pro-metric-cell">
+                    <span className="pro-metric-label">Skor tertinggi</span>
+                    <strong className="pro-metric-value tabular-num">
+                      {best === null ? '—' : `${best}%`}
+                    </strong>
+                    <span className="pro-metric-detail">
+                      Persentase dari skor maksimal
+                    </span>
+                  </div>
                   {isPremiumUser ? (
-                    <Stat
-                      icon={<Database size={18} strokeWidth={1.75} />}
-                      value={`${ALL_2027_QUESTIONS.length} Butir`}
-                      label="Bank Soal Aktif"
-                      detail="SKD CPNS & Kompetensi PPPK"
-                    />
+                    <div className="pro-metric-cell pro-metric-cell-wide">
+                      <span className="pro-metric-label">Bank Soal Aktif</span>
+                      <strong className="pro-metric-value tabular-num">
+                        {ALL_2027_QUESTIONS.length} Butir
+                      </strong>
+                      <span className="pro-metric-detail">
+                        SKD CPNS · Kompetensi PPPK
+                      </span>
+                    </div>
                   ) : (
-                    <Stat
-                      icon={<ListChecks size={18} strokeWidth={1.75} />}
-                      value="110"
-                      label="Soal Simulasi SKD"
-                      detail="100 menit · Ambang Batas 311/550"
-                    />
+                    <div className="pro-metric-cell pro-metric-cell-wide">
+                      <span className="pro-metric-label">Soal Tryout SKD</span>
+                      <strong className="pro-metric-value tabular-num">110</strong>
+                      <span className="pro-metric-detail tabular-num">
+                        100 menit · Ambang Batas 311/550
+                      </span>
+                    </div>
                   )}
                 </div>
 
                 {best !== null && (
-                  <div className="progress-chart-bars minimal-chart-grid">
+                  <div className="progress-chart-bars minimal-chart-grid pro-progress-bars">
                     <div className="chart-bar-row">
                       <div className="chart-bar-meta">
                         <strong>TWK</strong>
@@ -2047,11 +2263,16 @@ export default function App() {
 
               {/* 3. MEMBER VIP: MODUL SIMULASI AKTIF | PUBLIK: PILIHAN 4 PAKET BELAJAR */}
               {isPremiumUser ? (
-                <section className="member-active-modules-section" aria-label="Modul simulasi aktif">
-                  <div className="minimal-section-bar" style={{ marginTop: 22 }}>
-                    <div className="minimal-section-title">
-                      <h2>Simulasi & Latihan di Paket Anda</h2>
-                      <p>{activeMemberSalesPkg?.title}</p>
+                <section
+                  className="member-active-modules-section pro-modules-section"
+                  aria-label="Modul tryout aktif"
+                >
+                  <div className="pro-section-head">
+                    <div>
+                      <h2>Tryout &amp; Latihan di Paket Anda</h2>
+                      <p className="pro-section-sub">
+                        {activeMemberSalesPkg?.title}
+                      </p>
                     </div>
                     {isAdminUser && (
                       <label className="member-track-switcher">
@@ -2059,7 +2280,7 @@ export default function App() {
                         <select
                           aria-label="Pilih paket aktif"
                           value={activeMemberSalesPkg?.id || ''}
-                          onChange={e => activateLocalVip('admin', e.target.value)}
+                          onChange={e => switchAdminPreviewPackage(e.target.value)}
                         >
                           {salesPackages.map(sp => (
                             <option key={sp.id} value={sp.id}>
@@ -2071,46 +2292,52 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className="member-modules-grid">
+                  <div className="member-modules-grid pro-modules-grid">
                     {scopedMemberExamPackages.map((pkg, idx) => (
-                      <article key={pkg.id} className="member-module-card">
-                        <div className="member-module-top">
-                          <span className="member-module-index tabular-num">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <span className="member-module-meta tabular-num">
-                            {pkg.count} soal · {Math.round(pkg.duration / 60)} menit
-                          </span>
+                      <article
+                        key={pkg.id}
+                        className="member-module-card pro-module-card"
+                      >
+                        <div className="pro-module-meta-line tabular-num">
+                          <span>{String(idx + 1).padStart(2, '0')}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{pkg.count} soal</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{Math.round(pkg.duration / 60)} menit</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{pkg.mode === 'exam' ? 'Standar CAT BKN' : 'Mode Latihan'}</span>
                         </div>
-                        <h3>{pkg.title}</h3>
-                        {pkg.description && <p>{pkg.description}</p>}
-                        <button
-                          type="button"
-                          className={`btn small ${pkg.mode === 'exam' ? '' : 'secondary'}`}
-                          onClick={() => setPendingPackage(pkg)}
-                        >
-                          {pkg.mode === 'exam' ? 'Mulai Simulasi' : 'Mulai Latihan'}
-                          <ArrowRight size={15} strokeWidth={1.75} />
-                        </button>
+                        <h3 className="pro-module-title">{pkg.title}</h3>
+                        {pkg.description && (
+                          <p className="pro-module-desc">{pkg.description}</p>
+                        )}
+                        <div className="pro-module-actions">
+                          <button
+                            type="button"
+                            className={`btn small pro-module-btn ${pkg.mode === 'exam' ? '' : 'secondary'}`}
+                            onClick={() => setPendingPackage(pkg)}
+                          >
+                            {pkg.mode === 'exam' ? 'Mulai Tryout' : 'Mulai Latihan'}
+                            <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
+                          </button>
+                        </div>
                       </article>
                     ))}
                   </div>
                 </section>
               ) : (
-                <>
-                  <div className="minimal-section-bar" style={{ marginTop: 22 }}>
-                    <div className="minimal-section-title">
-                      <h2 className="gsap-mask-reveal">
-                        Pilih Paket Sesuai Bidang Formasi
-                      </h2>
-                      <p>
+                <section className="pro-packages-section" aria-label="Pilihan paket belajar">
+                  <div className="pro-section-head">
+                    <div>
+                      <h2>Pilih Paket Sesuai Bidang Formasi</h2>
+                      <p className="pro-section-sub">
                         Empat jalur utama CPNS dan PPPK dengan soal terpisah per formasi.
                       </p>
                     </div>
                   </div>
 
                   <div
-                    className="sales-packages-two-grid"
+                    className="sales-packages-two-grid pro-packages-grid"
                     data-testid="sales-packages-grid"
                   >
                     {salesPackages.map(sp => {
@@ -2126,103 +2353,108 @@ export default function App() {
                             : sp.trackType === 'cpns_teknis'
                               ? 'cpns-track'
                               : 'nonguru-track';
+                      const isHighlighted = highlightedPkgId === sp.id;
                       return (
                         <article
                           key={sp.id}
-                          className={`sales-package-card concise-pkg-card world-class-pkg-card pkg-modern-card high-craft-card spotlight-surface ${trackClass}`}
+                          id={`pkg-card-${sp.id}`}
+                          data-package-id={sp.id}
+                          className={`sales-package-card pkg-modern-card pro-pkg-card wc-pkg-card ${trackClass}${isHighlighted ? ' is-hero-focused' : ''}`}
                         >
-                          <div className="sales-pkg-head pkg-head-clean">
-                            <div className="sales-pkg-title-group">
-                              <h3>{sp.title}</h3>
-                              <p className="sales-pkg-subtitle">{sp.subtitle}</p>
-                            </div>
-                            {pkgSavePct > 0 && (
-                              <span className="sales-pkg-save">
-                                Hemat {pkgSavePct}%
-                              </span>
-                            )}
-                          </div>
+                          <PackageCardBanner
+                            trackType={sp.trackType}
+                            title={sp.title}
+                          />
 
-                          <div className="pkg-obtained-box">
-                            <span className="pkg-obtained-label">
-                              Cakupan Materi
-                            </span>
-                            <ul className="sales-pkg-features concise-feature-list">
+                          <div className="wc-pkg-body">
+                            {pkgSavePct > 0 && (
+                              <div className="pro-pkg-meta-row pro-pkg-meta-clean">
+                                <span
+                                  className="pro-pkg-discount wc-save-motion tabular-num"
+                                  data-testid={`pkg-save-${sp.id}`}
+                                >
+                                  Hemat {pkgSavePct}%
+                                </span>
+                              </div>
+                            )}
+
+                            <div className="pro-pkg-title-block">
+                              <h3>{sp.title}</h3>
+                              <p className="pro-pkg-subtitle">{sp.subtitle}</p>
+                            </div>
+
+                            <ul className="pro-pkg-features">
                               {sp.features.map((feat, idx) => (
                                 <li key={idx}>
                                   <CheckCircle2
-                                    size={15}
+                                    size={16}
                                     strokeWidth={2}
-                                    className="pkg-feat-check"
+                                    className="pro-pkg-check"
                                     aria-hidden="true"
                                   />
                                   <span>{feat}</span>
                                 </li>
                               ))}
                             </ul>
-                          </div>
 
-                          <details className="pkg-formation-collapse">
-                            <summary className="pkg-formation-summary">
-                              <span>Informasi Formasi Lengkap</span>
-                              <ChevronDown size={15} strokeWidth={1.75} />
-                            </summary>
-                            <div className="pkg-formation-body">
-                              <div className="pkg-insight-row">
-                                <strong>Formasi:</strong>
-                                <span>{sp.targetFields}</span>
+                            <details className="pkg-formation-collapse pro-pkg-details">
+                              <summary className="pkg-formation-summary pro-pkg-summary">
+                                <span>Informasi Formasi Lengkap</span>
+                                <ChevronDown size={16} strokeWidth={1.9} aria-hidden="true" />
+                              </summary>
+                              <div className="pkg-formation-body pro-pkg-details-body">
+                                <div className="pkg-insight-row">
+                                  <strong>Formasi:</strong>
+                                  <span>{sp.targetFields}</span>
+                                </div>
+                                {sp.passingGradeSummary && (
+                                  <div className="pkg-insight-row">
+                                    <strong>Ambang Batas:</strong>
+                                    <span>{sp.passingGradeSummary}</span>
+                                  </div>
+                                )}
+                                {sp.bestStrategy && (
+                                  <div className="pkg-insight-row">
+                                    <strong>Fokus Penilaian:</strong>
+                                    <span>{sp.bestStrategy}</span>
+                                  </div>
+                                )}
                               </div>
-                              {sp.passingGradeSummary && (
-                                <div className="pkg-insight-row">
-                                  <strong>Ambang Batas:</strong>
-                                  <span>{sp.passingGradeSummary}</span>
-                                </div>
-                              )}
-                              {sp.bestStrategy && (
-                                <div className="pkg-insight-row">
-                                  <strong>Fokus Penilaian:</strong>
-                                  <span>{sp.bestStrategy}</span>
-                                </div>
-                              )}
-                            </div>
-                          </details>
+                            </details>
 
-                          <div className="sales-pkg-footer pkg-footer-dock">
-                            <div className="sales-pkg-price-box">
-                              <div className="sales-pkg-price-top">
-                                <span className="price-caption">
-                                  Sekali Bayar
-                                </span>
-                                <del className="tabular-num">
-                                  {formatRupiah(sp.originalPrice)}
-                                </del>
-                              </div>
-                              <div className="price-nums">
-                                <strong className="tabular-num">
+                            <div className="pro-pkg-footer">
+                              <div className="pro-pkg-price">
+                                <div className="pro-pkg-price-meta">
+                                  <span>Sekali Bayar</span>
+                                  <del className="tabular-num">
+                                    {formatRupiah(sp.originalPrice)}
+                                  </del>
+                                </div>
+                                <strong className="pro-pkg-price-now tabular-num">
                                   {formatRupiah(sp.discountPrice)}
                                 </strong>
                               </div>
+                              <button
+                                type="button"
+                                className="btn pro-pkg-buy-btn wc-pkg-buy-btn pkg-buy-action-btn"
+                                aria-label={`Dapatkan Promo! ${sp.title}`}
+                                title={`Dapatkan Promo! ${sp.title}`}
+                                onClick={() => openQrisForPackage(sp.id)}
+                              >
+                                <ShoppingBag
+                                  size={16}
+                                  strokeWidth={2}
+                                  aria-hidden="true"
+                                />
+                                <span>Dapatkan Promo!</span>
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              className="btn gold shimmer-btn pkg-dapatkan-btn pkg-buy-action-btn"
-                              aria-label={`Beli ${sp.title}`}
-                              title={`Beli ${sp.title}`}
-                              onClick={() => openQrisForPackage(sp.id)}
-                            >
-                              <ShoppingBag
-                                size={18}
-                                strokeWidth={2.1}
-                                aria-hidden="true"
-                              />
-                              <span className="pkg-btn-label">Beli</span>
-                            </button>
                           </div>
                         </article>
                       );
                     })}
                   </div>
-                </>
+                </section>
               )}
 
               {/* 4. TESTIMONI & FAQ RINGKAS (KHUSUS HALAMAN PUBLIK) */}
@@ -2263,7 +2495,7 @@ export default function App() {
                       </details>
                       <details className="compact-faq-item">
                         <summary>
-                          <span>Apa yang terjadi jika koneksi internet terputus saat simulasi?</span>
+                          <span>Apa yang terjadi jika koneksi internet terputus saat tryout?</span>
                           <ChevronDown size={15} strokeWidth={1.75} />
                         </summary>
                         <p>
@@ -2321,7 +2553,7 @@ export default function App() {
                         key={track.id}
                         type="button"
                         data-testid={`trial-track-btn-${track.id}`}
-                        className="trial-picker-card"
+                        className="trial-picker-card trial-picker-card-navy"
                         onClick={() => selectDemoTrack(track.id)}
                       >
                         <div className="trial-picker-card-body">
@@ -2331,8 +2563,8 @@ export default function App() {
                             {track.subtestsLabel}
                           </span>
                         </div>
-                        <span className="trial-picker-cta">
-                          Mulai <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+                        <span className="trial-picker-cta trial-picker-cta-amber">
+                          Mulai <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
                         </span>
                       </button>
                     ))}
@@ -2563,14 +2795,21 @@ export default function App() {
                         const groups = [
                           {
                             key: 'CAT2025',
-                            label: 'Soal CAT Tahun 2025 (6 Soal)',
+                            label: 'FR CAT 2025 (4 Soal)',
                             items: activeDemoQuestions.filter(
                               d => d.examEdition === '2025'
                             )
                           },
                           {
+                            key: 'CAT2026',
+                            label: 'FR CAT 2026 (3 Soal)',
+                            items: activeDemoQuestions.filter(
+                              d => d.examEdition === '2026'
+                            )
+                          },
+                          {
                             key: 'CAT2027',
-                            label: 'Soal Terbaru CAT 2027 (4 Soal)',
+                            label: 'Prediksi CAT 2027 (3 Soal)',
                             items: activeDemoQuestions.filter(
                               d => d.examEdition === '2027'
                             )
@@ -2645,7 +2884,11 @@ export default function App() {
                             item.examEdition || '2025'
                           }`}
                         >
-                          {item.examEdition === '2027' ? '27' : '25'}
+                          {item.examEdition === '2027'
+                            ? '27'
+                            : item.examEdition === '2026'
+                              ? '26'
+                              : '25'}
                         </span>
                       </button>
                     );
@@ -2935,20 +3178,22 @@ export default function App() {
                   data-testid="demo-promo-testimonial-col"
                 >
                   <div
-                    className="cat-demo-promo-card"
+                    className="cat-demo-promo-card cat-demo-promo-minimal"
                     data-testid="demo-promo-card"
                   >
-                    <div className="cat-demo-promo-glow" aria-hidden="true" />
-                    <span className="cat-demo-promo-badge">
-                      HEMAT {discountPct}% · PROMO TERBATAS
-                    </span>
-                    <h3>Akses Simulasi Penuh</h3>
+                    <div className="cat-demo-promo-top">
+                      <span className="cat-demo-promo-badge">
+                        Hemat {discountPct}%
+                      </span>
+                      <span className="cat-demo-promo-subtag">Promo Terbatas</span>
+                    </div>
+                    <h3>Buka Modul &amp; Tryout CAT 2027</h3>
                     <p>
-                      Buka seluruh paket latihan, pembahasan lengkap, dan evaluasi ambang batas.
+                      Akses paket latihan lengkap, pembahasan mudah dipahami, dan evaluasi ambang batas.
                     </p>
                     <div className="cat-demo-promo-price">
-                      <del>{formatRupiah(promo.originalPrice)}</del>
                       <strong>{formatRupiah(promo.discountPrice)}</strong>
+                      <del>{formatRupiah(promo.originalPrice)}</del>
                     </div>
                     <div className="promo-center-cta-wrap">
                       <button
@@ -2956,8 +3201,8 @@ export default function App() {
                         className="btn-cool-promo centered-cool-promo"
                         onClick={() => openQrisForPackage(undefined)}
                       >
-                        <span>Dapatkan Promo Terbatas!</span>
-                        <ArrowRight size={15} strokeWidth={1.75} />
+                        <span>Dapatkan Promo!</span>
+                        <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -3358,7 +3603,7 @@ export default function App() {
               data-testid="single-line-footer"
             >
               <p className="footer-casual-slogan">
-                Latihan dan Simulasi terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.
+                Latihan dan Tryout terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.
               </p>
             </footer>
           )}
@@ -3392,12 +3637,12 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  aria-label="Navigasi Simulasi"
+                  aria-label="Navigasi Tryout"
                   className={`dock-item ${page === 'simulasi' ? 'active' : ''}`}
                   onClick={() => go('simulasi')}
                 >
                   <Target size={20} />
-                  <span>Simulasi</span>
+                  <span>Tryout</span>
                 </button>
                 <button
                   type="button"
@@ -3549,8 +3794,21 @@ export default function App() {
                 const cleanIdentifier = email.trim();
                 const cleanCode = password.trim();
 
+                if (!isValidLoginIdentifier(cleanIdentifier)) {
+                  setError(
+                    'Wajib masuk menggunakan Email atau Nomor HP/WA yang terdaftar beserta Kode Masuk yang sudah diaktivasi Admin.'
+                  );
+                  return;
+                }
+                if (cleanCode.length < 6) {
+                  setError(
+                    'Masukkan Kode Masuk yang sudah diaktivasi oleh Admin.'
+                  );
+                  return;
+                }
+
                 if (!prodMode) {
-                  // 1. Cek autentikasi Kode Login Lokal (peserta maupun admin melalui kolom login yang sama)
+                  // 1. Cek autentikasi wajib Email/No. HP + Kode Masuk yang sudah diaktivasi Admin
                   const matchedLocal = authenticateLocalUser(
                     cleanIdentifier,
                     cleanCode
@@ -3574,10 +3832,10 @@ export default function App() {
                     return;
                   }
 
-                  // 2. Cek apakah order sudah masuk namun belum disetujui Admin
+                  // 2. Cek apakah order sudah masuk namun belum disetujui/diaktivasi Admin
                   if (isPendingApprovalUser(cleanIdentifier)) {
                     setError(
-                      'Akun Anda sedang menunggu persetujuan Admin di Dashboard. Pastikan bukti pembayaran sudah dikirim via WhatsApp.'
+                      'Akun Anda belum diaktivasi Admin. Pastikan bukti pembayaran sudah dikirim via WhatsApp untuk mendapatkan kode masuk.'
                     );
                     return;
                   }
@@ -3593,7 +3851,7 @@ export default function App() {
                       );
                     } else {
                       setError(
-                        'Email/No. WA atau Kode Masuk belum sesuai, atau akun belum disetujui Admin.'
+                        'Email/No. HP atau Kode Masuk belum sesuai, atau akun belum diaktivasi Admin.'
                       );
                     }
                     return;
@@ -3619,21 +3877,7 @@ export default function App() {
                   if (authMode === 'recover') {
                     return;
                   }
-                  await checkServerLoginGuard(cleanIdentifier, {
-                    recordFailure: false
-                  });
-                  const { error: e } = await supabase.auth.signInWithPassword({
-                    email: cleanIdentifier,
-                    password: cleanCode
-                  });
-                  if (e) {
-                    await checkServerLoginGuard(cleanIdentifier, {
-                      recordFailure: true
-                    }).catch(() => {});
-                    throw new Error(
-                      'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
-                    );
-                  }
+                  await signInWithServerGuard(cleanIdentifier, cleanCode);
                   setFailedLoginCount(0);
                   setLogin(false);
                   setPassword('');
@@ -3874,7 +4118,7 @@ export default function App() {
                     openQrisForPackage(undefined);
                   }}
                 >
-                  <QrCode size={15} /> Dapatkan Akun VIP (QRIS)
+                  <QrCode size={15} /> Dapatkan Promo!
                 </button>
               </div>
             </div>
@@ -3900,144 +4144,303 @@ export default function App() {
             setShowQris(false);
             setLogin(true);
           }}
-          onActivateVip={pkgId => activateLocalVip('participant', pkgId)}
           onConfirmNotice={msg => setConfirmNotice(msg)}
         />
       )}
 
-      {pendingPackage && (
-        <div className="modal-overlay">
-          <section
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="start-title"
-          >
-            <h2 id="start-title">Siap memulai?</h2>
-            <p>{pendingPackage.title}</p>
-            <ul className="instruction-list">
-              <li>
-                {pendingPackage.count} soal ·{' '}
-                {Math.round(pendingPackage.duration / 60)} menit (Format Timer CAT
-                BKN JJ:MM:DD).
-              </li>
-              <li>
-                Indikator warna standar CAT BKN: <b>Hijau</b> (Sudah Dijawab),{' '}
-                <b>Merah</b> (Belum Dijawab), <b>Kuning</b> (Ragu-ragu).
-              </li>
-              <li>
-                {pendingPackage.mode === 'learn'
-                  ? 'Pembahasan langsung setelah diperiksa; jawaban lalu terkunci.'
-                  : 'Pembahasan & tabel Passing Grade dibuka setelah selesai; jawaban dapat diubah sebelum batas waktu.'}
-              </li>
-              <li>
-                PIN Sesi CAT Peserta: <b>{participant.pinSession}</b> · Nomor
-                Peserta: <b>{participant.participantNumber}</b>
-              </li>
-              <li>Anda dapat melanjutkan sesi melalui Riwayat belajar.</li>
-            </ul>
-            <div className="question-actions">
-              <button
-                className="btn secondary"
-                onClick={() => setPendingPackage(null)}
-              >
-                Nanti dulu
-              </button>
-              <button
-                className="btn"
-                disabled={busy || (!!session && configured && !online)}
-                onClick={start}
-              >
-                {busy ? 'Menyiapkan…' : 'Mulai sekarang'}
-                <ArrowRight size={16} />
-              </button>
-            </div>
-            {error && <p className="form-error">{error}</p>}
-          </section>
-        </div>
-      )}
+      {pendingPackage && (() => {
+        const isPendingPppk = isPppkTrack(
+          pendingPackage.exam_track,
+          pendingPackage.id
+        );
+        const cpnsRule = CPNS_FORMATION_RULES[selectedCpnsFormation];
+        const effectiveMinutes = isPendingPppk
+          ? Math.round(pendingPackage.duration / 60)
+          : pendingPackage.official_format
+            ? Math.round(
+                getCpnsDurationSeconds(
+                  selectedCpnsFormation,
+                  pendingPackage.duration
+                ) / 60
+              )
+            : Math.round(pendingPackage.duration / 60);
 
-      {confirmFinish && attempt && (
-        <div className="modal-overlay">
-          <section
-            className="modal exam-finish-confirm-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="finish-title"
-          >
-            <h2 id="finish-title">Selesaikan sesi ujian?</h2>
-            <p>
-              Periksa ringkasan status jawaban Anda sebelum mengumpulkan lembar
-              ujian CAT:
-            </p>
-            <div className="finish-summary-grid tabular-num">
-              <div className="finish-stat-chip is-answered">
-                <span>Sudah Dijawab</span>
-                <strong>{Object.keys(attempt.answers).length}</strong>
+        return (
+          <div className="modal-overlay">
+            <section
+              className="modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="start-title"
+            >
+              <h2 id="start-title">Siap memulai?</h2>
+              <p>{pendingPackage.title}</p>
+
+              {!isPendingPppk && pendingPackage.official_format && (
+                <div
+                  style={{
+                    margin: '12px 0',
+                    padding: '12px',
+                    borderRadius: '10px',
+                    background: 'var(--bg-muted, #f4f6f8)',
+                    border: '1px solid var(--border, #dce3ea)'
+                  }}
+                >
+                  <label
+                    htmlFor="cpns-formation-select"
+                    style={{
+                      display: 'block',
+                      fontWeight: 700,
+                      fontSize: '0.88rem',
+                      marginBottom: '6px'
+                    }}
+                  >
+                    Kategori Formasi SKD CPNS (KepmenPANRB 321/2024)
+                  </label>
+                  <select
+                    id="cpns-formation-select"
+                    data-testid="cpns-formation-select"
+                    value={selectedCpnsFormation}
+                    onChange={e =>
+                      setSelectedCpnsFormation(
+                        e.target.value as CpnsFormationCategory
+                      )
+                    }
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border, #cbd5e1)',
+                      background: '#fff',
+                      fontSize: '0.92rem'
+                    }}
+                  >
+                    {CPNS_FORMATION_LIST.map(item => (
+                      <option key={item.id} value={item.id}>
+                        {item.shortLabel} — {item.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p
+                    className="small-note"
+                    style={{ marginTop: '6px', marginBottom: 0 }}
+                  >
+                    <b>Ketentuan Resmi:</b> {cpnsRule.ruleSummary}
+                  </p>
+                </div>
+              )}
+
+              {isPendingPppk && (
+                <div
+                  style={{
+                    margin: '12px 0',
+                    padding: '12px',
+                    borderRadius: '10px',
+                    background: 'var(--bg-muted, #f4f6f8)',
+                    border: '1px solid var(--border, #dce3ea)'
+                  }}
+                >
+                  <label
+                    htmlFor="pppk-teknis-mode-select"
+                    style={{
+                      display: 'block',
+                      fontWeight: 700,
+                      fontSize: '0.88rem',
+                      marginBottom: '6px'
+                    }}
+                  >
+                    Skema Pembobotan Kompetensi Teknis PPPK
+                  </label>
+                  <select
+                    id="pppk-teknis-mode-select"
+                    data-testid="pppk-teknis-mode-select"
+                    value={selectedPppkTeknisMode}
+                    onChange={e =>
+                      setSelectedPppkTeknisMode(
+                        e.target.value as PppkTeknisScoringMode
+                      )
+                    }
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border, #cbd5e1)',
+                      background: '#fff',
+                      fontSize: '0.92rem'
+                    }}
+                  >
+                    <option value="BINARY_5_0">
+                      Umum / Nakes / Non-Guru / Teknis (Benar +5 · Salah/Kosong 0)
+                    </option>
+                    <option value="GURU_SJT_1_5">
+                      Formasi Guru Instansi Daerah (SJT Berjenjang 1–5 · Kosong 0)
+                    </option>
+                  </select>
+                  <p
+                    className="small-note"
+                    style={{ marginTop: '6px', marginBottom: 0 }}
+                  >
+                    <b>Standar PPPK BKN:</b> Manajerial, Sosiokultural, dan
+                    Wawancara menggunakan 4 opsi skala 1–4. Kelulusan berbasis{' '}
+                    <b>Pemeringkatan (Ranking Terbaik)</b>.
+                  </p>
+                </div>
+              )}
+
+              <ul className="instruction-list">
+                <li>
+                  {pendingPackage.count} soal ·{' '}
+                  {pendingPackage.supports_two_stage_blocks
+                    ? pendingPackage.id === 'pppk-resmi-145'
+                      ? 'Blok 1 Kompetensi 120 menit + Blok 2 Wawancara Terkunci 10 menit'
+                      : `Blok 1 Kompetensi ${Math.max(10, effectiveMinutes - 10)} menit + Blok 2 Wawancara Terkunci 10 menit`
+                    : `${effectiveMinutes} menit`}{' '}
+                  (Format Timer CAT BKN JJ:MM:DD).
+                </li>
+                <li>
+                  Indikator warna standar CAT BKN: <b>Hijau</b> (Sudah Dijawab),{' '}
+                  <b>Merah</b> (Belum Dijawab), <b>Kuning</b> (Ragu-ragu).
+                </li>
+                <li>
+                  {pendingPackage.mode === 'learn'
+                    ? 'Pembahasan langsung setelah diperiksa; jawaban lalu terkunci.'
+                    : isPendingPppk
+                      ? 'Blok 1 akan terkunci otomatis sebelum masuk Blok 2 Wawancara; hasil pemeringkatan & pembahasan dibuka setelah selesai.'
+                      : 'Pembahasan & tabel Passing Grade dibuka setelah selesai; jawaban dapat diubah sebelum batas waktu.'}
+                </li>
+                <li>
+                  PIN Sesi CAT Peserta: <b>{participant.pinSession}</b> · Nomor
+                  Peserta: <b>{participant.participantNumber}</b>
+                </li>
+                <li>Anda dapat melanjutkan sesi melalui Riwayat belajar.</li>
+              </ul>
+              <div className="question-actions">
+                <button
+                  className="btn secondary"
+                  onClick={() => setPendingPackage(null)}
+                >
+                  Nanti dulu
+                </button>
+                <button
+                  className="btn"
+                  disabled={busy || (!!session && configured && !online)}
+                  onClick={start}
+                >
+                  {busy ? 'Menyiapkan…' : 'Mulai sekarang'}
+                  <ArrowRight size={16} />
+                </button>
               </div>
-              <div className="finish-stat-chip is-flagged">
-                <span>Masih Ragu-ragu</span>
-                <strong>
-                  {attempt.questions.filter(item => flags[item.code]).length}
-                </strong>
-              </div>
-              <div className="finish-stat-chip is-unanswered">
-                <span>Belum Dijawab</span>
-                <strong>
-                  {attempt.questions.length -
-                    Object.keys(attempt.answers).length}
-                </strong>
-              </div>
-            </div>
-            {dirty && (
-              <p className="form-error">
-                Ada pilihan belum tersimpan. Kembali dan simpan terlebih dahulu
-                jika ingin menghitungnya.
+              {error && <p className="form-error">{error}</p>}
+            </section>
+          </div>
+        );
+      })()}
+
+      {confirmFinish && attempt && (() => {
+        const isStageTransition = hasNextExamBlock(attempt);
+        const activeBlock = getActiveExamBlock(attempt);
+        const scopedQuestions = activeBlock
+          ? attempt.questions.slice(
+              activeBlock.startIndex,
+              activeBlock.endIndex + 1
+            )
+          : attempt.questions;
+        const scopedAnswered = scopedQuestions.filter(
+          item => !!attempt.answers[item.code]?.option
+        ).length;
+        const scopedFlagged = scopedQuestions.filter(
+          item => !!flags[item.code]
+        ).length;
+        const scopedUnanswered = Math.max(
+          0,
+          scopedQuestions.length - scopedAnswered
+        );
+
+        return (
+          <div className="modal-overlay">
+            <section
+              className="modal exam-finish-confirm-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="finish-title"
+            >
+              <h2 id="finish-title">
+                {isStageTransition
+                  ? 'Selesaikan Blok 1 & Lanjut Wawancara?'
+                  : 'Selesaikan sesi ujian?'}
+              </h2>
+              <p>
+                {isStageTransition
+                  ? 'Periksa status jawaban Blok 1 (Kompetensi Teknis, Manajerial, Sosiokultural) sebelum berpindah ke Blok 2 Wawancara:'
+                  : 'Periksa ringkasan status jawaban Anda sebelum mengumpulkan lembar ujian CAT:'}
               </p>
-            )}
-            <p className="small-note" style={{ marginTop: 8 }}>
-              Setelah dikumpulkan, jawaban tidak dapat diubah dan hasil evaluasi
-              Passing Grade akan langsung ditampilkan.
-            </p>
-            <div className="question-actions finish-modal-actions">
-              {attempt.questions.length - Object.keys(attempt.answers).length >
-                0 && (
+              <div className="finish-summary-grid tabular-num">
+                <div className="finish-stat-chip is-answered">
+                  <span>Sudah Dijawab</span>
+                  <strong>{scopedAnswered}</strong>
+                </div>
+                <div className="finish-stat-chip is-flagged">
+                  <span>Masih Ragu-ragu</span>
+                  <strong>{scopedFlagged}</strong>
+                </div>
+                <div className="finish-stat-chip is-unanswered">
+                  <span>Belum Dijawab</span>
+                  <strong>{scopedUnanswered}</strong>
+                </div>
+              </div>
+              {dirty && (
+                <p className="form-error">
+                  Ada pilihan belum tersimpan. Kembali dan simpan terlebih dahulu
+                  jika ingin menghitungnya.
+                </p>
+              )}
+              <p className="small-note" style={{ marginTop: 8 }}>
+                {isStageTransition
+                  ? 'Sesuai aturan CAT BKN PPPK, setelah lanjut ke Blok 2 Wawancara (10 menit), soal Blok 1 akan dikunci permanen dan tidak dapat diubah lagi.'
+                  : 'Setelah dikumpulkan, jawaban tidak dapat diubah dan hasil evaluasi resmi akan langsung ditampilkan.'}
+              </p>
+              <div className="question-actions finish-modal-actions">
+                {scopedUnanswered > 0 && (
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => {
+                      const offset = activeBlock?.startIndex ?? 0;
+                      const relIdx = scopedQuestions.findIndex(
+                        item => !attempt.answers[item.code]?.option
+                      );
+                      if (relIdx !== -1) {
+                        setIndex(offset + relIdx);
+                      }
+                      setConfirmFinish(false);
+                    }}
+                  >
+                    Cek Soal Belum Dijawab
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn secondary"
-                  onClick={() => {
-                    const firstEmptyIdx = attempt.questions.findIndex(
-                      item => !attempt.answers[item.code]?.option
-                    );
-                    if (firstEmptyIdx !== -1) {
-                      setIndex(firstEmptyIdx);
-                    }
-                    setConfirmFinish(false);
-                  }}
+                  onClick={() => setConfirmFinish(false)}
                 >
-                  Cek Soal Belum Dijawab
+                  Kembali
                 </button>
-              )}
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={() => setConfirmFinish(false)}
-              >
-                Kembali
-              </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={busy || (!attempt.is_local && !online)}
-                onClick={finish}
-              >
-                Ya, Kumpulkan Sekarang
-              </button>
-            </div>
-            {error && <p className="form-error">{error}</p>}
-          </section>
-        </div>
-      )}
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy || (!attempt.is_local && !online)}
+                  onClick={finish}
+                >
+                  {isStageTransition
+                    ? 'Ya, Kunci Blok 1 & Mulai Wawancara'
+                    : 'Ya, Kumpulkan Sekarang'}
+                </button>
+              </div>
+              {error && <p className="form-error">{error}</p>}
+            </section>
+          </div>
+        );
+      })()}
       <BackToTopButton hidden={isExamFullscreen} />
     </div>
   );

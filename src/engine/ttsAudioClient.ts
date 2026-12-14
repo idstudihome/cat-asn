@@ -1,3 +1,5 @@
+import { supabase } from '../api';
+
 /**
  * Client audio controller for Gemini 3.8 TTS (/api/tts) with seamless
  * native Indonesian Web Speech fallback when offline or server key is not yet attached.
@@ -31,9 +33,23 @@ export async function fetchGeminiTtsAudio(
   }
 
   try {
+    const reqHeaders: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+    if (supabase) {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.access_token) {
+          reqHeaders.Authorization = `Bearer ${data.session.access_token}`;
+        }
+      } catch {
+        // Fallback smoothly if session lookup fails
+      }
+    }
+
     const res = await fetch('/api/tts', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: reqHeaders,
       body: JSON.stringify({ text: spokenText, questionCode: cacheKey }),
       signal
     });

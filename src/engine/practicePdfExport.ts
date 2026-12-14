@@ -25,12 +25,72 @@ export interface PracticePdfSummary {
 }
 
 const WATERMARK_FONT_SIZE = 84;
+const DEFAULT_SAFE_SITE_URL = 'https://studihome.id';
+const DEFAULT_WATERMARK_TEXT = 'studihome.id';
+const MAX_PDF_QUESTIONS = 500;
+
+/**
+ * Normalizes untrusted or Unicode text into clean WinAnsi-safe text for jsPDF
+ * built-in Helvetica font: removes ASCII control chars & zero-width characters,
+ * replaces common math/typographic glyphs that jsPDF renders as mojibake, and
+ * clamps length to prevent layout overflow or DoS.
+ */
+export function sanitizePdfText(raw: unknown, maxLength = 4000): string {
+  if (typeof raw !== 'string') return '';
+  const normalized = raw
+    .normalize('NFC')
+    // Strip zero-width & bidi control characters
+    .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+    // Replace control chars except newline/tab with space
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ' ')
+    // Normalize typographic punctuation & math symbols for WinAnsi Helvetica
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\u00A0/g, ' ')
+    .replace(/\u2192/g, '->')
+    .replace(/\u2190/g, '<-')
+    .replace(/\u2265/g, '>=')
+    .replace(/\u2264/g, '<=')
+    .replace(/\u2260/g, '!=')
+    .replace(/\u00D7/g, 'x')
+    .replace(/\u00F7/g, '/')
+    .replace(/\u2022/g, '-')
+    .replace(/\u00B7/g, ' - ')
+    // Strip any remaining non-ISO-8859-1 glyphs that break standard PDF Helvetica
+    .replace(/[^\x09\x0A\x20-\x7E\xA1-\xFF]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+
+  if (normalized.length <= maxLength) return normalized;
+  return `${normalized.slice(0, Math.max(0, maxLength - 3)).trimEnd()}...`;
+}
+
+/**
+ * Strictly validates PDF hyperlink targets against http/https allowlist
+ * to prevent javascript:, data:, or file: link injection inside exported PDFs.
+ */
+export function sanitizePdfUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return DEFAULT_SAFE_SITE_URL;
+  const trimmed = raw.trim();
+  if (!trimmed) return DEFAULT_SAFE_SITE_URL;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString().replace(/\/$/, '');
+    }
+  } catch {
+    // Reject malformed URLs
+  }
+  return DEFAULT_SAFE_SITE_URL;
+}
 
 /**
  * Pure helper to construct safe filename and formatted metadata for the PDF module.
  */
 export function buildPracticePdfFileName(packageTitle: string): string {
-  const slug = packageTitle
+  const slug = sanitizePdfText(packageTitle, 120)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -312,7 +372,7 @@ function drawFiguralVisualOnPdf(
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(7.8);
     doc.setTextColor(100, 116, 139);
-    doc.text(visual.caption, marginX, y);
+    doc.text(sanitizePdfText(visual.caption, 180), marginX, y);
     y += 4;
   }
   return y;
@@ -328,13 +388,31 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
   doc: jsPDF;
   summary: PracticePdfSummary;
 } {
-  const watermarkText = opts.watermarkText || 'studihome.id';
-  const siteUrl = opts.siteUrl || 'https://studihome.id';
+  const safeWatermarkText =
+    sanitizePdfText(opts.watermarkText || DEFAULT_WATERMARK_TEXT, 40) ||
+    DEFAULT_WATERMARK_TEXT;
+  const safeSiteUrl = sanitizePdfUrl(opts.siteUrl || DEFAULT_SAFE_SITE_URL);
+  const safePackageTitle =
+    sanitizePdfText(opts.packageTitle, 90) || 'Paket Latihan CAT Siap ASN';
+  const safeMemberName =
+    sanitizePdfText(opts.memberName, 64) || 'Peserta Siap ASN';
+  const safeMemberEmail = sanitizePdfText(opts.memberEmail, 80) || '-';
+  const safeQuestions = Array.isArray(opts.questions)
+    ? opts.questions.slice(0, MAX_PDF_QUESTIONS)
+    : [];
+
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
     compress: true
+  });
+
+  doc.setProperties({
+    title: `Modul Latihan - ${safePackageTitle}`,
+    subject: 'Modul Latihan & Pembahasan CAT ASN',
+    author: safeWatermarkText,
+    creator: 'CAT Siap ASN'
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -347,7 +425,6 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
 
   const drawLargeCleanWatermark = () => {
     doc.saveGraphicsState();
-    // Large, unmistakably branded diagonal watermark at subtle translucent opacity so reading remains crisp
     const gStateCtor = (
       doc as unknown as { GState?: new (cfg: { opacity: number }) => unknown }
     ).GState;
@@ -357,13 +434,13 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
     doc.setTextColor(100, 116, 139);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(WATERMARK_FONT_SIZE);
-    doc.text(watermarkText, pageWidth / 2, pageHeight / 2 + 18, {
+    doc.text(safeWatermarkText, pageWidth / 2, pageHeight / 2 + 18, {
       align: 'center',
       angle: 38
     });
     doc.setFontSize(22);
     doc.text(
-      siteUrl.replace(/^https?:\/\//, '').toUpperCase(),
+      safeSiteUrl.replace(/^https?:\/\//, '').toUpperCase(),
       pageWidth / 2 + 6,
       pageHeight / 2 + 34,
       {
@@ -396,14 +473,14 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(203, 213, 225);
-  doc.text(opts.packageTitle, marginX + 6, cursorY + 17);
+  doc.text(safePackageTitle, marginX + 6, cursorY + 17);
 
   doc.setFontSize(8.5);
-  doc.text(
-    `Peserta: ${opts.memberName} (${opts.memberEmail})  ·  Total: ${opts.questions.length} Soal Lengkap Paket`,
-    marginX + 6,
-    cursorY + 24
+  const memberHeaderLine = sanitizePdfText(
+    `Peserta: ${safeMemberName} (${safeMemberEmail}) | Total: ${safeQuestions.length} Soal Lengkap Paket`,
+    115
   );
+  doc.text(memberHeaderLine, marginX + 6, cursorY + 24);
 
   cursorY += 37;
 
@@ -422,11 +499,25 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
   cursorY += 16;
 
   // Render every question cleanly
-  opts.questions.forEach((q, idx) => {
-    const best = [...q.options].sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
-    const stemLines = doc.splitTextToSize(q.stem, contentWidth - 4);
+  safeQuestions.forEach((q, idx) => {
+    const safeOptions = Array.isArray(q.options) ? q.options : [];
+    const sortedByScore = [...safeOptions].sort(
+      (a, b) => (b.score ?? 0) - (a.score ?? 0)
+    );
+    const best = sortedByScore[0];
+    const maxOptScore = typeof best?.score === 'number' ? best.score : 5;
+    const distinctPositiveScores = new Set(
+      safeOptions
+        .map(o => o.score)
+        .filter((s): s is number => typeof s === 'number' && s > 0)
+    );
+    const isGraduated = distinctPositiveScores.size > 1;
+
+    const cleanStem = sanitizePdfText(q.stem, 2400) || '(Teks soal tidak tersedia)';
+    const stemLines = doc.splitTextToSize(cleanStem, contentWidth - 4);
     const visualMm = q.visual ? measureVisualHeightMm(q.visual) : 0;
-    const estHeight = 22 + stemLines.length * 4.8 + visualMm + q.options.length * 5.4 + 24;
+    const estHeight =
+      22 + stemLines.length * 4.8 + visualMm + safeOptions.length * 5.4 + 24;
     ensureSpace(Math.min(estHeight, 78));
 
     // Question header line
@@ -437,14 +528,20 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(10, 25, 61);
-    const edLabel = q.examEdition ? `  ·  CAT ${q.examEdition}` : '';
-    const metaLabel = `SOAL ${idx + 1}  ·  ${q.subTrack || q.category}  ·  ${q.code}${edLabel}`;
+    const edLabel = q.examEdition ? ` | CAT ${sanitizePdfText(q.examEdition, 12)}` : '';
+    const metaLabel = sanitizePdfText(
+      `SOAL ${idx + 1} | ${q.subTrack || q.category} | ${q.code}${edLabel}`,
+      110
+    );
     doc.text(metaLabel, marginX, cursorY);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.2);
     doc.setTextColor(100, 116, 139);
-    const topicLines = doc.splitTextToSize(q.topic, contentWidth);
+    const topicLines = doc.splitTextToSize(
+      sanitizePdfText(q.topic || 'Materi CAT ASN', 200),
+      contentWidth
+    );
     cursorY += 4.5;
     doc.text(topicLines, marginX, cursorY);
     cursorY += topicLines.length * 3.8 + 1.5;
@@ -462,15 +559,20 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
       cursorY = drawFiguralVisualOnPdf(doc, q.visual, marginX + 2, cursorY);
     }
 
-    // Options A - E (with inline visual tile when option is figural)
-    q.options.forEach(opt => {
+    // Options A - D/E (with inline visual tile when option is figural)
+    safeOptions.forEach(opt => {
       const isBest = best?.id === opt.id;
       const hasTile = Boolean(opt.visualTile);
       const tileSize = 11.5;
       const textOffset = hasTile ? tileSize + 8 : 4;
-      const optText = `${opt.id}. ${opt.text}`;
+      const scoreTag =
+        isGraduated && typeof opt.score === 'number' ? ` [Skor ${opt.score}]` : '';
+      const optText = `${sanitizePdfText(opt.id, 4)}. ${sanitizePdfText(opt.text, 800)}${scoreTag}`;
       const optLines = doc.splitTextToSize(optText, contentWidth - textOffset - 2);
-      const rowHeight = Math.max(optLines.length * 4.4 + 1.2, hasTile ? tileSize + 2 : 0);
+      const rowHeight = Math.max(
+        optLines.length * 4.4 + 1.2,
+        hasTile ? tileSize + 2 : 0
+      );
 
       ensureSpace(rowHeight + 2);
 
@@ -492,15 +594,16 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
     cursorY += 1.5;
 
     // Practical explanation & Fast Tip box
+    const scaleSuffix = isGraduated ? ` (Berjenjang 1-${maxOptScore})` : '';
     const answerLabel = best
-      ? `Kunci Jawaban: ${best.id}${
-          typeof best.score === 'number' ? ` (Skor ${best.score})` : ''
+      ? `Kunci Jawaban: ${sanitizePdfText(best.id, 4)}${
+          typeof best.score === 'number' ? ` (Skor ${best.score})${scaleSuffix}` : ''
         }`
-      : 'Kunci Jawaban: —';
+      : 'Kunci Jawaban: -';
     const expText = q.explanation
-      ? `Pembahasan Praktis: ${q.explanation}`
+      ? `Pembahasan Praktis: ${sanitizePdfText(q.explanation, 1600)}`
       : 'Pembahasan Praktis: Pilih opsi yang paling sesuai regulasi & sistem merit.';
-    const tipText = q.tip ? `Cara Tercepat: ${q.tip}` : '';
+    const tipText = q.tip ? `Cara Tercepat: ${sanitizePdfText(q.tip, 600)}` : '';
 
     const expLines = doc.splitTextToSize(expText, contentWidth - 8);
     const tipLines = tipText ? doc.splitTextToSize(tipText, contentWidth - 8) : [];
@@ -547,13 +650,13 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.2);
     doc.setTextColor(100, 116, 139);
-    doc.text('Materi resmi member · ', marginX, footerY);
+    doc.text('Materi resmi member | ', marginX, footerY);
 
-    const prefixWidth = doc.getTextWidth('Materi resmi member · ');
+    const prefixWidth = doc.getTextWidth('Materi resmi member | ');
     doc.setTextColor(29, 78, 216);
     doc.setFont('helvetica', 'bold');
-    doc.textWithLink(watermarkText, marginX + prefixWidth, footerY, {
-      url: siteUrl
+    doc.textWithLink(safeWatermarkText, marginX + prefixWidth, footerY, {
+      url: safeSiteUrl
     });
 
     doc.setFont('helvetica', 'normal');
@@ -563,16 +666,16 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
     });
   }
 
-  const fileName = buildPracticePdfFileName(opts.packageTitle);
+  const fileName = buildPracticePdfFileName(safePackageTitle);
   return {
     doc,
     summary: {
       fileName,
-      questionCount: opts.questions.length,
+      questionCount: safeQuestions.length,
       pageCount: totalPages,
-      watermarkText,
+      watermarkText: safeWatermarkText,
       watermarkFontSize: WATERMARK_FONT_SIZE,
-      siteUrl
+      siteUrl: safeSiteUrl
     }
   };
 }

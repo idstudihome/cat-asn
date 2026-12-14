@@ -96,6 +96,25 @@ export type Question = {
   review_status?: string;
 };
 
+export type CpnsFormationCategory =
+  | 'UMUM'
+  | 'CUMLAUDE_DIASPORA'
+  | 'DISABILITAS_PAPUA'
+  | 'DISABILITAS_NETRA';
+
+export type PppkTeknisScoringMode = 'BINARY_5_0' | 'GURU_SJT_1_5';
+
+export type ExamStageBlock = {
+  id: 'kompetensi' | 'wawancara';
+  label: string;
+  startIndex: number;
+  endIndex: number;
+  durationSeconds: number;
+  locked?: boolean;
+  startedAt?: string;
+  expiresAt?: string;
+};
+
 export type Result = {
   TWK: number;
   TIU: number;
@@ -111,6 +130,13 @@ export type Result = {
   counts: Record<string, number>;
   passed: boolean | null;
   finished_at: string;
+  exam_track?: 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
+  cpns_formation?: CpnsFormationCategory;
+  formation_label?: string;
+  pppk_teknis_mode?: PppkTeknisScoringMode;
+  ranking_mode?: boolean;
+  subtest_max?: Record<string, number>;
+  pg_summary?: string;
 };
 
 export type IntegrityTelemetry = {
@@ -152,6 +178,10 @@ export type Attempt = {
   official_format: boolean;
   is_local?: boolean;
   exam_track?: 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
+  cpns_formation?: CpnsFormationCategory;
+  pppk_teknis_mode?: PppkTeknisScoringMode;
+  exam_blocks?: ExamStageBlock[];
+  active_block_index?: number;
   pin_session?: string;
   bank_version?: number;
   idempotency_key?: string;
@@ -167,6 +197,8 @@ export type Package = {
   count: number;
   official_format: boolean;
   exam_track?: 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
+  supports_two_stage_blocks?: boolean;
+  pppk_teknis_mode?: PppkTeknisScoringMode;
   description?: string;
   passing_grade_note?: string;
   badge?: string;

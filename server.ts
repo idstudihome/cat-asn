@@ -55,6 +55,11 @@ const TTS_RATE_WINDOW_MS = 60_000;
 
 function checkTtsRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (ttsRateMap.size > 1000) {
+    for (const [k, v] of ttsRateMap.entries()) {
+      if (now > v.resetAt) ttsRateMap.delete(k);
+    }
+  }
   const entry = ttsRateMap.get(ip);
   if (!entry || now > entry.resetAt) {
     ttsRateMap.set(ip, { count: 1, resetAt: now + TTS_RATE_WINDOW_MS });
@@ -281,8 +286,24 @@ export class ErrorOverlay extends HTMLElement {}
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir, { index: false }));
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders(res, filePath) {
+          if (
+            filePath.endsWith('sw.js') ||
+            filePath.endsWith('manifest.webmanifest') ||
+            filePath.endsWith('index.html')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        }
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

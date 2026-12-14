@@ -102,6 +102,10 @@ create table if not exists cat_private.attempts(
   title text not null,
   mode text not null,
   official_format boolean not null,
+  formation_category text not null default 'UMUM',
+  pppk_teknis_mode text not null default 'BINARY_5_0',
+  exam_blocks jsonb,
+  active_block_index integer not null default 0,
   attempt_seed text not null default '',
   started_at timestamptz not null default clock_timestamp(),
   expires_at timestamptz not null,
@@ -124,6 +128,10 @@ create table if not exists cat_private.attempts(
 );
 
 alter table cat_private.attempts add column if not exists package_code text not null default 'simulasi-110';
+alter table cat_private.attempts add column if not exists formation_category text not null default 'UMUM';
+alter table cat_private.attempts add column if not exists pppk_teknis_mode text not null default 'BINARY_5_0';
+alter table cat_private.attempts add column if not exists exam_blocks jsonb;
+alter table cat_private.attempts add column if not exists active_block_index integer not null default 0;
 alter table cat_private.attempts add column if not exists attempt_seed text not null default '';
 alter table cat_private.attempts add column if not exists submitted_at timestamptz;
 alter table cat_private.attempts add column if not exists answers_json jsonb not null default '{}'::jsonb;
@@ -357,17 +365,72 @@ grant all on all tables in schema cat_private to service_role;
 grant usage, select on all sequences in schema cat_private to service_role;
 
 create or replace function cat_private.validate_question(q jsonb) returns boolean language plpgsql immutable set search_path='' as $$
-declare o jsonb; s integer; total integer:=0; best integer:=0; seen text[]:='{}';
+declare
+  o jsonb;
+  s integer;
+  total integer := 0;
+  best integer := 0;
+  opt_len integer;
+  cat text := coalesce(q->>'category', '');
+  seen text[] := '{}';
+  max_opt integer := 5;
 begin
- if coalesce(q->>'category','') not in ('TWK','TIU','TKP') or coalesce(length(q->>'stem'),0) not between 10 and 6000 or coalesce(length(q->>'explanation'),0)<10 or coalesce(jsonb_typeof(q->'options'),'')<>'array' or jsonb_array_length(q->'options')<>5 then return false; end if;
- for o in select value from jsonb_array_elements(q->'options') loop
-  if coalesce(length(o->>'text'),0) not between 1 and 2000 or o->>'id' not in ('A','B','C','D','E') or (o->>'id')=any(seen) then return false; end if;
-  seen:=array_append(seen,o->>'id'); s:=(o->>'score')::integer;
-  if s is null or (q->>'category'='TKP' and s not between 1 and 5) or (q->>'category'<>'TKP' and s not in (0,5)) then return false; end if;
-  total:=total+s; if s=5 then best:=best+1; end if;
- end loop;
- if (select count(distinct trim(value->>'text')) from jsonb_array_elements(q->'options'))<>5 then return false; end if;
- return best=1 and (q->>'category'='TKP' or total=5);
+  if cat not in ('TWK','TIU','TKP','TEKNIS','MANAJERIAL','SOSIOKULTURAL','WAWANCARA')
+     or coalesce(length(q->>'stem'),0) not between 10 and 6000
+     or coalesce(length(q->>'explanation'),0) < 10
+     or coalesce(jsonb_typeof(q->'options'),'') <> 'array' then
+    return false;
+  end if;
+
+  opt_len := jsonb_array_length(q->'options');
+  if cat in ('MANAJERIAL','SOSIOKULTURAL','WAWANCARA') then
+    if opt_len not in (4, 5) then return false; end if;
+    max_opt := opt_len;
+  else
+    if opt_len <> 5 then return false; end if;
+    max_opt := 5;
+  end if;
+
+  for o in select value from jsonb_array_elements(q->'options') loop
+    if coalesce(length(o->>'text'),0) not between 1 and 2000
+       or (max_opt = 4 and o->>'id' not in ('A','B','C','D'))
+       or (max_opt = 5 and o->>'id' not in ('A','B','C','D','E'))
+       or (o->>'id') = any(seen) then
+      return false;
+    end if;
+    seen := array_append(seen, o->>'id');
+    s := (o->>'score')::integer;
+    if s is null then return false; end if;
+
+    if cat in ('TWK','TIU') then
+      if s not in (0, 5) then return false; end if;
+      if s = 5 then best := best + 1; end if;
+    elsif cat = 'TKP' then
+      if s not between 1 and 5 then return false; end if;
+      if s = 5 then best := best + 1; end if;
+    elsif cat = 'TEKNIS' then
+      -- Mendukung Teknis umum (+5/0) maupun SJT Guru instansi daerah (skala 1-5)
+      if s not between 0 and 5 then return false; end if;
+      if s = 5 then best := best + 1; end if;
+    else
+      -- MANAJERIAL / SOSIOKULTURAL / WAWANCARA: resmi BKN 4 opsi skala 1-4 (atau kompatibel 5 opsi skala 1-5)
+      if s not between 1 and max_opt then return false; end if;
+      if s = max_opt then best := best + 1; end if;
+    end if;
+    total := total + s;
+  end loop;
+
+  if (select count(distinct trim(value->>'text')) from jsonb_array_elements(q->'options')) <> opt_len then
+    return false;
+  end if;
+
+  if cat in ('TWK','TIU') then
+    return best = 1 and total = 5;
+  elsif cat = 'TEKNIS' then
+    -- Biner (+5/0 -> total=5) atau berjenjang SJT (1..5 -> minimal 5 poin total dan tepat satu nilai 5)
+    return best = 1 and (total = 5 or total >= 10);
+  end if;
+  return best = 1;
 exception when others then return false;
 end $$;
 
@@ -433,47 +496,210 @@ begin
   );
 end $$;
 
+create or replace function cat_private.effective_subtest(q jsonb) returns text language sql immutable set search_path='' as $$
+  select case
+    when q->>'subTrack' in ('TEKNIS','MANAJERIAL','SOSIOKULTURAL','WAWANCARA') then q->>'subTrack'
+    when q->>'subTrack' in ('PPPK_KE_ASN','NON_GURU_ASN') then 'TEKNIS'
+    else coalesce(q->>'category', 'TKP')
+  end;
+$$;
+
+create or replace function cat_private.build_pppk_blocks(p_qs jsonb, p_started timestamptz, p_total_duration integer)
+returns jsonb language plpgsql immutable set search_path='' as $$
+declare
+  v_len integer := coalesce(jsonb_array_length(p_qs), 0);
+  v_first_waw integer;
+  v_b1_dur integer;
+  v_b2_dur integer := 600;
+begin
+  if v_len <= 1 then return null; end if;
+  select min(pos - 1)::integer
+    into v_first_waw
+    from jsonb_array_elements(p_qs) with ordinality as x(q, pos)
+   where cat_private.effective_subtest(q) = 'WAWANCARA';
+  if v_first_waw is null or v_first_waw <= 0 or v_first_waw >= v_len then
+    return null;
+  end if;
+  v_b1_dur := case
+    when p_total_duration = 7800 then 7200
+    else greatest(600, p_total_duration - v_b2_dur)
+  end;
+  return jsonb_build_array(
+    jsonb_build_object(
+      'id', 'kompetensi',
+      'label', 'Blok 1 · Seleksi Kompetensi (Teknis · Manajerial · Sosiokultural)',
+      'startIndex', 0,
+      'endIndex', v_first_waw - 1,
+      'durationSeconds', v_b1_dur,
+      'locked', false,
+      'startedAt', p_started,
+      'expiresAt', p_started + make_interval(secs => v_b1_dur)
+    ),
+    jsonb_build_object(
+      'id', 'wawancara',
+      'label', 'Blok 2 · Wawancara Berbasis Komputer (Terpisah)',
+      'startIndex', v_first_waw,
+      'endIndex', v_len - 1,
+      'durationSeconds', v_b2_dur,
+      'locked', false
+    )
+  );
+end $$;
+
+create or replace function cat_private.question_in_active_block(p_attempt cat_private.attempts, p_qcode text)
+returns boolean language plpgsql immutable set search_path='' as $$
+declare
+  v_block jsonb;
+  v_idx integer;
+  v_start integer;
+  v_end integer;
+begin
+  if p_attempt.exam_blocks is null or jsonb_typeof(p_attempt.exam_blocks) <> 'array' or jsonb_array_length(p_attempt.exam_blocks) = 0 then
+    return true;
+  end if;
+  v_block := p_attempt.exam_blocks -> coalesce(p_attempt.active_block_index, 0);
+  if v_block is null then return true; end if;
+  select (pos - 1)::integer
+    into v_idx
+    from jsonb_array_elements(p_attempt.snapshot) with ordinality as x(q, pos)
+   where q->>'code' = p_qcode
+   limit 1;
+  if v_idx is null then return false; end if;
+  v_start := coalesce((v_block->>'startIndex')::integer, 0);
+  v_end := coalesce((v_block->>'endIndex')::integer, 999999);
+  return v_idx >= v_start and v_idx <= v_end;
+end $$;
+
+create or replace function cat_private.advance_block(aid uuid, p_now timestamptz default clock_timestamp())
+returns boolean language plpgsql set search_path='' as $$
+declare
+  a cat_private.attempts;
+  v_cur integer;
+  v_next integer;
+  v_len integer;
+  v_new_blocks jsonb := '[]'::jsonb;
+  v_b jsonb;
+  v_i integer := 0;
+  v_next_dur integer;
+  v_next_exp timestamptz;
+begin
+  select * into a from cat_private.attempts where id = aid for update;
+  if not found or a.status <> 'active' then return false; end if;
+  if a.exam_blocks is null or jsonb_typeof(a.exam_blocks) <> 'array' then return false; end if;
+  v_len := jsonb_array_length(a.exam_blocks);
+  v_cur := coalesce(a.active_block_index, 0);
+  if v_cur >= v_len - 1 then return false; end if;
+  v_next := v_cur + 1;
+
+  for v_b in select value from jsonb_array_elements(a.exam_blocks) loop
+    if v_i <= v_cur then
+      v_b := v_b || jsonb_build_object('locked', true);
+    elsif v_i = v_next then
+      v_next_dur := coalesce((v_b->>'durationSeconds')::integer, 600);
+      v_next_exp := p_now + make_interval(secs => v_next_dur);
+      v_b := v_b || jsonb_build_object('locked', false, 'startedAt', p_now, 'expiresAt', v_next_exp);
+    end if;
+    v_new_blocks := v_new_blocks || jsonb_build_array(v_b);
+    v_i := v_i + 1;
+  end loop;
+
+  update cat_private.attempts
+     set exam_blocks = v_new_blocks,
+         active_block_index = v_next,
+         expires_at = v_next_exp
+   where id = aid;
+  update public.exam_attempts
+     set expires_at = v_next_exp
+   where id = aid;
+  return true;
+end $$;
+
 create or replace function cat_private.finish(aid uuid, finish_status text) returns void language plpgsql set search_path='' as $$
 declare
   a cat_private.attempts;
   q jsonb;
   o jsonb;
   pts integer;
+  q_max integer;
+  v_max integer := 0;
   twk integer := 0;
   tiu integer := 0;
   tkp integer := 0;
+  teknis integer := 0;
+  manajerial integer := 0;
+  sosiokultural integer := 0;
+  wawancara integer := 0;
   n integer := 0;
+  v_cat text;
+  v_is_pppk boolean := false;
+  v_formation text := 'UMUM';
+  v_total integer := 0;
   counts jsonb := '{"TWK":0,"TIU":0,"TKP":0}';
+  subtest_max jsonb := '{"TWK":0,"TIU":0,"TKP":0,"TEKNIS":0,"MANAJERIAL":0,"SOSIOKULTURAL":0,"WAWANCARA":0}';
   v_result jsonb;
   v_now timestamptz := clock_timestamp();
 begin
  select * into a from cat_private.attempts where id=aid for update;
  if a.status<>'active' then return; end if;
+ v_formation := coalesce(a.formation_category, 'UMUM');
  for q in select value from jsonb_array_elements(a.snapshot) loop
-  pts:=0;
-  if a.answers ? (q->>'code') then n:=n+1; end if;
+  pts := 0;
+  q_max := 0;
+  if a.answers ? (q->>'code') then n := n + 1; end if;
   for o in select value from jsonb_array_elements(q->'options') loop
-   if o->>'id'=a.answers->(q->>'code')->>'option' then pts:=(o->>'score')::integer; end if;
+   if (o->>'score')::integer > q_max then q_max := (o->>'score')::integer; end if;
+   if o->>'id' = a.answers->(q->>'code')->>'option' then pts := (o->>'score')::integer; end if;
   end loop;
-  counts:=jsonb_set(counts,array[q->>'category'],to_jsonb(coalesce((counts->>(q->>'category'))::int,0)+1));
-  case q->>'category' when 'TWK' then twk:=twk+pts; when 'TIU' then tiu:=tiu+pts; else tkp:=tkp+pts; end case;
+  v_cat := cat_private.effective_subtest(q);
+  if q_max <= 0 then
+    q_max := case when v_cat in ('MANAJERIAL','SOSIOKULTURAL','WAWANCARA') and jsonb_array_length(q->'options') <= 4 then 4 else 5 end;
+  end if;
+  v_max := v_max + q_max;
+  counts := jsonb_set(counts, array[v_cat], to_jsonb(coalesce((counts->>v_cat)::int, 0) + 1), true);
+  subtest_max := jsonb_set(subtest_max, array[v_cat], to_jsonb(coalesce((subtest_max->>v_cat)::int, 0) + q_max), true);
+  case v_cat
+    when 'TWK' then twk := twk + pts;
+    when 'TIU' then tiu := tiu + pts;
+    when 'TKP' then tkp := tkp + pts;
+    when 'TEKNIS' then teknis := teknis + pts; v_is_pppk := true;
+    when 'MANAJERIAL' then manajerial := manajerial + pts; v_is_pppk := true;
+    when 'SOSIOKULTURAL' then sosiokultural := sosiokultural + pts; v_is_pppk := true;
+    when 'WAWANCARA' then wawancara := wawancara + pts; v_is_pppk := true;
+    else tkp := tkp + pts;
+  end case;
  end loop;
+ v_total := twk + tiu + tkp + teknis + manajerial + sosiokultural + wawancara;
  v_result := jsonb_build_object(
    'TWK', twk,
    'TIU', tiu,
    'TKP', tkp,
-   'total', twk + tiu + tkp,
-   'maximum', jsonb_array_length(a.snapshot) * 5,
+   'TEKNIS', teknis,
+   'MANAJERIAL', manajerial,
+   'SOSIOKULTURAL', sosiokultural,
+   'WAWANCARA', wawancara,
+   'exam_track', case when v_is_pppk then 'PPPK' else 'CPNS' end,
+   'cpns_formation', case when v_is_pppk then null else v_formation end,
+   'pppk_teknis_mode', case when v_is_pppk then coalesce(a.pppk_teknis_mode, 'BINARY_5_0') else null end,
+   'ranking_mode', v_is_pppk,
+   'subtest_max', subtest_max,
+   'total', v_total,
+   'maximum', v_max,
    'answered', n,
    'count', jsonb_array_length(a.snapshot),
    'counts', counts,
    'finished_at', v_now,
-   'passed', case when a.official_format then twk >= 65 and tiu >= 80 and tkp >= 166 else null end
+   'passed', case
+     when v_is_pppk then null
+     when a.official_format and v_formation = 'CUMLAUDE_DIASPORA' then v_total >= 311 and tiu >= 85
+     when a.official_format and v_formation in ('DISABILITAS_PAPUA','DISABILITAS_NETRA') then v_total >= 286 and tiu >= 60
+     when a.official_format then twk >= 65 and tiu >= 80 and tkp >= 166
+     else null
+   end
  );
  update cat_private.attempts
     set status = finish_status,
         submitted_at = v_now,
-        score_total = (twk + tiu + tkp)::smallint,
+        score_total = v_total::smallint,
         score_breakdown = v_result,
         answers_json = a.answers,
         integrity_meta = a.telemetry,
@@ -483,7 +709,7 @@ begin
  update public.exam_attempts
     set status = case when finish_status = 'active' then 'in_progress' else finish_status end,
         submitted_at = v_now,
-        score_total = (twk + tiu + tkp)::smallint,
+        score_total = v_total::smallint,
         score_breakdown = v_result,
         answers_json = a.answers,
         integrity_meta = a.telemetry,
@@ -492,12 +718,13 @@ begin
 end $$;
 
 create or replace function cat_private.attempt_view(aid uuid) returns jsonb language plpgsql set search_path='' as $$
-declare a cat_private.attempts; qs jsonb; v_bank_ver integer;
+declare a cat_private.attempts; qs jsonb; v_bank_ver integer; v_track text;
 begin
  select * into a from cat_private.attempts where id=aid;
  select coalesce(sum(version)::int, 1) into v_bank_ver from cat_private.questions where not archived;
+ select case when exists(select 1 from jsonb_array_elements(a.snapshot) x where cat_private.effective_subtest(x) in ('TEKNIS','MANAJERIAL','SOSIOKULTURAL','WAWANCARA')) then 'PPPK' else 'CPNS' end into v_track;
  select jsonb_agg(case when a.status<>'active' or (a.mode='learn' and a.answers ? (q->>'code')) then q else (q-'explanation'-'tip'-'steps') || jsonb_build_object('options',(select jsonb_agg(o-'score'-'reason') from jsonb_array_elements(q->'options') o)) end order by pos) into qs from jsonb_array_elements(a.snapshot) with ordinality x(q,pos);
- return jsonb_build_object('id',a.id,'package_id',a.package_id,'title',a.title,'mode',a.mode,'status',a.status,'started_at',a.started_at,'expires_at',a.expires_at,'server_now',clock_timestamp(),'revision',a.revision,'questions',qs,'answers',a.answers,'flags',a.flags,'telemetry',a.telemetry,'idempotency_key',a.idempotency_key,'bank_version',v_bank_ver,'result',a.result,'official_format',a.official_format);
+ return jsonb_build_object('id',a.id,'package_id',a.package_id,'title',a.title,'mode',a.mode,'status',a.status,'exam_track',v_track,'cpns_formation',case when v_track='PPPK' then null else a.formation_category end,'pppk_teknis_mode',case when v_track='PPPK' then coalesce(a.pppk_teknis_mode,'BINARY_5_0') else null end,'exam_blocks',a.exam_blocks,'active_block_index',case when a.exam_blocks is not null then a.active_block_index else null end,'started_at',a.started_at,'expires_at',a.expires_at,'server_now',clock_timestamp(),'revision',a.revision,'questions',qs,'answers',a.answers,'flags',a.flags,'telemetry',a.telemetry,'idempotency_key',a.idempotency_key,'bank_version',v_bank_ver,'result',a.result,'official_format',a.official_format);
 end $$;
 
 create or replace function public.cat_api(p_actor uuid,p_action text,p_data jsonb default '{}') returns jsonb language plpgsql security definer set search_path='' as $$
@@ -524,6 +751,11 @@ declare
   v_offset integer;
   v_started timestamptz;
   v_expires timestamptz;
+  v_formation text;
+  v_pppk_mode text;
+  v_duration integer;
+  v_is_pppk_pkg boolean;
+  v_blocks jsonb;
 begin
  if p_action='login_guard' then
   return cat_private.check_login_lockout(
@@ -621,15 +853,43 @@ begin
     qs := cat_private.shuffle_snapshot(qs, req::text);
   end if;
 
+  v_formation := case
+    when p_data->>'formation_category' in ('UMUM','CUMLAUDE_DIASPORA','DISABILITAS_PAPUA','DISABILITAS_NETRA')
+    then p_data->>'formation_category'
+    else 'UMUM'
+  end;
+  v_pppk_mode := case
+    when p_data->>'pppk_teknis_mode' in ('BINARY_5_0','GURU_SJT_1_5')
+    then p_data->>'pppk_teknis_mode'
+    else 'BINARY_5_0'
+  end;
+  select exists(
+    select 1 from jsonb_array_elements(qs) x
+    where cat_private.effective_subtest(x) in ('TEKNIS','MANAJERIAL','SOSIOKULTURAL','WAWANCARA')
+  ) into v_is_pppk_pkg;
+  v_duration := case
+    when (not v_is_pppk_pkg) and p.official_format and v_formation = 'DISABILITAS_NETRA' then 7800
+    else p.duration
+  end;
+
   v_started := clock_timestamp();
-  v_expires := v_started + make_interval(secs => p.duration);
+  v_blocks := case
+    when v_is_pppk_pkg and p.mode = 'exam' then cat_private.build_pppk_blocks(qs, v_started, v_duration)
+    else null
+  end;
+  v_expires := case
+    when v_blocks is not null then (v_blocks->0->>'expiresAt')::timestamptz
+    else v_started + make_interval(secs => v_duration)
+  end;
 
   insert into cat_private.attempts(
-    user_id, request_id, package_id, package_code, title, mode, official_format,
+    user_id, request_id, package_id, package_code, title, mode, official_format, formation_category,
+    pppk_teknis_mode, exam_blocks, active_block_index,
     attempt_seed, started_at, expires_at, snapshot, writer, created_at
   )
   values(
-    p_actor, req, p.id, p.id, p.title, p.mode, p.official_format,
+    p_actor, req, p.id, p.id, p.title, p.mode, p.official_format, v_formation,
+    v_pppk_mode, v_blocks, 0,
     req::text, v_started, v_expires, qs, v_writer, v_started
   )
   returning id into aid;
@@ -709,10 +969,17 @@ begin
   return cat_private.attempt_view(a.id);
  end if;
 
- if p_action in ('get','save','finalize','takeover') then
+ if p_action in ('get','save','finalize','takeover','advance_block') then
   select * into a from cat_private.attempts where id=(p_data->>'attempt_id')::uuid and user_id=p_actor for update;
   if not found then raise exception 'NOT_FOUND'; end if;
-  if a.status='active' and a.expires_at<=clock_timestamp() then perform cat_private.finish(a.id,'expired'); return cat_private.attempt_view(a.id); end if;
+  if a.status='active' and a.expires_at<=clock_timestamp() then
+    if cat_private.advance_block(a.id, clock_timestamp()) then
+      select * into a from cat_private.attempts where id = a.id;
+    else
+      perform cat_private.finish(a.id,'expired');
+      return cat_private.attempt_view(a.id);
+    end if;
+  end if;
   if a.status<>'active' or p_action='get' then return cat_private.attempt_view(a.id); end if;
   v_writer:=(p_data->>'writer')::uuid;
   if v_writer is null then raise exception 'INVALID_WRITER'; end if;
@@ -725,6 +992,33 @@ begin
     return cat_private.attempt_view(a.id);
   end if;
   if v_writer<>a.writer then raise exception 'WRITER_CONFLICT'; end if;
+  if p_action='advance_block' then
+    -- Simpan jawaban blok aktif (jika dikirim bersama perpindahan blok) sebelum mengunci blok
+    v_batch_answers := coalesce(p_data->'answers', '{}'::jsonb);
+    if jsonb_typeof(v_batch_answers) = 'object' then
+      v_new_answers := a.answers;
+      for qcode, opt in select key, case when jsonb_typeof(value)='object' then value->>'option' else value #>> '{}' end from jsonb_each(v_batch_answers) loop
+        if cat_private.question_in_active_block(a, qcode) then
+          select value into q from jsonb_array_elements(a.snapshot) where value->>'code'=qcode;
+          if q is not null and exists(select 1 from jsonb_array_elements(q->'options') o where o->>'id'=opt) then
+            v_new_answers := jsonb_set(v_new_answers, array[qcode], jsonb_build_object('option', opt, 'saved_at', clock_timestamp()));
+          end if;
+        end if;
+      end loop;
+      update cat_private.attempts
+         set answers = v_new_answers,
+             answers_json = v_new_answers,
+             flags = coalesce(p_data->'flags', a.flags),
+             telemetry = coalesce(p_data->'telemetry', a.telemetry),
+             integrity_meta = coalesce(p_data->'telemetry', a.telemetry),
+             revision = a.revision + 1
+       where id = a.id;
+    end if;
+    if not cat_private.advance_block(a.id, clock_timestamp()) then
+      perform cat_private.finish(a.id, 'submitted');
+    end if;
+    return cat_private.attempt_view(a.id);
+  end if;
   if p_action='finalize' then perform cat_private.finish(a.id,'submitted'); return cat_private.attempt_view(a.id); end if;
   req:=(p_data->>'request_id')::uuid; if req is null then raise exception 'INVALID_REQUEST'; end if;
   select payload into prev from cat_private.receipts where attempt_id=a.id and request_id=req;
@@ -732,6 +1026,7 @@ begin
   expected:=(p_data->>'revision')::int;
   if expected is null or expected<>a.revision then raise exception 'REVISION_CONFLICT'; end if;
   qcode:=p_data->>'code'; opt:=p_data->>'option';
+  if not cat_private.question_in_active_block(a, qcode) then raise exception 'BLOCK_LOCKED'; end if;
   select value into q from jsonb_array_elements(a.snapshot) where value->>'code'=qcode;
   if q is null or not exists(select 1 from jsonb_array_elements(q->'options') o where o->>'id'=opt) then raise exception 'INVALID_OPTION'; end if;
   if a.mode='learn' and a.answers ? qcode then raise exception 'ANSWER_LOCKED'; end if;
@@ -813,7 +1108,17 @@ begin
   if cardinality(ids) not between 1 and 200 or cardinality(ids)<>(select count(distinct x) from unnest(ids)x) then raise exception 'INVALID_CODES'; end if;
   if (select count(*) from cat_private.questions where code=any(ids) and not archived)<>cardinality(ids) then raise exception 'PACKAGE_INCOMPLETE'; end if;
   if coalesce((p_data->>'official_format')::bool,false) then
-   if cardinality(ids)<>110 or (p_data->>'duration')::int<>6000 or p_data->>'mode'<>'exam' or (select count(*) from cat_private.questions where code=any(ids) and payload->>'category'='TWK')<>30 or (select count(*) from cat_private.questions where code=any(ids) and payload->>'category'='TIU')<>35 then raise exception 'INVALID_OFFICIAL_FORMAT'; end if;
+   if not (
+     (cardinality(ids)=110 and (p_data->>'duration')::int in (6000,7800) and p_data->>'mode'='exam'
+      and (select count(*) from cat_private.questions where code=any(ids) and payload->>'category'='TWK')=30
+      and (select count(*) from cat_private.questions where code=any(ids) and payload->>'category'='TIU')=35
+      and (select count(*) from cat_private.questions where code=any(ids) and payload->>'category'='TKP')=45)
+     or
+     (cardinality(ids) between 20 and 200 and (p_data->>'duration')::int between 600 and 10800 and p_data->>'mode'='exam'
+      and (select count(*) from cat_private.questions where code=any(ids) and payload->>'category' in ('TEKNIS','MANAJERIAL','SOSIOKULTURAL','WAWANCARA'))=cardinality(ids))
+   ) then
+     raise exception 'INVALID_OFFICIAL_FORMAT';
+   end if;
   end if;
   if coalesce(length(p_data->>'title'),0) not between 3 and 160 or coalesce(p_data->>'id','') !~ '^[a-z0-9_-]{1,60}$' then raise exception 'INVALID_PACKAGE'; end if;
   insert into cat_private.packages values(p_data->>'id',p_data->>'title',p_data->>'mode',(p_data->>'duration')::int,ids,coalesce((p_data->>'published')::bool,false),coalesce((p_data->>'official_format')::bool,false)) on conflict(id) do update set title=excluded.title,mode=excluded.mode,duration=excluded.duration,codes=excluded.codes,published=excluded.published,official_format=excluded.official_format;

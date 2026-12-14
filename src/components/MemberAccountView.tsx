@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -24,8 +24,10 @@ import {
   getOrderedPracticeQuestions,
   getPackagePracticeMeta
 } from '../data/memberPracticeBanks';
+import { isPppkTrack } from '../engine/bknCompliance2027';
 import { downloadPracticePdf } from '../engine/practicePdfExport';
 import { loadPracticeProgress } from './MemberLatihanView';
+import PWAInstallButton from './PWAInstallButton';
 import type { ExamTextScale } from './SscasnExamView';
 import type {
   Attempt,
@@ -108,6 +110,20 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
     useState<ParticipantProfile2027>(participant);
   const [profileSaved, setProfileSaved] = useState(false);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
+  const mountedRef = useRef(true);
+  const copyTimerRef = useRef<number | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const pdfTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+      if (pdfTimerRef.current !== null) window.clearTimeout(pdfTimerRef.current);
+    };
+  }, []);
 
   const meta = useMemo(
     () => getPackagePracticeMeta(orderedPackage),
@@ -170,8 +186,12 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
     if (!displayCode || !navigator.clipboard) return;
     try {
       await navigator.clipboard.writeText(displayCode);
+      if (!mountedRef.current) return;
       setCopiedCode(true);
-      window.setTimeout(() => setCopiedCode(false), 2000);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        if (mountedRef.current) setCopiedCode(false);
+      }, 2000);
     } catch {
       // Clipboard unavailable in restricted contexts
     }
@@ -180,33 +200,47 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
   const handleDownloadPdf = () => {
     if (pdfBusy || practiceQuestions.length === 0) return;
     setPdfBusy(true);
-    setPdfFeedback('');
-    try {
-      const summary = downloadPracticePdf({
-        packageTitle: meta.packageTitle,
-        memberName: displayName,
-        memberEmail: displayEmail,
-        questions: practiceQuestions,
-        watermarkText: 'studihome.id',
-        siteUrl: 'https://studihome.id'
-      });
-      setPdfFeedback(
-        `Berhasil mengunduh ${summary.fileName} (${summary.questionCount} soal · ${summary.pageCount} halaman).`
-      );
-    } catch {
-      setPdfFeedback(
-        'Gagal menyusun file PDF di browser ini. Silakan coba ulang.'
-      );
-    } finally {
-      setPdfBusy(false);
-    }
+    setPdfFeedback('Menyusun modul PDF lengkap...');
+    if (pdfTimerRef.current !== null) window.clearTimeout(pdfTimerRef.current);
+    pdfTimerRef.current = window.setTimeout(() => {
+      pdfTimerRef.current = null;
+      if (!mountedRef.current) return;
+      try {
+        const summary = downloadPracticePdf({
+          packageTitle: meta.packageTitle,
+          memberName: displayName,
+          memberEmail: displayEmail,
+          questions: practiceQuestions,
+          watermarkText: 'studihome.id',
+          siteUrl: 'https://studihome.id'
+        });
+        if (mountedRef.current) {
+          setPdfFeedback(
+            `Berhasil mengunduh ${summary.fileName} (${summary.questionCount} soal · ${summary.pageCount} halaman).`
+          );
+        }
+      } catch {
+        if (mountedRef.current) {
+          setPdfFeedback(
+            'Gagal menyusun file PDF di browser ini. Silakan coba ulang.'
+          );
+        }
+      } finally {
+        if (mountedRef.current) {
+          setPdfBusy(false);
+        }
+      }
+    }, 20);
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveParticipant(profileForm);
     setProfileSaved(true);
-    window.setTimeout(() => setProfileSaved(false), 2400);
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      if (mountedRef.current) setProfileSaved(false);
+    }, 2400);
   };
 
   return (
@@ -237,6 +271,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
         </div>
 
         <div className="member-account-top-actions">
+          <PWAInstallButton />
           <a
             href={whatsappHelpUrl}
             target="_blank"
@@ -295,7 +330,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
         </div>
 
         <div className="member-kpi-card">
-          <span className="member-kpi-label">Sesi Simulasi CAT</span>
+          <span className="member-kpi-label">Sesi Tryout CAT</span>
           <strong className="member-kpi-value tabular-nums">
             {simulationStats.totalSessions}
           </strong>
@@ -305,7 +340,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
         </div>
 
         <div className="member-kpi-card">
-          <span className="member-kpi-label">Skor Simulasi Tertinggi</span>
+          <span className="member-kpi-label">Skor Tryout Tertinggi</span>
           <strong className="member-kpi-value tabular-nums">
             {simulationStats.bestScore}
           </strong>
@@ -503,7 +538,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
             <div className="member-prefs-row">
               <div>
                 <strong>Ukuran Teks Default</strong>
-                <p>Diterapkan di sesi Latihan dan Simulasi CAT.</p>
+                <p>Diterapkan di sesi Latihan dan Tryout CAT.</p>
               </div>
               <div
                 className="member-scale-group"
@@ -541,7 +576,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
         <div className="member-card-header">
           <div className="member-card-title-row">
             <History size={17} aria-hidden="true" />
-            <h3>Riwayat Belajar &amp; Evaluasi Simulasi</h3>
+            <h3>Riwayat Belajar &amp; Evaluasi Tryout</h3>
           </div>
           <div className="member-history-header-actions">
             <button
@@ -558,7 +593,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
               onClick={onGoSimulasi}
             >
               <Award size={14} aria-hidden="true" />
-              Mulai Simulasi Baru
+              Mulai Tryout Baru
             </button>
           </div>
         </div>
@@ -589,9 +624,9 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
         {history.length === 0 ? (
           <div className="member-history-empty">
             <Clock3 size={24} aria-hidden="true" />
-            <h4>Belum ada riwayat simulasi tersimpan</h4>
+            <h4>Belum ada riwayat tryout tersimpan</h4>
             <p>
-              Mulai sesi Simulasi CAT 2027 pertama Anda untuk melihat grafik
+              Mulai sesi Tryout CAT 2027 pertama Anda untuk melihat grafik
               nilai per subtes, status ambang batas, dan evaluasi soal lengkap.
             </p>
             <button
@@ -599,19 +634,32 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
               className="member-primary-btn"
               onClick={onGoSimulasi}
             >
-              Mulai Simulasi CAT 2027
+              Mulai Tryout CAT 2027
             </button>
           </div>
         ) : (
           <div className="member-history-list">
             {history.map((item, idx) => {
               const res = item.result;
-              const passed = res?.passed === true;
+              const isActive = item.status === 'active';
               const isPppk =
-                item.exam_track === 'PPPK' ||
-                item.exam_track === 'PPPK_KE_ASN' ||
-                item.exam_track === 'NON_GURU_ASN' ||
+                res?.ranking_mode === true ||
+                isPppkTrack(res?.exam_track || item.exam_track, item.package_id) ||
                 (res?.TEKNIS !== undefined && res.TEKNIS > 0);
+              const statusLabel = isActive
+                ? 'Sedang Berlangsung'
+                : isPppk
+                  ? 'Pemeringkatan PPPK'
+                  : res?.passed === true
+                    ? 'Lulus Ambang Batas'
+                    : res?.passed === false
+                      ? 'Belum Memenuhi PG'
+                      : 'Selesai Latihan';
+              const statusTone = isActive
+                ? 'is-review'
+                : isPppk || res?.passed === true || res?.passed === null
+                  ? 'is-passed'
+                  : 'is-review';
               return (
                 <div
                   key={item.id || `hist-${idx}`}
@@ -619,11 +667,9 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
                 >
                   <div className="member-history-row-main">
                     <div className="member-history-title-line">
-                      <strong>{item.title || 'Simulasi CAT BKN 2027'}</strong>
-                      <span
-                        className={`member-status-tag ${passed ? 'is-passed' : 'is-review'}`}
-                      >
-                        {passed ? 'Lulus Ambang Batas' : 'Perlu Evaluasi'}
+                      <strong>{item.title || 'Tryout CAT BKN 2027'}</strong>
+                      <span className={`member-status-tag ${statusTone}`}>
+                        {statusLabel}
                       </span>
                     </div>
                     <p className="member-history-subline">
@@ -644,7 +690,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
                           </span>
                         )
                       ) : (
-                        <span>Sesi tersimpan</span>
+                        <span>{isActive ? 'Sesi aktif' : 'Sesi tersimpan'}</span>
                       )}
                     </p>
                   </div>
@@ -666,7 +712,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
                         className="member-ghost-btn member-history-open-btn"
                         onClick={() => onOpenAttempt(item.id!)}
                       >
-                        Evaluasi
+                        {isActive ? 'Lanjutkan' : 'Evaluasi'}
                       </button>
                     )}
                   </div>

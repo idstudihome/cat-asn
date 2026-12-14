@@ -54,8 +54,96 @@ Deno.serve(async (req: Request) => {
       { auth: { persistSession: false, autoRefreshToken: false } }
     );
 
-    // Server-side login lockout check (boleh dipanggil sebelum token session diterbitkan;
-    // reset penghitung gagal hanya diizinkan jika disertai token sesi yang valid)
+    const clientIp =
+      req.headers.get('cf-connecting-ip') ||
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      'unknown';
+
+    // Server-verified login action: pencatatan gagal login & reset lockout HANYA dilakukan
+    // di sisi server berdasarkan hasil nyata Supabase Auth (mencegah Lockout DoS tanpa autentikasi).
+    if (body.action === 'auth_login') {
+      const email =
+        typeof body.data.email === 'string'
+          ? body.data.email.trim().toLowerCase().slice(0, 160)
+          : '';
+      const password =
+        typeof body.data.password === 'string' ? body.data.password.slice(0, 200) : '';
+      if (!email || !password) {
+        return reply({ error: 'INVALID_REQUEST' }, 422);
+      }
+
+      // 1. Cek status lockout di database (read-only)
+      const { data: guardData, error: guardErr } = await client.rpc('cat_api', {
+        p_actor: null,
+        p_action: 'login_guard',
+        p_data: { identifier: email, record_failure: false, reset: false }
+      });
+      if (guardErr) {
+        const code = guardErr.message.split(':')[0];
+        return reply(
+          { error: code === 'LOGIN_LOCKED' ? 'LOGIN_LOCKED' : 'INVALID_REQUEST' },
+          code === 'LOGIN_LOCKED' ? 429 : 422
+        );
+      }
+      if (
+        guardData &&
+        typeof guardData === 'object' &&
+        (guardData as { locked?: boolean }).locked
+      ) {
+        return reply({ error: 'LOGIN_LOCKED', data: guardData }, 429);
+      }
+
+      // 2. Verifikasi kredensial secara resmi ke Supabase Auth dari server
+      const anonKey =
+        Deno.env.get('SUPABASE_ANON_KEY') ||
+        Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ||
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+      const authClient = createClient(Deno.env.get('SUPABASE_URL')!, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      const { data: signInData, error: signInErr } =
+        await authClient.auth.signInWithPassword({ email, password });
+
+      if (signInErr || !signInData.session || !signInData.user) {
+        // Hanya catat kegagalan setelah Supabase Auth benar-benar menolak kredensial
+        const { data: failData, error: failErr } = await client.rpc('cat_api', {
+          p_actor: null,
+          p_action: 'login_guard',
+          p_data: {
+            identifier: email,
+            record_failure: true,
+            reset: false,
+            client_ip: clientIp
+          }
+        });
+        const lockedNow =
+          failErr?.message.startsWith('LOGIN_LOCKED') ||
+          Boolean((failData as { locked?: boolean } | null)?.locked);
+        return reply(
+          { error: lockedNow ? 'LOGIN_LOCKED' : 'INVALID_CREDENTIALS' },
+          lockedNow ? 429 : 401
+        );
+      }
+
+      // 3. Login berhasil -> reset penghitung gagal secara terautentikasi
+      await client.rpc('cat_api', {
+        p_actor: signInData.user.id,
+        p_action: 'login_guard',
+        p_data: { identifier: email, record_failure: false, reset: true }
+      });
+
+      return reply({
+        data: {
+          session: {
+            access_token: signInData.session.access_token,
+            refresh_token: signInData.session.refresh_token
+          }
+        }
+      });
+    }
+
+    // Legacy login_guard: panggilan tanpa token sesi HANYA boleh membaca status lockout
+    // (record_failure & reset dipaksa false agar pihak luar tidak bisa mengunci akun target).
     if (body.action === 'login_guard') {
       const authToken = req.headers.get('Authorization')?.replace(/^Bearer /, '');
       let actorId: string | null = null;
@@ -68,7 +156,7 @@ Deno.serve(async (req: Request) => {
           typeof body.data.identifier === 'string'
             ? body.data.identifier.slice(0, 160)
             : '',
-        record_failure: Boolean(body.data.record_failure),
+        record_failure: false,
         reset: actorId ? Boolean(body.data.reset) : false
       };
       const { data, error } = await client.rpc('cat_api', {
@@ -129,7 +217,8 @@ Deno.serve(async (req: Request) => {
         'UNKNOWN_ACTION',
         'RATE_LIMIT',
         'LOGIN_LOCKED',
-        'EXAM_TIME_EXCEEDED'
+        'EXAM_TIME_EXCEEDED',
+        'BLOCK_LOCKED'
       ];
       return reply(
         { error: known.includes(code) ? code : 'SERVER_ERROR' },
@@ -137,7 +226,7 @@ Deno.serve(async (req: Request) => {
           ? 429
           : code === 'ACCESS_PENDING' || code === 'FORBIDDEN'
             ? 403
-            : code.includes('CONFLICT') || code === 'ACTIVE_EXISTS'
+            : code.includes('CONFLICT') || code === 'ACTIVE_EXISTS' || code === 'BLOCK_LOCKED'
               ? 409
               : known.includes(code)
                 ? 422

@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
-  Clock3,
   Database,
   Filter,
   Layers,
@@ -40,59 +38,6 @@ type ExplorerProps = {
 
 type TrackFilter = 'ALL' | 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
 
-const DEFAULT_TIMELINE_STEPS: Package[] = [
-  {
-    id: 'twk-30',
-    title: 'Fokus TWK · Penalaran Kebangsaan',
-    mode: 'learn',
-    duration: 6000,
-    count: 30,
-    official_format: false,
-    exam_track: 'CPNS',
-    badge: 'VIP · SKD CPNS'
-  },
-  {
-    id: 'tiu-35',
-    title: 'Fokus TIU · Numerik & Silogisme',
-    mode: 'learn',
-    duration: 6000,
-    count: 35,
-    official_format: false,
-    exam_track: 'CPNS',
-    badge: 'VIP · SKD CPNS'
-  },
-  {
-    id: 'tkp-45',
-    title: 'Fokus TKP · Dilema Birokrasi & AI',
-    mode: 'learn',
-    duration: 6000,
-    count: 45,
-    official_format: false,
-    exam_track: 'CPNS',
-    badge: 'VIP · SKD CPNS'
-  },
-  {
-    id: 'latihan-100',
-    title: 'Akselerasi Intensif · Semua Subtes',
-    mode: 'learn',
-    duration: 6000,
-    count: 100,
-    official_format: false,
-    exam_track: 'CPNS',
-    badge: 'VIP · INTENSIF'
-  },
-  {
-    id: 'simulasi-110',
-    title: 'Simulasi Penuh CAT BKN · Passing Grade',
-    mode: 'exam',
-    duration: 6000,
-    count: 110,
-    official_format: true,
-    exam_track: 'CPNS',
-    badge: 'VIP · CAT BKN'
-  }
-];
-
 function getLockedCuriosityCopy(item: {
   examTrack?: string;
   subTrack?: string;
@@ -120,11 +65,7 @@ function getLockedCuriosityCopy(item: {
 
 export default function BankExplorer2027({
   isPremiumUser,
-  onRequireAccount,
-  onOpenQris,
-  timelinePackages,
-  activeSalesPackageTitle,
-  onSelectStepPackage
+  onOpenQris
 }: ExplorerProps) {
   const [activeTab, setActiveTab] = useState<'database' | 'blueprint'>(
     'database'
@@ -133,19 +74,6 @@ export default function BankExplorer2027({
   const [subFilter, setSubFilter] = useState<'ALL' | QuestionCategory>('ALL');
   const [query, setQuery] = useState('');
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
-
-  const stepPackages =
-    timelinePackages && timelinePackages.length > 0
-      ? timelinePackages
-      : DEFAULT_TIMELINE_STEPS;
-
-  const handleStepSelect = (pkg: Package) => {
-    if (onSelectStepPackage) {
-      onSelectStepPackage(pkg);
-    } else {
-      onRequireAccount(pkg);
-    }
-  };
 
   const hasActiveFilter =
     trackFilter !== 'ALL' || subFilter !== 'ALL' || query.trim().length > 0;
@@ -184,7 +112,7 @@ export default function BankExplorer2027({
           <p>
             {isPremiumUser
               ? `${ALL_2027_QUESTIONS.length} butir soal SKD CPNS dan Kompetensi PPPK tersedia lengkap dengan pembahasan.`
-              : 'Pilih tahapan latihan atau jelajahi contoh soal dan ambang batas CAT BKN.'}
+              : 'Jelajahi soal recall, field report (FR), prediksi, kisi-kisi, dan ambang batas CAT BKN.'}
           </p>
         </div>
 
@@ -200,7 +128,7 @@ export default function BankExplorer2027({
                 className="btn-cool-promo centered-cool-promo"
                 onClick={onOpenQris}
               >
-                <span>Dapatkan Promo Terbatas!</span>
+                <span>Dapatkan Promo!</span>
                 <ArrowRight size={15} strokeWidth={1.75} />
               </button>
             </div>
@@ -208,112 +136,20 @@ export default function BankExplorer2027({
         </div>
       </header>
 
-      {/* BAGIAN 1: PILIH LANGKAH BELAJAR ANDA */}
-      <section
-        className="seamless-steps-section modul-steps-section"
-        aria-label="Langkah belajar dan simulasi CAT BKN"
-      >
-        <div className="minimal-section-bar">
-          <div className="minimal-section-title">
-            <h2>Pilih langkah belajar Anda</h2>
+      {/* DIREKTORI SOAL RECALL, FR, PREDIKSI, KISI-KISI & AMBANG BATAS */}
+      <section className="modul-directory-header" aria-label="Soal recall, FR, prediksi, kisi-kisi, dan ambang batas">
+        <div className="modul-directory-title-card">
+          <div className="modul-directory-title-copy">
+            <h2>
+              {isPremiumUser
+                ? 'Bank Soal & Ambang Batas'
+                : 'Soal Recall, FR (Field Report), Prediksi, Kisi-kisi, & Ambang Batas'}
+            </h2>
             <p>
-              {isPremiumUser && activeSalesPackageTitle
-                ? activeSalesPackageTitle
-                : 'Urutan latihan per subtes hingga simulasi penuh berbatas waktu.'}
+              {isPremiumUser
+                ? 'Saring seluruh soal berdasarkan jalur CPNS atau PPPK beserta ambang batas terbaru.'
+                : 'Saring pola soal berdasarkan jalur seleksi dan pelajari standar penilaian CAT BKN.'}
             </p>
-          </div>
-          <span className="pill dark">
-            {isPremiumUser
-              ? `${stepPackages.length} Modul`
-              : '5 Tahap'}
-          </span>
-        </div>
-
-        <div
-          className="seamless-steps-grid"
-          data-testid="learning-timeline"
-        >
-          {stepPackages.map((p, i) => {
-            const stepIndex = i + 1;
-            const stepNum = String(stepIndex).padStart(2, '0');
-            const isCard4Yellow = stepIndex === 4;
-            const isCard5Navy = stepIndex === 5;
-            const cardToneClass = isCard4Yellow
-              ? 'step-card-4 soft-yellow-card'
-              : isCard5Navy
-                ? 'step-card-5 navy-blue-card'
-                : `step-card-${stepIndex} clean-white-card`;
-            return (
-              <article
-                className={`seamless-step-card package ${cardToneClass}`}
-                key={p.id}
-              >
-                <div className="seamless-step-top">
-                  <div className="seamless-step-badge-group">
-                    <span className="seamless-step-num">{stepNum}</span>
-                    <span className="seamless-step-type">
-                      {p.mode === 'exam'
-                        ? 'SIMULASI CAT BKN'
-                        : isCard4Yellow
-                          ? 'AKSELERASI INTENSIF'
-                          : 'LATIHAN FOKUS'}
-                    </span>
-                  </div>
-                  {!isPremiumUser && (
-                    <span className="pill gold-pill step-vip-tag">
-                      <Lock size={11} strokeWidth={1.75} /> VIP
-                    </span>
-                  )}
-                </div>
-
-                <div className="seamless-step-content">
-                  <h3>{p.title}</h3>
-                  <p className="seamless-step-desc">
-                    {p.description ||
-                      (p.mode === 'exam'
-                        ? 'Simulasi penuh identik CAT BKN dengan evaluasi Passing Grade otomatis.'
-                        : isCard4Yellow
-                          ? 'Latihan lintas subtes HOTS untuk menguji kecepatan dan ketepatan.'
-                          : 'Latihan terfokus per subtes dengan pembahasan langkah demi langkah.')}
-                  </p>
-                </div>
-
-                <div className="seamless-step-footer">
-                  <div className="package-meta">
-                    <span>
-                      {isPremiumUser ? `${p.count} soal` : 'Standar CAT BKN'}
-                    </span>
-                    <span>
-                      <Clock3 size={14} strokeWidth={1.75} />
-                      {Math.round(p.duration / 60)} menit
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className={`btn small step-action-btn ${
-                      isCard5Navy
-                        ? 'gold'
-                        : isCard4Yellow
-                          ? 'yellow-dark-btn'
-                          : ''
-                    }`}
-                    onClick={() => handleStepSelect(p)}
-                  >
-                    {p.mode === 'exam' ? 'Mulai simulasi' : 'Mulai belajar'}
-                    <ArrowUpRight size={15} strokeWidth={1.75} />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* BAGIAN 2: BANK SOAL & AMBANG BATAS (2 TAB RINGKAS TANPA DUPLIKASI) */}
-      <section className="modul-directory-header" aria-label="Bank soal dan ambang batas">
-        <div className="minimal-section-bar">
-          <div className="minimal-section-title">
-            <h2>{isPremiumUser ? 'Bank Soal & Ambang Batas' : 'Contoh Soal & Ambang Batas'}</h2>
           </div>
         </div>
 

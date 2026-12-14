@@ -174,7 +174,7 @@ export default function Admin({
   >(() =>
     getLocalHistory().map(h => ({
       id: h.id || 'local-1',
-      title: h.title || 'Simulasi CAT BKN',
+      title: h.title || 'Tryout CAT BKN',
       status: h.status || 'submitted',
       result: h.result
         ? { total: h.result.total, maximum: h.result.maximum }
@@ -2261,7 +2261,7 @@ export default function Admin({
           <div className="admin-section-header-bar">
             <div>
               <h2>Hasil Ujian ({reports.length} Sesi)</h2>
-              <p>Riwayat pengerjaan simulasi dan skor peserta.</p>
+              <p>Riwayat pengerjaan tryout dan skor peserta.</p>
             </div>
           </div>
           {reports.length === 0 ? (
@@ -2313,7 +2313,7 @@ export default function Admin({
         <section className="question-card admin-section-card">
           <div className="admin-section-header-bar">
             <div>
-              <h2>Modul Latihan & Simulasi</h2>
+              <h2>Modul Latihan & Tryout</h2>
               <p>
                 Atur judul, durasi, daftar soal, dan status terbit setiap paket.
               </p>
@@ -2323,7 +2323,7 @@ export default function Admin({
             {(packageJson ? JSON.parse(packageJson) : []).map((p: any) => (
               <article className="package" key={p.id}>
                 <span className="pill">
-                  {p.mode === 'learn' ? 'Latihan' : 'Simulasi'}
+                  {p.mode === 'learn' ? 'Latihan' : 'Tryout'}
                 </span>
                 <h3>{p.title}</h3>
                 <p>
@@ -2409,7 +2409,7 @@ export default function Admin({
                   >
                     <option value="learn">Latihan: langsung dibahas</option>
                     <option value="exam">
-                      Simulasi: dibahas setelah selesai
+                      Tryout: dibahas setelah selesai
                     </option>
                   </select>
                 </label>

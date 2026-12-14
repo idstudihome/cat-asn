@@ -43,10 +43,71 @@ const messages: Record<string, string> = {
     '5x percobaan kode tidak sesuai. Akses login dikunci 15 menit di server demi keamanan akun.',
   EXAM_TIME_EXCEEDED:
     'Batas waktu resmi ujian (termasuk toleransi jaringan 60 detik) telah berakhir.',
+  BLOCK_LOCKED:
+    'Blok soal sebelumnya sudah dikunci dan tidak dapat diubah lagi.',
   FORBIDDEN: 'Akun ini tidak memiliki izin.',
   INVALID_QUESTION:
     'Format soal belum valid. Periksa opsi, bobot, dan pembahasan.'
 };
+
+export const API_REQUEST_TIMEOUT_MS = 15000;
+const JWT_REFRESH_BUFFER_SECONDS = 90;
+
+async function fetchWithTimeout(
+  input: string,
+  init: RequestInit,
+  options?: { timeoutMs?: number; signal?: AbortSignal }
+): Promise<Response> {
+  const timeoutMs = options?.timeoutMs ?? API_REQUEST_TIMEOUT_MS;
+  const controller = new AbortController();
+  const externalSignal = options?.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      throw new Error('Permintaan dibatalkan.');
+    }
+    externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
+export async function getFreshAccessToken(forceRefresh = false): Promise<string> {
+  if (!supabase) throw new Error('Koneksi Supabase belum dikonfigurasi.');
+  if (forceRefresh) {
+    const { data: refreshed, error } = await supabase.auth.refreshSession();
+    if (error || !refreshed.session?.access_token) {
+      throw new Error(messages.AUTH_REQUIRED);
+    }
+    return refreshed.session.access_token;
+  }
+  const { data } = await supabase.auth.getSession();
+  const current = data.session;
+  if (!current) throw new Error(messages.AUTH_REQUIRED);
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    typeof current.expires_at === 'number' &&
+    current.expires_at - nowSec <= JWT_REFRESH_BUFFER_SECONDS
+  ) {
+    try {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed.session?.access_token) {
+        return refreshed.session.access_token;
+      }
+    } catch {
+      // Fall through to current token if offline or transient refresh failure
+    }
+  }
+  return current.access_token;
+}
 
 export async function checkServerLoginGuard(
   identifier: string,
@@ -69,7 +130,7 @@ export async function checkServerLoginGuard(
   }
   let response: Response;
   try {
-    response = await fetch(functionUrl, {
+    response = await fetchWithTimeout(functionUrl, {
       method: 'POST',
       headers: reqHeaders,
       body: JSON.stringify({
@@ -98,29 +159,133 @@ export async function checkServerLoginGuard(
   }
 }
 
-export async function api<T>(
-  action: string,
-  data: Record<string, unknown> = {}
-): Promise<T> {
-  if (!supabase) throw new Error('Koneksi Supabase belum dikonfigurasi.');
-  const { data: session } = await supabase.auth.getSession();
-  if (!session.session) throw new Error(messages.AUTH_REQUIRED);
-  let response: Response;
+export async function signInWithServerGuard(
+  email: string,
+  password: string
+): Promise<void> {
+  if (!supabase || !configured || !key) {
+    throw new Error('Layanan autentikasi sedang dalam pemeliharaan sistem.');
+  }
+
+  let usedServerProxy = false;
   try {
-    response = await fetch(functionUrl, {
+    const res = await fetchWithTimeout(functionUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        apikey: key,
-        Authorization: `Bearer ${session.session.access_token}`
+        apikey: key
       },
-      body: JSON.stringify({ action, data })
+      body: JSON.stringify({
+        action: 'auth_login',
+        data: { email, password }
+      })
     });
-  } catch {
+    const text = await res.text().catch(() => '');
+    let body: {
+      error?: string;
+      data?: { session?: { access_token?: string; refresh_token?: string } };
+    } = {};
+    try {
+      body = text ? (JSON.parse(text) as typeof body) : {};
+    } catch {
+      body = {};
+    }
+
+    if (res.ok && body.data?.session?.access_token && body.data?.session?.refresh_token) {
+      usedServerProxy = true;
+      const { error: setErr } = await supabase.auth.setSession({
+        access_token: body.data.session.access_token,
+        refresh_token: body.data.session.refresh_token
+      });
+      if (setErr) throw setErr;
+      return;
+    }
+
+    if (body.error === 'LOGIN_LOCKED' || res.status === 429) {
+      throw new Error(messages.LOGIN_LOCKED);
+    }
+    if (body.error === 'INVALID_CREDENTIALS' || res.status === 401) {
+      throw new Error(
+        'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+      );
+    }
+    if (body.error === 'ORIGIN_NOT_ALLOWED') {
+      throw new Error(messages.ORIGIN_NOT_ALLOWED);
+    }
+    // Jika Edge Function produksi belum diperbarui (UNKNOWN_ACTION / 404), lanjut fallback ke Supabase Auth langsung
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message === messages.LOGIN_LOCKED ||
+        err.message === messages.ORIGIN_NOT_ALLOWED ||
+        err.message.includes('Email atau Kode Masuk belum sesuai'))
+    ) {
+      throw err;
+    }
+    if (usedServerProxy) throw err;
+  }
+
+  // Fallback kompatibilitas bila Edge Function belum menjalankan auth_login
+  await checkServerLoginGuard(email, { recordFailure: false });
+  const { error: signInErr } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+  if (signInErr) {
     throw new Error(
-      'Koneksi sempat terputus. Jawaban Anda aman tersimpan di perangkat ini dan akan dikirim ulang otomatis.'
+      'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
     );
   }
+}
+
+export async function api<T>(
+  action: string,
+  data: Record<string, unknown> = {},
+  options?: { timeoutMs?: number; signal?: AbortSignal }
+): Promise<T> {
+  if (!supabase) throw new Error('Koneksi Supabase belum dikonfigurasi.');
+
+  const executeRequest = async (accessToken: string): Promise<Response> => {
+    try {
+      return await fetchWithTimeout(
+        functionUrl,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: key,
+            Authorization: `Bearer ${accessToken}`
+          },
+          body: JSON.stringify({ action, data })
+        },
+        options
+      );
+    } catch (err) {
+      if (options?.signal?.aborted) {
+        throw new Error('Permintaan dibatalkan.');
+      }
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      throw new Error(
+        isTimeout
+          ? 'Koneksi melambat melewati batas tunggu. Jawaban Anda aman tersimpan di perangkat ini dan akan dikirim ulang otomatis.'
+          : 'Koneksi sempat terputus. Jawaban Anda aman tersimpan di perangkat ini dan akan dikirim ulang otomatis.'
+      );
+    }
+  };
+
+  let accessToken = await getFreshAccessToken(false);
+  let response = await executeRequest(accessToken);
+
+  // If a long CAT exam (100-130m) outlived the 60m access token, refresh once and retry transparently
+  if (response.status === 401) {
+    try {
+      accessToken = await getFreshAccessToken(true);
+      response = await executeRequest(accessToken);
+    } catch {
+      // Keep original 401 response for standard AUTH_REQUIRED handling below
+    }
+  }
+
   const text = await response.text();
   let body: { error?: string; data?: unknown } = {};
   try {

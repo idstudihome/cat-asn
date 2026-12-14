@@ -6,7 +6,7 @@ beforeAll(async()=>{db=new PGlite();await db.exec('create role anon;create role 
 afterAll(async()=>{await db.close();});
 describe('CAT backend invariants',()=>{
  let a:any;
- it('loads 110 unique valid questions and correct categories',async()=>{const r=await db.query<any>("select payload->>'category' category,count(*)::int n,bool_and(cat_private.validate_question(payload)) valid from cat_private.questions group by 1 order by 1");expect(r.rows).toEqual([{category:'TIU',n:35,valid:true},{category:'TKP',n:45,valid:true},{category:'TWK',n:30,valid:true}]);});
+ it('loads 110 CPNS + 25 PPPK unique valid questions and correct categories',async()=>{const r=await db.query<any>("select payload->>'category' category,count(*)::int n,bool_and(cat_private.validate_question(payload)) valid from cat_private.questions group by 1 order by 1");expect(r.rows).toEqual([{category:'MANAJERIAL',n:6,valid:true},{category:'SOSIOKULTURAL',n:5,valid:true},{category:'TEKNIS',n:10,valid:true},{category:'TIU',n:35,valid:true},{category:'TKP',n:45,valid:true},{category:'TWK',n:30,valid:true},{category:'WAWANCARA',n:4,valid:true}]);});
  it('denies direct RPC and private schema access to participants',async()=>{const r=await db.query<any>("select has_function_privilege('authenticated','public.cat_api(uuid,text,jsonb)','EXECUTE') rpc,has_schema_privilege('authenticated','cat_private','USAGE') schema");expect(r.rows[0]).toEqual({rpc:false,schema:false});});
  it('starts an exam without leaking scores or explanations',async()=>{a=await call('start',{package_id:'simulasi-110',request_id:randomUUID(),writer});expect(a.questions).toHaveLength(110);expect(a.questions[0].explanation).toBeUndefined();expect(a.questions[0].options[0].score).toBeUndefined();});
  it('rejects another participant attempting to read the session',async()=>{await expect(call('get',{attempt_id:a.id},other)).rejects.toThrow('NOT_FOUND');});
@@ -74,6 +74,33 @@ describe('CAT backend invariants',()=>{
   expect(fifth).toEqual({locked:true,failed_count:5});
   await expect(call('login_guard',{identifier:target,record_failure:false},null as any)).rejects.toThrow('LOGIN_LOCKED');
   await expect(call('login_guard',{identifier:target,record_failure:true},null as any)).rejects.toThrow('LOGIN_LOCKED');
+ });
+ it('starts and scores all seeded production PPPK packages with official 1-4 scale max and ranking status (passed: null)',async()=>{
+  const pppkIds=['pppk-guru-2027','pppk-nakes-2027','non-guru-ke-asn-2027','teknis-lainnya-2027','pppk-ke-pns-2027','pppk-kompetensi-25'];
+  const pkgs=await call('packages');
+  const pubIds=pkgs.map((p:any)=>p.id);
+  for(const id of pppkIds){expect(pubIds).toContain(id);}
+  const started=await call('start',{package_id:'pppk-kompetensi-25',request_id:randomUUID(),writer});
+  expect(started.exam_track).toBe('PPPK');
+  expect(started.questions).toHaveLength(25);
+  expect(started.questions[0].explanation).toBeUndefined();
+  expect(started.questions[0].options[0].score).toBeUndefined();
+  const snap=(await db.query<any>('select snapshot from cat_private.attempts where id=$1',[started.id])).rows[0].snapshot;
+  const bestAnswers:Record<string,{option:string;saved_at:string}>={};
+  for(const q of snap){
+   const maxScore=Math.max(...q.options.map((o:any)=>o.score));
+   bestAnswers[q.code]={option:q.options.find((o:any)=>o.score===maxScore).id,saved_at:new Date().toISOString()};
+  }
+  const done=await call('submit_batch',{attempt_id:started.id,idempotency_key:'pppk-done-'+started.id,writer,answers:bestAnswers});
+  // 10 TEKNIS * 5 = 50; 6 MANAJERIAL * 4 = 24; 5 SOSIOKULTURAL * 4 = 20; 4 WAWANCARA * 4 = 16 -> max = 110
+  expect(done.result.TEKNIS).toBe(50);
+  expect(done.result.MANAJERIAL).toBe(24);
+  expect(done.result.SOSIOKULTURAL).toBe(20);
+  expect(done.result.WAWANCARA).toBe(16);
+  expect(done.result.maximum).toBe(110);
+  expect(done.result.total).toBe(110);
+  expect(done.result.exam_track).toBe('PPPK');
+  expect(done.result.passed).toBeNull();
  });
 });
 

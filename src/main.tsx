@@ -15,26 +15,37 @@ createRoot(document.getElementById('root')!).render(
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     try {
-      const isTopLevel = window.self === window.top;
-      if (import.meta.env.PROD && window.isSecureContext && isTopLevel) {
-        navigator.serviceWorker
-          .register('/sw.js', { updateViaCache: 'none' })
-          .then(reg => {
-            void reg.update().catch(() => {});
-          })
-          .catch(() => {});
-      } else if (!import.meta.env.PROD) {
-        navigator.serviceWorker
-          .getRegistrations()
-          .then(regs => {
-            regs.forEach(reg => {
-              void reg.unregister().catch(() => {});
-            });
+      // Purge legacy cat-shell-* caches that previously caused offline screen traps
+      if ('caches' in window) {
+        caches
+          .keys()
+          .then(keys => {
+            keys
+              .filter(k => k.startsWith('cat-shell-'))
+              .forEach(k => {
+                void caches.delete(k).catch(() => {});
+              });
           })
           .catch(() => {});
       }
+
+      // Register Cloudflare-safe Network-First Service Worker on secure origins & localhost
+      const isSecureOrigin =
+        window.location.protocol === 'https:' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+      if (isSecureOrigin) {
+        navigator.serviceWorker
+          .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+          .then(reg => {
+            void reg.update().catch(() => {});
+          })
+          .catch(() => {
+            // Gracefully ignore restricted iframe / browser policy rejections
+          });
+      }
     } catch {
-      // Ignore cross-origin iframe / restricted storage access errors
+      // Ignore restricted storage access errors
     }
   });
 }

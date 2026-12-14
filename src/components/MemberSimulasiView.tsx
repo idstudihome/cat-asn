@@ -77,7 +77,7 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
     <section
       className="member-section-shell"
       data-testid="member-simulasi-view"
-      aria-label="Menu Simulasi CAT BKN 2027"
+      aria-label="Menu Tryout CAT BKN 2027"
     >
       <header className="member-section-header member-section-header-compact">
         <div className="member-section-header-copy">
@@ -87,12 +87,12 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
         <div className="member-section-header-actions">
           {isAdmin && allSalesPackages.length > 1 && (
             <label className="member-admin-select-wrap">
-              <span className="sr-only">Pratinjau Paket Simulasi</span>
+              <span className="sr-only">Pratinjau Paket Tryout</span>
               <select
                 className="member-admin-select"
                 value={effectivePackage?.id || ''}
                 onChange={e => setAdminPreviewPkgId(e.target.value)}
-                aria-label="Pratinjau paket simulasi"
+                aria-label="Pratinjau paket tryout"
               >
                 {allSalesPackages.map(sp => (
                   <option key={sp.id} value={sp.id}>
@@ -107,8 +107,8 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
             type="button"
             className="member-icon-only-btn"
             onClick={() => setInfoOpen(true)}
-            aria-label="Info Simulasi & Passing Grade"
-            title="Info Simulasi & Passing Grade"
+            aria-label="Info Tryout & Passing Grade"
+            title="Info Tryout & Passing Grade"
             data-testid="simulasi-info-popup-btn"
           >
             <Info size={18} aria-hidden="true" />
@@ -134,7 +134,7 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
           >
             <div className="member-simulasi-card-top">
               <span className="member-simulasi-index">
-                Simulasi {String(idx + 1).padStart(2, '0')}
+                Tryout {String(idx + 1).padStart(2, '0')}
               </span>
               <span className="member-simulasi-meta-inline">
                 <Clock3 size={14} aria-hidden="true" />
@@ -170,7 +170,7 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
                 data-testid={`start-simulasi-${pkg.id}`}
               >
                 <Play size={15} aria-hidden="true" />
-                <span>Mulai Simulasi CAT 2027</span>
+                <span>Mulai Tryout CAT 2027</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
@@ -193,11 +193,11 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
             onClick={e => e.stopPropagation()}
           >
             <div className="member-info-modal-head">
-              <h3 id="simulasi-info-title">Info Simulasi &amp; Passing Grade</h3>
+              <h3 id="simulasi-info-title">Info Tryout &amp; Passing Grade</h3>
               <button
                 type="button"
                 className="icon"
-                aria-label="Tutup info simulasi"
+                aria-label="Tutup info tryout"
                 onClick={() => setInfoOpen(false)}
               >
                 <X size={18} />
@@ -211,7 +211,7 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
                   <strong>Layar Penuh Otomatis</strong>
                   <span>
                     Tampilan otomatis masuk mode fokus penuh tanpa gangguan
-                    begitu simulasi dimulai.
+                    begitu tryout dimulai.
                   </span>
                 </div>
               </div>
@@ -221,8 +221,8 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
                 <div>
                   <strong>Jeda &amp; Lanjut Otomatis</strong>
                   <span>
-                    Jika keluar aplikasi atau berpindah tab, waktu langsung jeda
-                    dan kembali ke soal terakhir saat dibuka lagi.
+                    Waktu ujian tersinkron timestamp server dan tahan refresh
+                    tab. Jawaban tersimpan otomatis hingga sesi selesai.
                   </span>
                 </div>
               </div>

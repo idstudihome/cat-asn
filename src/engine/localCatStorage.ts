@@ -1,9 +1,23 @@
 import { getQuestionsForPackage2027, PACKAGES_2027 } from '../data/bank2027';
+import { isProdMode } from '../api';
+import {
+  advanceToNextExamBlock,
+  buildPppkTwoStageBlocks,
+  evaluateBknAttemptResult,
+  getCpnsDurationSeconds,
+  hasNextExamBlock,
+  isPppkTrack,
+  isQuestionInActiveBlock,
+  normalizeCpnsFormation
+} from './bknCompliance2027';
+import { stripQuestionSecretsForActiveExam } from './catExamEngine';
 import type {
   Attempt,
+  CpnsFormationCategory,
   ManagedUser2027,
   OrderRecord2027,
   ParticipantProfile2027,
+  PppkTeknisScoringMode,
   PromoConfig2027,
   PublicContent2027,
   Question,
@@ -13,7 +27,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEY = 'cat_siap_asn_2027_v1';
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 11;
 
 export const ADMIN_WHATSAPP_NUMBER =
   (import.meta.env.VITE_ADMIN_WHATSAPP || '6285111581115').replace(
@@ -38,12 +52,12 @@ export type LocalCatState = {
 };
 
 export const DEFAULT_PARTICIPANT_2027: ParticipantProfile2027 = {
-  fullName: 'PESERTA SIMULASI ASN 2027',
+  fullName: 'PESERTA TRYOUT ASN 2027',
   nik: '3171012708990001',
   participantNumber: '27-3001-1945-0082',
   formation: 'Analis Kebijakan Ahli Pertama / Fungsional',
-  agency: 'Instansi Pusat & Daerah (Simulasi SSCASN 2027)',
-  location: 'Tilok Mandiri CAT BKN · Stasiun Simulasi Web',
+  agency: 'Instansi Pusat & Daerah (Tryout SSCASN 2027)',
+  location: 'Tilok Mandiri CAT BKN · Stasiun Tryout Web',
   pinSession: '202788'
 };
 
@@ -74,20 +88,23 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     originalPrice: 499000,
     discountPrice: 149000,
     qrisImageUrl: '',
-    questionCountLabel: 'Simulasi CAT BKN Guru + Studi Kasus Kelas + Manajerial & Wawancara',
+    questionCountLabel: 'Tryout CAT BKN Guru + Studi Kasus Kelas + Manajerial & Wawancara',
     passingGradeSummary:
-      'Tes Kasus Mengajar (Bobot 1–5) · Manajerial & Sosiokultural min. 117/180 · Wawancara min. 24/40.',
+      'Format 145 Soal (Maks 670): SJT Guru (1–5) · Manajerial-Sosiokultural & Wawancara (1–4) · Evaluasi Pemeringkatan.',
     bestStrategy:
       'Pilih jawaban yang paling mengutamakan keselamatan dan kebutuhan belajar murid serta kerja sama antar guru.',
     formationResearch2027:
       'Lowongan Daerah Terbanyak (~410.000+ kursi): Wajib tes CAT BKN di sekolah negeri seluruh Pemda & Kemendikdasmen untuk menggantikan ratusan ribu guru pensiun 2027.',
     features: [
-      'Simulasi CAT BKN studi kasus kelas & pedagogik (SJT Guru)',
-      'Latihan Manajerial, Sosiokultural & Wawancara bobot 1–5',
-      'Materi alih status PPPK ke PNS sesuai UU ASN terbaru',
-      'Pembahasan ringkas & perhitungan ambang batas otomatis'
+      'Tryout PPPK 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
+      'Studi kasus kelas & pedagogik SJT Guru bobot 1–5',
+      'Latihan Manajerial, Sosiokultural & Wawancara skala 1–4',
+      'Pembahasan ringkas & evaluasi pemeringkatan otomatis',
+      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
+      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
     examPackageIds: [
+      'pppk-resmi-145',
       'pppk-guru-2027',
       'pppk-ke-pns-2027',
       'pppk-kompetensi-25',
@@ -100,26 +117,29 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     badge: 'PPPK & PNS Nakes',
     title: 'Paket PPPK-PNS Tenaga Kesehatan',
     subtitle:
-      'Khusus Perawat, Bidan, Dokter & Nakes. Fokus soal tindakan medis, keselamatan pasien & CAT BKN.',
+      'Khusus Perawat, Bidan, Dokter & Nakes. Fokus tindakan medis, keselamatan pasien & CAT BKN.',
     targetFields:
       'Perawat · Bidan · Dokter Umum/Gigi · Apoteker & Asisten Apoteker · Analis Lab · Penyuluh Kesehatan · Rekam Medis & Sanitarian',
     originalPrice: 499000,
     discountPrice: 149000,
     qrisImageUrl: '',
-    questionCountLabel: 'Simulasi CAT BKN Nakes + Kasus Pasien + Manajerial & Wawancara',
+    questionCountLabel: 'Tryout CAT BKN Nakes + Kasus Pasien + Manajerial & Wawancara',
     passingGradeSummary:
-      'Kompetensi Teknis Medis min. 65%–70% · Manajerial-Sosiokultural min. 117/180 · Wawancara min. 24/40.',
+      'Format 145 Soal (Maks 670): Teknis Medis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan.',
     bestStrategy:
       'Utamakan langkah penyelamatan nyawa (triase darurat), 6 sasaran keselamatan pasien, dan aturan UU Kesehatan terbaru.',
     formationResearch2027:
       'Lowongan Faskes Terbanyak (~265.000+ kursi): Wajib tes CAT BKN untuk pemerataan Puskesmas, RSUD Kabupaten/Kota, dan RS Kemenkes di seluruh Indonesia.',
     features: [
-      'Simulasi CAT BKN kasus klinis, triase & keselamatan pasien',
-      'Ringkasan regulasi layanan Puskesmas & RS terbaru',
-      'Latihan Manajerial, Sosiokultural & Wawancara faskes',
-      'Pembahasan langkah klinis & evaluasi kelulusan otomatis'
+      'Tryout PPPK 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
+      'Kasus klinis, triase darurat & keselamatan pasien',
+      'Latihan Manajerial, Sosiokultural & Wawancara faskes skala 1–4',
+      'Pembahasan langkah klinis & evaluasi pemeringkatan otomatis',
+      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
+      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
     examPackageIds: [
+      'pppk-resmi-145',
       'pppk-nakes-2027',
       'pppk-kompetensi-25',
       'pppk-ke-pns-2027',
@@ -132,26 +152,29 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     badge: 'PPPK Non-Guru',
     title: 'Paket Non-Guru',
     subtitle:
-      'Khusus Lulusan SMA/SMK, D3 & S1 Semua Jurusan. Formasi Administrasi, Operasional Kantor & Layanan.',
+      'Khusus Lulusan SMA/SMK, D3 & S1 Semua Jurusan. Formasi Administrasi, Operasional & Layanan.',
     targetFields:
       'Operator Layanan Operasional (SMA/SMK) · Pengelola Layanan (D3) · Penata Layanan Operasional (S1 Semua Jurusan) · Staf Administrasi Kantor · Penjaga Tahanan & Satpol PP',
     originalPrice: 499000,
     discountPrice: 139000,
     qrisImageUrl: '',
-    questionCountLabel: 'Simulasi CAT BKN Non-Guru + Administrasi Kantor + SKD 110 Soal',
+    questionCountLabel: 'Tryout CAT BKN Non-Guru + Administrasi Kantor + SKD 110 Soal',
     passingGradeSummary:
-      'Tes Teknis Operasional Kantor + Manajerial-Sosiokultural min. 117/180 + Wawancara min. 24/40.',
+      'Format 145 Soal (Maks 670): Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan + SKD 110 Soal.',
     bestStrategy:
       'Pahami cara melayani warga dengan cepat tanpa pungli, surat-menyurat elektronik (SRIKANDI), dan kerapian arsip kantor.',
     formationResearch2027:
       'Lowongan Semua Jurusan Terbesar (~480.000+ kursi): Wajib tes CAT BKN untuk lulusan SMA/D3/S1 di kantor Pemda, Kementerian, Kemenkumham, Kejaksaan, dan Bawaslu.',
     features: [
-      'Simulasi CAT BKN pelayanan publik, surat dinas & kearsipan',
-      'Soal operasional kantor untuk pelamar SMA/SMK, D3 & S1',
-      'Simulasi penuh CAT BKN 110 soal + Manajerial & Wawancara',
-      'Pembahasan ringkas & evaluasi ambang batas otomatis'
+      'Tryout PPPK 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
+      'Pelayanan publik, tata naskah dinas & kearsipan',
+      'Tryout penuh SKD CPNS 110 soal (4 kategori formasi)',
+      'Pembahasan ringkas & evaluasi pemeringkatan otomatis',
+      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
+      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
     examPackageIds: [
+      'pppk-resmi-145',
       'non-guru-ke-asn-2027',
       'teknis-lainnya-2027',
       'simulasi-110',
@@ -164,13 +187,13 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     badge: 'CPNS & Teknis',
     title: 'Paket CPNS & Bidang Teknis Lainnya',
     subtitle:
-      'Khusus Pelamar Umum & Fresh Graduate (S1/D4/D3). Fokus Lulus SKD (TWK, TIU, TKP) & SKB Teknis.',
+      'Khusus Pelamar Umum & Fresh Graduate (S1/D4/D3). Fokus SKD (TWK, TIU, TKP) & SKB Teknis.',
     targetFields:
       'Auditor (BPK/BPKP/Inspektorat) · Pranata Komputer & IT · Analis Kebijakan & Hukum · Pengawas Keuangan & Pajak · Arsiparis & Perencana Instansi Pusat/Daerah',
     originalPrice: 499000,
     discountPrice: 149000,
     qrisImageUrl: '',
-    questionCountLabel: 'Simulasi Penuh SKD 110 Soal + SKB Teknis + Fokus TWK/TIU/TKP',
+    questionCountLabel: 'Tryout Penuh SKD 110 Soal + SKB Teknis + Fokus TWK/TIU/TKP',
     passingGradeSummary:
       'Wajib Lulus 3 Subtes SKD: TWK min. 65 · TIU min. 80 · TKP min. 166 (Total min. 311, Skor Aman ≥ 435/550).',
     bestStrategy:
@@ -178,10 +201,12 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     formationResearch2027:
       'Lowongan CPNS Reguler Terbanyak (~320.000+ kursi): 100% kelulusan ditentukan skor murni layar CAT BKN (SKD 40% + SKB CAT 60%) di Kementerian Pusat, IKN & Pemda.',
     features: [
-      'Simulasi penuh SKD CAT BKN (110 soal · 100 menit)',
+      'Tryout penuh SKD CAT BKN (110 soal · 100 menit)',
       'Latihan hitung cepat TIU, penalaran TWK & pemetaan skor TKP',
       'Materi SKB CAT Auditor, Pranata Komputer, Analis & Arsiparis',
-      'Pembahasan terstruktur & analisis pemeringkatan ambang batas'
+      'Pembahasan terstruktur & analisis pemeringkatan ambang batas',
+      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
+      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
     examPackageIds: [
       'simulasi-110',
@@ -203,113 +228,118 @@ export const DEFAULT_PUBLIC_CONTENT_2027: PublicContent2027 = {
   heroTitle:
     'Selisih 1 Poin Menentukan NIP Anda di 2027. Fokus di Paket Bidang Formasi Anda.',
   heroDescription:
-    'Simulasi CAT BKN CPNS dan PPPK dengan timer asli, hitung ambang batas otomatis, dan pembahasan ringkas sesuai formasi yang Anda lamar.',
+    'Tryout CAT BKN CPNS dan PPPK dengan timer asli, hitung ambang batas otomatis, dan pembahasan ringkas sesuai formasi yang Anda lamar.',
   heroFootnote: 'Uji coba dulu soal gratis tanpa akun!',
   heroTargetScore: '458 / 550',
   whatsappAdmin: ADMIN_WHATSAPP_NUMBER
 };
 
-export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = [
-  {
-    id: 'usr-admin-1',
-    name: 'Administrator Utama',
-    email: 'idstudihome@gmail.com',
-    whatsapp: '6285111581115',
-    role: 'admin',
-    packageId: 'paket-pppk-guru-bidang',
-    packageTitle: 'Akses Penuh Administrator',
-    loginCode: '858585',
-    enabled: true,
-    approvedAt: '2026-11-26T10:00:00.000Z'
-  },
-  {
-    id: 'usr-guru-1',
-    name: 'Rina Kartika, S.Pd.',
-    email: 'rina.guru@siapasn.id',
-    whatsapp: '6281234567801',
-    role: 'participant',
-    packageId: 'paket-pppk-guru-bidang',
-    packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
-    loginCode: '84920173',
-    enabled: true,
-    approvedAt: '2026-11-26T15:10:00.000Z'
-  },
-  {
-    id: 'usr-nakes-1',
-    name: 'dr. Sinta Wulandari',
-    email: 'sinta.nakes@siapasn.id',
-    whatsapp: '6281234567803',
-    role: 'participant',
-    packageId: 'paket-pppk-nakes',
-    packageTitle: 'Paket PPPK-PNS Tenaga Kesehatan',
-    loginCode: '73619042',
-    enabled: true,
-    approvedAt: '2026-11-26T16:20:00.000Z'
-  },
-  {
-    id: 'usr-nonguru-1',
-    name: 'Budi Santoso, S.AP.',
-    email: 'budi.teknis@siapasn.id',
-    whatsapp: '6281234567802',
-    role: 'participant',
-    packageId: 'paket-non-guru',
-    packageTitle: 'Paket Non-Guru',
-    loginCode: '59204816',
-    enabled: true,
-    approvedAt: '2026-11-26T12:45:00.000Z'
-  },
-  {
-    id: 'usr-cpns-1',
-    name: 'Dimas Pratama, S.Kom.',
-    email: 'dimas.cpns@siapasn.id',
-    whatsapp: '6281234567804',
-    role: 'participant',
-    packageId: 'paket-cpns-teknis',
-    packageTitle: 'Paket CPNS & Bidang Teknis Lainnya',
-    loginCode: '61840295',
-    enabled: true,
-    approvedAt: '2026-11-26T17:00:00.000Z'
-  }
-];
+// Dev-only sandbox accounts & sample orders — strictly tree-shaken out of production bundles (import.meta.env.DEV === false in prod build)
+export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = import.meta.env.DEV
+  ? [
+      {
+        id: 'usr-admin-1',
+        name: 'Administrator Sandbox',
+        email: 'admin.demo@siapasn.local',
+        whatsapp: '6281200000000',
+        role: 'admin',
+        packageId: 'paket-pppk-guru-bidang',
+        packageTitle: 'Akses Penuh Administrator',
+        loginCode: 'DEV-ADMIN-2027',
+        enabled: true,
+        approvedAt: '2026-11-26T10:00:00.000Z'
+      },
+      {
+        id: 'usr-guru-1',
+        name: 'Rina Kartika, S.Pd.',
+        email: 'rina.guru@siapasn.local',
+        whatsapp: '6281234567801',
+        role: 'participant',
+        packageId: 'paket-pppk-guru-bidang',
+        packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+        loginCode: 'DEV-GURU-01',
+        enabled: true,
+        approvedAt: '2026-11-26T15:10:00.000Z'
+      },
+      {
+        id: 'usr-nakes-1',
+        name: 'dr. Sinta Wulandari',
+        email: 'sinta.nakes@siapasn.local',
+        whatsapp: '6281234567803',
+        role: 'participant',
+        packageId: 'paket-pppk-nakes',
+        packageTitle: 'Paket PPPK-PNS Tenaga Kesehatan',
+        loginCode: 'DEV-NAKES-01',
+        enabled: true,
+        approvedAt: '2026-11-26T16:20:00.000Z'
+      },
+      {
+        id: 'usr-nonguru-1',
+        name: 'Budi Santoso, S.AP.',
+        email: 'budi.teknis@siapasn.local',
+        whatsapp: '6281234567802',
+        role: 'participant',
+        packageId: 'paket-non-guru',
+        packageTitle: 'Paket Non-Guru',
+        loginCode: 'DEV-NONGURU-01',
+        enabled: true,
+        approvedAt: '2026-11-26T12:45:00.000Z'
+      },
+      {
+        id: 'usr-cpns-1',
+        name: 'Dimas Pratama, S.Kom.',
+        email: 'dimas.cpns@siapasn.local',
+        whatsapp: '6281234567804',
+        role: 'participant',
+        packageId: 'paket-cpns-teknis',
+        packageTitle: 'Paket CPNS & Bidang Teknis Lainnya',
+        loginCode: 'DEV-CPNS-01',
+        enabled: true,
+        approvedAt: '2026-11-26T17:00:00.000Z'
+      }
+    ]
+  : [];
 
-export const DEFAULT_ORDERS_2027: OrderRecord2027[] = [
-  {
-    id: 'ORD-2027-903',
-    buyerName: 'Dewi Lestari, S.Pd.',
-    buyerEmail: 'dewi.lestari@gmail.com',
-    buyerWhatsapp: '081298765432',
-    packageId: 'paket-pppk-guru-bidang',
-    packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
-    amount: 149000,
-    status: 'pending',
-    loginCode: '',
-    createdAt: '2026-11-26T19:30:00.000Z'
-  },
-  {
-    id: 'ORD-2027-902',
-    buyerName: 'Rina Kartika, S.Pd.',
-    buyerEmail: 'rina.guru@siapasn.id',
-    buyerWhatsapp: '081234567801',
-    packageId: 'paket-pppk-guru-bidang',
-    packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
-    amount: 149000,
-    status: 'approved',
-    loginCode: '84920173',
-    createdAt: '2026-11-26T15:10:00.000Z'
-  },
-  {
-    id: 'ORD-2027-901',
-    buyerName: 'Budi Santoso, S.AP.',
-    buyerEmail: 'budi.teknis@siapasn.id',
-    buyerWhatsapp: '081234567802',
-    packageId: 'paket-non-guru',
-    packageTitle: 'Paket Non-Guru',
-    amount: 139000,
-    status: 'approved',
-    loginCode: '59204816',
-    createdAt: '2026-11-26T12:45:00.000Z'
-  }
-];
+export const DEFAULT_ORDERS_2027: OrderRecord2027[] = import.meta.env.DEV
+  ? [
+      {
+        id: 'ORD-2027-903',
+        buyerName: 'Dewi Lestari, S.Pd.',
+        buyerEmail: 'dewi.lestari@siapasn.local',
+        buyerWhatsapp: '081298765432',
+        packageId: 'paket-pppk-guru-bidang',
+        packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+        amount: 149000,
+        status: 'pending',
+        loginCode: '',
+        createdAt: '2026-11-26T19:30:00.000Z'
+      },
+      {
+        id: 'ORD-2027-902',
+        buyerName: 'Rina Kartika, S.Pd.',
+        buyerEmail: 'rina.guru@siapasn.local',
+        buyerWhatsapp: '081234567801',
+        packageId: 'paket-pppk-guru-bidang',
+        packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+        amount: 149000,
+        status: 'approved',
+        loginCode: 'DEV-GURU-01',
+        createdAt: '2026-11-26T15:10:00.000Z'
+      },
+      {
+        id: 'ORD-2027-901',
+        buyerName: 'Budi Santoso, S.AP.',
+        buyerEmail: 'budi.teknis@siapasn.local',
+        buyerWhatsapp: '081234567802',
+        packageId: 'paket-non-guru',
+        packageTitle: 'Paket Non-Guru',
+        amount: 139000,
+        status: 'approved',
+        loginCode: 'DEV-NONGURU-01',
+        createdAt: '2026-11-26T12:45:00.000Z'
+      }
+    ]
+  : [];
 
 export const DEFAULT_TESTIMONIALS_2027: Testimonial2027[] = [
   {
@@ -320,7 +350,7 @@ export const DEFAULT_TESTIMONIALS_2027: Testimonial2027[] = [
   {
     id: 'testi-2',
     name: 'Dedi Kurniawan, S.Pd. — PPPK Guru Matematika SMP',
-    text: 'Simulasi CAT-nya beneran mirip waktu tes kemarin. Pembahasan alih status PPPK ke PNS juga ngebantu banget buat persiapan tahun depan.'
+    text: 'Tryout CAT-nya beneran mirip waktu tes kemarin. Pembahasan alih status PPPK ke PNS juga ngebantu banget buat persiapan tahun depan.'
   },
   {
     id: 'testi-3',
@@ -350,7 +380,7 @@ export const DEFAULT_TESTIMONIALS_2027: Testimonial2027[] = [
   {
     id: 'testi-8',
     name: 'Wahyu Pratama, S.Pd. — PPPK Guru PJOK SD',
-    text: 'Dari skor awal masih pas-pasan, sekarang simulasi sudah tembus di atas ambang batas. Tampilan aplikasinya juga bersih dan ringan di HP.'
+    text: 'Dari skor awal masih pas-pasan, sekarang tryout sudah tembus di atas ambang batas. Tampilan aplikasinya juga bersih dan ringan di HP.'
   },
   {
     id: 'testi-9',
@@ -385,7 +415,7 @@ export const DEFAULT_TESTIMONIALS_2027: Testimonial2027[] = [
   {
     id: 'testi-15',
     name: 'Rizky Ramadhan — PPPK Operator Layanan Operasional',
-    text: 'Dulu takut sama soal prosedur operasional dan pelayanan publik. Setelah coba simulasi di sini jadi paham trik pilih jawaban tertinggi.'
+    text: 'Dulu takut sama soal prosedur operasional dan pelayanan publik. Setelah coba tryout di sini jadi paham trik pilih jawaban tertinggi.'
   },
   {
     id: 'testi-16',
@@ -411,8 +441,19 @@ const DEFAULT_STATE: LocalCatState = {
 };
 
 export function generateEightDigitLoginCode(): string {
-  const num = Math.floor(10000000 + Math.random() * 90000000);
-  return String(num);
+  const range = 90000000;
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    // Rejection sampling eliminates modulo bias for cryptographically uniform 8-digit codes
+    const limit = 0x100000000 - (0x100000000 % range);
+    const buf = new Uint32Array(1);
+    let value = 0;
+    do {
+      crypto.getRandomValues(buf);
+      value = buf[0];
+    } while (value >= limit);
+    return String(10000000 + (value % range));
+  }
+  return String(Math.floor(10000000 + Math.random() * range));
 }
 
 export function generateLoginCodeForPackage(
@@ -451,6 +492,33 @@ export function buildWhatsAppConfirmationUrl(params: {
   const message =
     `Halo Admin, saya sudah melakukan pembayaran. Produk: ${params.packageTitle} Nama: ${nameText} Email Login: ${emailText} No. WhatsApp: ${waText} Berikut saya lampirkan bukti pembayaran:\n\n` +
     `Terima kasih.`;
+  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildAdminConfirmPackageWaUrl(params: {
+  packageTitle: string;
+  amount: number;
+  buyerName?: string;
+  buyerEmail?: string;
+  buyerWhatsapp?: string;
+  whatsappNumber?: string;
+}): string {
+  const targetPhone =
+    normalizeWhatsappPhone(params.whatsappNumber || ADMIN_WHATSAPP_NUMBER) ||
+    ADMIN_WHATSAPP_NUMBER;
+  const cleanName = (params.buyerName || '').trim();
+  const cleanEmail = (params.buyerEmail || '').trim();
+  const cleanWa = (params.buyerWhatsapp || '').trim();
+  const detailParts: string[] = [];
+  if (cleanName) detailParts.push(`Nama: ${cleanName}`);
+  if (cleanEmail) detailParts.push(`Email: ${cleanEmail}`);
+  if (cleanWa) detailParts.push(`No. HP/WA: ${cleanWa}`);
+  const detailLine = detailParts.length > 0 ? `\n${detailParts.join('\n')}` : '';
+  const message =
+    `Halo Admin CAT Siap ASN, saya ingin konfirmasi pembayaran & aktivasi akun untuk:\n` +
+    `Paket: ${params.packageTitle}\n` +
+    `Nominal Promo: ${formatRupiah(params.amount)}${detailLine}\n\n` +
+    `Mohon bantu aktivasi akun dan pengiriman kode masuknya. Terima kasih.`;
   return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
 }
 
@@ -606,30 +674,24 @@ export function migrateState(raw: unknown): LocalCatState {
     testimonials = structuredClone(DEFAULT_TESTIMONIALS_2027);
   }
 
-  const orders: OrderRecord2027[] = Array.isArray(obj.orders)
-    ? obj.orders.map(o => ({
-        ...o,
-        buyerWhatsapp: o.buyerWhatsapp || '081234567890'
-      }))
-    : structuredClone(DEFAULT_ORDERS_2027);
+  const orders: OrderRecord2027[] = isProdMode()
+    ? []
+    : Array.isArray(obj.orders)
+      ? obj.orders.map(o => ({
+          ...o,
+          buyerWhatsapp: o.buyerWhatsapp || '081234567890'
+        }))
+      : structuredClone(DEFAULT_ORDERS_2027);
 
   let managedUsers: ManagedUser2027[];
-  if (Array.isArray(obj.managedUsers) && obj.managedUsers.length > 0) {
-    const existingList = obj.managedUsers.map(u => {
-      if (u.id === 'usr-admin-1' || u.role === 'admin') {
-        return {
-          ...u,
-          email: 'idstudihome@gmail.com',
-          loginCode: '858585',
-          whatsapp: u.whatsapp || '6285111581115',
-          enabled: true
-        };
-      }
-      return {
-        ...u,
-        whatsapp: u.whatsapp || '081234567890'
-      };
-    });
+  if (isProdMode()) {
+    // Produksi menggunakan autentikasi server Supabase — jangan menyuntikkan akun default lokal
+    managedUsers = [];
+  } else if (Array.isArray(obj.managedUsers) && obj.managedUsers.length > 0) {
+    const existingList = obj.managedUsers.map(u => ({
+      ...u,
+      whatsapp: u.whatsapp || '081234567890'
+    }));
     const existingEmails = new Set(existingList.map(u => u.email.toLowerCase()));
     const missingDefaults = DEFAULT_MANAGED_USERS_2027.filter(
       d => !existingEmails.has(d.email.toLowerCase())
@@ -680,10 +742,10 @@ export function migrateState(raw: unknown): LocalCatState {
 export function loadLocalCatState(): LocalCatState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_STATE);
+    if (!raw) return migrateState({});
     return migrateState(JSON.parse(raw));
   } catch {
-    return structuredClone(DEFAULT_STATE);
+    return migrateState({});
   }
 }
 
@@ -969,17 +1031,36 @@ export function regenerateUserLoginCode(userId: string): {
   return { user: updatedUser, users: state.managedUsers, orders: state.orders };
 }
 
+export function isValidLoginIdentifier(identifierInput: string): boolean {
+  const trimmed = (identifierInput || '').trim();
+  if (!trimmed) return false;
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+  if (isEmail) return true;
+  const looksLikePhone = /^[+0-9\s()-]+$/.test(trimmed);
+  const normWa = normalizeWhatsappPhone(trimmed);
+  return looksLikePhone && normWa.length >= 9 && normWa.length <= 15;
+}
+
 export function isPendingApprovalUser(identifierInput: string): boolean {
+  if (!isValidLoginIdentifier(identifierInput)) return false;
   const state = loadLocalCatState();
   const cleanId = identifierInput.trim().toLowerCase();
   const normWa = normalizeWhatsappPhone(identifierInput);
-  if (!cleanId) return false;
-  return state.managedUsers.some(
+  const isPhone = /^[+0-9\s()-]+$/.test(identifierInput.trim());
+
+  const pendingUser = state.managedUsers.some(
     u =>
-      !u.enabled &&
+      (!u.enabled || !u.approvedAt?.trim() || !u.loginCode?.trim()) &&
       (u.email.toLowerCase() === cleanId ||
-        u.name.toLowerCase() === cleanId ||
-        (normWa && normalizeWhatsappPhone(u.whatsapp) === normWa))
+        (isPhone && normWa.length >= 9 && normalizeWhatsappPhone(u.whatsapp) === normWa))
+  );
+  if (pendingUser) return true;
+
+  return state.orders.some(
+    o =>
+      o.status === 'pending' &&
+      (o.buyerEmail.toLowerCase() === cleanId ||
+        (isPhone && normWa.length >= 9 && normalizeWhatsappPhone(o.buyerWhatsapp) === normWa))
   );
 }
 
@@ -987,27 +1068,52 @@ export function authenticateLocalUser(
   identifierInput: string,
   codeInput: string
 ): ManagedUser2027 | null {
+  if (isProdMode()) return null;
+  if (!isValidLoginIdentifier(identifierInput)) return null;
+
   const state = loadLocalCatState();
   const cleanId = identifierInput.trim().toLowerCase();
-  const normWa = normalizeWhatsappPhone(identifierInput);
+  const isPhone = /^[+0-9\s()-]+$/.test(identifierInput.trim());
+  const normWa = isPhone ? normalizeWhatsappPhone(identifierInput) : '';
   const cleanCode = codeInput.trim().toUpperCase();
-  if (!cleanId || !cleanCode) return null;
+  if (!cleanId || cleanCode.length < 6) return null;
 
   const matched = state.managedUsers.find(u => {
-    if (!u.enabled) return false;
-    if (u.role === 'admin') {
-      return (
-        u.email.toLowerCase() === cleanId &&
-        u.loginCode.trim().toUpperCase() === cleanCode
-      );
-    }
-    const idMatches =
-      u.email.toLowerCase() === cleanId ||
-      u.name.toLowerCase() === cleanId ||
-      (normWa.length >= 8 && normalizeWhatsappPhone(u.whatsapp) === normWa);
-    if (!idMatches) return false;
+    // Wajib sudah diaktivasi oleh Admin (enabled === true, approvedAt terisi, dan kode masuk aktif)
+    if (!u.enabled || !u.approvedAt?.trim()) return false;
     const storedCode = u.loginCode.trim().toUpperCase();
-    return storedCode === cleanCode;
+    if (!storedCode || storedCode !== cleanCode) return false;
+
+    const emailMatches = u.email.toLowerCase() === cleanId;
+    const phoneMatches =
+      isPhone &&
+      normWa.length >= 9 &&
+      normalizeWhatsappPhone(u.whatsapp) === normWa;
+
+    if (u.role === 'admin') {
+      return emailMatches || phoneMatches;
+    }
+
+    if (!emailMatches && !phoneMatches) return false;
+
+    // Jika peserta memiliki catatan order, pastikan ada order berstatus approved dengan kode cocok
+    const userOrders = state.orders.filter(
+      o =>
+        o.buyerEmail.toLowerCase() === u.email.toLowerCase() ||
+        (u.whatsapp &&
+          normalizeWhatsappPhone(o.buyerWhatsapp) ===
+            normalizeWhatsappPhone(u.whatsapp))
+    );
+    if (userOrders.length > 0) {
+      const hasApprovedOrder = userOrders.some(
+        o =>
+          o.status === 'approved' &&
+          o.loginCode.trim().toUpperCase() === storedCode
+      );
+      if (!hasApprovedOrder) return false;
+    }
+
+    return true;
   });
   if (!matched) return null;
 
@@ -1024,42 +1130,63 @@ export function authenticateLocalUser(
 }
 
 export function getActiveManagedUser(): ManagedUser2027 | null {
+  if (isProdMode()) return null;
   const state = loadLocalCatState();
-  if (!state.localVipRole) return null;
-  if (state.activeMemberEmail) {
-    const found = state.managedUsers.find(
-      u => u.email.toLowerCase() === state.activeMemberEmail?.toLowerCase()
-    );
-    if (found) return found;
-  }
-  return (
-    state.managedUsers.find(u => u.role === state.localVipRole) ||
-    state.managedUsers[0] ||
-    null
+  if (!state.localVipRole || !state.activeMemberEmail) return null;
+  const found = state.managedUsers.find(
+    u =>
+      u.email.toLowerCase() === state.activeMemberEmail?.toLowerCase() &&
+      u.enabled &&
+      Boolean(u.approvedAt?.trim()) &&
+      Boolean(u.loginCode?.trim())
   );
+  if (!found) return null;
+  if (state.activePackageId && found.role === 'admin') {
+    const pkg = state.salesPackages.find(p => p.id === state.activePackageId);
+    if (pkg) {
+      return { ...found, packageId: pkg.id, packageTitle: pkg.title };
+    }
+  }
+  return found;
 }
 
 export function getLocalVipRole(): 'participant' | 'admin' | null {
-  return loadLocalCatState().localVipRole;
+  if (isProdMode()) return null;
+  const active = getActiveManagedUser();
+  return active ? active.role : null;
+}
+
+export function setAdminPreviewPackage(packageId: string): ManagedUser2027 | null {
+  if (isProdMode()) return null;
+  const state = loadLocalCatState();
+  const active = getActiveManagedUser();
+  if (!active || active.role !== 'admin') return null;
+  state.activePackageId = packageId;
+  saveLocalCatState(state);
+  return getActiveManagedUser();
 }
 
 export function setLocalVipRole(
   role: 'participant' | 'admin' | null,
   packageId?: string
 ): void {
+  if (isProdMode() && role !== null) return;
   const state = loadLocalCatState();
-  state.localVipRole = role;
   if (!role) {
+    state.localVipRole = null;
     state.activeMemberEmail = null;
     state.activePackageId = null;
-  } else {
-    const fallbackUser = state.managedUsers.find(u => u.role === role);
-    if (fallbackUser) {
-      state.activeMemberEmail = fallbackUser.email;
-      state.activePackageId = packageId || fallbackUser.packageId;
+    saveLocalCatState(state);
+    return;
+  }
+  // Hanya izinkan perubahan paket jika sudah ada sesi admin aktif; jangan pernah auto-login peserta tanpa kode aktivasi
+  if (role === 'admin') {
+    const currentAdmin = getActiveManagedUser();
+    if (currentAdmin?.role === 'admin') {
+      state.activePackageId = packageId || currentAdmin.packageId;
+      saveLocalCatState(state);
     }
   }
-  saveLocalCatState(state);
 }
 
 export function formatRupiah(amount: number): string {
@@ -1093,76 +1220,121 @@ export function setAttemptFlags(
 }
 
 export function calculateAttemptResult(attempt: Attempt, fullQuestions: Question[]): Result {
-  let TWK = 0;
-  let TIU = 0;
-  let TKP = 0;
-  let TEKNIS = 0;
-  let MANAJERIAL = 0;
-  let SOSIOKULTURAL = 0;
-  let WAWANCARA = 0;
-  let answered = 0;
-  const counts: Record<string, number> = { TWK: 0, TIU: 0, TKP: 0 };
-
-  for (const q of fullQuestions) {
-    counts[q.category] = (counts[q.category] || 0) + 1;
-    if (q.subTrack) {
-      counts[q.subTrack] = (counts[q.subTrack] || 0) + 1;
-    }
-    const ans = attempt.answers[q.code];
-    let pts = 0;
-    if (ans?.option) {
-      answered += 1;
-      const opt = q.options.find(o => o.id === ans.option);
-      pts = opt?.score ?? 0;
-    }
-    if (q.category === 'TWK') TWK += pts;
-    else if (q.category === 'TIU') TIU += pts;
-    else TKP += pts;
-
-    if (q.subTrack === 'TEKNIS') TEKNIS += pts;
-    else if (q.subTrack === 'MANAJERIAL') MANAJERIAL += pts;
-    else if (q.subTrack === 'SOSIOKULTURAL') SOSIOKULTURAL += pts;
-    else if (q.subTrack === 'WAWANCARA') WAWANCARA += pts;
-  }
-
-  const total = TWK + TIU + TKP;
-  const maximum = fullQuestions.length * 5;
-  let passed: boolean | null = null;
-  if (attempt.official_format) {
-    passed = TWK >= 65 && TIU >= 80 && TKP >= 166;
-  } else if (attempt.exam_track === 'PPPK' || attempt.package_id === 'pppk-kompetensi-25') {
-    const mansos = MANAJERIAL + SOSIOKULTURAL;
-    passed = TEKNIS >= 35 && mansos >= 38 && WAWANCARA >= 20;
-  }
-
-  return {
-    TWK,
-    TIU,
-    TKP,
-    TEKNIS,
-    MANAJERIAL,
-    SOSIOKULTURAL,
-    WAWANCARA,
-    total,
-    maximum,
-    answered,
-    count: fullQuestions.length,
-    counts,
-    passed,
-    finished_at: new Date().toISOString()
-  };
+  return evaluateBknAttemptResult(attempt, fullQuestions);
 }
 
-export function startLocalAttempt(packageId: string): Attempt {
+function hydrateFullQuestionsForAttempt(attempt: Attempt): Question[] {
+  const bankQuestions = attempt.package_id
+    ? getQuestionsForPackage2027(attempt.package_id, {
+        pppkTeknisMode: attempt.pppk_teknis_mode
+      })
+    : [];
+  const byCode = new Map(bankQuestions.map(q => [q.code, q]));
+  return attempt.questions.map(q => {
+    const full = byCode.get(q.code);
+    return full ? structuredClone(full) : q;
+  });
+}
+
+function verifyCanonicalFinishedResult(attempt: Attempt): boolean {
+  if (attempt.status === 'active' || !attempt.package_id) {
+    return false;
+  }
+  const hasBank = PACKAGES_2027.some(p => p.id === attempt.package_id);
+  if (!hasBank) return false;
+  const fullQuestions = hydrateFullQuestionsForAttempt(attempt);
+  const canonical = calculateAttemptResult(attempt, fullQuestions);
+  const preservedFinishedAt = attempt.result?.finished_at || canonical.finished_at;
+  const expected: Result = { ...canonical, finished_at: preservedFinishedAt };
+  const current = attempt.result;
+  const tampered =
+    !current ||
+    current.total !== expected.total ||
+    current.maximum !== expected.maximum ||
+    current.passed !== expected.passed ||
+    current.TWK !== expected.TWK ||
+    current.TIU !== expected.TIU ||
+    current.TKP !== expected.TKP ||
+    current.TEKNIS !== expected.TEKNIS ||
+    current.MANAJERIAL !== expected.MANAJERIAL ||
+    current.SOSIOKULTURAL !== expected.SOSIOKULTURAL ||
+    current.WAWANCARA !== expected.WAWANCARA;
+  if (!tampered) return false;
+  attempt.questions = fullQuestions;
+  attempt.result = expected;
+  return true;
+}
+
+function resolveExpiredOrAdvanceBlock(attempt: Attempt, nowMs: number): boolean {
+  if (attempt.status !== 'active' || Date.parse(attempt.expires_at) > nowMs) {
+    return false;
+  }
+
+  // If Block 1 (Kompetensi) expired and Block 2 (Wawancara) exists, auto-advance & lock Block 1!
+  if (hasNextExamBlock(attempt)) {
+    const advanced = advanceToNextExamBlock(attempt, nowMs);
+    if (advanced) {
+      attempt.exam_blocks = advanced.exam_blocks;
+      attempt.active_block_index = advanced.active_block_index;
+      attempt.expires_at = advanced.expires_at;
+      attempt.server_now = advanced.server_now;
+      return true;
+    }
+  }
+
+  const fullQuestions = hydrateFullQuestionsForAttempt(attempt);
+  attempt.status = 'expired';
+  attempt.questions = fullQuestions;
+  attempt.result = calculateAttemptResult(attempt, fullQuestions);
+  return true;
+}
+
+export type StartLocalAttemptOptions = {
+  cpnsFormation?: CpnsFormationCategory;
+  pppkTeknisMode?: PppkTeknisScoringMode;
+};
+
+export function startLocalAttempt(
+  packageId: string,
+  options?: StartLocalAttemptOptions
+): Attempt {
   const state = loadLocalCatState();
   const pkg = PACKAGES_2027.find(p => p.id === packageId) || PACKAGES_2027[0];
-  const questions = structuredClone(getQuestionsForPackage2027(pkg.id));
+  const isPppk = isPppkTrack(pkg.exam_track, pkg.id);
+  const cpnsFormation = normalizeCpnsFormation(options?.cpnsFormation);
+  const pppkTeknisMode: PppkTeknisScoringMode | undefined = isPppk
+    ? options?.pppkTeknisMode || pkg.pppk_teknis_mode || 'BINARY_5_0'
+    : undefined;
+
+  const rawQuestions = structuredClone(
+    getQuestionsForPackage2027(pkg.id, { pppkTeknisMode })
+  );
+  const questions =
+    pkg.mode === 'exam'
+      ? stripQuestionSecretsForActiveExam(rawQuestions)
+      : rawQuestions;
   const nowMs = Date.now();
   const rawId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : `${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const id = `local-${rawId}`;
+
+  // Official BKN duration & 2-stage locked blocks
+  const examBlocks =
+    isPppk && pkg.mode === 'exam' && pkg.supports_two_stage_blocks
+      ? buildPppkTwoStageBlocks(rawQuestions, nowMs, {
+          block1DurationSeconds:
+            pkg.id === 'pppk-resmi-145' ? 7200 : Math.max(600, pkg.duration - 600),
+          block2DurationSeconds: 600
+        })
+      : undefined;
+
+  const durationSeconds = isPppk
+    ? examBlocks?.[0]?.durationSeconds ?? pkg.duration
+    : pkg.official_format
+      ? getCpnsDurationSeconds(cpnsFormation, pkg.duration)
+      : pkg.duration;
 
   const attempt: Attempt = {
     id,
@@ -1171,7 +1343,7 @@ export function startLocalAttempt(packageId: string): Attempt {
     mode: pkg.mode,
     status: 'active',
     started_at: new Date(nowMs).toISOString(),
-    expires_at: new Date(nowMs + pkg.duration * 1000).toISOString(),
+    expires_at: new Date(nowMs + durationSeconds * 1000).toISOString(),
     server_now: new Date(nowMs).toISOString(),
     revision: 0,
     questions,
@@ -1180,13 +1352,37 @@ export function startLocalAttempt(packageId: string): Attempt {
     official_format: pkg.official_format,
     is_local: true,
     exam_track: pkg.exam_track || 'CPNS',
+    cpns_formation: isPppk ? undefined : cpnsFormation,
+    pppk_teknis_mode: pppkTeknisMode,
+    exam_blocks: examBlocks,
+    active_block_index: examBlocks ? 0 : undefined,
     pin_session: state.profile.pinSession
   };
 
   state.attempts[id] = attempt;
   state.flagsByAttempt[id] = {};
   saveLocalCatState(state);
-  return attempt;
+  return structuredClone(attempt);
+}
+
+export function advanceLocalAttemptBlock(attemptId: string): Attempt {
+  const state = loadLocalCatState();
+  const attempt = state.attempts[attemptId];
+  if (!attempt) {
+    throw new Error('Sesi simulasi lokal tidak ditemukan.');
+  }
+  const nowMs = Date.now();
+  attempt.server_now = new Date(nowMs).toISOString();
+  if (attempt.status !== 'active') {
+    return structuredClone(attempt);
+  }
+  const advanced = advanceToNextExamBlock(attempt, nowMs);
+  if (!advanced) {
+    return finalizeLocalAttempt(attemptId);
+  }
+  state.attempts[attemptId] = advanced;
+  saveLocalCatState(state);
+  return structuredClone(advanced);
 }
 
 export function getLocalAttempt(attemptId: string): Attempt {
@@ -1197,9 +1393,11 @@ export function getLocalAttempt(attemptId: string): Attempt {
   }
   const nowMs = Date.now();
   attempt.server_now = new Date(nowMs).toISOString();
-  if (attempt.status === 'active' && Date.parse(attempt.expires_at) <= nowMs) {
-    attempt.status = 'expired';
-    attempt.result = calculateAttemptResult(attempt, attempt.questions);
+  let mutated = resolveExpiredOrAdvanceBlock(attempt, nowMs);
+  if (attempt.status !== 'active' && verifyCanonicalFinishedResult(attempt)) {
+    mutated = true;
+  }
+  if (mutated) {
     state.attempts[attemptId] = attempt;
     saveLocalCatState(state);
   }
@@ -1208,7 +1406,8 @@ export function getLocalAttempt(attemptId: string): Attempt {
 
 export function resumeLocalAttemptWithRemainingSeconds(
   attemptId: string,
-  remainingSeconds: number
+  remainingSeconds: number,
+  options?: { allowExtendPastCurrentExpiry?: boolean }
 ): Attempt | null {
   const state = loadLocalCatState();
   const attempt = state.attempts[attemptId];
@@ -1216,7 +1415,31 @@ export function resumeLocalAttemptWithRemainingSeconds(
     return null;
   }
   const nowMs = Date.now();
-  const safeSeconds = Math.max(1, Math.floor(remainingSeconds));
+  const pkg = PACKAGES_2027.find(p => p.id === attempt.package_id);
+  const activeBlock = attempt.exam_blocks?.[attempt.active_block_index ?? 0];
+  const maxDuration =
+    activeBlock?.durationSeconds ||
+    (attempt.cpns_formation === 'DISABILITAS_NETRA' ? 7800 : pkg?.duration || 7800);
+  const requestedSeconds = Math.max(
+    1,
+    Math.floor(Number.isFinite(remainingSeconds) ? remainingSeconds : 1)
+  );
+  let ceilingSeconds = maxDuration;
+  if (!options?.allowExtendPastCurrentExpiry) {
+    const existingExpiryMs = Date.parse(attempt.expires_at);
+    if (Number.isFinite(existingExpiryMs)) {
+      const authoritativeRemaining = Math.ceil((existingExpiryMs - nowMs) / 1000);
+      if (authoritativeRemaining <= 0) {
+        if (resolveExpiredOrAdvanceBlock(attempt, nowMs)) {
+          state.attempts[attemptId] = attempt;
+          saveLocalCatState(state);
+        }
+        return attempt.status === 'active' ? structuredClone(attempt) : null;
+      }
+      ceilingSeconds = Math.min(maxDuration, authoritativeRemaining);
+    }
+  }
+  const safeSeconds = Math.min(ceilingSeconds, requestedSeconds);
   attempt.server_now = new Date(nowMs).toISOString();
   attempt.expires_at = new Date(nowMs + safeSeconds * 1000).toISOString();
   state.attempts[attemptId] = attempt;
@@ -1232,15 +1455,19 @@ export function saveLocalAnswer(attemptId: string, code: string, option: string)
   }
   const nowMs = Date.now();
   attempt.server_now = new Date(nowMs).toISOString();
-  if (attempt.status === 'active' && Date.parse(attempt.expires_at) <= nowMs) {
-    attempt.status = 'expired';
-    attempt.result = calculateAttemptResult(attempt, attempt.questions);
+  if (resolveExpiredOrAdvanceBlock(attempt, nowMs)) {
     state.attempts[attemptId] = attempt;
     saveLocalCatState(state);
-    return structuredClone(attempt);
+    if (attempt.status !== 'active') {
+      return structuredClone(attempt);
+    }
   }
   if (attempt.status !== 'active') {
     return structuredClone(attempt);
+  }
+  // Enforce locked-block discipline: answers outside the currently active block cannot be modified
+  if (!isQuestionInActiveBlock(attempt, code)) {
+    throw new Error('Blok soal sebelumnya sudah dikunci dan tidak dapat diubah lagi.');
   }
   if (attempt.mode === 'learn' && attempt.answers[code]) {
     throw new Error('Jawaban latihan sudah diperiksa dan tidak dapat diubah.');
@@ -1264,8 +1491,10 @@ export function finalizeLocalAttempt(attemptId: string): Attempt {
   const nowMs = Date.now();
   attempt.server_now = new Date(nowMs).toISOString();
   if (attempt.status === 'active') {
+    const fullQuestions = hydrateFullQuestionsForAttempt(attempt);
     attempt.status = 'submitted';
-    attempt.result = calculateAttemptResult(attempt, attempt.questions);
+    attempt.questions = fullQuestions;
+    attempt.result = calculateAttemptResult(attempt, fullQuestions);
     state.attempts[attemptId] = attempt;
     saveLocalCatState(state);
   }
@@ -1277,9 +1506,10 @@ export function getLocalHistory(): Attempt[] {
   const nowMs = Date.now();
   let mutated = false;
   const list = Object.values(state.attempts).map(a => {
-    if (a.status === 'active' && Date.parse(a.expires_at) <= nowMs) {
-      a.status = 'expired';
-      a.result = calculateAttemptResult(a, a.questions);
+    if (resolveExpiredOrAdvanceBlock(a, nowMs)) {
+      mutated = true;
+    }
+    if (a.status !== 'active' && verifyCanonicalFinishedResult(a)) {
       mutated = true;
     }
     return a;

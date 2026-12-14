@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   Copy,
   MessageCircle,
   QrCode,
@@ -10,11 +9,11 @@ import {
 } from 'lucide-react';
 import {
   ADMIN_WHATSAPP_NUMBER,
+  buildAdminConfirmPackageWaUrl,
   buildWhatsAppConfirmationUrl,
   createOrder,
   formatRupiah
 } from '../engine/localCatStorage';
-import { isProdMode } from '../api';
 import type {
   OrderRecord2027,
   PromoConfig2027,
@@ -28,7 +27,6 @@ type QrisCheckoutModalProps = {
   singlePackageMode?: boolean;
   onClose: () => void;
   onOpenLogin: () => void;
-  onActivateVip: (packageId?: string) => void;
   onOrderCreated?: (order: OrderRecord2027) => void;
   onConfirmNotice?: (message: string) => void;
 };
@@ -51,7 +49,6 @@ export default function QrisCheckoutModal({
   singlePackageMode = true,
   onClose,
   onOpenLogin,
-  onActivateVip,
   onOrderCreated,
   onConfirmNotice
 }: QrisCheckoutModalProps) {
@@ -103,7 +100,16 @@ export default function QrisCheckoutModal({
     buyerWhatsapp: submittedOrder?.buyerWhatsapp || buyerWhatsapp,
     packageTitle: submittedOrder?.packageTitle || activePkg.title,
     amount: submittedOrder?.amount || activeDiscountPrice,
-    whatsappNumber: ADMIN_WHATSAPP_NUMBER
+    whatsappNumber: promo.whatsappNumber || ADMIN_WHATSAPP_NUMBER
+  });
+
+  const adminConfirmWaUrl = buildAdminConfirmPackageWaUrl({
+    packageTitle: activePkg.title,
+    amount: activeDiscountPrice,
+    buyerName: submittedOrder?.buyerName || buyerName,
+    buyerEmail: submittedOrder?.buyerEmail || buyerEmail,
+    buyerWhatsapp: submittedOrder?.buyerWhatsapp || buyerWhatsapp,
+    whatsappNumber: promo.whatsappNumber || ADMIN_WHATSAPP_NUMBER
   });
 
   function handleCopyNominal() {
@@ -184,18 +190,18 @@ export default function QrisCheckoutModal({
           <X />
         </button>
 
-        {/* Header Bersih: Fokus Nama Produk & Harga */}
-        <div className="qris-clean-header">
+        {/* Header Modern, Bersih, Casual & Profesional */}
+        <div className="qris-clean-header qris-modern-header">
           <div className="qris-clean-title-row">
-            <div>
-              <span className="qris-clean-step-tag">
-                {step === 1
-                  ? 'LANGKAH 1 · DATA PESERTA'
-                  : 'LANGKAH 2 · PEMBAYARAN QRIS & KONFIRMASI'}
-              </span>
+            <div className="qris-modern-title-group">
               <h2 id="qris-modal-title">{activePkg.title}</h2>
+              <p className="qris-modern-lead">
+                {step === 1
+                  ? 'Isi data singkat untuk aktivasi akun & pengiriman kode akses via WhatsApp.'
+                  : 'Scan QRIS sesuai nominal, lalu konfirmasi ke admin agar kode masuk langsung aktif.'}
+              </p>
             </div>
-            <div className="qris-clean-price-tag">
+            <div className="qris-clean-price-tag qris-modern-price-pill">
               <del>{formatRupiah(activeOriginalPrice)}</del>
               <strong>{formatRupiah(activeDiscountPrice)}</strong>
             </div>
@@ -203,7 +209,7 @@ export default function QrisCheckoutModal({
         </div>
 
         {step === 1 ? (
-          <div className="qris-clean-step1">
+          <div className="qris-clean-step1 qris-modern-step1">
             <div
               className={`qris-package-switcher ${
                 visiblePackages.length === 1 ? 'single-selected-pkg' : ''
@@ -235,20 +241,20 @@ export default function QrisCheckoutModal({
               })}
             </div>
 
-            <div className="qris-buyer-form">
-              <label>
-                Nama Lengkap
+            <div className="qris-buyer-form qris-modern-form">
+              <label className="qris-modern-field">
+                <span>Nama Lengkap</span>
                 <input
                   type="text"
                   aria-label="Nama Lengkap Peserta"
-                  placeholder="Nama lengkap Anda"
+                  placeholder="Tulis nama lengkap kamu"
                   value={buyerName}
                   onChange={e => setBuyerName(e.target.value)}
                 />
               </label>
               <div className="qris-buyer-two-cols">
-                <label>
-                  Email
+                <label className="qris-modern-field">
+                  <span>Email</span>
                   <input
                     type="email"
                     aria-label="Email Aktif Pemesan"
@@ -257,8 +263,8 @@ export default function QrisCheckoutModal({
                     onChange={e => setBuyerEmail(e.target.value)}
                   />
                 </label>
-                <label>
-                  Nomor WhatsApp
+                <label className="qris-modern-field">
+                  <span>Nomor WhatsApp</span>
                   <input
                     type="tel"
                     aria-label="Nomor WhatsApp Peserta"
@@ -272,7 +278,7 @@ export default function QrisCheckoutModal({
 
             <button
               type="button"
-              className="btn gold wide shimmer-btn"
+              className="btn gold wide shimmer-btn qris-modern-submit-btn"
               onClick={handleProceedToPaymentCanvas}
             >
               Pembayaran <ArrowRight size={17} />
@@ -436,18 +442,18 @@ export default function QrisCheckoutModal({
           </div>
         )}
 
-        {/* Satu Baris Rapi Modern Tanpa Garis Bawah: Konfirmasi Admin & Sudah Punya Kode */}
+        {/* Satu Baris Rapi Modern Tanpa Garis Bawah: Konfirmasi Admin (WA Sesuai Paket) & Sudah Punya Kode */}
         <div className="qris-bottom-links single-row">
-          {!isProdMode() && (
-            <button
-              type="button"
-              className="qris-modern-bottom-btn"
-              onClick={() => onActivateVip(activePkg.id)}
-            >
-              <CheckCircle2 size={14} />
-              <span>Konfirmasi Admin</span>
-            </button>
-          )}
+          <a
+            href={adminConfirmWaUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="qris-modern-bottom-btn"
+            data-testid="qris-confirm-admin-wa-link"
+          >
+            <MessageCircle size={14} />
+            <span>Konfirmasi Admin</span>
+          </a>
           <button
             type="button"
             className="qris-modern-bottom-btn primary-soft"

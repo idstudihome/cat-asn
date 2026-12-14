@@ -5,6 +5,7 @@ import type {
   IntegrityTelemetry,
   Question
 } from '../types';
+import { mergeAnswersByTimestamp } from './examReliability';
 
 const IDB_NAME = 'cat_siap_asn_exam_idb_v1';
 const IDB_VERSION = 1;
@@ -335,10 +336,14 @@ export function createDraftFromAttempt(
     `${LS_DRAFT_PREFIX}${attempt.id}`
   );
   const clockOffsetMs = computeClockOffsetMs(attempt.server_now, clientNowMs);
-  const mergedAnswers = {
-    ...attempt.answers,
-    ...(existing?.answers || {})
-  };
+  const mergedAnswers = mergeAnswersByTimestamp(
+    attempt.answers,
+    existing?.answers
+  );
+  const safeQuestions =
+    attempt.mode === 'exam' && attempt.status === 'active'
+      ? stripQuestionSecretsForActiveExam(attempt.questions)
+      : attempt.questions;
   return {
     attemptId: attempt.id,
     packageId: attempt.package_id || 'simulasi-110',
@@ -350,7 +355,7 @@ export function createDraftFromAttempt(
     serverNow: attempt.server_now,
     clockOffsetMs,
     currentIndex: existing?.currentIndex ?? 0,
-    questions: attempt.questions,
+    questions: safeQuestions,
     answers: mergedAnswers,
     flags: existing?.flags || {},
     telemetry: existing?.telemetry || attempt.telemetry || createInitialTelemetry(),
@@ -364,16 +369,26 @@ export function createDraftFromAttempt(
   };
 }
 
+function sanitizeDraftForStorage(draft: LocalExamDraft): LocalExamDraft {
+  if (draft.mode !== 'exam') return draft;
+  return {
+    ...draft,
+    questions: stripQuestionSecretsForActiveExam(draft.questions)
+  };
+}
+
 export async function persistExamDraft(draft: LocalExamDraft): Promise<void> {
-  safeLocalStorageSet(`${LS_DRAFT_PREFIX}${draft.attemptId}`, draft);
-  safeLocalStorageSet(LS_ACTIVE_ID_KEY, draft.attemptId);
-  await idbPut(STORE_DRAFTS, draft);
+  const safeDraft = sanitizeDraftForStorage(draft);
+  safeLocalStorageSet(`${LS_DRAFT_PREFIX}${safeDraft.attemptId}`, safeDraft);
+  safeLocalStorageSet(LS_ACTIVE_ID_KEY, safeDraft.attemptId);
+  await idbPut(STORE_DRAFTS, safeDraft);
 }
 
 export function persistExamDraftSync(draft: LocalExamDraft): void {
-  safeLocalStorageSet(`${LS_DRAFT_PREFIX}${draft.attemptId}`, draft);
-  safeLocalStorageSet(LS_ACTIVE_ID_KEY, draft.attemptId);
-  void idbPut(STORE_DRAFTS, draft);
+  const safeDraft = sanitizeDraftForStorage(draft);
+  safeLocalStorageSet(`${LS_DRAFT_PREFIX}${safeDraft.attemptId}`, safeDraft);
+  safeLocalStorageSet(LS_ACTIVE_ID_KEY, safeDraft.attemptId);
+  void idbPut(STORE_DRAFTS, safeDraft);
 }
 
 export async function recoverExamDraft(
@@ -542,12 +557,43 @@ export function getPendingBatchSubmits(): BatchSubmitPayload[] {
   return safeLocalStorageGet<BatchSubmitPayload[]>(LS_SYNC_QUEUE_KEY) || [];
 }
 
+function waitWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(new Error('SYNC_ABORTED'));
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Error('SYNC_ABORTED'));
+    };
+    if (signal) {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+  });
+}
+
+function isNonTransientSyncError(msg: string): boolean {
+  return (
+    msg.includes('WRITER_CONFLICT') ||
+    msg.includes('REQUEST_CONFLICT') ||
+    msg.includes('EXAM_TIME_EXCEEDED') ||
+    msg.includes('AUTH_REQUIRED') ||
+    msg.includes('FORBIDDEN') ||
+    msg.includes('ORIGIN_NOT_ALLOWED')
+  );
+}
+
 export async function submitExamBatchWithRetry<T>(
   payload: BatchSubmitPayload,
   sendFn: (batch: BatchSubmitPayload) => Promise<T>,
   options?: {
     maxRetries?: number;
     baseDelayMs?: number;
+    signal?: AbortSignal;
     onStatusChange?: (status: ExamSyncStatus, attemptNum: number) => void;
   }
 ): Promise<T> {
@@ -559,6 +605,9 @@ export async function submitExamBatchWithRetry<T>(
 
   let lastError: unknown;
   for (let attemptNum = 0; attemptNum <= maxRetries; attemptNum++) {
+    if (options?.signal?.aborted) {
+      throw new Error('SYNC_ABORTED');
+    }
     try {
       const res = await sendFn(payload);
       dequeuePendingBatchSubmit(payload.attempt_id);
@@ -567,21 +616,18 @@ export async function submitExamBatchWithRetry<T>(
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
+      if (msg === 'SYNC_ABORTED') {
+        throw err;
+      }
       // Do not retry non-transient domain errors
-      if (
-        msg.includes('WRITER_CONFLICT') ||
-        msg.includes('REQUEST_CONFLICT') ||
-        msg.includes('EXAM_TIME_EXCEEDED') ||
-        msg.includes('AUTH_REQUIRED') ||
-        msg.includes('FORBIDDEN')
-      ) {
+      if (isNonTransientSyncError(msg)) {
         dequeuePendingBatchSubmit(payload.attempt_id);
         throw err;
       }
       if (attemptNum < maxRetries) {
         options?.onStatusChange?.('retry_queued', attemptNum + 1);
         const backoff = baseDelayMs * Math.pow(2, attemptNum);
-        await new Promise(r => setTimeout(r, backoff));
+        await waitWithAbort(backoff, options?.signal);
       }
     }
   }
@@ -592,4 +638,58 @@ export async function submitExamBatchWithRetry<T>(
     : new Error(
         'Koneksi sedang tidak stabil. Jawaban Anda telah diamankan di perangkat dan akan dikirim ulang otomatis saat sinyal pulih.'
       );
+}
+
+export interface FlushPendingResult<T> {
+  synced: Array<{ attemptId: string; result: T }>;
+  dropped: Array<{ attemptId: string; reason: string }>;
+  remaining: number;
+}
+
+/**
+ * Automatically flushes queued batch submissions when connectivity recovers.
+ * Keeps transient failures queued for the next reconnect, removes succeeded or
+ * terminal non-transient items cleanly, and supports cancellation via AbortSignal.
+ */
+export async function flushPendingBatchSubmits<T>(
+  sendFn: (batch: BatchSubmitPayload) => Promise<T>,
+  options?: {
+    signal?: AbortSignal;
+    onStatusChange?: (status: ExamSyncStatus) => void;
+  }
+): Promise<FlushPendingResult<T>> {
+  const queue = getPendingBatchSubmits();
+  const synced: Array<{ attemptId: string; result: T }> = [];
+  const dropped: Array<{ attemptId: string; reason: string }> = [];
+
+  if (queue.length === 0) {
+    return { synced, dropped, remaining: 0 };
+  }
+
+  options?.onStatusChange?.('syncing');
+
+  for (const payload of queue) {
+    if (options?.signal?.aborted) break;
+    try {
+      const result = await sendFn(payload);
+      dequeuePendingBatchSubmit(payload.attempt_id);
+      await clearExamDraft(payload.attempt_id);
+      synced.push({ attemptId: payload.attempt_id, result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (isNonTransientSyncError(msg)) {
+        dequeuePendingBatchSubmit(payload.attempt_id);
+        dropped.push({ attemptId: payload.attempt_id, reason: msg });
+      } else {
+        // Keep in queue for next online recovery
+        options?.onStatusChange?.('retry_queued');
+      }
+    }
+  }
+
+  const remaining = getPendingBatchSubmits().length;
+  if (remaining === 0) {
+    options?.onStatusChange?.('synced');
+  }
+  return { synced, dropped, remaining };
 }
