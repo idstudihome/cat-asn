@@ -251,8 +251,83 @@ export default function Admin({
     setRows(await api<Row[]>('admin_questions'));
   }
 
+  const syncOrdersAndUsers = async (silent = false) => {
+    if (useRemoteAdminApi) {
+      try {
+        const remote = await api<{
+          orders: OrderRecord2027[];
+          users: ManagedUser2027[];
+        }>('admin_orders_sync');
+        setOrders(remote.orders || []);
+        setManagedUsers(remote.users || []);
+      } catch (err) {
+        if (!silent) {
+          onError(
+            err instanceof Error
+              ? err.message
+              : 'Gagal menyinkronkan data order server.'
+          );
+        }
+      }
+      return;
+    }
+    setOrders(getOrders());
+    setManagedUsers(getManagedUsers());
+  };
+
   useEffect(() => {
     task(load);
+    void syncOrdersAndUsers(true);
+  }, [useRemoteAdminApi]);
+
+  // Sinkronisasi orderan masuk secara realtime (polling ringan 8 detik saat tab aktif + BroadcastChannel/storage lintas tab)
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden'
+      ) {
+        return;
+      }
+      void syncOrdersAndUsers(true);
+    };
+
+    const intervalId = window.setInterval(refreshIfVisible, 8000);
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.includes('cat_siap_asn')) {
+        void syncOrdersAndUsers(true);
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void syncOrdersAndUsers(true);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('cat_siap_asn_orders_sync');
+        channel.onmessage = () => {
+          void syncOrdersAndUsers(true);
+        };
+      }
+    } catch {
+      channel = null;
+    }
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('storage', handleStorage);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      try {
+        channel?.close();
+      } catch {
+        // Abaikan saat channel sudah ditutup
+      }
+    };
   }, [useRemoteAdminApi]);
 
   function validate(q: Question) {
@@ -434,6 +509,26 @@ export default function Admin({
   }
 
   function handleApproveOrder(orderId: string) {
+    if (useRemoteAdminApi) {
+      void task(async () => {
+        const res = await api<{ order: OrderRecord2027 }>(
+          'admin_approve_order',
+          { order_id: orderId }
+        );
+        await syncOrdersAndUsers(true);
+        setLastApprovedCode({
+          buyerName: res.order.buyerName,
+          buyerEmail: res.order.buyerEmail,
+          buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
+          packageTitle: res.order.packageTitle,
+          loginCode: res.order.loginCode
+        });
+        setNote(
+          `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI di server. Kode Masuk 8 Angka: ${res.order.loginCode}`
+        );
+      });
+      return;
+    }
     const res = approveOrder(orderId);
     setOrders(res.orders);
     setManagedUsers(res.users);
@@ -450,6 +545,15 @@ export default function Admin({
   }
 
   function handleRejectOrder(orderId: string) {
+    if (useRemoteAdminApi) {
+      void task(async () => {
+        await api('admin_reject_order', { order_id: orderId });
+        await syncOrdersAndUsers(true);
+        setLastApprovedCode(null);
+        setNote(`Order #${orderId} telah DITOLAK & akses peserta dinonaktifkan.`);
+      });
+      return;
+    }
     const res = rejectOrder(orderId);
     setOrders(res.orders);
     setManagedUsers(res.users);
@@ -462,6 +566,36 @@ export default function Admin({
     const chosenPkg =
       salesPackages.find(p => p.id === manualPackageId) || salesPackages[0];
     if (!chosenPkg) return;
+    if (useRemoteAdminApi) {
+      void task(async () => {
+        const res = await api<{ order: OrderRecord2027 }>(
+          'admin_create_member',
+          {
+            buyerName: manualBuyerName,
+            buyerEmail: manualBuyerEmail,
+            buyerWhatsapp: manualBuyerWhatsapp || '081234567890',
+            packageId: chosenPkg.id,
+            packageTitle: chosenPkg.title,
+            amount: chosenPkg.discountPrice
+          }
+        );
+        await syncOrdersAndUsers(true);
+        setLastApprovedCode({
+          buyerName: res.order.buyerName,
+          buyerEmail: res.order.buyerEmail,
+          buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
+          packageTitle: res.order.packageTitle,
+          loginCode: res.order.loginCode
+        });
+        setManualBuyerName('');
+        setManualBuyerEmail('');
+        setManualBuyerWhatsapp('');
+        setNote(
+          `Peserta ${res.order.buyerName} ditambahkan & diaktifkan di server dengan Kode Masuk 8 Angka: ${res.order.loginCode}`
+        );
+      });
+      return;
+    }
     const created = createOrder({
       buyerName: manualBuyerName,
       buyerEmail: manualBuyerEmail,
@@ -609,8 +743,7 @@ export default function Admin({
   const selectAdminTab = (nextTab: string) => {
     setTab(nextTab);
     if (nextTab === 'orders') {
-      setOrders(getOrders());
-      setManagedUsers(getManagedUsers());
+      void syncOrdersAndUsers(false);
     }
     if (nextTab === 'reports' && useRemoteAdminApi) {
       task(async () => setReports(await api('admin_results')));
@@ -1161,20 +1294,35 @@ export default function Admin({
                   </div>
 
                   <div className="admin-user-card-actions">
-                    <button
-                      type="button"
-                      className="btn secondary small"
-                      onClick={() => {
-                        const res = regenerateUserLoginCode(u.id);
-                        setManagedUsers(res.users);
-                        setOrders(res.orders);
-                        setNote(
-                          `Kode Masuk 8 Angka baru untuk ${res.user.name}: ${res.user.loginCode}`
-                        );
-                      }}
-                    >
-                      <RefreshCw size={13} /> Kode Baru
-                    </button>
+                    {u.role !== 'admin' && (
+                      <button
+                        type="button"
+                        className="btn secondary small"
+                        onClick={() => {
+                          if (useRemoteAdminApi) {
+                            void task(async () => {
+                              const res = await api<{ loginCode: string }>(
+                                'admin_regenerate_code',
+                                { user_id: u.id }
+                              );
+                              await syncOrdersAndUsers(true);
+                              setNote(
+                                `Kode Masuk 8 Angka baru untuk ${u.name}: ${res.loginCode}`
+                              );
+                            });
+                            return;
+                          }
+                          const res = regenerateUserLoginCode(u.id);
+                          setManagedUsers(res.users);
+                          setOrders(res.orders);
+                          setNote(
+                            `Kode Masuk 8 Angka baru untuk ${res.user.name}: ${res.user.loginCode}`
+                          );
+                        }}
+                      >
+                        <RefreshCw size={13} /> Kode Baru
+                      </button>
+                    )}
                     {u.loginCode && (
                       <a
                         href={buildCustomerWhatsAppApprovalUrl({
@@ -1196,6 +1344,19 @@ export default function Admin({
                         type="button"
                         className="btn secondary small"
                         onClick={() => {
+                          if (useRemoteAdminApi) {
+                            void task(async () => {
+                              await api('admin_access', {
+                                user_id: u.id,
+                                enabled: !u.enabled
+                              });
+                              await syncOrdersAndUsers(true);
+                              setNote(
+                                `Status akun ${u.name} berhasil diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
+                              );
+                            });
+                            return;
+                          }
                           const next = managedUsers.map(item =>
                             item.id === u.id
                               ? { ...item, enabled: !item.enabled }

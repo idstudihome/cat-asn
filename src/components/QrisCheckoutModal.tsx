@@ -14,6 +14,7 @@ import {
   createOrder,
   formatRupiah
 } from '../engine/localCatStorage';
+import { submitPublicOrderToServer } from '../api';
 import type {
   OrderRecord2027,
   PromoConfig2027,
@@ -126,14 +127,37 @@ export default function QrisCheckoutModal({
   }
 
   function handleProceedToPaymentCanvas() {
+    const cleanName = buyerName.trim() || 'Peserta ASN 2027';
+    const cleanEmail = buyerEmail.trim() || 'peserta2027@gmail.com';
+    const cleanWa = buyerWhatsapp.trim() || '081234567890';
     const order = createOrder({
-      buyerName: buyerName.trim() || 'Peserta ASN 2027',
-      buyerEmail: buyerEmail.trim() || 'peserta2027@gmail.com',
-      buyerWhatsapp: buyerWhatsapp.trim() || '081234567890',
+      buyerName: cleanName,
+      buyerEmail: cleanEmail,
+      buyerWhatsapp: cleanWa,
       packageId: activePkg.id,
       packageTitle: activePkg.title,
       amount: activeDiscountPrice
     });
+    // Kirim order secara realtime ke server Supabase (jika terkonfigurasi)
+    void submitPublicOrderToServer({
+      id: order.id,
+      buyerName: order.buyerName,
+      buyerEmail: order.buyerEmail,
+      buyerWhatsapp: order.buyerWhatsapp,
+      packageId: order.packageId,
+      packageTitle: order.packageTitle,
+      amount: order.amount
+    });
+    // Sinkronisasi instan lintas tab (jika Dashboard Admin sedang terbuka di tab lain)
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('cat_siap_asn_orders_sync');
+        ch.postMessage({ type: 'ORDER_CREATED', orderId: order.id });
+        ch.close();
+      }
+    } catch {
+      // Abaikan bila browser membatasi BroadcastChannel
+    }
     setSubmittedOrder(order);
     onOrderCreated?.(order);
     setStep(2);

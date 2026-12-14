@@ -550,6 +550,67 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
       setProdModeForTesting(null);
     }
   });
+
+  it('memisahkan Dashboard Admin (semua fitur kelola) dan Dashboard Pengguna (hanya produk terverifikasi admin) dengan alur order realtime', async () => {
+    render(<App />);
+
+    // 1. Pengunjung order Paket Non-Guru
+    fireEvent.click(screen.getByRole('button', { name: /Dapatkan Promo! Paket Non-Guru/i }));
+    fireEvent.change(screen.getByLabelText('Nama Lengkap Peserta'), {
+      target: { value: 'Dewi Sartika' }
+    });
+    fireEvent.change(screen.getByLabelText('Email Aktif Pemesan'), {
+      target: { value: 'dewi.sartika@peserta.id' }
+    });
+    fireEvent.change(screen.getByLabelText('Nomor WhatsApp Peserta'), {
+      target: { value: '081344556677' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Pembayaran/ }));
+    fireEvent.click(screen.getByTestId('whatsapp-confirm-link'));
+
+    // 2. Login sebagai Admin -> wajib langsung masuk Dashboard Pengelola (tanpa menu Latihan/Tryout peserta)
+    fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
+    fireEvent.change(screen.getByLabelText(/Email \/ Nomor WA/i), {
+      target: { value: 'admin.demo@siapasn.local' }
+    });
+    fireEvent.change(screen.getByLabelText(/^Kode \/ Password$/i), {
+      target: { value: 'DEV-ADMIN-2027' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Masuk ke ruang belajar/ }));
+
+    expect(await screen.findByText(/Dashboard Pengelola/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Tryout$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Latihan$/ })).toBeNull();
+
+    // Order realtime Dewi Sartika langsung muncul dan disetujui Admin
+    expect(screen.getAllByText('Dewi Sartika').length).toBeGreaterThan(0);
+    const approveBtns = await screen.findAllByRole('button', { name: /Setujui/ });
+    fireEvent.click(approveBtns[0]);
+    const generatedCode = screen.getByTestId('auto-generated-code').textContent?.trim() || '';
+    expect(generatedCode).toMatch(/^\d{8}$/);
+
+    // 3. Keluar dari Dashboard Admin lalu login sebagai Peserta terverifikasi
+    const logoutBtn = screen.getAllByRole('button', { name: /Keluar/i })[0];
+    fireEvent.click(logoutBtn);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
+    fireEvent.change(screen.getByLabelText(/Email \/ Nomor WA/i), {
+      target: { value: 'dewi.sartika@peserta.id' }
+    });
+    fireEvent.change(screen.getByLabelText(/^Kode \/ Password$/i), {
+      target: { value: generatedCode }
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Masuk ke ruang belajar/ }));
+
+    // 4. Dashboard Pengguna HANYA menampilkan produk yang sudah diorder & diverifikasi Admin (Paket Non-Guru)
+    expect(await screen.findByText(/Produk Terverifikasi Admin/i)).toBeTruthy();
+    expect(screen.getAllByText(/Paket Non-Guru/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Dashboard Pengelola/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Dashboard Admin/i })).toBeNull();
+    // Tidak boleh menampilkan modul paket lain yang tidak dibeli
+    expect(screen.queryByText(/Paket PPPK Guru/i)).toBeNull();
+    expect(screen.queryByText(/Paket PPPK-PNS Tenaga Kesehatan/i)).toBeNull();
+  });
 });
 
 

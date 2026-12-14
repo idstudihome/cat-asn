@@ -212,14 +212,48 @@ export async function checkServerLoginGuard(
   }
 }
 
+export type ServerProfile = {
+  role: string;
+  enabled: boolean;
+  full_name?: string;
+  email?: string;
+  whatsapp?: string;
+  package_id?: string;
+  package_title?: string;
+  login_code?: string;
+  approved_at?: string | null;
+  verified_package_ids?: string[];
+};
+
 export async function signInWithServerGuard(
-  email: string,
+  identifier: string,
   password: string
 ): Promise<{ accessToken: string }> {
   if (!supabase || !configured || !key) {
     throw new Error('Layanan autentikasi sedang dalam pemeliharaan sistem.');
   }
 
+  const cleanId = identifier.trim();
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanId);
+
+  // 1. Jika input berupa Email, autentikasi langsung ke Supabase Auth resmi
+  //    (menghindari 401 gateway cat-api saat admin / member masuk dengan email & sandi/kode).
+  if (isEmail) {
+    const { data: directData, error: directErr } =
+      await supabase.auth.signInWithPassword({
+        email: cleanId.toLowerCase(),
+        password
+      });
+    if (!directErr && directData.session?.access_token) {
+      return { accessToken: directData.session.access_token };
+    }
+    throw new Error(
+      'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+    );
+  }
+
+  // 2. Jika input berupa Nomor HP/WA, selesaikan melalui cat-api auth_login
+  //    agar server mencocokkan nomor WA peserta yang sudah diverifikasi Admin.
   let usedServerProxy = false;
   try {
     const res = await fetchWithTimeout(functionUrl, {
@@ -231,7 +265,7 @@ export async function signInWithServerGuard(
       },
       body: JSON.stringify({
         action: 'auth_login',
-        data: { email, password }
+        data: { identifier: cleanId, password }
       })
     });
     const text = await res.text().catch(() => '');
@@ -265,41 +299,54 @@ export async function signInWithServerGuard(
     if (body.error === 'LOGIN_LOCKED' || res.status === 429) {
       throw new Error(messages.LOGIN_LOCKED);
     }
-    // Hanya tolak sebagai kredensial salah jika benar-benar dikembalikan oleh cat-api (bukan 401 gateway JWT)
-    if (body.error === 'INVALID_CREDENTIALS') {
-      throw new Error(
-        'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
-      );
-    }
     if (body.error === 'ORIGIN_NOT_ALLOWED') {
       throw new Error(messages.ORIGIN_NOT_ALLOWED);
     }
-    // Jika Edge Function produksi belum mendukung auth_login atau gateway menolak JWT anon, lanjut fallback ke Supabase Auth langsung
-  } catch (err) {
-    if (
-      err instanceof Error &&
-      (err.message === messages.LOGIN_LOCKED ||
-        err.message === messages.ORIGIN_NOT_ALLOWED ||
-        err.message.includes('Email atau Kode Masuk belum sesuai'))
-    ) {
-      throw err;
-    }
-    if (usedServerProxy) throw err;
-  }
-
-  // Fallback kompatibilitas ke Supabase Auth langsung
-  await checkServerLoginGuard(email, { recordFailure: false });
-  const { data: signInData, error: signInErr } =
-    await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-  if (signInErr || !signInData.session?.access_token) {
     throw new Error(
-      'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+      'Nomor HP/WA atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+    );
+  } catch (err) {
+    if (err instanceof Error) throw err;
+    if (usedServerProxy) {
+      throw new Error('Gagal menyimpan sesi login. Silakan coba kembali.');
+    }
+    throw new Error(
+      'Nomor HP/WA atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
     );
   }
-  return { accessToken: signInData.session.access_token };
+}
+
+export async function submitPublicOrderToServer(payload: {
+  id: string;
+  buyerName: string;
+  buyerEmail: string;
+  buyerWhatsapp: string;
+  packageId: string;
+  packageTitle: string;
+  amount: number;
+}): Promise<boolean> {
+  if (!configured || !key) return false;
+  try {
+    const res = await fetchWithTimeout(
+      functionUrl,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: key,
+          Authorization: `Bearer ${key}`
+        },
+        body: JSON.stringify({
+          action: 'public_order',
+          data: payload
+        })
+      },
+      { timeoutMs: 12000 }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function api<T>(

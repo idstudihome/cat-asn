@@ -41,7 +41,8 @@ import {
   isProdMode,
   writer,
   safeRandomUUID,
-  signInWithServerGuard
+  signInWithServerGuard,
+  type ServerProfile
 } from './api';
 import {
   shuffleTrialQuestions,
@@ -178,7 +179,7 @@ type Page =
 export default function App() {
   const prodMode = isProdMode();
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<{ role: string; enabled: boolean } | null>(null);
+  const [profile, setProfile] = useState<ServerProfile | null>(null);
   const [localRole, setLocalRole] = useState<'participant' | 'admin' | null>(() =>
     isProdMode() ? null : getLocalVipRole()
   );
@@ -201,7 +202,9 @@ export default function App() {
   const [qrisInitialPackageId, setQrisInitialPackageId] = useState<
     string | undefined
   >(undefined);
-  const [page, setPage] = useState<Page>('home');
+  const [page, setPage] = useState<Page>(() =>
+    !isProdMode() && getLocalVipRole() === 'admin' ? 'admin' : 'home'
+  );
   const [packages, setPackages] = useState<Package[]>([]);
   const [history, setHistory] = useState<Partial<Attempt>[]>(() =>
     isProdMode() ? [] : getLocalHistory()
@@ -307,6 +310,14 @@ export default function App() {
   const isAdminUser =
     (!!profile?.enabled && profile.role !== 'participant') ||
     (!prodMode && localRole === 'admin');
+  const isParticipantUser = isPremiumUser && !isAdminUser;
+
+  // Pastikan Dashboard Admin selalu terpisah penuh dari Dashboard Pengguna
+  useEffect(() => {
+    if (isAdminUser && page !== 'admin') {
+      setPage('admin');
+    }
+  }, [isAdminUser, page]);
 
   const isLandingMotionActive =
     page === 'home' &&
@@ -442,12 +453,35 @@ export default function App() {
     let live = true;
     const accessToken = session?.access_token;
     if (session && accessToken) {
-      api<{ role: string; enabled: boolean }>('profile', {}, { accessToken })
+      api<ServerProfile>('profile', {}, { accessToken })
         .then(async p => {
           if (!live) return;
           setProfile(p);
           setError('');
-          if (p.enabled) await loadDashboard();
+          if (p.enabled) {
+            if (p.role !== 'participant') {
+              setPage('admin');
+            } else {
+              setActiveUser({
+                id: session.user.id,
+                name:
+                  p.full_name ||
+                  (session.user.user_metadata?.full_name as string) ||
+                  p.email ||
+                  session.user.email ||
+                  'Peserta ASN',
+                email: p.email || session.user.email || '',
+                whatsapp: p.whatsapp || '',
+                role: 'participant',
+                packageId: p.package_id || '',
+                packageTitle: p.package_title || '',
+                loginCode: p.login_code || '',
+                enabled: true,
+                approvedAt: p.approved_at || new Date().toISOString()
+              });
+            }
+            await loadDashboard();
+          }
         })
         .catch(async e => {
           if (!live) return;
@@ -462,7 +496,11 @@ export default function App() {
               }
             }
           }
-          setError(e instanceof Error ? e.message : 'Sesi login berakhir. Silakan masuk kembali.');
+          setError(
+            e instanceof Error
+              ? e.message
+              : 'Sesi login berakhir. Silakan masuk kembali.'
+          );
         });
     } else if (!session) {
       setProfile(null);
@@ -1625,18 +1663,46 @@ export default function App() {
       : 'Kisi-kisi 2027'
   };
 
-  const activeMemberSalesPkg =
-    salesPackages.find(sp => sp.id === activeUser?.packageId) ||
-    salesPackages[0];
-
-  const scopedMemberExamPackages: Package[] = (() => {
-    if (!activeMemberSalesPkg) return PACKAGES_2027;
-    const allowedIds = new Set(activeMemberSalesPkg.examPackageIds || []);
-    const matched = PACKAGES_2027.filter(p => allowedIds.has(p.id));
-    return matched.length > 0 ? matched : PACKAGES_2027;
+  // Produk peserta HANYA berasal dari order yang sudah diverifikasi Admin (tanpa fallback ke paket lain)
+  const verifiedMemberPackageIds: string[] = (() => {
+    if (isAdminUser) return salesPackages.map(sp => sp.id);
+    const idSet = new Set<string>();
+    if (session && profile?.enabled) {
+      (profile.verified_package_ids || []).forEach(id => {
+        if (id) idSet.add(id);
+      });
+      if (profile.package_id) idSet.add(profile.package_id);
+    }
+    if (
+      !prodMode &&
+      activeUser &&
+      activeUser.enabled &&
+      activeUser.approvedAt &&
+      activeUser.packageId
+    ) {
+      idSet.add(activeUser.packageId);
+    }
+    return Array.from(idSet);
   })();
 
-  const timelinePackages: Package[] = isPremiumUser
+  const verifiedSalesPackages: SalesPackage2027[] = salesPackages.filter(sp =>
+    verifiedMemberPackageIds.includes(sp.id)
+  );
+
+  const activeMemberSalesPkg: SalesPackage2027 | null =
+    verifiedSalesPackages[0] || null;
+
+  const scopedMemberExamPackages: Package[] = (() => {
+    if (isAdminUser) return PACKAGES_2027;
+    if (verifiedSalesPackages.length === 0) return [];
+    const allowedIds = new Set<string>();
+    verifiedSalesPackages.forEach(sp => {
+      (sp.examPackageIds || []).forEach(eid => allowedIds.add(eid));
+    });
+    return PACKAGES_2027.filter(p => allowedIds.has(p.id));
+  })();
+
+  const timelinePackages: Package[] = isParticipantUser
     ? scopedMemberExamPackages
     : packages.length
       ? packages
@@ -1728,10 +1794,34 @@ export default function App() {
           </button>
         </div>
         <div className="workspace-label">
-          {isPremiumUser ? 'DASHBOARD MEMBER VIP' : 'NAVIGASI UTAMA'}
+          {isAdminUser
+            ? 'DASHBOARD ADMIN'
+            : isPremiumUser
+            ? 'DASHBOARD PENGGUNA'
+            : 'NAVIGASI UTAMA'}
         </div>
         <nav>
-          {isPremiumUser ? (
+          {isAdminUser ? (
+            <>
+              <button
+                className={page === 'admin' ? 'active' : ''}
+                onClick={() => go('admin')}
+              >
+                <ShieldCheck size={19} />
+                Dashboard Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebar(false);
+                  signOutAll();
+                }}
+              >
+                <LogOut size={19} />
+                Keluar Akun
+              </button>
+            </>
+          ) : isPremiumUser ? (
             <>
               <button
                 className={page === 'home' ? 'active' : ''}
@@ -1763,15 +1853,6 @@ export default function App() {
                 <User size={19} />
                 Akun
               </button>
-              {isAdminUser && (
-                <button
-                  className={page === 'admin' ? 'active' : ''}
-                  onClick={() => go('admin')}
-                >
-                  <ShieldCheck size={19} />
-                  Panel admin
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1848,11 +1929,24 @@ export default function App() {
               <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
+        ) : isAdminUser ? (
+          <div className="sidebar-note">
+            <strong>Mode Admin Pengelola</strong>
+            <p>
+              Kelola order realtime, akun member, paket, testimoni &amp; bank soal.
+            </p>
+          </div>
         ) : (
           <div className="sidebar-note">
-            <strong>Member Aktif</strong>
+            <strong>Produk Terverifikasi</strong>
             <p>
-              <b>{ALL_2027_QUESTIONS.length} butir soal</b> tersedia di akun Anda.
+              {activeMemberSalesPkg ? (
+                <>
+                  <b>{activeMemberSalesPkg.title}</b> siap diakses kapan saja.
+                </>
+              ) : (
+                'Menunggu verifikasi pembayaran oleh Admin.'
+              )}
             </p>
           </div>
         )}
@@ -1873,7 +1967,7 @@ export default function App() {
               className="header-brand"
               onClick={e => {
                 e.preventDefault();
-                go('home');
+                go(isAdminUser ? 'admin' : 'home');
               }}
             >
               <span className="brand-icon small-brand-icon">
@@ -1882,9 +1976,11 @@ export default function App() {
               <span className="header-brand-text">
                 <strong>CAT SIAP ASN</strong>
                 <small>
-                  {isPremiumUser
-                    ? activeUser?.name || participant.fullName
-                    : 'Persiapan SSCASN 2027'}
+                  {isAdminUser
+                    ? 'Panel Pengelola · Admin'
+                    : isPremiumUser
+                      ? activeUser?.name || participant.fullName
+                      : 'Persiapan SSCASN 2027'}
                 </small>
               </span>
             </a>
@@ -1892,7 +1988,16 @@ export default function App() {
 
           <div className="topbar-right">
             <nav className="desktop-top-nav" aria-label="Menu utama header">
-              {isPremiumUser ? (
+              {isAdminUser ? (
+                <button
+                  type="button"
+                  className={page === 'admin' ? 'active' : ''}
+                  onClick={() => go('admin')}
+                >
+                  <ShieldCheck size={16} />
+                  <span>Dashboard Admin</span>
+                </button>
+              ) : isPremiumUser ? (
                 <>
                   <button
                     type="button"
@@ -1928,16 +2033,6 @@ export default function App() {
                     <User size={16} />
                     <span>Akun</span>
                   </button>
-                  {isAdminUser && (
-                    <button
-                      type="button"
-                      className={page === 'admin' ? 'active' : ''}
-                      onClick={() => go('admin')}
-                    >
-                      <ShieldCheck size={16} />
-                      <span>Admin</span>
-                    </button>
-                  )}
                 </>
               ) : (
                 <>
@@ -2075,19 +2170,22 @@ export default function App() {
           {page === 'home' && (
             <>
               {/* 1. HERO: PROPOSISI NILAI JELAS DALAM 3 DETIK + CTA UTAMA & SEKUNDER */}
-              {isPremiumUser ? (
+              {isParticipantUser ? (
                 <section className="member-minimal-workspace">
                   <div className="member-minimal-main">
                     <div className="member-minimal-meta-row">
                       <span className="member-meta-status">
-                        <CheckCircle2 size={14} strokeWidth={2} /> Paket Aktif
+                        <CheckCircle2 size={14} strokeWidth={2} />{' '}
+                        {activeMemberSalesPkg
+                          ? 'Produk Terverifikasi Admin'
+                          : 'Menunggu Verifikasi Admin'}
                       </span>
-                      <span className="member-meta-sep" aria-hidden="true">·</span>
-                      <span>
-                        {activeMemberSalesPkg?.title ||
-                          activeUser?.packageTitle ||
-                          'Paket PPPK Guru & Bidang Lainnya'}
-                      </span>
+                      {activeMemberSalesPkg && (
+                        <>
+                          <span className="member-meta-sep" aria-hidden="true">·</span>
+                          <span>{activeMemberSalesPkg.title}</span>
+                        </>
+                      )}
                       {activeUser?.loginCode && (
                         <>
                           <span className="member-meta-sep" aria-hidden="true">·</span>
@@ -2096,51 +2194,58 @@ export default function App() {
                           </span>
                         </>
                       )}
-                      {isAdminUser && (
-                        <button
-                          type="button"
-                          className="btn secondary small"
-                          onClick={() => go('admin')}
-                        >
-                          <Settings size={14} strokeWidth={1.75} /> Panel Admin
-                        </button>
-                      )}
                     </div>
                     <h1 className="gsap-mask-reveal">
                       Halo, {activeUser?.name || participant.fullName}
                     </h1>
-                    <p>Paket Anda siap digunakan.</p>
+                    <p>
+                      {activeMemberSalesPkg
+                        ? `Hanya paket yang sudah Anda order & diverifikasi Admin yang aktif di akun ini (${verifiedSalesPackages.map(sp => sp.title).join(', ')}).`
+                        : 'Belum ada produk terverifikasi di akun Anda. Silakan pilih paket atau konfirmasi pembayaran ke Admin agar produk segera aktif.'}
+                    </p>
 
-                    <div className="question-actions" style={{ marginTop: 14 }}>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => go('latihan')}
-                      >
-                        <BookOpen size={16} strokeWidth={1.75} /> Mulai Latihan
-                      </button>
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        onClick={() => go('simulasi')}
-                      >
-                        <Target size={16} strokeWidth={1.75} /> Tryout CAT 2027{' '}
-                        <ArrowRight size={15} strokeWidth={1.75} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        onClick={() => go('account')}
-                      >
-                        <User size={16} strokeWidth={1.75} /> Akun &amp; Unduh PDF
-                      </button>
-                    </div>
+                    {activeMemberSalesPkg ? (
+                      <div className="question-actions" style={{ marginTop: 14 }}>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => go('latihan')}
+                        >
+                          <BookOpen size={16} strokeWidth={1.75} /> Mulai Latihan
+                        </button>
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          onClick={() => go('simulasi')}
+                        >
+                          <Target size={16} strokeWidth={1.75} /> Tryout CAT 2027{' '}
+                          <ArrowRight size={15} strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          onClick={() => go('account')}
+                        >
+                          <User size={16} strokeWidth={1.75} /> Akun &amp; Unduh PDF
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="question-actions" style={{ marginTop: 14 }}>
+                        <button
+                          type="button"
+                          className="btn gold"
+                          onClick={() => openQrisForPackage(salesPackages[0]?.id)}
+                        >
+                          <QrCode size={16} strokeWidth={1.75} /> Order Paket Sekarang
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <div className="member-minimal-summary">
                     <div className="member-mini-stat">
-                      <span>Modul Paket</span>
+                      <span>Produk Aktif</span>
                       <strong className="tabular-num">{scopedMemberExamPackages.length} Modul</strong>
-                      <small>{activeMemberSalesPkg?.title}</small>
+                      <small>{activeMemberSalesPkg?.title || 'Belum terverifikasi'}</small>
                     </div>
                     <div className="member-mini-stat">
                       <span>Bank Soal</span>
@@ -2278,69 +2383,63 @@ export default function App() {
                 )}
               </section>
 
-              {/* 3. MEMBER VIP: MODUL SIMULASI AKTIF | PUBLIK: PILIHAN 4 PAKET BELAJAR */}
-              {isPremiumUser ? (
+              {/* 3. MEMBER VIP: HANYA PRODUK TERVERIFIKASI ADMIN | PUBLIK: PILIHAN 4 PAKET BELAJAR */}
+              {isParticipantUser ? (
                 <section
                   className="member-active-modules-section pro-modules-section"
                   aria-label="Modul tryout aktif"
                 >
                   <div className="pro-section-head">
                     <div>
-                      <h2>Tryout &amp; Latihan di Paket Anda</h2>
+                      <h2>Produk &amp; Modul Terverifikasi Anda</h2>
                       <p className="pro-section-sub">
-                        {activeMemberSalesPkg?.title}
+                        {verifiedSalesPackages.length > 0
+                          ? verifiedSalesPackages.map(sp => sp.title).join(' · ')
+                          : 'Belum ada produk terverifikasi Admin pada akun ini.'}
                       </p>
                     </div>
-                    {isAdminUser && (
-                      <label className="member-track-switcher">
-                        <span>Pratinjau paket (Admin)</span>
-                        <select
-                          aria-label="Pilih paket aktif"
-                          value={activeMemberSalesPkg?.id || ''}
-                          onChange={e => switchAdminPreviewPackage(e.target.value)}
-                        >
-                          {salesPackages.map(sp => (
-                            <option key={sp.id} value={sp.id}>
-                              {sp.title}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
                   </div>
 
-                  <div className="member-modules-grid pro-modules-grid">
-                    {scopedMemberExamPackages.map((pkg, idx) => (
-                      <article
-                        key={pkg.id}
-                        className="member-module-card pro-module-card"
-                      >
-                        <div className="pro-module-meta-line tabular-num">
-                          <span>{String(idx + 1).padStart(2, '0')}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{pkg.count} soal</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{Math.round(pkg.duration / 60)} menit</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{pkg.mode === 'exam' ? 'Standar CAT BKN' : 'Mode Latihan'}</span>
-                        </div>
-                        <h3 className="pro-module-title">{pkg.title}</h3>
-                        {pkg.description && (
-                          <p className="pro-module-desc">{pkg.description}</p>
-                        )}
-                        <div className="pro-module-actions">
-                          <button
-                            type="button"
-                            className={`btn small pro-module-btn ${pkg.mode === 'exam' ? '' : 'secondary'}`}
-                            onClick={() => setPendingPackage(pkg)}
-                          >
-                            {pkg.mode === 'exam' ? 'Mulai Tryout' : 'Mulai Latihan'}
-                            <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+                  {scopedMemberExamPackages.length === 0 ? (
+                    <div className="admin-empty-box">
+                      <p>
+                        Pesanan Anda belum diverifikasi Admin. Setelah Admin menyetujui order Anda, produk dan seluruh modul tryout akan otomatis tampil di sini.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="member-modules-grid pro-modules-grid">
+                      {scopedMemberExamPackages.map((pkg, idx) => (
+                        <article
+                          key={pkg.id}
+                          className="member-module-card pro-module-card"
+                        >
+                          <div className="pro-module-meta-line tabular-num">
+                            <span>{String(idx + 1).padStart(2, '0')}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{pkg.count} soal</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{Math.round(pkg.duration / 60)} menit</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{pkg.mode === 'exam' ? 'Standar CAT BKN' : 'Mode Latihan'}</span>
+                          </div>
+                          <h3 className="pro-module-title">{pkg.title}</h3>
+                          {pkg.description && (
+                            <p className="pro-module-desc">{pkg.description}</p>
+                          )}
+                          <div className="pro-module-actions">
+                            <button
+                              type="button"
+                              className={`btn small pro-module-btn ${pkg.mode === 'exam' ? '' : 'secondary'}`}
+                              onClick={() => setPendingPackage(pkg)}
+                            >
+                              {pkg.mode === 'exam' ? 'Mulai Tryout' : 'Mulai Latihan'}
+                              <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
                 </section>
               ) : (
                 <section className="pro-packages-section" aria-label="Pilihan paket belajar">
@@ -3633,7 +3732,28 @@ export default function App() {
             className="mobile-bottom-dock"
             aria-label="Menu navigasi bawah mobile"
           >
-            {isPremiumUser ? (
+            {isAdminUser ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Navigasi Dashboard Admin"
+                  className={`dock-item ${page === 'admin' ? 'active' : ''}`}
+                  onClick={() => go('admin')}
+                >
+                  <ShieldCheck size={20} />
+                  <span>Admin</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Keluar Akun Admin"
+                  className="dock-item"
+                  onClick={signOutAll}
+                >
+                  <LogOut size={20} />
+                  <span>Keluar</span>
+                </button>
+              </>
+            ) : isPremiumUser ? (
               <>
                 <button
                   type="button"
@@ -3666,9 +3786,7 @@ export default function App() {
                   type="button"
                   aria-label="Navigasi Akun"
                   className={`dock-item ${
-                    page === 'account' || page === 'history' || page === 'admin'
-                      ? 'active'
-                      : ''
+                    page === 'account' || page === 'history' ? 'active' : ''
                   }`}
                   onClick={() => go('account')}
                 >
@@ -3903,11 +4021,30 @@ export default function App() {
                   if (latestSession) {
                     setSession(latestSession);
                   }
-                  const verifiedProfile = await api<{
-                    role: string;
-                    enabled: boolean;
-                  }>('profile', {}, { accessToken });
+                  const verifiedProfile = await api<ServerProfile>(
+                    'profile',
+                    {},
+                    { accessToken }
+                  );
                   setProfile(verifiedProfile);
+                  if (verifiedProfile.enabled && verifiedProfile.role === 'participant') {
+                    setActiveUser({
+                      id: latestSession?.user?.id || 'srv-member',
+                      name:
+                        verifiedProfile.full_name ||
+                        verifiedProfile.email ||
+                        cleanIdentifier,
+                      email: verifiedProfile.email || cleanIdentifier,
+                      whatsapp: verifiedProfile.whatsapp || '',
+                      role: 'participant',
+                      packageId: verifiedProfile.package_id || '',
+                      packageTitle: verifiedProfile.package_title || '',
+                      loginCode: verifiedProfile.login_code || '',
+                      enabled: true,
+                      approvedAt:
+                        verifiedProfile.approved_at || new Date().toISOString()
+                    });
+                  }
                   setFailedLoginCount(0);
                   setLoginLockedUntil(0);
                   setLogin(false);
