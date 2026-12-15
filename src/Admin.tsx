@@ -3,8 +3,10 @@ import {
   Archive,
   Check,
   CheckCircle2,
+  ClipboardPaste,
   Copy,
   Database,
+  Download,
   FileSpreadsheet,
   KeyRound,
   LayoutTemplate,
@@ -19,6 +21,7 @@ import {
   Search,
   ShieldAlert,
   ShoppingBag,
+  Sparkles,
   Tag,
   Upload,
   UserCheck,
@@ -36,6 +39,7 @@ import {
   ADMIN_DUAL_MODE_QUESTIONS,
   classifyQuestionEdition,
   classifyQuestionTrack,
+  enrichQuestionMetadata,
   getTrackLabel,
   TRIAL_TRACKS
 } from './data/dualModeBanks';
@@ -49,7 +53,10 @@ import {
   DEFAULT_PUBLIC_CONTENT_2027,
   DEFAULT_SALES_PACKAGES_2027,
   DEFAULT_TESTIMONIALS_2027,
+  deleteCustomAdminQuestion,
   formatRupiah,
+  getCustomAdminQuestions,
+  getDeletedAdminQuestionCodes,
   getLocalHistory,
   getManagedUsers,
   getOrders,
@@ -63,8 +70,11 @@ import {
   savePromoConfig,
   savePublicContent,
   saveSalesPackages,
-  saveTestimonials
+  saveTestimonials,
+  upsertBulkCustomAdminQuestions,
+  upsertCustomAdminQuestion
 } from './engine/localCatStorage';
+import { auditOptionLengthBias } from './engine/questionQuality';
 import type {
   ExamEdition,
   ManagedUser2027,
@@ -84,27 +94,106 @@ type Row = {
   archived: boolean;
 };
 
+type QuestionPoolType = 'practice' | 'tryout' | 'both';
+
+function getQuestionPool(q: Question): QuestionPoolType {
+  if (q.questionPool === 'practice' || q.questionPool === 'tryout') {
+    return q.questionPool;
+  }
+  return 'both';
+}
+
+function getPoolDisplayLabel(pool: QuestionPoolType): string {
+  if (pool === 'practice') return 'Latihan';
+  if (pool === 'tryout') return 'Tryout';
+  return 'Latihan & Tryout';
+}
+
+function buildAutoQuestionCode(
+  track: TrialTrackId,
+  pool: QuestionPoolType,
+  edition: ExamEdition
+): string {
+  const trackPrefix: Record<TrialTrackId, string> = {
+    CPNS_UMUM: 'CPNS',
+    PPPK_GURU: 'GURU',
+    PPPK_NAKES: 'NAKES',
+    PPPK_NONGURU_TEKNIS: 'TEK'
+  };
+  const poolPrefix = pool === 'practice' ? 'LAT' : pool === 'tryout' ? 'TO' : 'FR';
+  const suffix = String(Date.now()).slice(-4);
+  return `${poolPrefix}${edition.slice(-2)}-${trackPrefix[track]}-${suffix}`;
+}
+
+function buildInitialAdminRows(): Row[] {
+  const deletedSet = new Set(
+    getDeletedAdminQuestionCodes().map(c => c.toUpperCase())
+  );
+  const byCode = new Map<string, Row>();
+  // Soal kustom yang baru ditambahkan Admin tampil di urutan teratas
+  getCustomAdminQuestions().forEach(q => {
+    const codeKey = q.code.toUpperCase();
+    byCode.set(codeKey, {
+      code: q.code,
+      version: 1,
+      payload: enrichQuestionMetadata(q),
+      archived: deletedSet.has(codeKey)
+    });
+  });
+  ADMIN_DUAL_MODE_QUESTIONS.forEach(q => {
+    const codeKey = q.code.toUpperCase();
+    if (!byCode.has(codeKey)) {
+      byCode.set(codeKey, {
+        code: q.code,
+        version: 1,
+        payload: enrichQuestionMetadata(q),
+        archived: deletedSet.has(codeKey)
+      });
+    }
+  });
+  return Array.from(byCode.values());
+}
+
 const fresh = (
   defaultTrack: TrialTrackId = 'CPNS_UMUM',
-  defaultEdition: ExamEdition = '2027'
-): Question => ({
-  code: '',
-  category: 'TWK',
-  subTrack: 'TWK',
-  examTrack: defaultTrack === 'CPNS_UMUM' ? 'CPNS' : 'PPPK',
-  testTrack: defaultTrack,
-  examEdition: defaultEdition,
-  topic: '',
-  stem: '',
-  options: ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
-    id,
-    text: '',
-    score: i === 0 ? 5 : 0,
-    reason: ''
-  })),
-  explanation: '',
-  tip: ''
-});
+  defaultEdition: ExamEdition = '2027',
+  defaultPool: QuestionPoolType = 'practice'
+): Question => {
+  const isCpns = defaultTrack === 'CPNS_UMUM';
+  const defaultCategory: Question['category'] =
+    defaultTrack === 'PPPK_GURU' ? 'TKP' : 'TWK';
+  const defaultSubTrack: Question['subTrack'] = isCpns ? 'TWK' : 'TEKNIS';
+  return {
+    code: buildAutoQuestionCode(defaultTrack, defaultPool, defaultEdition),
+    category: defaultCategory,
+    subTrack: defaultSubTrack,
+    examTrack:
+      defaultTrack === 'CPNS_UMUM'
+        ? 'CPNS'
+        : defaultTrack === 'PPPK_NONGURU_TEKNIS'
+          ? 'NON_GURU_ASN'
+          : 'PPPK',
+    testTrack: defaultTrack,
+    examEdition: defaultEdition,
+    questionPool: defaultPool,
+    topic: '',
+    regulationRef: `Kisi-kisi CAT BKN ${defaultEdition}`,
+    stem: '',
+    options: ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
+      id,
+      text: '',
+      score: defaultCategory === 'TKP' ? 5 - i : i === 0 ? 5 : 0,
+      reason: ''
+    })),
+    explanation: '',
+    tip: ''
+  };
+};
+
+const BULK_CSV_TEMPLATE = [
+  'code,category,sub_track,topic,regulation_ref,stem,option_a,score_a,option_b,score_b,option_c,score_c,option_d,score_d,option_e,score_e,explanation,tip',
+  '"LAT27-CPNS-001","TWK","TWK","Integritas & Gratifikasi ASN","UU No. 20/2001 Pasal 12C","Batas maksimal pelaporan penerimaan gratifikasi ke KPK agar terbebas dari ancaman pidana suap adalah ...","7 hari kalender setelah tanggal penerimaan barang","0","14 hari kerja sejak laporan disampaikan ke atasan","0","30 hari kerja terhitung sejak tanggal diterima","5","30 hari kalender terhitung sejak tanggal diterima","0","60 hari kerja melalui unit pengendalian instansi","0","Sesuai Pasal 12C UU No. 20/2001, penerima gratifikasi wajib melapor ke KPK paling lambat 30 hari kerja sejak diterima.","Bedakan 30 hari KERJA (benar) dengan jebakan 30 hari kalender."'
+].join('\n');
 
 export default function Admin({
   hasServerSession = false,
@@ -126,14 +215,7 @@ export default function Admin({
   const useRemoteAdminApi = configured && hasServerSession;
   const [tab, setTab] = useState('orders');
   const tabContentRef = useRef<HTMLDivElement | null>(null);
-  const [rows, setRows] = useState<Row[]>(() =>
-    ADMIN_DUAL_MODE_QUESTIONS.map(q => ({
-      code: q.code,
-      version: 1,
-      payload: q,
-      archived: false
-    }))
-  );
+  const [rows, setRows] = useState<Row[]>(() => buildInitialAdminRows());
   const [orders, setOrders] = useState<OrderRecord2027[]>(() => getOrders());
   const [managedUsers, setManagedUsers] = useState<ManagedUser2027[]>(() =>
     getManagedUsers()
@@ -240,14 +322,7 @@ export default function Admin({
       );
     }
     if (!useRemoteAdminApi) {
-      setRows(
-        ADMIN_DUAL_MODE_QUESTIONS.map(q => ({
-          code: q.code,
-          version: 1,
-          payload: q,
-          archived: false
-        }))
-      );
+      setRows(buildInitialAdminRows());
       return;
     }
     setRows(await api<Row[]>('admin_questions'));
@@ -350,19 +425,38 @@ export default function Admin({
   }, [useRemoteAdminApi]);
 
   function validate(q: Question) {
+    const cleanCode = (q.code || '').trim();
+    const optCount = q.options?.length ?? 0;
+    const isFourOptionPppk = optCount === 4;
+    const isFiveOption = optCount === 5;
+
     if (
-      !/^[A-Za-z0-9_-]{1,40}$/.test(q.code) ||
-      q.stem.length < 10 ||
+      !/^[A-Za-z0-9_-]{1,40}$/.test(cleanCode) ||
+      (q.stem || '').trim().length < 10 ||
       !q.explanation ||
-      q.explanation.length < 10 ||
-      q.options.length !== 5 ||
-      new Set(q.options.map(o => o.text.trim())).size !== 5 ||
-      q.options.some(o => !o.text.trim()) ||
-      q.options.filter(o => o.score === 5).length !== 1
+      q.explanation.trim().length < 10 ||
+      (!isFiveOption && !isFourOptionPppk) ||
+      new Set(q.options.map(o => o.text.trim())).size !== optCount ||
+      q.options.some(o => !o.text.trim())
     ) {
       throw new Error(
-        'Periksa kode, soal, lima opsi berbeda, satu bobot 5, dan pembahasan.'
+        'Periksa kode, pertanyaan (min. 10 huruf), 4 atau 5 opsi berbeda, dan pembahasan.'
       );
+    }
+
+    if (isFourOptionPppk) {
+      const hasOneFour = q.options.filter(o => o.score === 4).length === 1;
+      const validRange = q.options.every(
+        o => Number.isInteger(o.score) && (o.score ?? 0) >= 1 && (o.score ?? 0) <= 4
+      );
+      if (!hasOneFour || !validRange) {
+        throw new Error('Soal PPPK 4 opsi wajib memakai bobot 1–4 dengan satu nilai 4.');
+      }
+      return;
+    }
+
+    if (q.options.filter(o => o.score === 5).length !== 1) {
+      throw new Error('Soal 5 opsi wajib memiliki tepat satu jawaban berbobot 5.');
     }
     if (q.category === 'TKP') {
       if (
@@ -370,10 +464,10 @@ export default function Admin({
           o => !Number.isInteger(o.score) || o.score! < 1 || o.score! > 5
         )
       ) {
-        throw new Error('Bobot TKP harus 1–5.');
+        throw new Error('Bobot TKP / SJT harus bilangan 1–5.');
       }
     } else if (q.options.some(o => o.score !== 0 && o.score !== 5)) {
-      throw new Error('TWK/TIU memakai bobot 0 atau 5.');
+      throw new Error('TWK / TIU / Teknis biner memakai bobot 0 atau 5.');
     }
   }
 
@@ -381,10 +475,18 @@ export default function Admin({
   const [bankTrackFilter, setBankTrackFilter] = useState<TrialTrackId | 'ALL'>(
     'CPNS_UMUM'
   );
+  const [bankPoolFilter, setBankPoolFilter] = useState<
+    'ALL' | 'practice' | 'tryout'
+  >('ALL');
   const [bankEditionFilter, setBankEditionFilter] = useState<
     ExamEdition | 'ALL'
   >('ALL');
   const [bankSubtestFilter, setBankSubtestFilter] = useState<string>('ALL');
+  const [bulkPasteOpen, setBulkPasteOpen] = useState(false);
+  const [bulkPasteText, setBulkPasteText] = useState('');
+  const [bulkTargetTrack, setBulkTargetTrack] = useState<TrialTrackId>('CPNS_UMUM');
+  const [bulkTargetPool, setBulkTargetPool] = useState<QuestionPoolType>('practice');
+  const [bulkTargetEdition, setBulkTargetEdition] = useState<ExamEdition>('2027');
   const [orderStatusFilter, setOrderStatusFilter] = useState<
     'all' | 'pending' | 'approved' | 'rejected'
   >('all');
@@ -395,17 +497,28 @@ export default function Admin({
   const bankTrackStats = useMemo(() => {
     const map: Record<
       TrialTrackId,
-      { total: number; count2025: number; count2026: number; count2027: number }
+      {
+        total: number;
+        practice: number;
+        tryout: number;
+        count2025: number;
+        count2026: number;
+        count2027: number;
+      }
     > = {
-      CPNS_UMUM: { total: 0, count2025: 0, count2026: 0, count2027: 0 },
-      PPPK_GURU: { total: 0, count2025: 0, count2026: 0, count2027: 0 },
-      PPPK_NAKES: { total: 0, count2025: 0, count2026: 0, count2027: 0 },
-      PPPK_NONGURU_TEKNIS: { total: 0, count2025: 0, count2026: 0, count2027: 0 }
+      CPNS_UMUM: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 },
+      PPPK_GURU: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 },
+      PPPK_NAKES: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 },
+      PPPK_NONGURU_TEKNIS: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 }
     };
     rows.forEach(r => {
+      if (r.archived) return;
       const tr = classifyQuestionTrack(r.payload);
       const ed = classifyQuestionEdition(r.payload);
+      const pool = getQuestionPool(r.payload);
       map[tr].total += 1;
+      if (pool !== 'tryout') map[tr].practice += 1;
+      if (pool !== 'practice') map[tr].tryout += 1;
       if (ed === '2025') map[tr].count2025 += 1;
       else if (ed === '2026') map[tr].count2026 += 1;
       else map[tr].count2027 += 1;
@@ -418,8 +531,11 @@ export default function Admin({
     return rows.filter(r => {
       const tr = classifyQuestionTrack(r.payload);
       const ed = classifyQuestionEdition(r.payload);
+      const pool = getQuestionPool(r.payload);
       const sub = (r.payload.subTrack || r.payload.category).toUpperCase();
       if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+      if (bankPoolFilter === 'practice' && pool === 'tryout') return false;
+      if (bankPoolFilter === 'tryout' && pool === 'practice') return false;
       if (bankEditionFilter !== 'ALL' && ed !== bankEditionFilter) return false;
       if (bankSubtestFilter !== 'ALL' && sub !== bankSubtestFilter)
         return false;
@@ -433,7 +549,30 @@ export default function Admin({
         (r.payload.regulationRef || '').toLowerCase().includes(q)
       );
     });
-  }, [rows, query, bankTrackFilter, bankEditionFilter, bankSubtestFilter]);
+  }, [
+    rows,
+    query,
+    bankTrackFilter,
+    bankPoolFilter,
+    bankEditionFilter,
+    bankSubtestFilter
+  ]);
+
+  const activeTrackPoolCounts = useMemo(() => {
+    let practice = 0;
+    let tryout = 0;
+    let all = 0;
+    rows.forEach(r => {
+      if (r.archived) return;
+      const tr = classifyQuestionTrack(r.payload);
+      if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return;
+      const pool = getQuestionPool(r.payload);
+      all += 1;
+      if (pool !== 'tryout') practice += 1;
+      if (pool !== 'practice') tryout += 1;
+    });
+    return { all, practice, tryout };
+  }, [rows, bankTrackFilter]);
 
   const activeTrack2025Count = useMemo(
     () =>
@@ -474,6 +613,119 @@ export default function Admin({
     const startIdx = (safeQuestionPage - 1) * QUESTION_PAGE_SIZE;
     return filteredRows.slice(startIdx, startIdx + QUESTION_PAGE_SIZE);
   }, [filteredRows, safeQuestionPage]);
+
+  function parseBulkQuestionsInput(
+    rawText: string,
+    defaults: {
+      track: TrialTrackId;
+      pool: QuestionPoolType;
+      edition: ExamEdition;
+    }
+  ): Question[] {
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+      throw new Error('Tempelkan data JSON atau CSV terlebih dahulu.');
+    }
+
+    let rawList: Question[];
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      const parsedJson = JSON.parse(trimmed);
+      rawList = Array.isArray(parsedJson) ? parsedJson : [parsedJson];
+    } else {
+      const parsedCsv = Papa.parse<Record<string, string>>(trimmed, {
+        header: true,
+        skipEmptyLines: true
+      });
+      if (parsedCsv.errors.length) {
+        throw new Error('CSV tidak valid: ' + parsedCsv.errors[0].message);
+      }
+      rawList = parsedCsv.data.map((r, idx) => {
+        const optionLetters = ['A', 'B', 'C', 'D', 'E'].filter(id =>
+          Boolean((r['option_' + id.toLowerCase()] || '').trim())
+        );
+        const ids = optionLetters.length >= 4 ? optionLetters : ['A', 'B', 'C', 'D', 'E'];
+        const rawCat = (r.category || 'TWK').trim().toUpperCase();
+        const category: Question['category'] =
+          rawCat === 'TIU' || rawCat === 'TKP' ? rawCat : 'TWK';
+        return {
+          code: (
+            r.code ||
+            `${buildAutoQuestionCode(defaults.track, defaults.pool, defaults.edition)}-${idx + 1}`
+          ).trim(),
+          category,
+          subTrack: ((r.sub_track || r.subTrack || category).trim().toUpperCase() ||
+            category) as Question['subTrack'],
+          examTrack:
+            defaults.track === 'CPNS_UMUM'
+              ? 'CPNS'
+              : defaults.track === 'PPPK_NONGURU_TEKNIS'
+                ? 'NON_GURU_ASN'
+                : 'PPPK',
+          testTrack: (r.test_track || defaults.track) as TrialTrackId,
+          examEdition: (r.exam_edition || defaults.edition) as ExamEdition,
+          questionPool: (r.question_pool || defaults.pool) as QuestionPoolType,
+          topic: (r.topic || 'FR & Prediksi CAT BKN').trim(),
+          regulationRef: (
+            r.regulation_ref ||
+            r.regulationRef ||
+            `Kisi-kisi CAT BKN ${defaults.edition}`
+          ).trim(),
+          stem: (r.stem || '').trim(),
+          explanation: (r.explanation || '').trim(),
+          tip: (r.tip || '').trim(),
+          options: ids.map(id => ({
+            id,
+            text: (r['option_' + id.toLowerCase()] || '').trim(),
+            score: Number(r['score_' + id.toLowerCase()] ?? 0),
+            reason: (r['reason_' + id.toLowerCase()] || '').trim()
+          }))
+        };
+      });
+    }
+
+    if (!Array.isArray(rawList) || rawList.length < 1 || rawList.length > 200) {
+      throw new Error('Impor 1–200 soal per batch.');
+    }
+
+    const enriched = rawList.map(q =>
+      enrichQuestionMetadata({
+        ...q,
+        code: (q.code || '').trim(),
+        testTrack: q.testTrack || defaults.track,
+        examTrack:
+          q.examTrack ||
+          (defaults.track === 'CPNS_UMUM'
+            ? 'CPNS'
+            : defaults.track === 'PPPK_NONGURU_TEKNIS'
+              ? 'NON_GURU_ASN'
+              : 'PPPK'),
+        examEdition: q.examEdition || defaults.edition,
+        questionPool: q.questionPool || defaults.pool
+      })
+    );
+    enriched.forEach(validate);
+    if (new Set(enriched.map(q => q.code.toUpperCase())).size !== enriched.length) {
+      throw new Error('Kode soal duplikat di dalam batch.');
+    }
+    return enriched;
+  }
+
+  async function persistQuestionsBatch(batch: Question[]) {
+    if (isProdMode() && !useRemoteAdminApi) {
+      throw new Error(
+        !configured
+          ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+          : 'Sesi login berakhir. Silakan masuk kembali.'
+      );
+    }
+    upsertBulkCustomAdminQuestions(batch);
+    if (useRemoteAdminApi) {
+      await api('admin_import', { questions: batch });
+      await load();
+    } else {
+      setRows(buildInitialAdminRows());
+    }
+  }
 
   const pendingOrdersCount = orders.filter(o => o.status === 'pending').length;
   const approvedOrdersCount = orders.filter(
@@ -1953,26 +2205,65 @@ export default function Admin({
         </section>
       )}
 
-      {/* TAB 4: BANK SOAL TERSTRUKTUR PER JENIS TES & 2 MODE (CAT 2025 & CAT 2027) */}
+      {/* TAB 4: BANK SOAL MODERN — LATIHAN & TRYOUT PER BIDANG (AUTO-SYNC) */}
       {tab === 'questions' && (
         <section
-          className="question-card admin-section-card"
+          className="question-card admin-section-card admin-bank-modern"
           data-testid="admin-question-bank-section"
         >
-          <div className="admin-section-header-bar">
+          <div className="admin-section-header-bar admin-bank-header-row">
             <div>
               <h2>
-                Bank Soal Terklasifikasi ({filteredRows.length} dari{' '}
+                Bank Soal Latihan &amp; Tryout ({filteredRows.length} dari{' '}
                 {rows.length} Butir)
               </h2>
               <p>
-                Kelola bank soal per jenis tes dalam 3 mode siap pakai:{' '}
-                <b>CAT 2025</b>, <b>CAT 2026</b>, dan <b>CAT 2027</b>.
+                Setiap soal latihan yang ditambahkan (satuan atau massal) langsung bertambah
+                otomatis pada sesi Latihan bidang terkait.
               </p>
+            </div>
+            <div className="admin-bank-primary-ctas">
+              <button
+                type="button"
+                className="btn small"
+                data-testid="admin-add-single-question-btn"
+                onClick={() =>
+                  setEdit(
+                    fresh(
+                      bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
+                      bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter,
+                      bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
+                    )
+                  )
+                }
+              >
+                <Plus size={15} />
+                Tambah Soal
+              </button>
+              <button
+                type="button"
+                className="btn secondary small"
+                data-testid="admin-bulk-paste-btn"
+                onClick={() => {
+                  setBulkTargetTrack(
+                    bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter
+                  );
+                  setBulkTargetPool(
+                    bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
+                  );
+                  setBulkTargetEdition(
+                    bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
+                  );
+                  setBulkPasteOpen(true);
+                }}
+              >
+                <ClipboardPaste size={15} />
+                Tambah Massal
+              </button>
             </div>
           </div>
 
-          {/* 1. PILIH JENIS TES (4 JALUR SPESIFIK + SEMUA) */}
+          {/* 1. PILIH BIDANG / JENIS TES (4 JALUR SPESIFIK + SEMUA) */}
           <div
             className="admin-bank-track-grid"
             role="tablist"
@@ -1991,10 +2282,10 @@ export default function Admin({
                 setQuestionPage(1);
               }}
             >
-              <span className="admin-track-title">Semua Jenis Tes</span>
+              <span className="admin-track-title">Semua Bidang</span>
               <strong className="tabular-num">{rows.length} Soal</strong>
               <small className="tabular-num">
-                4 Jalur · CAT 2025, 2026 &amp; 2027
+                4 Bidang · CAT 2025–2027
               </small>
             </button>
             {TRIAL_TRACKS.map(track => {
@@ -2018,107 +2309,162 @@ export default function Admin({
                   <span className="admin-track-title">{track.label}</span>
                   <strong className="tabular-num">{st.total} Soal</strong>
                   <small className="tabular-num">
-                    2025: {st.count2025} · 2026: {st.count2026} · 2027: {st.count2027}
+                    Latihan {st.practice} · Tryout {st.tryout}
                   </small>
                 </button>
               );
             })}
           </div>
 
-          {/* 2. PILIH MODE SOAL (MODE CAT 2025, 2026 & 2027) */}
-          <div
-            className="admin-bank-mode-bar"
-            role="tablist"
-            aria-label="Mode edisi soal CAT 2025, 2026 dan 2027"
-            data-testid="admin-bank-mode-switcher"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bankEditionFilter === 'ALL'}
-              data-testid="admin-mode-ALL"
-              className={`admin-mode-btn tabular-num ${
-                bankEditionFilter === 'ALL' ? 'active' : ''
-              }`}
-              onClick={() => {
-                setBankEditionFilter('ALL');
-                setQuestionPage(1);
-              }}
+          {/* 2. FILTER PERUNTUKAN (LATIHAN / TRYOUT) + EDISI CAT + SUBTES */}
+          <div className="admin-bank-filters-stack">
+            <div
+              className="admin-bank-pool-bar"
+              role="tablist"
+              aria-label="Filter peruntukan Latihan atau Tryout"
+              data-testid="admin-bank-pool-switcher"
             >
-              Semua Mode ({activeTrack2025Count + activeTrack2026Count + activeTrack2027Count})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bankEditionFilter === '2025'}
-              data-testid="admin-mode-2025"
-              className={`admin-mode-btn is-2025 tabular-num ${
-                bankEditionFilter === '2025' ? 'active' : ''
-              }`}
-              onClick={() => {
-                setBankEditionFilter('2025');
-                setQuestionPage(1);
-              }}
-            >
-              CAT 2025 ({activeTrack2025Count})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bankEditionFilter === '2026'}
-              data-testid="admin-mode-2026"
-              className={`admin-mode-btn is-2026 tabular-num ${
-                bankEditionFilter === '2026' ? 'active' : ''
-              }`}
-              onClick={() => {
-                setBankEditionFilter('2026');
-                setQuestionPage(1);
-              }}
-            >
-              CAT 2026 ({activeTrack2026Count})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={bankEditionFilter === '2027'}
-              data-testid="admin-mode-2027"
-              className={`admin-mode-btn is-2027 tabular-num ${
-                bankEditionFilter === '2027' ? 'active' : ''
-              }`}
-              onClick={() => {
-                setBankEditionFilter('2027');
-                setQuestionPage(1);
-              }}
-            >
-              CAT 2027 ({activeTrack2027Count})
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={bankPoolFilter === 'ALL'}
+                className={`admin-pool-btn tabular-num ${
+                  bankPoolFilter === 'ALL' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setBankPoolFilter('ALL');
+                  setQuestionPage(1);
+                }}
+              >
+                Semua ({activeTrackPoolCounts.all})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={bankPoolFilter === 'practice'}
+                data-testid="admin-pool-practice"
+                className={`admin-pool-btn tabular-num ${
+                  bankPoolFilter === 'practice' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setBankPoolFilter('practice');
+                  setQuestionPage(1);
+                }}
+              >
+                Latihan ({activeTrackPoolCounts.practice})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={bankPoolFilter === 'tryout'}
+                data-testid="admin-pool-tryout"
+                className={`admin-pool-btn tabular-num ${
+                  bankPoolFilter === 'tryout' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setBankPoolFilter('tryout');
+                  setQuestionPage(1);
+                }}
+              >
+                Tryout ({activeTrackPoolCounts.tryout})
+              </button>
+            </div>
 
-            <select
-              aria-label="Filter subtes bank soal"
-              className="admin-subtest-select"
-              value={bankSubtestFilter}
-              onChange={e => {
-                setBankSubtestFilter(e.target.value);
-                setQuestionPage(1);
-              }}
+            <div
+              className="admin-bank-mode-bar"
+              role="tablist"
+              aria-label="Mode edisi soal CAT 2025, 2026 dan 2027"
+              data-testid="admin-bank-mode-switcher"
             >
-              <option value="ALL">Semua Subtes</option>
-              <option value="TWK">TWK</option>
-              <option value="TIU">TIU</option>
-              <option value="TKP">TKP</option>
-              <option value="TEKNIS">Kompetensi Teknis / SJT</option>
-              <option value="MANAJERIAL">Manajerial</option>
-              <option value="SOSIOKULTURAL">Sosiokultural</option>
-              <option value="WAWANCARA">Wawancara</option>
-            </select>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={bankEditionFilter === 'ALL'}
+                data-testid="admin-mode-ALL"
+                className={`admin-mode-btn tabular-num ${
+                  bankEditionFilter === 'ALL' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setBankEditionFilter('ALL');
+                  setQuestionPage(1);
+                }}
+              >
+                Semua Edisi ({activeTrack2025Count + activeTrack2026Count + activeTrack2027Count})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={bankEditionFilter === '2025'}
+                data-testid="admin-mode-2025"
+                className={`admin-mode-btn is-2025 tabular-num ${
+                  bankEditionFilter === '2025' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setBankEditionFilter('2025');
+                  setQuestionPage(1);
+                }}
+              >
+                CAT 2025 ({activeTrack2025Count})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={bankEditionFilter === '2026'}
+                data-testid="admin-mode-2026"
+                className={`admin-mode-btn is-2026 tabular-num ${
+                  bankEditionFilter === '2026' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setBankEditionFilter('2026');
+                  setQuestionPage(1);
+                }}
+              >
+                CAT 2026 ({activeTrack2026Count})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={bankEditionFilter === '2027'}
+                data-testid="admin-mode-2027"
+                className={`admin-mode-btn is-2027 tabular-num ${
+                  bankEditionFilter === '2027' ? 'active' : ''
+                }`}
+                onClick={() => {
+                  setBankEditionFilter('2027');
+                  setQuestionPage(1);
+                }}
+              >
+                CAT 2027 ({activeTrack2027Count})
+              </button>
+
+              <select
+                aria-label="Filter subtes bank soal"
+                className="admin-subtest-select"
+                value={bankSubtestFilter}
+                onChange={e => {
+                  setBankSubtestFilter(e.target.value);
+                  setQuestionPage(1);
+                }}
+              >
+                <option value="ALL">Semua Subtes</option>
+                <option value="TWK">TWK</option>
+                <option value="TIU">TIU</option>
+                <option value="TKP">TKP</option>
+                <option value="TEKNIS">Kompetensi Teknis / SJT</option>
+                <option value="MANAJERIAL">Manajerial</option>
+                <option value="SOSIOKULTURAL">Sosiokultural</option>
+                <option value="WAWANCARA">Wawancara</option>
+              </select>
+            </div>
           </div>
 
+          {/* 3. PENCARIAN & AKSI IMPOR/EKSPOR RINGAN */}
           <div className="admin-toolbar admin-questions-toolbar">
             <label className="search admin-compact-search">
               <Search size={16} />
               <input
                 aria-label="Cari soal"
-                placeholder="Cari kode, regulasi, materi, atau isi soal…"
+                placeholder="Cari kode, topik, regulasi, atau isi pertanyaan…"
                 value={query}
                 onChange={e => {
                   setQuery(e.target.value);
@@ -2127,20 +2473,51 @@ export default function Admin({
               />
             </label>
             <div className="admin-questions-actions">
+              <label className="btn secondary small">
+                <Upload size={14} />
+                Impor JSON / CSV
+                <input
+                  type="file"
+                  accept=".json,.csv,application/json,text/csv"
+                  hidden
+                  onChange={e => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    task(async () => {
+                      if (f.size > 800000)
+                        throw new Error('File maksimum 800 KB.');
+                      const text = await f.text();
+                      const data = parseBulkQuestionsInput(text, {
+                        track:
+                          bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
+                        pool:
+                          bankPoolFilter === 'tryout' ? 'tryout' : 'practice',
+                        edition:
+                          bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
+                      });
+                      setImported(data);
+                    });
+                    e.target.value = '';
+                  }}
+                />
+              </label>
               <button
                 type="button"
                 className="btn secondary small"
-                onClick={() =>
-                  setEdit(
-                    fresh(
-                      bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
-                      bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
-                    )
-                  )
-                }
+                onClick={() => {
+                  const blob = new Blob([BULK_CSV_TEMPLATE], {
+                    type: 'text/csv;charset=utf-8;'
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'template-bank-soal-cat-2027.csv';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
               >
-                <Plus size={15} />
-                Tambah soal
+                <Download size={14} />
+                Template CSV
               </button>
               <button
                 type="button"
@@ -2150,116 +2527,41 @@ export default function Admin({
                   setImported(PPPK_2027_QUESTIONS);
                 }}
               >
-                <Database size={15} />
-                Siapkan 40 Soal PPPK
+                <Database size={14} />
+                +40 Soal PPPK
               </button>
-              <label className="btn secondary small">
-                <Upload size={15} />
-                Impor JSON / CSV
-              <input
-                type="file"
-                accept=".json,.csv,application/json,text/csv"
-                hidden
-                onChange={e => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  task(async () => {
-                    if (f.size > 800000)
-                      throw new Error('File maksimum 800 KB.');
-                    const text = await f.text();
-                    const parsed = f.name.endsWith('.csv')
-                      ? Papa.parse<Record<string, string>>(text, {
-                          header: true,
-                          skipEmptyLines: true
-                        })
-                      : null;
-                    if (parsed?.errors.length)
-                      throw new Error(
-                        'CSV tidak valid: ' + parsed.errors[0].message
-                      );
-                    const data: Question[] = parsed
-                      ? parsed.data.map(r => ({
-                          code: r.code,
-                          category: r.category as Question['category'],
-                          topic: r.topic,
-                          stem: r.stem,
-                          explanation: r.explanation,
-                          tip: r.tip,
-                          options: ['A', 'B', 'C', 'D', 'E'].map(id => ({
-                            id,
-                            text: r['option_' + id.toLowerCase()],
-                            score: Number(r['score_' + id.toLowerCase()]),
-                            reason: r['reason_' + id.toLowerCase()] || ''
-                          }))
-                        }))
-                      : JSON.parse(text);
-                    if (
-                      !Array.isArray(data) ||
-                      data.length < 1 ||
-                      data.length > 200
-                    )
-                      throw new Error('Impor 1–200 soal per berkas.');
-                    data.forEach(validate);
-                    if (new Set(data.map(q => q.code)).size !== data.length)
-                      throw new Error('Kode soal duplikat dalam berkas.');
-                    setImported(data);
-                  });
-                  e.target.value = '';
-                }}
-              />
-              </label>
             </div>
           </div>
 
           {imported && (
             <div className="notice">
               <div>
-                <strong>{imported.length} soal valid secara struktur.</strong>
+                <strong>{imported.length} soal valid siap disimpan.</strong>
                 <p>
                   {
                     imported.filter(q => rows.some(r => r.code === q.code))
                       .length
                   }{' '}
-                  kode sudah ada dan akan diperbarui. Tinjau isi berkas sebelum
-                  menyimpan.
+                  kode sudah ada dan akan diperbarui. Soal latihan otomatis tampil di
+                  ruang belajar bidang terkait.
                 </p>
                 <button
-                  className="btn"
+                  className="btn small"
                   disabled={busy}
                   onClick={() =>
                     task(async () => {
-                      if (isProdMode() && !useRemoteAdminApi) {
-                        throw new Error(
-                          !configured
-                            ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
-                            : 'Sesi login berakhir. Silakan masuk kembali.'
-                        );
-                      }
-                      if (useRemoteAdminApi) {
-                        await api('admin_import', { questions: imported });
-                        await load();
-                      } else {
-                        const byCode = new Map(rows.map(r => [r.code, r]));
-                        imported.forEach(q => {
-                          const existing = byCode.get(q.code);
-                          byCode.set(q.code, {
-                            code: q.code,
-                            version: existing ? existing.version + 1 : 1,
-                            payload: q,
-                            archived: false
-                          });
-                        });
-                        setRows(Array.from(byCode.values()));
-                      }
+                      await persistQuestionsBatch(imported);
                       setImported(null);
-                      setNote('Impor berhasil disimpan.');
+                      setNote(
+                        `${imported.length} soal berhasil disimpan dan disinkronkan ke Latihan/Tryout.`
+                      );
                     })
                   }
                 >
-                  Simpan impor
+                  Simpan impor ({imported.length})
                 </button>{' '}
                 <button
-                  className="btn secondary"
+                  className="btn secondary small"
                   onClick={() => setImported(null)}
                 >
                   Batal
@@ -2268,15 +2570,9 @@ export default function Admin({
             </div>
           )}
 
-          <div
-            style={{
-              display: 'flex',
-              gap: 16,
-              flexWrap: 'wrap',
-              marginBottom: 8
-            }}
-          >
+          <div className="admin-bank-export-strip">
             <button
+              type="button"
               className="text-button"
               onClick={() => {
                 const exportList = filteredRows.map(r => r.payload);
@@ -2291,10 +2587,11 @@ export default function Admin({
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
               }}
             >
-              Ekspor JSON filter aktif ({filteredRows.length} soal)
+              Ekspor JSON ({filteredRows.length})
             </button>
-
+            <span className="admin-dot-sep" aria-hidden="true">·</span>
             <button
+              type="button"
               className="text-button"
               onClick={() => {
                 const csv = buildSafeCsvFromQuestions(
@@ -2315,58 +2612,62 @@ export default function Admin({
                 size={13}
                 style={{ verticalAlign: 'middle', marginRight: 4 }}
               />
-              Ekspor CSV Aman ({filteredRows.length} soal)
+              Ekspor CSV Aman ({filteredRows.length})
             </button>
           </div>
 
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap admin-bank-table-wrap">
+            <table className="admin-bank-clean-table">
               <thead>
                 <tr>
-                  <th>Kode</th>
-                  <th>Jenis Tes &amp; Mode</th>
-                  <th>Materi</th>
-                  <th>Soal</th>
-                  <th>Versi</th>
-                  <th>Tindakan</th>
+                  <th>Kode &amp; Klasifikasi</th>
+                  <th>Pertanyaan &amp; Materi</th>
+                  <th>Peruntukan</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {pagedRows.map(r => {
                   const tr = classifyQuestionTrack(r.payload);
                   const ed = classifyQuestionEdition(r.payload);
+                  const pool = getQuestionPool(r.payload);
                   return (
-                    <tr key={r.code}>
-                      <td data-label="Kode">
-                        <strong>{r.code}</strong>
+                    <tr key={r.code} className={r.archived ? 'is-archived-row' : ''}>
+                      <td data-label="Kode & Klasifikasi" className="admin-bank-code-cell">
+                        <strong className="tabular-num">{r.code}</strong>
+                        <div className="admin-bank-meta-line">
+                          <span>{getTrackLabel(tr)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{r.payload.subTrack || r.payload.category}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>CAT {ed}</span>
+                        </div>
                         {r.archived && (
-                          <small style={{ marginLeft: 6 }}>Diarsipkan</small>
+                          <small className="admin-archived-note">Diarsipkan</small>
                         )}
                       </td>
-                      <td data-label="Jenis Tes & Mode">
-                        <div className="admin-row-track-badges">
-                          <span className="pill">{getTrackLabel(tr)}</span>
-                          <span className={`pill edition-pill is-${ed}`}>
-                            CAT {ed}
-                          </span>
+                      <td data-label="Pertanyaan & Materi" className="admin-bank-stem-cell">
+                        <div className="admin-bank-stem-text">{r.payload.stem}</div>
+                        <div className="admin-bank-sub-line">
+                          <span>{r.payload.topic}</span>
+                          {r.payload.regulationRef && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{r.payload.regulationRef}</span>
+                            </>
+                          )}
                         </div>
                       </td>
-                      <td data-label="Materi">
-                        <span className="pill">
-                          {r.payload.subTrack || r.payload.category}
+                      <td data-label="Peruntukan" className="admin-bank-pool-cell">
+                        <span className={`admin-pool-tag is-${pool}`}>
+                          {getPoolDisplayLabel(pool)}
                         </span>
+                        <small className="admin-version-quiet tabular-num">
+                          v{r.version} · {r.payload.options.length} opsi
+                        </small>
                       </td>
-                      <td data-label="Soal">
-                        <div>{r.payload.stem}</div>
-                        {r.payload.regulationRef && (
-                          <small className="text-muted">
-                            {r.payload.regulationRef}
-                          </small>
-                        )}
-                      </td>
-                      <td data-label="Versi">v{r.version}</td>
                       <td
-                        data-label="Tindakan"
+                        data-label="Aksi"
                         className="admin-table-actions-cell"
                       >
                         <button
@@ -2376,48 +2677,49 @@ export default function Admin({
                         >
                           Edit
                         </button>
-                      <button
-                        type="button"
-                        className="icon"
-                        aria-label={`${
-                          r.archived ? 'Pulihkan' : 'Arsipkan'
-                        } ${r.code}`}
-                        disabled={busy}
-                        onClick={() => {
-                          if (
-                            !confirm(
-                              'Arsip dapat membuat paket terkait tidak dapat dimulai. Sesi berjalan tetap aman. Lanjutkan?'
+                        <button
+                          type="button"
+                          className="icon"
+                          aria-label={`${
+                            r.archived ? 'Pulihkan' : 'Arsipkan'
+                          } ${r.code}`}
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              !confirm(
+                                r.archived
+                                  ? 'Pulihkan soal ini ke bank aktif?'
+                                  : 'Arsipkan soal ini dari bank aktif? Sesi berjalan tetap aman.'
+                              )
                             )
-                          )
-                            return;
-                          task(async () => {
-                            if (isProdMode() && !useRemoteAdminApi) {
-                              throw new Error(
-                                !configured
-                                  ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
-                                  : 'Sesi login berakhir. Silakan masuk kembali.'
-                              );
-                            }
-                            if (useRemoteAdminApi) {
-                              await api('admin_archive', {
-                                code: r.code,
-                                archived: !r.archived
-                              });
-                              await load();
-                            } else {
-                              setRows(prev =>
-                                prev.map(item =>
-                                  item.code === r.code
-                                    ? { ...item, archived: !item.archived }
-                                    : item
-                                )
-                              );
-                            }
-                          });
-                        }}
-                      >
-                        <Archive size={16} />
-                      </button>
+                              return;
+                            task(async () => {
+                              if (isProdMode() && !useRemoteAdminApi) {
+                                throw new Error(
+                                  !configured
+                                    ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                                    : 'Sesi login berakhir. Silakan masuk kembali.'
+                                );
+                              }
+                              if (r.archived) {
+                                upsertCustomAdminQuestion(r.payload);
+                              } else {
+                                deleteCustomAdminQuestion(r.code);
+                              }
+                              if (useRemoteAdminApi) {
+                                await api('admin_archive', {
+                                  code: r.code,
+                                  archived: !r.archived
+                                });
+                                await load();
+                              } else {
+                                setRows(buildInitialAdminRows());
+                              }
+                            });
+                          }}
+                        >
+                          <Archive size={16} />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -2430,7 +2732,7 @@ export default function Admin({
               className="question-actions admin-pagination-bar"
               data-testid="admin-question-pagination"
             >
-              <span className="text-muted">
+              <span className="text-muted tabular-num">
                 Halaman {safeQuestionPage} dari {totalQuestionPages} (
                 {filteredRows.length} soal)
               </span>
@@ -2700,6 +3002,129 @@ export default function Admin({
         </section>
       )}
 
+      {bulkPasteOpen && (
+        <div className="modal-overlay">
+          <section
+            className="modal large"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-paste-title"
+            data-testid="admin-bulk-paste-modal"
+          >
+            <h2 id="bulk-paste-title">Tambah Soal Massal (JSON / CSV)</h2>
+            <p className="text-muted">
+              Tempelkan array JSON atau data CSV dengan header. Soal Latihan yang
+              disimpan akan otomatis menambah jumlah soal di halaman Latihan bidang
+              tujuan.
+            </p>
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                task(async () => {
+                  const batch = parseBulkQuestionsInput(bulkPasteText, {
+                    track: bulkTargetTrack,
+                    pool: bulkTargetPool,
+                    edition: bulkTargetEdition
+                  });
+                  await persistQuestionsBatch(batch);
+                  setBulkPasteText('');
+                  setBulkPasteOpen(false);
+                  setNote(
+                    `${batch.length} soal massal berhasil ditambahkan ke ${getTrackLabel(
+                      bulkTargetTrack
+                    )} (${getPoolDisplayLabel(bulkTargetPool)}).`
+                  );
+                });
+              }}
+            >
+              <div className="form-grid">
+                <label>
+                  Bidang Tujuan
+                  <select
+                    value={bulkTargetTrack}
+                    onChange={e =>
+                      setBulkTargetTrack(e.target.value as TrialTrackId)
+                    }
+                  >
+                    {TRIAL_TRACKS.map(track => (
+                      <option key={track.id} value={track.id}>
+                        {track.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Peruntukan Sesi
+                  <select
+                    value={bulkTargetPool}
+                    onChange={e =>
+                      setBulkTargetPool(e.target.value as QuestionPoolType)
+                    }
+                  >
+                    <option value="practice">Latihan (Auto-tambah ke Latihan)</option>
+                    <option value="tryout">Tryout CAT BKN</option>
+                    <option value="both">Latihan &amp; Tryout</option>
+                  </select>
+                </label>
+              </div>
+              <div className="form-grid">
+                <label>
+                  Edisi CAT
+                  <select
+                    value={bulkTargetEdition}
+                    onChange={e =>
+                      setBulkTargetEdition(e.target.value as ExamEdition)
+                    }
+                  >
+                    <option value="2025">CAT 2025 (FR)</option>
+                    <option value="2026">CAT 2026 (FR)</option>
+                    <option value="2027">CAT 2027 (Prediksi &amp; Kisi-kisi)</option>
+                  </select>
+                </label>
+                <div className="admin-bulk-template-actions">
+                  <button
+                    type="button"
+                    className="btn secondary small"
+                    onClick={() => setBulkPasteText(BULK_CSV_TEMPLATE)}
+                  >
+                    <Sparkles size={14} />
+                    Isi Contoh CSV
+                  </button>
+                </div>
+              </div>
+              <label>
+                Data Soal (Tempel JSON Array atau CSV ber-header)
+                <textarea
+                  required
+                  rows={8}
+                  data-testid="admin-bulk-paste-textarea"
+                  placeholder={BULK_CSV_TEMPLATE}
+                  value={bulkPasteText}
+                  onChange={e => setBulkPasteText(e.target.value)}
+                />
+              </label>
+              <div className="question-actions">
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => setBulkPasteOpen(false)}
+                >
+                  Batal
+                </button>
+                <button
+                  className="btn"
+                  disabled={busy}
+                  data-testid="admin-bulk-paste-submit"
+                >
+                  <Save size={16} />
+                  Simpan Semua Soal
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
       {edit && (
         <div className="modal-overlay">
           <section
@@ -2707,13 +3132,19 @@ export default function Admin({
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-title"
+            data-testid="admin-single-question-modal"
           >
-            <h2 id="edit-title">Editor soal</h2>
+            <h2 id="edit-title">Editor Soal CAT BKN</h2>
             <form
               onSubmit={e => {
                 e.preventDefault();
                 task(async () => {
-                  validate(edit);
+                  const normalized: Question = enrichQuestionMetadata({
+                    ...edit,
+                    code: edit.code.trim().toUpperCase(),
+                    questionPool: getQuestionPool(edit)
+                  });
+                  validate(normalized);
                   if (isProdMode() && !useRemoteAdminApi) {
                     throw new Error(
                       !configured
@@ -2721,83 +3152,67 @@ export default function Admin({
                         : 'Sesi login berakhir. Silakan masuk kembali.'
                     );
                   }
+                  upsertCustomAdminQuestion(normalized);
                   if (useRemoteAdminApi) {
-                    await api('admin_import', { questions: [edit] });
+                    await api('admin_import', { questions: [normalized] });
                     await load();
                   } else {
-                    setRows(prev => {
-                      const exists = prev.some(r => r.code === edit.code);
-                      if (exists) {
-                        return prev.map(r =>
-                          r.code === edit.code
-                            ? {
-                                ...r,
-                                version: r.version + 1,
-                                payload: edit
-                              }
-                            : r
-                        );
-                      }
-                      return [
-                        {
-                          code: edit.code,
-                          version: 1,
-                          payload: edit,
-                          archived: false
-                        },
-                        ...prev
-                      ];
-                    });
+                    setRows(buildInitialAdminRows());
                   }
                   setEdit(null);
                   setNote(
-                    'Versi soal disimpan. Sesi lama tetap menggunakan versi sebelumnya.'
+                    `Soal ${normalized.code} disimpan ke ${getTrackLabel(
+                      classifyQuestionTrack(normalized)
+                    )} (${getPoolDisplayLabel(getQuestionPool(normalized))}).`
                   );
                 });
               }}
             >
               <div className="form-grid">
                 <label>
-                  Kode
+                  Kode Soal
                   <input
                     required
+                    data-testid="admin-edit-code"
                     value={edit.code}
                     onChange={e => setEdit({ ...edit, code: e.target.value })}
                   />
                 </label>
                 <label>
-                  Kategori
+                  Peruntukan Sesi
                   <select
-                    value={edit.category}
-                    onChange={e => {
-                      const category = e.target.value as Question['category'];
+                    data-testid="admin-edit-pool"
+                    value={getQuestionPool(edit)}
+                    onChange={e =>
                       setEdit({
                         ...edit,
-                        category,
-                        options: edit.options.map((o, i) => ({
-                          ...o,
-                          score: category === 'TKP' ? 5 - i : i === 0 ? 5 : 0
-                        }))
-                      });
-                    }}
+                        questionPool: e.target.value as QuestionPoolType
+                      })
+                    }
                   >
-                    <option>TWK</option>
-                    <option>TIU</option>
-                    <option>TKP</option>
+                    <option value="practice">Latihan (Auto-tambah di Latihan)</option>
+                    <option value="tryout">Tryout CAT BKN</option>
+                    <option value="both">Latihan &amp; Tryout</option>
                   </select>
                 </label>
               </div>
               <div className="form-grid">
                 <label>
-                  Jenis Tes
+                  Bidang / Jenis Tes
                   <select
+                    data-testid="admin-edit-track"
                     value={classifyQuestionTrack(edit)}
                     onChange={e => {
                       const testTrack = e.target.value as TrialTrackId;
                       setEdit({
                         ...edit,
                         testTrack,
-                        examTrack: testTrack === 'CPNS_UMUM' ? 'CPNS' : 'PPPK'
+                        examTrack:
+                          testTrack === 'CPNS_UMUM'
+                            ? 'CPNS'
+                            : testTrack === 'PPPK_NONGURU_TEKNIS'
+                              ? 'NON_GURU_ASN'
+                              : 'PPPK'
                       });
                     }}
                   >
@@ -2809,7 +3224,7 @@ export default function Admin({
                   </select>
                 </label>
                 <label>
-                  Mode Soal CAT
+                  Edisi CAT
                   <select
                     value={classifyQuestionEdition(edit)}
                     onChange={e =>
@@ -2819,18 +3234,95 @@ export default function Admin({
                       })
                     }
                   >
-                    <option value="2025">Mode CAT 2025 (Arsip &amp; FR)</option>
-                    <option value="2026">Mode CAT 2026 (Aktual &amp; FR)</option>
-                    <option value="2027">
-                      Mode CAT 2027 (Kisi-kisi Terbaru)
-                    </option>
+                    <option value="2025">CAT 2025 (Arsip &amp; FR)</option>
+                    <option value="2026">CAT 2026 (Aktual &amp; FR)</option>
+                    <option value="2027">CAT 2027 (Kisi-kisi Terbaru)</option>
+                  </select>
+                </label>
+              </div>
+              <div className="form-grid">
+                <label>
+                  Skala Penilaian &amp; Kategori
+                  <select
+                    value={
+                      edit.options.length === 4
+                        ? 'PPPK_4'
+                        : edit.category === 'TKP'
+                          ? 'TKP_5'
+                          : edit.category
+                    }
+                    onChange={e => {
+                      const mode = e.target.value;
+                      if (mode === 'PPPK_4') {
+                        const base = ['A', 'B', 'C', 'D'].map((id, i) => ({
+                          id,
+                          text: edit.options[i]?.text || '',
+                          score: 4 - i,
+                          reason: edit.options[i]?.reason || ''
+                        }));
+                        setEdit({
+                          ...edit,
+                          category: 'TKP',
+                          subTrack:
+                            edit.subTrack === 'WAWANCARA' ||
+                            edit.subTrack === 'SOSIOKULTURAL'
+                              ? edit.subTrack
+                              : 'MANAJERIAL',
+                          options: base
+                        });
+                        return;
+                      }
+                      const category: Question['category'] =
+                        mode === 'TKP_5' ? 'TKP' : (mode as 'TWK' | 'TIU');
+                      const base = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
+                        id,
+                        text: edit.options[i]?.text || '',
+                        score: category === 'TKP' ? 5 - i : i === 0 ? 5 : 0,
+                        reason: edit.options[i]?.reason || ''
+                      }));
+                      setEdit({
+                        ...edit,
+                        category,
+                        subTrack:
+                          classifyQuestionTrack(edit) === 'CPNS_UMUM'
+                            ? category
+                            : edit.subTrack || 'TEKNIS',
+                        options: base
+                      });
+                    }}
+                  >
+                    <option value="TWK">TWK / Teknis Biner (5 atau 0)</option>
+                    <option value="TIU">TIU Biner (5 atau 0)</option>
+                    <option value="TKP_5">TKP / SJT Guru (Skala 1–5)</option>
+                    <option value="PPPK_4">PPPK ManSos / Wawancara (4 Opsi 1–4)</option>
+                  </select>
+                </label>
+                <label>
+                  Subtes
+                  <select
+                    value={edit.subTrack || edit.category}
+                    onChange={e =>
+                      setEdit({
+                        ...edit,
+                        subTrack: e.target.value as Question['subTrack']
+                      })
+                    }
+                  >
+                    <option value="TWK">TWK</option>
+                    <option value="TIU">TIU</option>
+                    <option value="TKP">TKP</option>
+                    <option value="TEKNIS">Kompetensi Teknis / SJT</option>
+                    <option value="MANAJERIAL">Manajerial</option>
+                    <option value="SOSIOKULTURAL">Sosiokultural</option>
+                    <option value="WAWANCARA">Wawancara</option>
                   </select>
                 </label>
               </div>
               <label>
-                Topik
+                Topik Materi
                 <input
                   required
+                  data-testid="admin-edit-topic"
                   value={edit.topic}
                   onChange={e => setEdit({ ...edit, topic: e.target.value })}
                 />
@@ -2840,16 +3332,26 @@ export default function Admin({
                 <textarea
                   required
                   rows={3}
+                  data-testid="admin-edit-stem"
                   value={edit.stem}
                   onChange={e => setEdit({ ...edit, stem: e.target.value })}
                 />
               </label>
+              {edit.options.every(o => o.text.trim().length > 0) &&
+                !auditOptionLengthBias(edit).balanced && (
+                  <p className="admin-bias-warning" role="status">
+                    Saran anti-generik: panjang teks jawaban terbaik saat ini jauh lebih
+                    panjang dari pengecoh. Seimbangkan panjang opsi agar mirip ujian CAT
+                    BKN asli.
+                  </p>
+                )}
               {edit.options.map((o, i) => (
                 <div className="option-editor" key={o.id}>
                   <label>
                     Opsi {o.id}
                     <input
                       required
+                      data-testid={`admin-edit-opt-${o.id}`}
                       value={o.text}
                       onChange={e =>
                         setEdit({
@@ -2876,20 +3378,24 @@ export default function Admin({
                         })
                       }
                     >
-                      {(edit.category === 'TKP' ? [1, 2, 3, 4, 5] : [0, 5]).map(
-                        s => (
-                          <option key={s}>{s}</option>
-                        )
-                      )}
+                      {(edit.options.length === 4
+                        ? [1, 2, 3, 4]
+                        : edit.category === 'TKP'
+                          ? [1, 2, 3, 4, 5]
+                          : [0, 5]
+                      ).map(s => (
+                        <option key={s}>{s}</option>
+                      ))}
                     </select>
                   </label>
                 </div>
               ))}
               <label>
-                Pembahasan mudah dipahami
+                Pembahasan Ringkas &amp; Akurat
                 <textarea
                   required
-                  rows={4}
+                  rows={3}
+                  data-testid="admin-edit-explanation"
                   value={edit.explanation}
                   onChange={e =>
                     setEdit({ ...edit, explanation: e.target.value })
@@ -2897,10 +3403,10 @@ export default function Admin({
                 />
               </label>
               <label>
-                Tips mengingat
+                Cara Cepat / Tips (Opsional)
                 <textarea
                   rows={2}
-                  value={edit.tip}
+                  value={edit.tip || ''}
                   onChange={e => setEdit({ ...edit, tip: e.target.value })}
                 />
               </label>
@@ -2912,9 +3418,13 @@ export default function Admin({
                 >
                   Batal
                 </button>
-                <button className="btn" disabled={busy}>
+                <button
+                  className="btn"
+                  disabled={busy}
+                  data-testid="admin-edit-save-btn"
+                >
                   <Save size={16} />
-                  Simpan versi
+                  Simpan Soal
                 </button>
               </div>
             </form>

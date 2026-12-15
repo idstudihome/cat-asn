@@ -377,29 +377,36 @@ export default function BankExplorer2027({
                   className="explorer-item"
                 >
                   <summary>
-                    <span className="explorer-code">{item.code}</span>
+                    <span className="explorer-code tabular-num">{item.code}</span>
                     <div>
-                      <div className="explorer-meta-row">
-                        <span className="pill dark">
+                      <div className="explorer-meta-row explorer-meta-clean">
+                        <strong>
                           {item.examTrack || 'CPNS'} ·{' '}
                           {item.subTrack || item.category}
-                        </span>
-                        <span className="pill">{item.topic}</span>
+                        </strong>
+                        <span aria-hidden="true">·</span>
+                        <span>{item.topic}</span>
                         {item.regulationRef && (
-                          <span className="cat-reg-badge">
-                            {item.regulationRef}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="explorer-reg-quiet">
+                              {item.regulationRef}
+                            </span>
+                          </>
                         )}
                         {!isPremiumUser && (
-                          <span className="pill pg-pass">
-                            Sampel Gratis #{idx + 1}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="explorer-free-sample-tag">
+                              Sampel Gratis #{idx + 1}
+                            </span>
+                          </>
                         )}
                       </div>
                       <p className="explorer-stem">{item.stem}</p>
                     </div>
-                    <span className="pill pg-pass">
-                      Kunci: {best?.id} (+5)
+                    <span className="explorer-key-readout tabular-num">
+                      Kunci {best?.id} (+5)
                     </span>
                   </summary>
 

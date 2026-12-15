@@ -84,6 +84,7 @@ export type Question = {
   examTrack?: 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
   testTrack?: TrialTrackId;
   examEdition?: ExamEdition;
+  questionPool?: 'practice' | 'tryout' | 'both';
   topic: string;
   regulationRef?: string;
   difficulty?: 'Standar' | 'Sedang' | 'HOTS';

@@ -1,4 +1,10 @@
 import { getQuestionsForPackage2027, PACKAGES_2027 } from '../data/bank2027';
+import {
+  ADMIN_DUAL_MODE_QUESTIONS,
+  classifyQuestionTrack,
+  enrichQuestionMetadata
+} from '../data/dualModeBanks';
+import { FR_PREDIKSI_2027_BANK } from '../data/frPrediksi2027Bank';
 import { isProdMode } from '../api';
 import {
   advanceToNextExamBlock,
@@ -11,6 +17,10 @@ import {
   normalizeCpnsFormation
 } from './bknCompliance2027';
 import { stripQuestionSecretsForActiveExam } from './catExamEngine';
+import {
+  rehydrateShuffledQuestion,
+  shuffleTryoutWithinBlocks
+} from './questionQuality';
 import type {
   Attempt,
   CpnsFormationCategory,
@@ -23,8 +33,13 @@ import type {
   Question,
   Result,
   SalesPackage2027,
-  Testimonial2027
+  Testimonial2027,
+  TrialTrackId
 } from '../types';
+
+const CUSTOM_BANK_STORAGE_KEY = 'cat_siap_asn_custom_bank_v1';
+const QUESTIONS_SYNC_CHANNEL = 'cat_siap_asn_questions_sync';
+const QUESTIONS_UPDATED_EVENT = 'cat-questions-updated';
 
 const STORAGE_KEY = 'cat_siap_asn_2027_v1';
 const SCHEMA_VERSION = 11;
@@ -1258,16 +1273,274 @@ export function calculateAttemptResult(attempt: Attempt, fullQuestions: Question
   return evaluateBknAttemptResult(attempt, fullQuestions);
 }
 
+/* ============================================================================
+   BANK SOAL KUSTOM ADMIN (TERISOLASI DARI DRAFT UJIAN + AUTO-SYNC LATIHAN/TRYOUT)
+   ============================================================================ */
+type CustomBankPayload = {
+  schemaVersion: number;
+  questions: Question[];
+  deletedCodes?: string[];
+};
+
+function notifyQuestionsUpdated(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(QUESTIONS_UPDATED_EVENT));
+  } catch {
+    // Ignore CustomEvent failure in constrained test environments
+  }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(QUESTIONS_SYNC_CHANNEL);
+      ch.postMessage({ type: 'questions-updated', at: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // Graceful fallback when BroadcastChannel is unsupported
+  }
+}
+
+function readCustomBankPayload(): CustomBankPayload {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return { schemaVersion: 1, questions: [], deletedCodes: [] };
+    }
+    const raw = window.localStorage.getItem(CUSTOM_BANK_STORAGE_KEY);
+    if (!raw) return { schemaVersion: 1, questions: [], deletedCodes: [] };
+    const parsed = JSON.parse(raw) as Partial<CustomBankPayload>;
+    const questions = Array.isArray(parsed.questions)
+      ? parsed.questions
+          .filter(
+            (q): q is Question =>
+              Boolean(
+                q &&
+                  typeof q === 'object' &&
+                  typeof q.code === 'string' &&
+                  q.code.trim().length > 0 &&
+                  typeof q.stem === 'string' &&
+                  q.stem.trim().length > 0 &&
+                  Array.isArray(q.options) &&
+                  q.options.length >= 2
+              )
+          )
+          .map(q => enrichQuestionMetadata(q))
+      : [];
+    const deletedCodes = Array.isArray(parsed.deletedCodes)
+      ? parsed.deletedCodes.filter((c): c is string => typeof c === 'string' && c.trim().length > 0)
+      : [];
+    return { schemaVersion: 1, questions, deletedCodes };
+  } catch {
+    return { schemaVersion: 1, questions: [], deletedCodes: [] };
+  }
+}
+
+function writeCustomBankPayload(payload: CustomBankPayload): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(CUSTOM_BANK_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Graceful fallback when storage quota is full
+  }
+  notifyQuestionsUpdated();
+}
+
+export function getCustomAdminQuestions(): Question[] {
+  return readCustomBankPayload().questions;
+}
+
+export function getDeletedAdminQuestionCodes(): string[] {
+  return readCustomBankPayload().deletedCodes || [];
+}
+
+export function upsertCustomAdminQuestion(question: Question): Question[] {
+  const enriched = enrichQuestionMetadata({
+    ...question,
+    code: question.code.trim().toUpperCase(),
+    questionPool: question.questionPool || 'both'
+  });
+  const payload = readCustomBankPayload();
+  const next = [
+    enriched,
+    ...payload.questions.filter(q => q.code.toUpperCase() !== enriched.code)
+  ];
+  const deletedCodes = (payload.deletedCodes || []).filter(
+    c => c.toUpperCase() !== enriched.code
+  );
+  writeCustomBankPayload({ schemaVersion: 1, questions: next, deletedCodes });
+  return next;
+}
+
+export function upsertBulkCustomAdminQuestions(list: Question[]): Question[] {
+  if (!Array.isArray(list) || list.length === 0) {
+    return getCustomAdminQuestions();
+  }
+  const payload = readCustomBankPayload();
+  const byCode = new Map<string, Question>(
+    payload.questions.map(q => [q.code.toUpperCase(), q])
+  );
+  const restoredCodes = new Set<string>();
+  const orderedNewCodes: string[] = [];
+
+  for (const item of list) {
+    if (!item || !item.code?.trim() || !item.stem?.trim()) continue;
+    const code = item.code.trim().toUpperCase();
+    const enriched = enrichQuestionMetadata({
+      ...item,
+      code,
+      questionPool: item.questionPool || 'both'
+    });
+    byCode.set(code, enriched);
+    restoredCodes.add(code);
+    if (!orderedNewCodes.includes(code)) {
+      orderedNewCodes.push(code);
+    }
+  }
+
+  const orderedNew = orderedNewCodes
+    .map(c => byCode.get(c))
+    .filter((q): q is Question => Boolean(q));
+  const remaining = payload.questions.filter(
+    q => !restoredCodes.has(q.code.toUpperCase())
+  );
+  const next = [...orderedNew, ...remaining];
+  const deletedCodes = (payload.deletedCodes || []).filter(
+    c => !restoredCodes.has(c.toUpperCase())
+  );
+  writeCustomBankPayload({ schemaVersion: 1, questions: next, deletedCodes });
+  return next;
+}
+
+export function deleteCustomAdminQuestion(code: string): Question[] {
+  const cleanCode = (code || '').trim().toUpperCase();
+  if (!cleanCode) return getCustomAdminQuestions();
+  const payload = readCustomBankPayload();
+  const next = payload.questions.filter(q => q.code.toUpperCase() !== cleanCode);
+  const deletedSet = new Set((payload.deletedCodes || []).map(c => c.toUpperCase()));
+  deletedSet.add(cleanCode);
+  writeCustomBankPayload({
+    schemaVersion: 1,
+    questions: next,
+    deletedCodes: Array.from(deletedSet)
+  });
+  return next;
+}
+
+export function subscribeQuestionsUpdated(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onEvent = () => listener();
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === CUSTOM_BANK_STORAGE_KEY || e.key === null) {
+      listener();
+    }
+  };
+  window.addEventListener(QUESTIONS_UPDATED_EVENT, onEvent);
+  window.addEventListener('storage', onStorage);
+  let channel: BroadcastChannel | null = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(QUESTIONS_SYNC_CHANNEL);
+      channel.onmessage = () => listener();
+    }
+  } catch {
+    channel = null;
+  }
+  return () => {
+    window.removeEventListener(QUESTIONS_UPDATED_EVENT, onEvent);
+    window.removeEventListener('storage', onStorage);
+    try {
+      channel?.close();
+    } catch {
+      // ignore close error
+    }
+  };
+}
+
+function getQuestionScoringSignature(q: Question): string {
+  const scores = q.options
+    .map(o => Number(o.score ?? 0))
+    .sort((a, b) => a - b)
+    .join(',');
+  return `${q.options.length}:${scores}`;
+}
+
+function inferTryoutTrackForPackage(packageId: string): TrialTrackId | null {
+  switch (packageId) {
+    case 'simulasi-110':
+    case 'twk-30':
+    case 'tiu-35':
+    case 'tkp-45':
+    case 'latihan-100':
+      return 'CPNS_UMUM';
+    case 'pppk-guru-2027':
+      return 'PPPK_GURU';
+    case 'pppk-nakes-2027':
+      return 'PPPK_NAKES';
+    case 'non-guru-ke-asn-2027':
+    case 'teknis-lainnya-2027':
+      return 'PPPK_NONGURU_TEKNIS';
+    default:
+      return null;
+  }
+}
+
+function blendFreshTryoutQuestions(
+  packageId: string,
+  baseQuestions: Question[]
+): Question[] {
+  const targetTrack = inferTryoutTrackForPackage(packageId);
+  const customTryout = getCustomAdminQuestions().filter(
+    q => q.questionPool !== 'practice'
+  );
+  const frTryout = FR_PREDIKSI_2027_BANK.filter(
+    q => q.questionPool !== 'practice'
+  );
+  const candidates = [...customTryout, ...frTryout].filter(q => {
+    if (!targetTrack) return true;
+    return classifyQuestionTrack(q) === targetTrack;
+  });
+
+  if (candidates.length === 0) return baseQuestions;
+
+  const result = structuredClone(baseQuestions);
+  const usedCodes = new Set(result.map(q => q.code));
+  const replacedIndices = new Set<number>();
+
+  for (const candidate of candidates) {
+    if (usedCodes.has(candidate.code)) continue;
+    const candSub = candidate.subTrack || candidate.category;
+    const candSig = getQuestionScoringSignature(candidate);
+    const slotIdx = result.findIndex((existing, idx) => {
+      if (replacedIndices.has(idx)) return false;
+      const existSub = existing.subTrack || existing.category;
+      if (existSub !== candSub) return false;
+      return getQuestionScoringSignature(existing) === candSig;
+    });
+    if (slotIdx >= 0) {
+      usedCodes.delete(result[slotIdx].code);
+      result[slotIdx] = structuredClone(candidate);
+      usedCodes.add(candidate.code);
+      replacedIndices.add(slotIdx);
+    }
+  }
+
+  return result;
+}
+
 function hydrateFullQuestionsForAttempt(attempt: Attempt): Question[] {
   const bankQuestions = attempt.package_id
     ? getQuestionsForPackage2027(attempt.package_id, {
         pppkTeknisMode: attempt.pppk_teknis_mode
       })
     : [];
-  const byCode = new Map(bankQuestions.map(q => [q.code, q]));
+  const byCode = new Map<string, Question>();
+  ADMIN_DUAL_MODE_QUESTIONS.forEach(q => byCode.set(q.code, q));
+  FR_PREDIKSI_2027_BANK.forEach(q => byCode.set(q.code, q));
+  bankQuestions.forEach(q => byCode.set(q.code, q));
+  getCustomAdminQuestions().forEach(q => byCode.set(q.code, q));
+
   return attempt.questions.map(q => {
     const full = byCode.get(q.code);
-    return full ? structuredClone(full) : q;
+    return full ? rehydrateShuffledQuestion(q, full) : q;
   });
 }
 
@@ -1341,9 +1614,13 @@ export function startLocalAttempt(
     ? options?.pppkTeknisMode || pkg.pppk_teknis_mode || 'BINARY_5_0'
     : undefined;
 
-  const rawQuestions = structuredClone(
+  const baseQuestions = structuredClone(
     getQuestionsForPackage2027(pkg.id, { pppkTeknisMode })
   );
+  const rawQuestions =
+    pkg.mode === 'exam'
+      ? shuffleTryoutWithinBlocks(blendFreshTryoutQuestions(pkg.id, baseQuestions))
+      : baseQuestions;
   const questions =
     pkg.mode === 'exam'
       ? stripQuestionSecretsForActiveExam(rawQuestions)

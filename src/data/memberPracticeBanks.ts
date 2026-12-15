@@ -6,6 +6,12 @@ import {
 } from './dualModeBanks';
 import { PACKAGES_2027 } from './bank2027';
 import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
+import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
+import {
+  getCustomAdminQuestions,
+  getDeletedAdminQuestionCodes
+} from '../engine/localCatStorage';
+import { shuffleQuestionOptionsFairly } from '../engine/questionQuality';
 
 /**
  * Mapping resmi antara SalesPackage2027 yang diorder user dengan TrialTrackId bank soal.
@@ -380,25 +386,50 @@ export function fairShuffleQuestions<T>(items: readonly T[], seed?: number): T[]
  */
 export function getOrderedPracticeQuestions(
   packageId: string | null | undefined,
-  options?: { shuffle?: boolean; seed?: number; subtestFilter?: string }
+  options?: {
+    shuffle?: boolean;
+    shuffleOptions?: boolean;
+    seed?: number;
+    subtestFilter?: string;
+  }
 ): Question[] {
   const track = mapSalesPackageToTrack(packageId);
+  const deletedCodes = new Set(
+    getDeletedAdminQuestionCodes().map(c => c.toUpperCase())
+  );
   const seen = new Set<string>();
   const combined: Question[] = [];
 
   const pushUnique = (q: Question) => {
-    if (seen.has(q.code)) return;
-    seen.add(q.code);
+    const codeKey = q.code.toUpperCase();
+    if (deletedCodes.has(codeKey)) return;
+    if (q.questionPool === 'tryout') return;
+    if (seen.has(codeKey)) return;
+    seen.add(codeKey);
     combined.push(q);
   };
 
-  // Prioritaskan soal riset CAT 2025, 2026 & 2027 (termasuk TIU Figural bergambar)
-  CAT_2025_2026_2027_DEEP_BANK.filter(q => q.testTrack === track).forEach(pushUnique);
+  // 1. Soal Latihan baru yang ditambahkan Admin langsung muncul otomatis sesuai bidangnya
+  getCustomAdminQuestions()
+    .filter(q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout')
+    .forEach(pushUnique);
 
-  // Prioritaskan FR 2024–2025 khusus paket yang diorder
-  FR_2024_2025_PRACTICE_BANK.filter(q => q.testTrack === track).forEach(pushUnique);
+  // 2. Bank FR 2025/2026 & Prediksi CAT BKN 2027 terbaru (anti-generik, panjang opsi seimbang)
+  FR_PREDIKSI_2027_BANK.filter(
+    q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
+  ).forEach(pushUnique);
 
-  // Lengkapi dengan seluruh soal terklasifikasi dari bank utama yang cocok dengan paket
+  // 3. Bank soal riset CAT 2025, 2026 & 2027 (termasuk TIU Figural bergambar)
+  CAT_2025_2026_2027_DEEP_BANK.filter(q => classifyQuestionTrack(q) === track).forEach(
+    pushUnique
+  );
+
+  // 4. FR 2024–2025 khusus paket yang diorder
+  FR_2024_2025_PRACTICE_BANK.filter(q => classifyQuestionTrack(q) === track).forEach(
+    pushUnique
+  );
+
+  // 5. Lengkapi dengan seluruh bank soal terklasifikasi yang cocok dengan paket
   ADMIN_DUAL_MODE_QUESTIONS.filter(q => classifyQuestionTrack(q) === track).forEach(
     pushUnique
   );
@@ -412,9 +443,19 @@ export function getOrderedPracticeQuestions(
         )
       : combined;
 
-  return options?.shuffle
+  const ordered = options?.shuffle
     ? fairShuffleQuestions(filtered, options.seed)
     : filtered;
+
+  if (options?.shuffleOptions) {
+    return ordered.map((q, idx) =>
+      shuffleQuestionOptionsFairly(
+        q,
+        typeof options.seed === 'number' ? options.seed + idx * 17 : undefined
+      )
+    );
+  }
+  return ordered;
 }
 
 /**

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Bookmark,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -21,6 +22,7 @@ import {
   getOrderedPracticeQuestions,
   getPackagePracticeMeta
 } from '../data/memberPracticeBanks';
+import { subscribeQuestionsUpdated } from '../engine/localCatStorage';
 import {
   checkServerTtsConfigured,
   fetchGeminiTtsAudio,
@@ -37,12 +39,17 @@ import { FiguralDiagram, FiguralTileSvg } from './FiguralDiagram';
 const PRACTICE_PROGRESS_PREFIX = 'cat_siap_asn_practice_progress_v1:';
 
 export interface PracticeProgressRecord {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   packageId: string;
   packageTitle: string;
   scores: Record<string, number>;
   choices: Record<string, string>;
   flags: Record<string, boolean>;
+  questionOrder?: string[];
+  lastQuestionCode?: string;
+  lastQuestionIndex?: number;
+  bookmarkCode?: string;
+  subtestFilter?: string;
   updatedAt: string;
 }
 
@@ -58,7 +65,7 @@ export function loadPracticeProgress(
     const parsed = JSON.parse(raw) as Partial<PracticeProgressRecord>;
     if (!parsed || typeof parsed !== 'object') return null;
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       packageId,
       packageTitle:
         typeof parsed.packageTitle === 'string' ? parsed.packageTitle : '',
@@ -74,6 +81,24 @@ export function loadPracticeProgress(
         parsed.flags && typeof parsed.flags === 'object'
           ? (parsed.flags as Record<string, boolean>)
           : {},
+      questionOrder: Array.isArray(parsed.questionOrder)
+        ? parsed.questionOrder.filter((c): c is string => typeof c === 'string')
+        : undefined,
+      lastQuestionCode:
+        typeof parsed.lastQuestionCode === 'string'
+          ? parsed.lastQuestionCode
+          : undefined,
+      lastQuestionIndex:
+        typeof parsed.lastQuestionIndex === 'number' &&
+        Number.isFinite(parsed.lastQuestionIndex)
+          ? Math.max(0, Math.floor(parsed.lastQuestionIndex))
+          : undefined,
+      bookmarkCode:
+        typeof parsed.bookmarkCode === 'string' ? parsed.bookmarkCode : undefined,
+      subtestFilter:
+        typeof parsed.subtestFilter === 'string' && parsed.subtestFilter
+          ? parsed.subtestFilter
+          : 'ALL',
       updatedAt:
         typeof parsed.updatedAt === 'string'
           ? parsed.updatedAt
@@ -82,6 +107,32 @@ export function loadPracticeProgress(
   } catch {
     return null;
   }
+}
+
+function reconstructQuestionsWithSavedOrder(
+  freshPool: Question[],
+  savedOrder?: string[]
+): Question[] {
+  if (!savedOrder || savedOrder.length === 0) return freshPool;
+  const byCode = new Map(freshPool.map(q => [q.code, q]));
+  const ordered: Question[] = [];
+  const seen = new Set<string>();
+
+  for (const code of savedOrder) {
+    const hit = byCode.get(code);
+    if (hit && !seen.has(hit.code)) {
+      ordered.push(hit);
+      seen.add(hit.code);
+    }
+  }
+  // Soal baru yang ditambahkan Admin atau bank terbaru otomatis ikut masuk di akhir urutan
+  for (const item of freshPool) {
+    if (!seen.has(item.code)) {
+      ordered.push(item);
+      seen.add(item.code);
+    }
+  }
+  return ordered;
 }
 
 export function savePracticeProgress(record: PracticeProgressRecord): void {
@@ -135,10 +186,13 @@ export default function MemberLatihanView({
     [activeSalesPkg]
   );
 
-  // Full unshuffled base bank for subtest list
+  const [bankVersion, setBankVersion] = useState(0);
+
+  // Full unshuffled base bank for subtest list (updates automatically when Admin adds Latihan questions)
   const fullPackageBank = useMemo(
     () => getOrderedPracticeQuestions(activeSalesPkg.id, { shuffle: false }),
-    [activeSalesPkg.id]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeSalesPkg.id, bankVersion]
   );
 
   const availableSubtests = useMemo(() => {
@@ -147,27 +201,106 @@ export default function MemberLatihanView({
     return ['ALL', ...Array.from(set)];
   }, [fullPackageBank]);
 
-  const [subtestFilter, setSubtestFilter] = useState<string>('ALL');
-  const [shuffleNonce, setShuffleNonce] = useState<number>(1);
-  const [questions, setQuestions] = useState<Question[]>(() =>
-    getOrderedPracticeQuestions(activeSalesPkg.id, { shuffle: true })
+  const initialSaved = useMemo(
+    () => loadPracticeProgress(activeSalesPkg.id),
+    [activeSalesPkg.id]
   );
 
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [picked, setPicked] = useState('');
-  const [checked, setChecked] = useState(false);
+  const initialHydration = useMemo(() => {
+    const base = getOrderedPracticeQuestions(activeSalesPkg.id, {
+      shuffle: false,
+      subtestFilter: initialSaved?.subtestFilter || 'ALL'
+    });
+    const list =
+      initialSaved?.questionOrder && initialSaved.questionOrder.length > 0
+        ? reconstructQuestionsWithSavedOrder(base, initialSaved.questionOrder)
+        : base;
+    let idx = 0;
+    const savedBookmark =
+      initialSaved?.bookmarkCode || initialSaved?.lastQuestionCode || '';
+    if (savedBookmark && list.length > 0) {
+      const found = list.findIndex(q => q.code === savedBookmark);
+      if (found >= 0) {
+        idx = found;
+      } else if (typeof initialSaved?.lastQuestionIndex === 'number') {
+        idx = Math.min(Math.max(0, initialSaved.lastQuestionIndex), list.length - 1);
+      }
+    }
+    const targetQ = list[idx];
+    const done = list.filter(q => initialSaved?.scores?.[q.code] !== undefined).length;
+    const unfinished = done < list.length;
+    const showNotice =
+      Boolean(targetQ) &&
+      unfinished &&
+      (idx > 0 || done > 0 || Boolean(initialSaved?.bookmarkCode));
+    return {
+      list,
+      idx,
+      targetQ,
+      bookmarkCode: targetQ && unfinished ? targetQ.code : '',
+      resumedNotice: showNotice && targetQ ? { questionNumber: idx + 1, code: targetQ.code } : null,
+      picked: targetQ && initialSaved?.choices?.[targetQ.code] ? initialSaved.choices[targetQ.code] : '',
+      checked: Boolean(targetQ && initialSaved?.choices?.[targetQ.code])
+    };
+  }, [activeSalesPkg.id, initialSaved]);
+
+  const [subtestFilter, setSubtestFilter] = useState<string>(
+    () => initialSaved?.subtestFilter || 'ALL'
+  );
+  const [shuffleNonce, setShuffleNonce] = useState<number>(0);
+  const [questions, setQuestions] = useState<Question[]>(() => initialHydration.list);
+
+  const [currentIdx, setCurrentIdx] = useState<number>(() => initialHydration.idx);
+  const [picked, setPicked] = useState<string>(() => initialHydration.picked);
+  const [checked, setChecked] = useState<boolean>(() => initialHydration.checked);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [navFilter, setNavFilter] = useState<NavFilterTab>('all');
+  const [bookmarkCode, setBookmarkCode] = useState<string>(
+    () => initialHydration.bookmarkCode
+  );
+  const [resumedNotice, setResumedNotice] = useState<{
+    questionNumber: number;
+    code: string;
+  } | null>(() => initialHydration.resumedNotice);
 
   const [scores, setScores] = useState<Record<string, number>>(() => {
-    return loadPracticeProgress(activeSalesPkg.id)?.scores || {};
+    return initialSaved?.scores || {};
   });
   const [choices, setChoices] = useState<Record<string, string>>(() => {
-    return loadPracticeProgress(activeSalesPkg.id)?.choices || {};
+    return initialSaved?.choices || {};
   });
   const [flags, setFlags] = useState<Record<string, boolean>>(() => {
-    return loadPracticeProgress(activeSalesPkg.id)?.flags || {};
+    return initialSaved?.flags || {};
   });
+
+  // Refs for synchronous auto-bookmarking on unload/visibilitychange/unmount
+  const latestStateRef = useRef({
+    packageId: activeSalesPkg.id,
+    packageTitle: activeSalesPkg.title,
+    questions,
+    currentIdx,
+    scores,
+    choices,
+    flags,
+    subtestFilter
+  });
+  latestStateRef.current = {
+    packageId: activeSalesPkg.id,
+    packageTitle: activeSalesPkg.title,
+    questions,
+    currentIdx,
+    scores,
+    choices,
+    flags,
+    subtestFilter
+  };
+
+  // Subscribe to real-time Admin Bank Soal updates
+  useEffect(() => {
+    return subscribeQuestionsUpdated(() => {
+      setBankVersion(v => v + 1);
+    });
+  }, []);
 
   // Audio playback state (Gemini 3.8 TTS primary + Indonesian Web Speech fallback)
   const [audioStatus, setAudioStatus] = useState<
@@ -178,6 +311,7 @@ export default function MemberLatihanView({
   const audioModeRef = useRef<'gemini' | 'speech' | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const serverTtsConfiguredRef = useRef<boolean | null>(null);
+  const lastShuffleNonceRef = useRef<number>(0);
 
   const stopAudio = () => {
     abortRef.current?.abort();
@@ -196,32 +330,138 @@ export default function MemberLatihanView({
     setAudioError('');
   };
 
-  // Reshuffle fairly whenever package, subtest filter, or shuffleNonce changes
+  // Hydrate or reshuffle questions while preserving auto-bookmarked position on reopen
   useEffect(() => {
     stopAudio();
-    const shuffled = getOrderedPracticeQuestions(activeSalesPkg.id, {
-      shuffle: true,
-      subtestFilter
-    });
-    setQuestions(shuffled);
-    setCurrentIdx(0);
+    const isExplicitReshuffle = shuffleNonce !== lastShuffleNonceRef.current;
+    lastShuffleNonceRef.current = shuffleNonce;
+
     const saved = loadPracticeProgress(activeSalesPkg.id);
     const nextScores = saved?.scores || {};
     const nextChoices = saved?.choices || {};
     const nextFlags = saved?.flags || {};
+
+    const nextQuestions = isExplicitReshuffle
+      ? getOrderedPracticeQuestions(activeSalesPkg.id, {
+          shuffle: true,
+          shuffleOptions: true,
+          subtestFilter
+        })
+      : reconstructQuestionsWithSavedOrder(
+          getOrderedPracticeQuestions(activeSalesPkg.id, {
+            shuffle: false,
+            subtestFilter
+          }),
+          saved?.questionOrder
+        );
+
+    setQuestions(nextQuestions);
     setScores(nextScores);
     setChoices(nextChoices);
     setFlags(nextFlags);
-    const firstQ = shuffled[0];
-    if (firstQ && nextChoices[firstQ.code]) {
-      setPicked(nextChoices[firstQ.code]);
+
+    let targetIdx = 0;
+    const targetBookmark = !isExplicitReshuffle
+      ? saved?.bookmarkCode || saved?.lastQuestionCode || ''
+      : '';
+
+    if (targetBookmark && nextQuestions.length > 0) {
+      const foundIdx = nextQuestions.findIndex(q => q.code === targetBookmark);
+      if (foundIdx >= 0) {
+        targetIdx = foundIdx;
+      } else if (typeof saved?.lastQuestionIndex === 'number') {
+        targetIdx = Math.min(
+          Math.max(0, saved.lastQuestionIndex),
+          nextQuestions.length - 1
+        );
+      }
+    }
+
+    setCurrentIdx(targetIdx);
+    const targetQ = nextQuestions[targetIdx];
+    const doneCount = nextQuestions.filter(q => nextScores[q.code] !== undefined).length;
+    const isUnfinished = doneCount < nextQuestions.length;
+
+    if (
+      !isExplicitReshuffle &&
+      targetQ &&
+      isUnfinished &&
+      (targetIdx > 0 || doneCount > 0 || Boolean(saved?.bookmarkCode))
+    ) {
+      setBookmarkCode(targetQ.code);
+      setResumedNotice({ questionNumber: targetIdx + 1, code: targetQ.code });
+    } else {
+      setBookmarkCode(targetQ && isUnfinished ? targetQ.code : '');
+      setResumedNotice(null);
+    }
+
+    if (targetQ && nextChoices[targetQ.code]) {
+      setPicked(nextChoices[targetQ.code]);
       setChecked(true);
     } else {
       setPicked('');
       setChecked(false);
     }
+
+    if (isExplicitReshuffle && targetQ) {
+      savePracticeProgress({
+        schemaVersion: 2,
+        packageId: activeSalesPkg.id,
+        packageTitle: activeSalesPkg.title,
+        scores: nextScores,
+        choices: nextChoices,
+        flags: nextFlags,
+        questionOrder: nextQuestions.map(q => q.code),
+        lastQuestionCode: targetQ.code,
+        lastQuestionIndex: 0,
+        bookmarkCode: isUnfinished ? targetQ.code : '',
+        subtestFilter,
+        updatedAt: new Date().toISOString()
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSalesPkg.id, subtestFilter, shuffleNonce]);
+  }, [activeSalesPkg.id, subtestFilter, shuffleNonce, bankVersion]);
+
+  // Auto-bookmark current question if user stops/exits before finishing all questions
+  useEffect(() => {
+    const flushAutoBookmark = () => {
+      const snap = latestStateRef.current;
+      const activeQ = snap.questions[snap.currentIdx];
+      if (!activeQ || snap.questions.length === 0) return;
+      const done = snap.questions.filter(q => snap.scores[q.code] !== undefined).length;
+      const unfinished = done < snap.questions.length;
+      savePracticeProgress({
+        schemaVersion: 2,
+        packageId: snap.packageId,
+        packageTitle: snap.packageTitle,
+        scores: snap.scores,
+        choices: snap.choices,
+        flags: snap.flags,
+        questionOrder: snap.questions.map(q => q.code),
+        lastQuestionCode: activeQ.code,
+        lastQuestionIndex: snap.currentIdx,
+        bookmarkCode: unfinished ? activeQ.code : '',
+        subtestFilter: snap.subtestFilter,
+        updatedAt: new Date().toISOString()
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushAutoBookmark();
+      }
+    };
+
+    window.addEventListener('beforeunload', flushAutoBookmark);
+    window.addEventListener('pagehide', flushAutoBookmark);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      flushAutoBookmark();
+      window.removeEventListener('beforeunload', flushAutoBookmark);
+      window.removeEventListener('pagehide', flushAutoBookmark);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
 
   // Warm browser speech voices & detect server Gemini TTS availability cleanly on mount
   useEffect(() => {
@@ -246,10 +486,40 @@ export default function MemberLatihanView({
 
   const currentQ = questions[currentIdx] || questions[0];
 
+  const persistProgress = (
+    nextScores: Record<string, number>,
+    nextChoices: Record<string, string>,
+    nextFlags: Record<string, boolean>,
+    targetIdx = currentIdx,
+    targetQuestions = questions
+  ) => {
+    const targetQ = targetQuestions[targetIdx];
+    const doneCount = targetQuestions.filter(q => nextScores[q.code] !== undefined).length;
+    const unfinished = doneCount < targetQuestions.length;
+    const nextBookmark = unfinished && targetQ ? targetQ.code : '';
+    setBookmarkCode(nextBookmark);
+    savePracticeProgress({
+      schemaVersion: 2,
+      packageId: activeSalesPkg.id,
+      packageTitle: activeSalesPkg.title,
+      scores: nextScores,
+      choices: nextChoices,
+      flags: nextFlags,
+      questionOrder: targetQuestions.map(q => q.code),
+      lastQuestionCode: targetQ?.code,
+      lastQuestionIndex: targetIdx,
+      bookmarkCode: nextBookmark,
+      subtestFilter,
+      updatedAt: new Date().toISOString()
+    });
+    onProgressChanged?.();
+  };
+
   const selectQuestionIndex = (idx: number) => {
     if (idx < 0 || idx >= questions.length) return;
     stopAudio();
     setCurrentIdx(idx);
+    setResumedNotice(null);
     const target = questions[idx];
     if (target && choices[target.code]) {
       setPicked(choices[target.code]);
@@ -259,23 +529,7 @@ export default function MemberLatihanView({
       setChecked(false);
     }
     setDrawerOpen(false);
-  };
-
-  const persistProgress = (
-    nextScores: Record<string, number>,
-    nextChoices: Record<string, string>,
-    nextFlags: Record<string, boolean>
-  ) => {
-    savePracticeProgress({
-      schemaVersion: 1,
-      packageId: activeSalesPkg.id,
-      packageTitle: activeSalesPkg.title,
-      scores: nextScores,
-      choices: nextChoices,
-      flags: nextFlags,
-      updatedAt: new Date().toISOString()
-    });
-    onProgressChanged?.();
+    persistProgress(scores, choices, flags, idx, questions);
   };
 
   const handleCheckAnswer = () => {
@@ -287,14 +541,14 @@ export default function MemberLatihanView({
     setScores(nextScores);
     setChoices(nextChoices);
     setChecked(true);
-    persistProgress(nextScores, nextChoices, flags);
+    persistProgress(nextScores, nextChoices, flags, currentIdx, questions);
   };
 
   const handleToggleFlag = () => {
     if (!currentQ) return;
     const nextFlags = { ...flags, [currentQ.code]: !flags[currentQ.code] };
     setFlags(nextFlags);
-    persistProgress(scores, choices, nextFlags);
+    persistProgress(scores, choices, nextFlags, currentIdx, questions);
   };
 
   const handleResetSession = () => {
@@ -305,6 +559,8 @@ export default function MemberLatihanView({
     setFlags({});
     setPicked('');
     setChecked(false);
+    setBookmarkCode('');
+    setResumedNotice(null);
     setShuffleNonce(n => n + 1);
     onProgressChanged?.();
   };
@@ -487,10 +743,19 @@ export default function MemberLatihanView({
       className={`member-latihan-shell text-scale-${textScale}`}
       data-testid="member-latihan-view"
     >
-      {/* Clean Compact Header */}
+      {/* Clean Compact Header — Untimed CAT BKN Practice */}
       <header className="member-view-header member-view-header-compact">
         <div className="member-view-header-copy">
           <h1>{meta.packageTitle}</h1>
+          <p className="latihan-untimed-meta">
+            <span>Mode Latihan CAT BKN</span>
+            <span aria-hidden="true">·</span>
+            <span>Tanpa Timer</span>
+            <span aria-hidden="true">·</span>
+            <span>Akses Kapan Saja</span>
+            <span aria-hidden="true">·</span>
+            <span>Penanda Otomatis Tersimpan</span>
+          </p>
         </div>
 
         <div className="member-view-header-actions">
@@ -533,6 +798,31 @@ export default function MemberLatihanView({
           </button>
         </div>
       </header>
+
+      {resumedNotice && (
+        <div
+          className="latihan-bookmark-banner"
+          role="status"
+          data-testid="latihan-auto-bookmark-banner"
+        >
+          <div className="latihan-bookmark-banner-copy">
+            <Bookmark size={15} aria-hidden="true" />
+            <span className="tabular-num">
+              Melanjutkan dari penanda otomatis terakhir:{' '}
+              <strong>Soal #{resumedNotice.questionNumber}</strong> ({resumedNotice.code}) ·
+              Progres tersimpan otomatis saat berhenti.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="latihan-bookmark-dismiss"
+            onClick={() => setResumedNotice(null)}
+            aria-label="Tutup pemberitahuan penanda"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* Subtest Filter Segmented Control + Font Size + Quiet Score Readout */}
       <div className="latihan-toolbar">
@@ -606,6 +896,18 @@ export default function MemberLatihanView({
               <span>{currentQ.subTrack || currentQ.category}</span>
               <span aria-hidden="true">·</span>
               <span>{currentQ.code}</span>
+              {bookmarkCode === currentQ.code && unansweredCount > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    className="latihan-bookmark-inline"
+                    data-testid="latihan-active-bookmark-indicator"
+                  >
+                    <Bookmark size={12} aria-hidden="true" />
+                    <span>Ditandai otomatis</span>
+                  </span>
+                </>
+              )}
             </div>
             <div className="latihan-q-topic-line">{currentQ.topic}</div>
           </div>
@@ -903,6 +1205,7 @@ export default function MemberLatihanView({
             {filteredNavItems.map(({ item, idx }) => {
               const isDone = scores[item.code] !== undefined;
               const isFlag = !!flags[item.code];
+              const isBookmarked = bookmarkCode === item.code && unansweredCount > 0;
               const cls = isFlag
                 ? 'flagged cat-flagged'
                 : isDone
@@ -913,7 +1216,10 @@ export default function MemberLatihanView({
                   key={item.code}
                   type="button"
                   aria-current={idx === currentIdx ? 'step' : undefined}
-                  className={`${cls} ${idx === currentIdx ? 'current' : ''} tabular-num`}
+                  title={isBookmarked ? `Soal #${idx + 1} · Penanda terakhir` : undefined}
+                  className={`${cls} ${idx === currentIdx ? 'current' : ''} ${
+                    isBookmarked ? 'cat-bookmarked' : ''
+                  } tabular-num`}
                   onClick={() => selectQuestionIndex(idx)}
                 >
                   <span className="num-label">{idx + 1}</span>
@@ -1024,6 +1330,7 @@ export default function MemberLatihanView({
               {filteredNavItems.map(({ item, idx }) => {
                 const isDone = scores[item.code] !== undefined;
                 const isFlag = !!flags[item.code];
+                const isBookmarked = bookmarkCode === item.code && unansweredCount > 0;
                 const cls = isFlag
                   ? 'flagged cat-flagged'
                   : isDone
@@ -1033,7 +1340,9 @@ export default function MemberLatihanView({
                   <button
                     key={item.code}
                     type="button"
-                    className={`${cls} ${idx === currentIdx ? 'current' : ''} tabular-num`}
+                    className={`${cls} ${idx === currentIdx ? 'current' : ''} ${
+                      isBookmarked ? 'cat-bookmarked' : ''
+                    } tabular-num`}
                     onClick={() => selectQuestionIndex(idx)}
                   >
                     <span className="num-label">{idx + 1}</span>

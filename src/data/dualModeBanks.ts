@@ -1,6 +1,7 @@
 import type { ExamEdition, Question, TrialTrackId } from '../types';
 import { ALL_2027_QUESTIONS } from './bank2027';
 import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
+import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
 import {
   shuffleTrialQuestions,
   TRIAL_QUESTIONS_BY_TRACK
@@ -467,14 +468,15 @@ export function enrichQuestionMetadata(q: Question): Question {
   return {
     ...q,
     testTrack: classifyQuestionTrack(q),
-    examEdition: classifyQuestionEdition(q)
+    examEdition: classifyQuestionEdition(q),
+    questionPool: q.questionPool || 'both'
   };
 }
 
 /**
  * Bank Soal Lengkap & Terkurasi Khusus Dashboard Admin:
- * Menggabungkan seluruh 150 soal dasar + 40 soal Uji Coba 4-jalur + soal tambahan
- * Mode CAT 2025 & Mode CAT 2027 (deduplikasi ketat berdasarkan `code`).
+ * Menggabungkan seluruh soal FR/Recall/Prediksi 2025–2027, 150 soal dasar,
+ * 40 soal Uji Coba 4-jalur, dan soal tambahan Dual-Mode (deduplikasi ketat berdasarkan `code`).
  */
 export const ADMIN_DUAL_MODE_QUESTIONS: Question[] = (() => {
   const byCode = new Map<string, Question>();
@@ -487,7 +489,8 @@ export const ADMIN_DUAL_MODE_QUESTIONS: Question[] = (() => {
     });
   };
 
-  // Prioritaskan soal Uji Coba, Bank Riset 2025–2027 (termasuk TIU Figural bergambar), & Dual-Mode
+  // Prioritaskan bank FR 2025–2026 & Prediksi 2027 terbaru, lalu Uji Coba, Riset, & 150 Bank Utama
+  add(FR_PREDIKSI_2027_BANK);
   add(TRIAL_QUESTIONS_BY_TRACK.CPNS_UMUM);
   add(TRIAL_QUESTIONS_BY_TRACK.PPPK_GURU);
   add(TRIAL_QUESTIONS_BY_TRACK.PPPK_NAKES);

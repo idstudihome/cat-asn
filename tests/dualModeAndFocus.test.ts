@@ -21,13 +21,27 @@ import {
 } from '../src/engine/localCatStorage';
 import type { Question, TrialTrackId } from '../src/types';
 
-function assertValidQuestion(q: Question) {
+function assertValidQuestion(q: Question, allowPppkFourOption = false) {
   expect(q.code).toMatch(/^[A-Za-z0-9_-]{1,40}$/);
   expect(q.stem.length).toBeGreaterThanOrEqual(10);
   expect((q.explanation || '').length).toBeGreaterThanOrEqual(10);
-  expect(q.options).toHaveLength(5);
+  const isPppk4 =
+    allowPppkFourOption &&
+    q.options.length === 4 &&
+    ['MANAJERIAL', 'SOSIOKULTURAL', 'WAWANCARA'].includes(q.subTrack || '');
+  const expectedLen = isPppk4 ? 4 : 5;
+  expect(q.options).toHaveLength(expectedLen);
   const uniqueTexts = new Set(q.options.map(o => o.text.trim()));
-  expect(uniqueTexts.size).toBe(5);
+  expect(uniqueTexts.size).toBe(expectedLen);
+  if (isPppk4) {
+    expect(q.options.filter(o => o.score === 4)).toHaveLength(1);
+    q.options.forEach(o => {
+      expect(Number.isInteger(o.score)).toBe(true);
+      expect(o.score).toBeGreaterThanOrEqual(1);
+      expect(o.score).toBeLessThanOrEqual(4);
+    });
+    return;
+  }
   expect(q.options.filter(o => o.score === 5)).toHaveLength(1);
   if (q.category === 'TKP') {
     q.options.forEach(o => {
@@ -112,7 +126,7 @@ describe('Uji Coba 4-Jalur (CAT 2025 · 2026 · Prediksi 2027), Acak Soal/Opsi &
     ADMIN_DUAL_MODE_QUESTIONS.forEach(q => {
       expect(codeSet.has(q.code)).toBe(false);
       codeSet.add(q.code);
-      assertValidQuestion(q);
+      assertValidQuestion(q, true);
       expect(['2025', '2026', '2027']).toContain(classifyQuestionEdition(q));
       expect([
         'CPNS_UMUM',
