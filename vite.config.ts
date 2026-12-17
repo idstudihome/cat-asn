@@ -22,6 +22,29 @@ export default defineConfig(({ mode }) => {
         }
       }
     ],
+    resolve: {
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime']
+    },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'lucide-react',
+        '@supabase/supabase-js',
+        'jspdf',
+        'papaparse',
+        'gsap',
+        'gsap/ScrollTrigger',
+        'lenis',
+        'rough-notation',
+        'lottie-web/build/player/lottie_light',
+        'three',
+        'vanta/dist/vanta.fog.min'
+      ]
+    },
     build: {
       chunkSizeWarningLimit: 600,
       rollupOptions: {

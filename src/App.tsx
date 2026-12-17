@@ -158,11 +158,9 @@ import type {
 import type { Session } from '@supabase/supabase-js';
 
 import { useLandingMotion } from './components/motion/useLandingMotion';
+import LottieLightBadge from './components/motion/LottieLightBadge';
 
 const Admin = lazy(() => import('./Admin'));
-const LottieLightBadge = lazy(
-  () => import('./components/motion/LottieLightBadge')
-);
 
 type Page =
   | 'home'
@@ -2800,15 +2798,11 @@ export default function App() {
                   >
                     <div className="diagnostic-score-icon">
                       {demoChecked || demoFinished ? (
-                        <Suspense
-                          fallback={<Target size={16} strokeWidth={1.75} />}
-                        >
-                          <LottieLightBadge
-                            variant="celebration-badge"
-                            loop={false}
-                            size={22}
-                          />
-                        </Suspense>
+                        <LottieLightBadge
+                          variant="celebration-badge"
+                          loop={false}
+                          size={22}
+                        />
                       ) : (
                         <Target size={16} strokeWidth={1.75} />
                       )}
