@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardPaste,
   Copy,
+  CopyPlus,
   Database,
   Download,
   FileSpreadsheet,
@@ -12,7 +13,6 @@ import {
   LayoutTemplate,
   Layers,
   MessageCircle,
-  PackageCheck,
   Plus,
   QrCode,
   RefreshCw,
@@ -20,12 +20,13 @@ import {
   Save,
   Search,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Tag,
   Upload,
   UserCheck,
-  Users,
+  X,
   XCircle
 } from 'lucide-react';
 import { api, configured, isProdMode } from './api';
@@ -47,7 +48,6 @@ import {
   approveOrder,
   buildCustomerWhatsAppApprovalUrl,
   buildSafeCsvFromQuestions,
-  calculateDiscountPercent,
   createOrder,
   DEFAULT_PROMO_CONFIG_2027,
   DEFAULT_PUBLIC_CONTENT_2027,
@@ -272,6 +272,10 @@ export default function Admin({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [ordersSyncWarning, setOrdersSyncWarning] = useState('');
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    type: 'reject_order' | 'archive_question';
+    id: string;
+  } | null>(null);
   const ordersApiPausedRef = useRef(false);
   const [packageJson, setPackageJson] = useState(() =>
     JSON.stringify(
@@ -949,70 +953,105 @@ export default function Admin({
 
   const adminMenuItems: {
     id: string;
+    group: 'Operasional' | 'Kurikulum CAT' | 'Etalase Publik';
     label: string;
     shortTitle: string;
     subLabel: string;
     badge?: string;
+    highlightPending?: boolean;
     icon: React.ReactNode;
   }[] = [
     {
       id: 'orders',
+      group: 'Operasional',
       label: `Order & Pengguna (${orders.length})`,
       shortTitle: 'Order & Akun',
       subLabel: `${pendingOrdersCount} menunggu · ${managedUsers.length} akun`,
-      badge: String(orders.length),
-      icon: <ShoppingBag size={17} />
-    },
-    {
-      id: 'sales_packages',
-      label: 'Edit Paket & QRIS Per Paket',
-      shortTitle: 'Paket & QRIS',
-      subLabel: `${salesPackages.length} paket formasi`,
-      badge: String(salesPackages.length),
-      icon: <Tag size={17} />
-    },
-    {
-      id: 'public_cms',
-      label: 'Edit Hero Banner & Publik',
-      shortTitle: 'Hero & Publik',
-      subLabel: 'Teks & kuota promo',
-      icon: <LayoutTemplate size={17} />
-    },
-    {
-      id: 'testimonials',
-      label: `Testimoni (${testimonials.length})`,
-      shortTitle: 'Testimoni',
-      subLabel: 'Ulasan peserta',
-      badge: String(testimonials.length),
-      icon: <MessageCircle size={17} />
-    },
-    {
-      id: 'questions',
-      label: `Bank soal (${rows.length})`,
-      shortTitle: 'Bank Soal',
-      subLabel: `${rows.length} butir soal`,
-      badge: String(rows.length),
-      icon: <Database size={17} />
-    },
-    {
-      id: 'packages',
-      label: 'Paket Ujian',
-      shortTitle: 'Modul Ujian',
-      subLabel: 'Durasi & komposisi',
-      icon: <Layers size={17} />
+      badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : String(orders.length),
+      highlightPending: pendingOrdersCount > 0,
+      icon: <ShoppingBag size={16} />
     },
     {
       id: 'reports',
+      group: 'Operasional',
       label: 'Hasil Ujian',
       shortTitle: 'Hasil Ujian',
       subLabel: `${reports.length} riwayat sesi`,
       badge: String(reports.length),
-      icon: <UserCheck size={17} />
+      icon: <UserCheck size={16} />
+    },
+    {
+      id: 'questions',
+      group: 'Kurikulum CAT',
+      label: `Bank soal (${rows.length})`,
+      shortTitle: 'Bank Soal',
+      subLabel: `${rows.length} butir soal`,
+      badge: String(rows.length),
+      icon: <Database size={16} />
+    },
+    {
+      id: 'packages',
+      group: 'Kurikulum CAT',
+      label: 'Paket Ujian',
+      shortTitle: 'Modul Ujian',
+      subLabel: 'Durasi & komposisi',
+      icon: <Layers size={16} />
+    },
+    {
+      id: 'sales_packages',
+      group: 'Etalase Publik',
+      label: 'Edit Paket & QRIS Per Paket',
+      shortTitle: 'Paket & QRIS',
+      subLabel: `${salesPackages.length} paket formasi`,
+      badge: String(salesPackages.length),
+      icon: <Tag size={16} />
+    },
+    {
+      id: 'public_cms',
+      group: 'Etalase Publik',
+      label: 'Edit Hero Banner & Publik',
+      shortTitle: 'Hero & Publik',
+      subLabel: 'Teks & kuota promo',
+      icon: <LayoutTemplate size={16} />
+    },
+    {
+      id: 'testimonials',
+      group: 'Etalase Publik',
+      label: `Testimoni (${testimonials.length})`,
+      shortTitle: 'Testimoni',
+      subLabel: 'Ulasan peserta',
+      badge: String(testimonials.length),
+      icon: <MessageCircle size={16} />
     }
   ];
 
+  const activeMenuItem =
+    adminMenuItems.find(item => item.id === tab) || adminMenuItems[0];
+  const activeUsersCount = managedUsers.filter(u => u.enabled).length;
+  const navGroups: ('Operasional' | 'Kurikulum CAT' | 'Etalase Publik')[] = [
+    'Operasional',
+    'Kurikulum CAT',
+    'Etalase Publik'
+  ];
+
+  const activeTrackBlueprintSummary = (() => {
+    switch (bankTrackFilter) {
+      case 'CPNS_UMUM':
+        return 'Standar Tryout CAT BKN: SKD 110 soal (30 TWK · 35 TIU · 45 TKP) · 100 menit (130m Netra) · Maks 550 · PG 65/80/166';
+      case 'PPPK_GURU':
+        return 'Standar Tryout CAT BKN: 145 soal (90 SJT Guru 1–5 · 25 Manajerial 1–4 · 20 Sosiokultural 1–4 [120m] + 10 Wawancara Terkunci [10m]) · Maks 670';
+      case 'PPPK_NAKES':
+        return 'Standar Tryout CAT BKN: 145 soal (90 Teknis Klinis +5/0 · 25 Manajerial 1–4 · 20 Sosiokultural 1–4 [120m] + 10 Wawancara Terkunci [10m]) · Maks 670';
+      case 'PPPK_NONGURU_TEKNIS':
+        return 'Standar Tryout CAT BKN: 145 soal (90 Teknis Operasional +5/0 · 25 Manajerial 1–4 · 20 Sosiokultural 1–4 [120m] + 10 Wawancara Terkunci [10m]) · Maks 670';
+      default:
+        return 'Tryout CAT BKN Siap Pakai: SKD CPNS 110 soal (100m · Maks 550) & PPPK Guru/Nakes/Non-Guru 145 soal (120m + 10m Wawancara · Maks 670)';
+    }
+  })();
+
   const selectAdminTab = (nextTab: string) => {
     setTab(nextTab);
+    setPendingConfirm(null);
     if (nextTab === 'orders') {
       void syncOrdersAndUsers(false);
     }
@@ -1024,7 +1063,7 @@ export default function Admin({
         setPackageJson(JSON.stringify(await api('admin_packages'), null, 2))
       );
     }
-    if (typeof window !== 'undefined' && window.innerWidth < 900) {
+    if (typeof window !== 'undefined' && window.innerWidth < 960) {
       try {
         window.requestAnimationFrame(() => {
           tabContentRef.current?.scrollIntoView?.({
@@ -1039,135 +1078,216 @@ export default function Admin({
   };
 
   return (
-    <div className="admin-dashboard-shell admin-command-theme admin-mobile-fixed">
-      <header className="admin-exec-header">
-        <div className="admin-exec-copy">
-          <span className="admin-exec-badge">Panel Pengelola</span>
-          <h1>Dashboard Pengelola</h1>
-          <p>
-            Kelola order masuk, akun member, paket QRIS, konten publik, dan{' '}
-            {rows.length} butir bank soal.
-          </p>
+    <div className="admin-dashboard-shell admin-workspace-shell admin-mobile-fixed">
+      <aside className="admin-workspace-sidebar" aria-label="Navigasi panel pengelola">
+        <div className="admin-sidebar-brand">
+          <div className="admin-sidebar-brand-title">
+            <ShieldCheck size={18} aria-hidden="true" />
+            <span>Panel Pengelola</span>
+          </div>
+          <span className="admin-sidebar-env-caption">
+            {useRemoteAdminApi ? 'Sinkronisasi Supabase Aktif' : 'Ruang Kerja Pengelola'}
+          </span>
         </div>
-        <div className="admin-exec-actions">
-          {onPreviewQris && (
+
+        <nav
+          className="admin-sidebar-nav"
+          role="tablist"
+          aria-label="Menu fitur pengelola"
+        >
+          {navGroups.map(groupName => (
+            <div className="admin-sidebar-group" key={groupName}>
+              <span className="admin-sidebar-group-label">{groupName}</span>
+              <div className="admin-sidebar-group-list">
+                {adminMenuItems
+                  .filter(item => item.group === groupName)
+                  .map(item => (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === item.id}
+                      aria-label={item.label}
+                      className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
+                      key={item.id}
+                      onClick={() => selectAdminTab(item.id)}
+                    >
+                      <span className="admin-nav-item-main">
+                        <span className="admin-nav-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span className="admin-nav-label">{item.shortTitle}</span>
+                      </span>
+                      {item.badge && (
+                        <span
+                          className={`admin-nav-count tabular-num ${
+                            item.highlightPending ? 'is-alert' : ''
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {useRemoteAdminApi && (
+          <div className="admin-sidebar-footer">
             <button
               type="button"
-              className="btn gold small admin-preview-qris-btn"
-              onClick={onPreviewQris}
+              className="btn ghost small admin-sidebar-util-btn"
+              disabled={busy}
+              onClick={() => void syncOrdersAndUsers(false, true)}
             >
-              <QrCode size={15} /> Pratinjau Popup QRIS
+              <RefreshCw size={14} /> Sinkronkan Order
             </button>
-          )}
-        </div>
-      </header>
+          </div>
+        )}
+      </aside>
 
-      {/* Ringkasan Eksekutif Admin (2x2 di Ponsel, 4 Kolom di Desktop, Klik Langsung Buka Menu) */}
-      <section
-        className="stats admin-summary-stats four-cols"
-        aria-label="Ringkasan metrik admin"
-      >
-        <button
-          type="button"
-          className={`stat admin-stat-card ${tab === 'orders' ? 'is-focused' : ''}`}
-          onClick={() => selectAdminTab('orders')}
-        >
-          <span className="stat-icon">
-            <ShoppingBag size={18} />
-          </span>
-          <span className="admin-stat-copy">
-            <span className="stat-label">Order Masuk</span>
-            <strong className="tabular-num">{orders.length} Order</strong>
-            <small>
-              {pendingOrdersCount} menunggu · {approvedOrdersCount} aktif
-            </small>
-          </span>
-        </button>
-        <button
-          type="button"
-          className="stat admin-stat-card"
-          onClick={() => selectAdminTab('orders')}
-        >
-          <span className="stat-icon">
-            <Users size={18} />
-          </span>
-          <span className="admin-stat-copy">
-            <span className="stat-label">Akun Member</span>
-            <strong className="tabular-num">{managedUsers.length} Akun</strong>
-            <small>Kode masuk 8 angka</small>
-          </span>
-        </button>
-        <button
-          type="button"
-          className={`stat admin-stat-card ${
-            tab === 'sales_packages' ? 'is-focused' : ''
-          }`}
-          onClick={() => selectAdminTab('sales_packages')}
-        >
-          <span className="stat-icon">
-            <PackageCheck size={18} />
-          </span>
-          <span className="admin-stat-copy">
-            <span className="stat-label">Paket Formasi</span>
-            <strong className="tabular-num">{salesPackages.length} Paket</strong>
-            <small>QRIS & harga promo</small>
-          </span>
-        </button>
-        <button
-          type="button"
-          className={`stat admin-stat-card ${
-            tab === 'questions' ? 'is-focused' : ''
-          }`}
-          onClick={() => selectAdminTab('questions')}
-        >
-          <span className="stat-icon">
-            <Database size={18} />
-          </span>
-          <span className="admin-stat-copy">
-            <span className="stat-label">Bank Soal</span>
-            <strong className="tabular-num">{rows.length} Butir</strong>
-            <small>SKD & Kompetensi PPPK</small>
-          </span>
-        </button>
-      </section>
+      <div className="admin-workspace-main">
+        <header className="admin-workspace-topbar">
+          <div className="admin-topbar-copy">
+            <span className="admin-topbar-breadcrumb">
+              Panel Admin / {activeMenuItem.shortTitle}
+            </span>
+            <h1>Dashboard Pengelola</h1>
+            <p>
+              {tab === 'questions'
+                ? `Bank soal Recall, FR & Prediksi 2027 · ${rows.length} butir aktif · 4 bidang`
+                : `${activeMenuItem.subLabel} · ${rows.length} butir soal aktif · ${salesPackages.length} paket formasi`}
+            </p>
+          </div>
+          <div className="admin-topbar-actions">
+            {tab === 'questions' ? (
+              <>
+                <button
+                  type="button"
+                  className="btn small"
+                  data-testid="admin-add-single-question-btn"
+                  onClick={() =>
+                    setEdit(
+                      fresh(
+                        bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
+                        bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter,
+                        bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
+                      )
+                    )
+                  }
+                >
+                  <Plus size={15} /> Tambah Soal
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary small"
+                  data-testid="admin-bulk-paste-btn"
+                  onClick={() => {
+                    setBulkTargetTrack(
+                      bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter
+                    );
+                    setBulkTargetPool(
+                      bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
+                    );
+                    setBulkTargetEdition(
+                      bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
+                    );
+                    setBulkPasteOpen(true);
+                  }}
+                >
+                  <ClipboardPaste size={15} /> Tambah Massal
+                </button>
+              </>
+            ) : (
+              onPreviewQris && (
+                <button
+                  type="button"
+                  className="btn secondary small admin-preview-qris-btn"
+                  onClick={onPreviewQris}
+                >
+                  <QrCode size={15} /> Pratinjau Popup QRIS
+                </button>
+              )
+            )}
+          </div>
+        </header>
 
-      {/* MENU FITUR ADMIN (BENTO GRID RESPONSIF — TANPA TEKS TERPOTONG / TANPA SCROLL SAMPING DI HP) */}
-      <div
-        className="admin-tabs admin-bento-nav"
-        role="tablist"
-        aria-label="Menu fitur pengelola"
-      >
-        {adminMenuItems.map(item => (
+        {/* Strip Metrik Ringkas 1-Elevasi (Tanpa Kartu Bertumpuk) */}
+        <section
+          className="admin-kpi-strip"
+          aria-label="Ringkasan metrik admin"
+        >
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            aria-label={item.label}
-            className={`admin-bento-tab ${tab === item.id ? 'active' : ''}`}
-            key={item.id}
-            onClick={() => selectAdminTab(item.id)}
+            className={`admin-kpi-cell ${
+              tab === 'orders' && orderStatusFilter === 'pending' ? 'is-focused' : ''
+            }`}
+            onClick={() => {
+              selectAdminTab('orders');
+              setOrderStatusFilter(pendingOrdersCount > 0 ? 'pending' : 'all');
+            }}
           >
-            <span className="admin-bento-tab-top">
-              <span className="admin-bento-icon">{item.icon}</span>
-              {item.badge && (
-                <span className="admin-bento-count tabular-num">
-                  {item.badge}
-                </span>
-              )}
-            </span>
-            <span className="admin-bento-copy">
-              <strong>{item.shortTitle}</strong>
-              <small>{item.subLabel}</small>
-            </span>
+            <span className="admin-kpi-label">Menunggu Verifikasi</span>
+            <strong
+              className={`admin-kpi-value tabular-num ${
+                pendingOrdersCount > 0 ? 'is-warn' : ''
+              }`}
+            >
+              {pendingOrdersCount} Order
+            </strong>
+            <small className="tabular-num">
+              dari {orders.length} total order ({approvedOrdersCount} aktif)
+            </small>
           </button>
-        ))}
-      </div>
 
-      <div
-        ref={tabContentRef}
-        className="admin-tab-panel-anchor"
-        aria-hidden="true"
-      />
+          <button
+            type="button"
+            className={`admin-kpi-cell ${tab === 'orders' ? 'is-focused' : ''}`}
+            onClick={() => {
+              selectAdminTab('orders');
+              setOrderStatusFilter('all');
+            }}
+          >
+            <span className="admin-kpi-label">Akun Member</span>
+            <strong className="admin-kpi-value tabular-num">
+              {activeUsersCount} / {managedUsers.length} Akun
+            </strong>
+            <small>Kode masuk 8 angka aktif</small>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-kpi-cell ${tab === 'questions' ? 'is-focused' : ''}`}
+            onClick={() => selectAdminTab('questions')}
+          >
+            <span className="admin-kpi-label">Bank Soal</span>
+            <strong className="admin-kpi-value tabular-num">
+              {rows.length} Butir
+            </strong>
+            <small>Recall, FR &amp; Prediksi 2027</small>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-kpi-cell ${
+              tab === 'sales_packages' ? 'is-focused' : ''
+            }`}
+            onClick={() => selectAdminTab('sales_packages')}
+          >
+            <span className="admin-kpi-label">Paket Formasi</span>
+            <strong className="admin-kpi-value tabular-num">
+              {salesPackages.length} Paket
+            </strong>
+            <small>QRIS &amp; harga promo aktif</small>
+          </button>
+        </section>
+
+        <div
+          ref={tabContentRef}
+          className="admin-tab-panel-anchor"
+          aria-hidden="true"
+        />
 
       {note && (
         <div className="notice success admin-compact-notice">
@@ -1417,17 +1537,48 @@ export default function Admin({
                         <button
                           type="button"
                           className="btn small admin-approve-btn"
-                          onClick={() => handleApproveOrder(ord.id)}
+                          onClick={() => {
+                            setPendingConfirm(null);
+                            handleApproveOrder(ord.id);
+                          }}
                         >
                           <Check size={14} /> Setujui
                         </button>
-                        <button
-                          type="button"
-                          className="btn secondary small admin-reject-btn"
-                          onClick={() => handleRejectOrder(ord.id)}
-                        >
-                          <XCircle size={14} /> Tolak
-                        </button>
+                        {pendingConfirm?.type === 'reject_order' &&
+                        pendingConfirm.id === ord.id ? (
+                          <div className="admin-inline-confirm">
+                            <button
+                              type="button"
+                              className="btn small admin-danger-confirm-btn"
+                              onClick={() => {
+                                setPendingConfirm(null);
+                                handleRejectOrder(ord.id);
+                              }}
+                            >
+                              <XCircle size={14} /> Yakin Tolak
+                            </button>
+                            <button
+                              type="button"
+                              className="btn ghost small"
+                              onClick={() => setPendingConfirm(null)}
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn secondary small admin-reject-btn"
+                            onClick={() =>
+                              setPendingConfirm({
+                                type: 'reject_order',
+                                id: ord.id
+                              })
+                            }
+                          >
+                            <XCircle size={14} /> Tolak
+                          </button>
+                        )}
                         {ord.status === 'approved' && ord.loginCode && (
                           <a
                             href={buildCustomerWhatsAppApprovalUrl({
@@ -2222,45 +2373,6 @@ export default function Admin({
                 otomatis pada sesi Latihan bidang terkait.
               </p>
             </div>
-            <div className="admin-bank-primary-ctas">
-              <button
-                type="button"
-                className="btn small"
-                data-testid="admin-add-single-question-btn"
-                onClick={() =>
-                  setEdit(
-                    fresh(
-                      bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
-                      bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter,
-                      bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
-                    )
-                  )
-                }
-              >
-                <Plus size={15} />
-                Tambah Soal
-              </button>
-              <button
-                type="button"
-                className="btn secondary small"
-                data-testid="admin-bulk-paste-btn"
-                onClick={() => {
-                  setBulkTargetTrack(
-                    bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter
-                  );
-                  setBulkTargetPool(
-                    bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
-                  );
-                  setBulkTargetEdition(
-                    bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
-                  );
-                  setBulkPasteOpen(true);
-                }}
-              >
-                <ClipboardPaste size={15} />
-                Tambah Massal
-              </button>
-            </div>
           </div>
 
           {/* 1. PILIH BIDANG / JENIS TES (4 JALUR SPESIFIK + SEMUA) */}
@@ -2314,6 +2426,14 @@ export default function Admin({
                 </button>
               );
             })}
+          </div>
+
+          <div
+            className="admin-bkn-parity-bar"
+            data-testid="admin-bkn-parity-bar"
+          >
+            <ShieldCheck size={15} aria-hidden="true" />
+            <span>{activeTrackBlueprintSummary}</span>
           </div>
 
           {/* 2. FILTER PERUNTUKAN (LATIHAN / TRYOUT) + EDISI CAT + SUBTES */}
@@ -2670,56 +2790,98 @@ export default function Admin({
                         data-label="Aksi"
                         className="admin-table-actions-cell"
                       >
-                        <button
-                          type="button"
-                          className="btn secondary small"
-                          onClick={() => setEdit(structuredClone(r.payload))}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="icon"
-                          aria-label={`${
-                            r.archived ? 'Pulihkan' : 'Arsipkan'
-                          } ${r.code}`}
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              !confirm(
-                                r.archived
-                                  ? 'Pulihkan soal ini ke bank aktif?'
-                                  : 'Arsipkan soal ini dari bank aktif? Sesi berjalan tetap aman.'
-                              )
-                            )
-                              return;
-                            task(async () => {
-                              if (isProdMode() && !useRemoteAdminApi) {
-                                throw new Error(
-                                  !configured
-                                    ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
-                                    : 'Sesi login berakhir. Silakan masuk kembali.'
-                                );
+                        <div className="admin-row-actions-inline">
+                          <button
+                            type="button"
+                            className="btn secondary small"
+                            onClick={() => setEdit(structuredClone(r.payload))}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="icon"
+                            title={`Duplikat ${r.code}`}
+                            aria-label={`Duplikat ${r.code}`}
+                            disabled={busy}
+                            onClick={() => {
+                              const cloned = structuredClone(r.payload);
+                              cloned.code = `${r.code}-COPY`;
+                              setEdit(cloned);
+                            }}
+                          >
+                            <CopyPlus size={15} />
+                          </button>
+                          {pendingConfirm?.type === 'archive_question' &&
+                          pendingConfirm.id === r.code ? (
+                            <div className="admin-inline-confirm">
+                              <button
+                                type="button"
+                                className="btn small admin-danger-confirm-btn"
+                                disabled={busy}
+                                onClick={() => {
+                                  setPendingConfirm(null);
+                                  task(async () => {
+                                    if (isProdMode() && !useRemoteAdminApi) {
+                                      throw new Error(
+                                        !configured
+                                          ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                                          : 'Sesi login berakhir. Silakan masuk kembali.'
+                                      );
+                                    }
+                                    if (r.archived) {
+                                      upsertCustomAdminQuestion(r.payload);
+                                    } else {
+                                      deleteCustomAdminQuestion(r.code);
+                                    }
+                                    if (useRemoteAdminApi) {
+                                      await api('admin_archive', {
+                                        code: r.code,
+                                        archived: !r.archived
+                                      });
+                                      await load();
+                                    } else {
+                                      setRows(buildInitialAdminRows());
+                                    }
+                                    setNote(
+                                      r.archived
+                                        ? `Soal ${r.code} dipulihkan ke bank aktif.`
+                                        : `Soal ${r.code} diarsipkan dari bank aktif.`
+                                    );
+                                  });
+                                }}
+                              >
+                                {r.archived ? 'Pulihkan' : 'Arsipkan'}
+                              </button>
+                              <button
+                                type="button"
+                                className="icon"
+                                aria-label="Batal arsip"
+                                onClick={() => setPendingConfirm(null)}
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="icon"
+                              title={r.archived ? `Pulihkan ${r.code}` : `Arsipkan ${r.code}`}
+                              aria-label={`${
+                                r.archived ? 'Pulihkan' : 'Arsipkan'
+                              } ${r.code}`}
+                              disabled={busy}
+                              onClick={() =>
+                                setPendingConfirm({
+                                  type: 'archive_question',
+                                  id: r.code
+                                })
                               }
-                              if (r.archived) {
-                                upsertCustomAdminQuestion(r.payload);
-                              } else {
-                                deleteCustomAdminQuestion(r.code);
-                              }
-                              if (useRemoteAdminApi) {
-                                await api('admin_archive', {
-                                  code: r.code,
-                                  archived: !r.archived
-                                });
-                                await load();
-                              } else {
-                                setRows(buildInitialAdminRows());
-                              }
-                            });
-                          }}
-                        >
-                          <Archive size={16} />
-                        </button>
+                            >
+                              <Archive size={15} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -3431,6 +3593,7 @@ export default function Admin({
           </section>
         </div>
       )}
+      </div>
     </div>
   );
 }

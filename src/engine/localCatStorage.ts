@@ -5,6 +5,7 @@ import {
   enrichQuestionMetadata
 } from '../data/dualModeBanks';
 import { FR_PREDIKSI_2027_BANK } from '../data/frPrediksi2027Bank';
+import { FR_RECALL_EXPANSION_2027 } from '../data/frRecallExpansion2027';
 import { isProdMode } from '../api';
 import {
   advanceToNextExamBlock,
@@ -1491,9 +1492,10 @@ function blendFreshTryoutQuestions(
   const customTryout = getCustomAdminQuestions().filter(
     q => q.questionPool !== 'practice'
   );
-  const frTryout = FR_PREDIKSI_2027_BANK.filter(
-    q => q.questionPool !== 'practice'
-  );
+  const frTryout = [
+    ...FR_RECALL_EXPANSION_2027,
+    ...FR_PREDIKSI_2027_BANK
+  ].filter(q => q.questionPool !== 'practice');
   const candidates = [...customTryout, ...frTryout].filter(q => {
     if (!targetTrack) return true;
     return classifyQuestionTrack(q) === targetTrack;
@@ -1503,10 +1505,15 @@ function blendFreshTryoutQuestions(
 
   const result = structuredClone(baseQuestions);
   const usedCodes = new Set(result.map(q => q.code));
+  const usedStems = new Set(
+    result.map(q => (q.stem || '').trim().toLowerCase())
+  );
   const replacedIndices = new Set<number>();
 
   for (const candidate of candidates) {
     if (usedCodes.has(candidate.code)) continue;
+    const candStemKey = (candidate.stem || '').trim().toLowerCase();
+    if (candStemKey && usedStems.has(candStemKey)) continue;
     const candSub = candidate.subTrack || candidate.category;
     const candSig = getQuestionScoringSignature(candidate);
     const slotIdx = result.findIndex((existing, idx) => {
@@ -1519,6 +1526,7 @@ function blendFreshTryoutQuestions(
       usedCodes.delete(result[slotIdx].code);
       result[slotIdx] = structuredClone(candidate);
       usedCodes.add(candidate.code);
+      if (candStemKey) usedStems.add(candStemKey);
       replacedIndices.add(slotIdx);
     }
   }
@@ -1534,6 +1542,7 @@ function hydrateFullQuestionsForAttempt(attempt: Attempt): Question[] {
     : [];
   const byCode = new Map<string, Question>();
   ADMIN_DUAL_MODE_QUESTIONS.forEach(q => byCode.set(q.code, q));
+  FR_RECALL_EXPANSION_2027.forEach(q => byCode.set(q.code, q));
   FR_PREDIKSI_2027_BANK.forEach(q => byCode.set(q.code, q));
   bankQuestions.forEach(q => byCode.set(q.code, q));
   getCustomAdminQuestions().forEach(q => byCode.set(q.code, q));
@@ -1637,7 +1646,9 @@ export function startLocalAttempt(
     isPppk && pkg.mode === 'exam' && pkg.supports_two_stage_blocks
       ? buildPppkTwoStageBlocks(rawQuestions, nowMs, {
           block1DurationSeconds:
-            pkg.id === 'pppk-resmi-145' ? 7200 : Math.max(600, pkg.duration - 600),
+            pkg.count === 145 || pkg.id === 'pppk-resmi-145'
+              ? 7200
+              : Math.max(600, pkg.duration - 600),
           block2DurationSeconds: 600
         })
       : undefined;

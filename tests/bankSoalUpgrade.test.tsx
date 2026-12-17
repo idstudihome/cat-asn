@@ -3,6 +3,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FR_PREDIKSI_2027_BANK } from '../src/data/frPrediksi2027Bank';
+import { FR_RECALL_EXPANSION_2027 } from '../src/data/frRecallExpansion2027';
 import { getOrderedPracticeQuestions } from '../src/data/memberPracticeBanks';
 import {
   DEFAULT_SALES_PACKAGES_2027,
@@ -228,5 +229,86 @@ describe('Bank Soal 2027 Upgrade — FR Anti-Generic, Shuffled Tryout, Auto-Sync
     expect(screen.getByText(/Soal 3 \//i)).toBeTruthy();
     expect(screen.getByTestId('latihan-question-stem').textContent).toBe(stemAt3);
     expect(screen.getByTestId('latihan-auto-bookmark-banner')).toBeTruthy();
+  });
+
+  it('validates all 52 FR_RECALL_EXPANSION_2027 questions for anti-generic length balance, zero hardcoded option letters, and authentic BKN scales', () => {
+    expect(FR_RECALL_EXPANSION_2027).toHaveLength(52);
+    const codes = new Set(FR_RECALL_EXPANSION_2027.map(q => q.code));
+    expect(codes.size).toBe(52);
+
+    const hardcodedLetterRegex = /\b(kunci jawaban|jawaban tepat|skor 5 adalah|opsi|pilihan)\s+[A-E]\b/i;
+
+    for (const q of FR_RECALL_EXPANSION_2027) {
+      const audit = auditOptionLengthBias(q);
+      expect(audit.balanced, `Expansion ${q.code} ratio ${audit.ratio}`).toBe(true);
+      expect(
+        hardcodedLetterRegex.test(q.explanation || ''),
+        `Hardcoded option letter found in explanation of ${q.code}`
+      ).toBe(false);
+
+      if (
+        q.subTrack === 'MANAJERIAL' ||
+        q.subTrack === 'SOSIOKULTURAL' ||
+        q.subTrack === 'WAWANCARA'
+      ) {
+        expect(q.options).toHaveLength(4);
+        expect([...q.options.map(o => o.score)].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([
+          1, 2, 3, 4
+        ]);
+      } else {
+        expect(q.options).toHaveLength(5);
+      }
+    }
+
+    // Expanded Latihan depth per field
+    expect(getOrderedPracticeQuestions('paket-cpns-teknis').length).toBeGreaterThanOrEqual(155);
+    expect(getOrderedPracticeQuestions('paket-pppk-guru-bidang').length).toBeGreaterThanOrEqual(38);
+    expect(getOrderedPracticeQuestions('paket-pppk-nakes').length).toBeGreaterThanOrEqual(35);
+    expect(getOrderedPracticeQuestions('paket-non-guru').length).toBeGreaterThanOrEqual(70);
+  });
+
+  it('enforces exact CAT BKN Tryout counts, timers, 2-stage locked blocks, and max scores across all 4 fields', () => {
+    // 1. PPPK Guru 145 soal (90 SJT 1-5 + 25 Man + 20 Sos [120m] + 10 Waw Terkunci [10m], maks 670)
+    const guruAttempt = startLocalAttempt('pppk-guru-2027');
+    expect(guruAttempt.questions).toHaveLength(145);
+    expect(guruAttempt.exam_blocks).toHaveLength(2);
+    expect(guruAttempt.exam_blocks![0].durationSeconds).toBe(7200);
+    expect(guruAttempt.exam_blocks![0].endIndex).toBe(134);
+    expect(guruAttempt.exam_blocks![1].durationSeconds).toBe(600);
+    expect(guruAttempt.exam_blocks![1].startIndex).toBe(135);
+    const guruDone = finalizeLocalAttempt(guruAttempt.id);
+    expect(guruDone.result?.maximum).toBe(670);
+    expect(guruDone.result?.subtest_max?.TEKNIS).toBe(450);
+    expect(guruDone.result?.subtest_max?.MANAJERIAL).toBe(100);
+    expect(guruDone.result?.subtest_max?.SOSIOKULTURAL).toBe(80);
+    expect(guruDone.result?.subtest_max?.WAWANCARA).toBe(40);
+    expect(guruDone.result?.ranking_mode).toBe(true);
+
+    // 2. PPPK Nakes 145 soal (90 Teknis +5/0 + 25 Man + 20 Sos [120m] + 10 Waw [10m], maks 670)
+    const nakesAttempt = startLocalAttempt('pppk-nakes-2027');
+    expect(nakesAttempt.questions).toHaveLength(145);
+    expect(nakesAttempt.exam_blocks).toHaveLength(2);
+    expect(nakesAttempt.exam_blocks![0].durationSeconds).toBe(7200);
+    expect(nakesAttempt.exam_blocks![1].durationSeconds).toBe(600);
+    const nakesDone = finalizeLocalAttempt(nakesAttempt.id);
+    expect(nakesDone.result?.maximum).toBe(670);
+    expect(nakesDone.result?.ranking_mode).toBe(true);
+
+    // 3. PPPK Non-Guru & Teknis 145 soal (90 Teknis +5/0 + 25 Man + 20 Sos [120m] + 10 Waw [10m], maks 670)
+    const nonGuruAttempt = startLocalAttempt('non-guru-ke-asn-2027');
+    expect(nonGuruAttempt.questions).toHaveLength(145);
+    expect(nonGuruAttempt.exam_blocks).toHaveLength(2);
+    expect(nonGuruAttempt.exam_blocks![0].durationSeconds).toBe(7200);
+    expect(nonGuruAttempt.exam_blocks![1].durationSeconds).toBe(600);
+    const nonGuruDone = finalizeLocalAttempt(nonGuruAttempt.id);
+    expect(nonGuruDone.result?.maximum).toBe(670);
+    expect(nonGuruDone.result?.ranking_mode).toBe(true);
+
+    const teknisAttempt = startLocalAttempt('teknis-lainnya-2027');
+    expect(teknisAttempt.questions).toHaveLength(145);
+    expect(teknisAttempt.exam_blocks![0].durationSeconds).toBe(7200);
+    expect(teknisAttempt.exam_blocks![1].durationSeconds).toBe(600);
+    const teknisDone = finalizeLocalAttempt(teknisAttempt.id);
+    expect(teknisDone.result?.maximum).toBe(670);
   });
 });

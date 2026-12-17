@@ -1,4 +1,7 @@
 import rawSkdBank from '../../install/bank-soal.json';
+import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
+import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
+import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import {
   buildOfficialPppk145Questions,
   normalizeQuestionToBknScale
@@ -1712,33 +1715,33 @@ export const PACKAGES_2027: Package[] = [
   },
   {
     id: 'pppk-guru-2027',
-    title: 'Tryout CAT BKN PPPK-PNS Guru & Pedagogik HOTS 2027',
+    title: 'Tryout CAT BKN PPPK Guru · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
-    duration: 3600,
-    count: 35,
+    duration: 7200,
+    count: 145,
     official_format: true,
     exam_track: 'PPPK_KE_ASN',
     supports_two_stage_blocks: true,
     pppk_teknis_mode: 'GURU_SJT_1_5',
-    badge: 'SPESIALIS GURU & PENDIDIK 2027',
-    premium_highlight: 'SJT Pedagogik Guru (1–5), Manajerial-Sosiokultural (1–4), & Wawancara Terkunci (1–4)',
-    description: 'Tryout CAT BKN khusus Guru & Pendidik dengan soal studi kasus pembelajaran (SJT 1–5), ManSos & Wawancara skala 1–4, serta sistem pemeringkatan terbaik.',
-    passing_grade_note: 'SJT Guru (1–5) · ManSos & Wawancara (1–4) · Kelulusan Berbasis Pemeringkatan (Ranking Terbaik)'
+    badge: 'FORMAT BKN GURU · 145 SOAL · MAKS 670',
+    premium_highlight: '90 SJT Pedagogik Guru (1–5) + 25 Manajerial + 20 Sosiokultural (120m) → 10 Wawancara Terkunci (10m)',
+    description: 'Tryout penuh 145 soal Seleksi Kompetensi PPPK Guru sesuai standar CAT BKN 2025–2027 dengan soal Recall, FR, dan Prediksi Deep Learning, TaRL, PDBK & PPKSP.',
+    passing_grade_note: 'Skor Maks 670 · SJT Guru (1–5) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
   },
   {
     id: 'pppk-nakes-2027',
-    title: 'Tryout CAT BKN PPPK-PNS Tenaga Kesehatan & Klinis 2027',
+    title: 'Tryout CAT BKN PPPK Tenaga Kesehatan · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
-    duration: 3600,
-    count: 35,
+    duration: 7200,
+    count: 145,
     official_format: true,
     exam_track: 'PPPK',
     supports_two_stage_blocks: true,
     pppk_teknis_mode: 'BINARY_5_0',
-    badge: 'SPESIALIS TENAGA KESEHATAN 2027',
-    premium_highlight: 'Teknis Klinis (+5/0), ManSos (1–4), & Wawancara Terkunci (1–4) Standar BKN',
-    description: 'Tryout khusus Dokter, Perawat, Bidan, Apoteker, Sanitarian, & Nakes lainnya sesuai kisi-kisi Kemenkes & BKN 2025–2027.',
-    passing_grade_note: 'Teknis (+5/0) · ManSos & Wawancara (1–4) · Kelulusan Berbasis Pemeringkatan (Ranking Terbaik)'
+    badge: 'FORMAT BKN NAKES · 145 SOAL · MAKS 670',
+    premium_highlight: '90 Teknis Klinis/Kesmas (+5/0) + 25 Manajerial + 20 Sosiokultural (120m) → 10 Wawancara Terkunci (10m)',
+    description: 'Tryout penuh 145 soal Seleksi Kompetensi PPPK Tenaga Kesehatan sesuai standar CAT BKN 2025–2027 mencakup UU 17/2023, 6 SKP, Triase, BHD, ILP 5 Klaster & SATUSEHAT.',
+    passing_grade_note: 'Skor Maks 670 · Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
   },
   {
     id: 'pppk-ke-pns-2027',
@@ -1755,31 +1758,33 @@ export const PACKAGES_2027: Package[] = [
   },
   {
     id: 'non-guru-ke-asn-2027',
-    title: 'Paket Khusus Non-Guru ke ASN (Teknis & Layanan Operasional)',
+    title: 'Tryout CAT BKN PPPK Non-Guru & Layanan · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
-    duration: 2400,
-    count: 33,
-    official_format: false,
+    duration: 7200,
+    count: 145,
+    official_format: true,
     exam_track: 'NON_GURU_ASN',
-    badge: 'KUOTA TERBESAR 2027',
-    premium_highlight: 'SRIKANDI, Tata Naskah ANRI, BMN, PBJ Perpres 12/2021, & ManSos Skala 1–4',
-    description: 'Khusus formasi Penata/Pengelola/Operator Layanan Operasional & Pengadministrasi Perkantoran.',
-    passing_grade_note: 'Teknis Operasional (+5/0) · ManSos & Wawancara (1–4) · Pemeringkatan (Ranking Terbaik)'
+    supports_two_stage_blocks: true,
+    pppk_teknis_mode: 'BINARY_5_0',
+    badge: 'FORMAT BKN NON-GURU · 145 SOAL · MAKS 670',
+    premium_highlight: '90 Teknis Operasional (+5/0) + 25 Manajerial + 20 Sosiokultural (120m) → 10 Wawancara Terkunci (10m)',
+    description: 'Tryout penuh 145 soal CAT BKN bagi Penata/Pengelola/Operator Layanan Operasional & Pengadministrasi Perkantoran (SRIKANDI, ANRI, BMN, PBJ, SP4N-LAPOR!, INA Digital).',
+    passing_grade_note: 'Skor Maks 670 · Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
   },
   {
     id: 'teknis-lainnya-2027',
-    title: 'Tryout CAT BKN Bidang Teknis, Analis & Fungsional 2027',
+    title: 'Tryout CAT BKN PPPK Teknis & Fungsional · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
-    duration: 3600,
-    count: 40,
+    duration: 7200,
+    count: 145,
     official_format: true,
     exam_track: 'PPPK',
     supports_two_stage_blocks: true,
     pppk_teknis_mode: 'BINARY_5_0',
-    badge: 'SPESIALIS BIDANG TEKNIS 2027',
-    premium_highlight: 'Teknis Fungsional (+5/0), ManSos (1–4), & Wawancara Terkunci (1–4) Standar BKN',
-    description: 'Tryout khusus Jabatan Fungsional Teknis (Analis Kebijakan, Pranata Komputer, Arsiparis, Auditor, Perencana, & SDM Aparatur).',
-    passing_grade_note: 'Teknis (+5/0) · ManSos & Wawancara (1–4) · Kelulusan Berbasis Pemeringkatan (Ranking Terbaik)'
+    badge: 'FORMAT BKN TEKNIS · 145 SOAL · MAKS 670',
+    premium_highlight: '90 Teknis Fungsional (+5/0) + 25 Manajerial + 20 Sosiokultural (120m) → 10 Wawancara Terkunci (10m)',
+    description: 'Tryout penuh 145 soal CAT BKN untuk Jabatan Fungsional Teknis (Analis Kebijakan, Pranata Komputer, Arsiparis, Auditor, Perencana, & SDM Aparatur).',
+    passing_grade_note: 'Skor Maks 670 · Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
   },
   {
     id: 'pppk-kompetensi-25',
@@ -1861,6 +1866,12 @@ function orderPppkWithWawancaraLast(
   );
 }
 
+const CURATED_DOMAIN_POOL: Question[] = [
+  ...FR_RECALL_EXPANSION_2027,
+  ...FR_PREDIKSI_2027_BANK,
+  ...CAT_2025_2026_2027_DEEP_BANK
+];
+
 export function getQuestionsForPackage2027(
   packageId: string,
   options?: { pppkTeknisMode?: PppkTeknisScoringMode }
@@ -1890,31 +1901,28 @@ export function getQuestionsForPackage2027(
         defaultTeknisMode
       );
     case 'pppk-guru-2027':
-      return orderPppkWithWawancaraLast(
-        [
-          ...PPPK_2027_QUESTIONS.filter(q => q.subTrack === 'PPPK_KE_ASN'),
-          ...PPPK_2027_QUESTIONS.slice(0, 20),
-          ...SKD_CPNS_2027_QUESTIONS.slice(65, 73),
-          ...PPPK_2027_QUESTIONS.filter(q => q.subTrack === 'WAWANCARA')
-        ].slice(0, 35),
-        defaultTeknisMode
+      return buildOfficialPppk145Questions(
+        PPPK_2027_QUESTIONS,
+        SKD_CPNS_2027_QUESTIONS,
+        defaultTeknisMode,
+        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_GURU'),
+        'GURU145'
       );
     case 'pppk-nakes-2027':
-      return orderPppkWithWawancaraLast(
-        [
-          ...PPPK_2027_QUESTIONS.slice(0, 25),
-          ...SKD_CPNS_2027_QUESTIONS.slice(65, 75)
-        ],
-        defaultTeknisMode
+      return buildOfficialPppk145Questions(
+        PPPK_2027_QUESTIONS,
+        SKD_CPNS_2027_QUESTIONS,
+        defaultTeknisMode,
+        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NAKES'),
+        'NAKES145'
       );
     case 'teknis-lainnya-2027':
-      return orderPppkWithWawancaraLast(
-        [
-          ...PPPK_2027_QUESTIONS.slice(0, 25),
-          ...PPPK_2027_QUESTIONS.filter(q => q.subTrack === 'NON_GURU_ASN'),
-          ...SKD_CPNS_2027_QUESTIONS.slice(0, 7)
-        ],
-        defaultTeknisMode
+      return buildOfficialPppk145Questions(
+        PPPK_2027_QUESTIONS,
+        SKD_CPNS_2027_QUESTIONS,
+        defaultTeknisMode,
+        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NONGURU_TEKNIS'),
+        'TEKNIS145'
       );
     case 'pppk-ke-pns-2027':
     case 'pppk-ke-pns-15':
@@ -1927,12 +1935,12 @@ export function getQuestionsForPackage2027(
       );
     case 'non-guru-ke-asn-2027':
     case 'non-guru-asn-15':
-      return orderPppkWithWawancaraLast(
-        [
-          ...PPPK_2027_QUESTIONS.filter(q => q.subTrack === 'NON_GURU_ASN'),
-          ...PPPK_2027_QUESTIONS.slice(0, 25)
-        ],
-        defaultTeknisMode
+      return buildOfficialPppk145Questions(
+        PPPK_2027_QUESTIONS,
+        SKD_CPNS_2027_QUESTIONS,
+        defaultTeknisMode,
+        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NONGURU_TEKNIS'),
+        'NONGURU145'
       );
     case 'simulasi-110':
     default:

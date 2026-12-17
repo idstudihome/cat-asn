@@ -7,6 +7,7 @@ import {
 import { PACKAGES_2027 } from './bank2027';
 import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
 import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
+import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import {
   getCustomAdminQuestions,
   getDeletedAdminQuestionCodes
@@ -414,7 +415,11 @@ export function getOrderedPracticeQuestions(
     .filter(q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout')
     .forEach(pushUnique);
 
-  // 2. Bank FR 2025/2026 & Prediksi CAT BKN 2027 terbaru (anti-generik, panjang opsi seimbang)
+  // 2. Bank Recall/FR 2024–2026 & Prediksi CAT BKN 2027 terbaru (anti-generik, panjang opsi seimbang)
+  FR_RECALL_EXPANSION_2027.filter(
+    q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
+  ).forEach(pushUnique);
+
   FR_PREDIKSI_2027_BANK.filter(
     q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
   ).forEach(pushUnique);

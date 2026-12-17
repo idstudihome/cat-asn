@@ -338,9 +338,29 @@ function expandPoolDeterministically(
 export function buildOfficialPppk145Questions(
   pppkBank: Question[],
   skdBank: Question[],
-  pppkTeknisMode: PppkTeknisScoringMode = 'BINARY_5_0'
+  pppkTeknisMode: PppkTeknisScoringMode = 'BINARY_5_0',
+  preferredTrackBank: Question[] = [],
+  codePrefix = 'PPPK145'
 ): Question[] {
-  const teknisPool = [
+  const dedupe = (list: Question[]): Question[] => {
+    const seen = new Set<string>();
+    const out: Question[] = [];
+    for (const q of list) {
+      const key = q.code.toUpperCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(q);
+    }
+    return out;
+  };
+
+  const teknisPool = dedupe([
+    ...preferredTrackBank.filter(
+      q =>
+        q.subTrack === 'TEKNIS' ||
+        q.subTrack === 'PPPK_KE_ASN' ||
+        q.subTrack === 'NON_GURU_ASN'
+    ),
     ...pppkBank.filter(
       q =>
         q.subTrack === 'TEKNIS' ||
@@ -348,19 +368,22 @@ export function buildOfficialPppk145Questions(
         q.subTrack === 'NON_GURU_ASN'
     ),
     ...skdBank.filter(q => q.category === 'TWK').slice(0, 15)
-  ];
-  const manajerialPool = [
+  ]);
+  const manajerialPool = dedupe([
+    ...preferredTrackBank.filter(q => q.subTrack === 'MANAJERIAL'),
     ...pppkBank.filter(q => q.subTrack === 'MANAJERIAL'),
     ...skdBank.filter(q => q.category === 'TKP').slice(0, 15)
-  ];
-  const sosiokulturalPool = [
+  ]);
+  const sosiokulturalPool = dedupe([
+    ...preferredTrackBank.filter(q => q.subTrack === 'SOSIOKULTURAL'),
     ...pppkBank.filter(q => q.subTrack === 'SOSIOKULTURAL'),
     ...skdBank.filter(q => q.category === 'TKP').slice(15, 30)
-  ];
-  const wawancaraPool = [
+  ]);
+  const wawancaraPool = dedupe([
+    ...preferredTrackBank.filter(q => q.subTrack === 'WAWANCARA'),
     ...pppkBank.filter(q => q.subTrack === 'WAWANCARA'),
     ...skdBank.filter(q => q.category === 'TKP').slice(30, 40)
-  ];
+  ]);
 
   // Official BKN PPPK sequence:
   // Block 1 (135 soal · 120 menit): Teknis 90 + Manajerial 25 + Sosiokultural 20
@@ -370,28 +393,28 @@ export function buildOfficialPppk145Questions(
       teknisPool,
       PPPK_OFFICIAL_BLUEPRINT.teknisCount,
       'TEKNIS',
-      'PPPK145-TEK',
+      `${codePrefix}-TEK`,
       pppkTeknisMode
     ),
     ...expandPoolDeterministically(
       manajerialPool,
       PPPK_OFFICIAL_BLUEPRINT.manajerialCount,
       'MANAJERIAL',
-      'PPPK145-MAN',
+      `${codePrefix}-MAN`,
       pppkTeknisMode
     ),
     ...expandPoolDeterministically(
       sosiokulturalPool,
       PPPK_OFFICIAL_BLUEPRINT.sosiokulturalCount,
       'SOSIOKULTURAL',
-      'PPPK145-SOS',
+      `${codePrefix}-SOS`,
       pppkTeknisMode
     ),
     ...expandPoolDeterministically(
       wawancaraPool,
       PPPK_OFFICIAL_BLUEPRINT.wawancaraCount,
       'WAWANCARA',
-      'PPPK145-WAW',
+      `${codePrefix}-WAW`,
       pppkTeknisMode
     )
   ];
