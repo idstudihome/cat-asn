@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { isAllowedSupabaseFunctionUrl } from './engine/catProxyHelpers';
 
 export function normalizeSupabaseUrl(raw?: string): string {
   return (raw || '').trim().replace(/\/+$/, '');
@@ -114,6 +115,111 @@ async function fetchWithTimeout(
   }
 }
 
+function isAbortLikeError(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    (err.name === 'AbortError' || err.message === 'Permintaan dibatalkan.')
+  );
+}
+
+let preferSameOriginProxy = false;
+
+export function resetCatProxyPreferenceForTesting(): void {
+  preferSameOriginProxy = false;
+}
+
+async function fetchViaSameOriginProxy(
+  reqHeaders: Record<string, string>,
+  bodyJson: string,
+  options?: { timeoutMs?: number; signal?: AbortSignal }
+): Promise<Response> {
+  return fetchWithTimeout(
+    '/api/cat-api',
+    {
+      method: 'POST',
+      headers: {
+        ...reqHeaders,
+        'x-cat-function-url': functionUrl
+      },
+      body: bodyJson
+    },
+    options
+  );
+}
+
+async function fetchCatApi(
+  reqHeaders: Record<string, string>,
+  payload: unknown,
+  options?: { timeoutMs?: number; signal?: AbortSignal }
+): Promise<Response> {
+  const bodyJson = JSON.stringify(payload);
+  const canUseSameOriginProxy =
+    typeof window !== 'undefined' &&
+    typeof window.location?.origin === 'string' &&
+    /^https?:\/\//i.test(window.location.origin) &&
+    isAllowedSupabaseFunctionUrl(functionUrl);
+
+  if (canUseSameOriginProxy && preferSameOriginProxy) {
+    try {
+      const proxyRes = await fetchViaSameOriginProxy(reqHeaders, bodyJson, options);
+      if (proxyRes.status !== 404 && proxyRes.status !== 405) {
+        return proxyRes;
+      }
+      preferSameOriginProxy = false;
+    } catch {
+      preferSameOriginProxy = false;
+    }
+  }
+
+  try {
+    const directRes = await fetchWithTimeout(
+      functionUrl,
+      {
+        method: 'POST',
+        headers: reqHeaders,
+        body: bodyJson
+      },
+      options
+    );
+    if (directRes.status === 403 && canUseSameOriginProxy) {
+      const peek = await directRes.clone().text().catch(() => '');
+      if (peek.includes('ORIGIN_NOT_ALLOWED')) {
+        const proxyRes = await fetchViaSameOriginProxy(
+          reqHeaders,
+          bodyJson,
+          options
+        );
+        if (proxyRes.status !== 404 && proxyRes.status !== 405) {
+          preferSameOriginProxy = true;
+          return proxyRes;
+        }
+      }
+    }
+    return directRes;
+  } catch (err) {
+    if (
+      canUseSameOriginProxy &&
+      !options?.signal?.aborted &&
+      !isAbortLikeError(err)
+    ) {
+      try {
+        const proxyRes = await fetchViaSameOriginProxy(
+          reqHeaders,
+          bodyJson,
+          options
+        );
+        if (proxyRes.status !== 404 && proxyRes.status !== 405) {
+          preferSameOriginProxy = true;
+          return proxyRes;
+        }
+      } catch {
+        // Throw original upstream network error below
+      }
+    }
+    throw err;
+  }
+}
+
 export function isAuthRequiredError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err || '');
   return (
@@ -183,17 +289,13 @@ export async function checkServerLoginGuard(
   }
   let response: Response;
   try {
-    response = await fetchWithTimeout(functionUrl, {
-      method: 'POST',
-      headers: reqHeaders,
-      body: JSON.stringify({
-        action: 'login_guard',
-        data: {
-          identifier,
-          record_failure: Boolean(options.recordFailure),
-          reset: Boolean(options.reset)
-        }
-      })
+    response = await fetchCatApi(reqHeaders, {
+      action: 'login_guard',
+      data: {
+        identifier,
+        record_failure: Boolean(options.recordFailure),
+        reset: Boolean(options.reset)
+      }
     });
   } catch {
     return;
@@ -256,18 +358,17 @@ export async function signInWithServerGuard(
   //    agar server mencocokkan nomor WA peserta yang sudah diverifikasi Admin.
   let usedServerProxy = false;
   try {
-    const res = await fetchWithTimeout(functionUrl, {
-      method: 'POST',
-      headers: {
+    const res = await fetchCatApi(
+      {
         'Content-Type': 'application/json',
         apikey: key,
         Authorization: `Bearer ${key}`
       },
-      body: JSON.stringify({
+      {
         action: 'auth_login',
         data: { identifier: cleanId, password }
-      })
-    });
+      }
+    );
     const text = await res.text().catch(() => '');
     let body: {
       error?: string;
@@ -327,19 +428,15 @@ export async function submitPublicOrderToServer(payload: {
 }): Promise<boolean> {
   if (!configured || !key) return false;
   try {
-    const res = await fetchWithTimeout(
-      functionUrl,
+    const res = await fetchCatApi(
       {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: key,
-          Authorization: `Bearer ${key}`
-        },
-        body: JSON.stringify({
-          action: 'public_order',
-          data: payload
-        })
+        'Content-Type': 'application/json',
+        apikey: key,
+        Authorization: `Bearer ${key}`
+      },
+      {
+        action: 'public_order',
+        data: payload
       },
       { timeoutMs: 12000 }
     );
@@ -358,17 +455,13 @@ export async function api<T>(
 
   const executeRequest = async (accessToken: string): Promise<Response> => {
     try {
-      return await fetchWithTimeout(
-        functionUrl,
+      return await fetchCatApi(
         {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: key,
-            Authorization: `Bearer ${accessToken}`
-          },
-          body: JSON.stringify({ action, data })
+          'Content-Type': 'application/json',
+          apikey: key,
+          Authorization: `Bearer ${accessToken}`
         },
+        { action, data },
         options
       );
     } catch (err) {

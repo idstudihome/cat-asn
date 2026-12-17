@@ -75,6 +75,11 @@ import {
   upsertCustomAdminQuestion
 } from './engine/localCatStorage';
 import { auditOptionLengthBias } from './engine/questionQuality';
+import {
+  chunkQuestionsForImport,
+  mergeRemoteAndCuratedAdminRows,
+  toServerValidatedQuestion
+} from './engine/serverQuestionSync';
 import type {
   ExamEdition,
   ManagedUser2027,
@@ -272,6 +277,11 @@ export default function Admin({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [ordersSyncWarning, setOrdersSyncWarning] = useState('');
+  const [pendingSyncQuestions, setPendingSyncQuestions] = useState<Question[]>(
+    []
+  );
+  const [syncingQuestions, setSyncingQuestions] = useState(false);
+  const autoSyncedQuestionsRef = useRef(false);
   const [pendingConfirm, setPendingConfirm] = useState<{
     type: 'reject_order' | 'archive_question';
     id: string;
@@ -316,20 +326,80 @@ export default function Admin({
     }
   }
 
+  async function syncPendingQuestionsToServer(
+    candidates: Question[],
+    options?: { silent?: boolean }
+  ) {
+    if (!useRemoteAdminApi || candidates.length === 0 || syncingQuestions) {
+      return;
+    }
+    setSyncingQuestions(true);
+    try {
+      const validated = candidates.map(toServerValidatedQuestion);
+      const chunks = chunkQuestionsForImport(validated, 50);
+      for (const batch of chunks) {
+        await api('admin_import', { questions: batch });
+      }
+      const remoteRows = await api<Row[]>('admin_questions');
+      const merged = mergeRemoteAndCuratedAdminRows(
+        remoteRows,
+        buildInitialAdminRows()
+      );
+      setRows(merged.rows);
+      setPendingSyncQuestions(merged.pendingServerSyncQuestions);
+      if (!options?.silent) {
+        setNote(
+          `${candidates.length} soal baru (Recall/FR 2025 & Prediksi 2027) berhasil disinkronkan ke server CAT.`
+        );
+      }
+    } catch (err) {
+      if (!options?.silent) {
+        onError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal menyinkronkan soal baru ke server CAT.'
+        );
+      }
+    } finally {
+      setSyncingQuestions(false);
+    }
+  }
+
   async function load() {
     if (isProdMode() && (!configured || !hasServerSession)) {
       setRows([]);
+      setPendingSyncQuestions([]);
       throw new Error(
         !configured
           ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
           : 'Sesi login berakhir. Silakan masuk kembali.'
       );
     }
+    const localRows = buildInitialAdminRows();
     if (!useRemoteAdminApi) {
-      setRows(buildInitialAdminRows());
+      setRows(localRows);
+      setPendingSyncQuestions([]);
       return;
     }
-    setRows(await api<Row[]>('admin_questions'));
+    try {
+      const remoteRows = await api<Row[]>('admin_questions');
+      const merged = mergeRemoteAndCuratedAdminRows(remoteRows, localRows);
+      setRows(merged.rows);
+      setPendingSyncQuestions(merged.pendingServerSyncQuestions);
+      if (
+        merged.pendingServerSyncQuestions.length > 0 &&
+        !autoSyncedQuestionsRef.current
+      ) {
+        autoSyncedQuestionsRef.current = true;
+        void syncPendingQuestionsToServer(merged.pendingServerSyncQuestions, {
+          silent: true
+        });
+      }
+    } catch (err) {
+      setRows(localRows);
+      setPendingSyncQuestions([]);
+      throw err;
+    }
   }
 
   const syncOrdersAndUsers = async (silent = false, forceRetry = false) => {
@@ -724,7 +794,13 @@ export default function Admin({
     }
     upsertBulkCustomAdminQuestions(batch);
     if (useRemoteAdminApi) {
-      await api('admin_import', { questions: batch });
+      const chunks = chunkQuestionsForImport(
+        batch.map(toServerValidatedQuestion),
+        50
+      );
+      for (const chunk of chunks) {
+        await api('admin_import', { questions: chunk });
+      }
       await load();
     } else {
       setRows(buildInitialAdminRows());
@@ -2382,6 +2458,32 @@ export default function Admin({
             </div>
           </div>
 
+          {useRemoteAdminApi && pendingSyncQuestions.length > 0 && (
+            <div
+              className="notice warn admin-compact-notice"
+              role="status"
+              data-testid="admin-pending-sync-banner"
+            >
+              <Database size={18} />
+              <span>
+                Terdapat <strong>{pendingSyncQuestions.length} soal baru</strong>{' '}
+                (Recall/FR 2025 &amp; Prediksi 2027) yang sudah tampil di daftar ini dan siap disinkronkan ke database server CAT.
+              </span>
+              <button
+                type="button"
+                className="btn small"
+                disabled={busy || syncingQuestions}
+                data-testid="admin-sync-questions-btn"
+                onClick={() => void syncPendingQuestionsToServer(pendingSyncQuestions)}
+              >
+                <RefreshCw size={14} />{' '}
+                {syncingQuestions
+                  ? 'Menyinkronkan...'
+                  : `Sinkronkan ${pendingSyncQuestions.length} Soal ke Server`}
+              </button>
+            </div>
+          )}
+
           {/* 1. PILIH BIDANG / JENIS TES (4 JALUR SPESIFIK + SEMUA) */}
           <div
             className="admin-bank-track-grid"
@@ -3323,7 +3425,9 @@ export default function Admin({
                   }
                   upsertCustomAdminQuestion(normalized);
                   if (useRemoteAdminApi) {
-                    await api('admin_import', { questions: [normalized] });
+                    await api('admin_import', {
+                      questions: [toServerValidatedQuestion(normalized)]
+                    });
                     await load();
                   } else {
                     setRows(buildInitialAdminRows());

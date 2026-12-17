@@ -136,14 +136,49 @@ function mapRpcError(errorMessage: string): { code: string; status: number } {
   return { code: 'SERVER_ERROR', status: 500 };
 }
 
+function isOriginAllowed(origin: string, allowList: string[]): boolean {
+  if (!origin) return true;
+  if (allowList.includes(origin)) return true;
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(origin);
+  } catch {
+    return false;
+  }
+  return allowList.some(pattern => {
+    if (!pattern.includes('*')) return false;
+    try {
+      const hasProto = pattern.includes('://');
+      const [patProto, patRest] = hasProto
+        ? pattern.split('://')
+        : ['', pattern];
+      if (patProto && `${parsedOrigin.protocol.replace(/:$/, '')}` !== patProto) {
+        return false;
+      }
+      const [patHost, patPort] = patRest.split(':');
+      if (patPort && patPort !== '*' && parsedOrigin.port !== patPort) {
+        return false;
+      }
+      if (patHost.startsWith('*.')) {
+        const suffix = patHost.slice(1).toLowerCase();
+        return parsedOrigin.hostname.toLowerCase().endsWith(suffix);
+      }
+      return parsedOrigin.hostname.toLowerCase() === patHost.toLowerCase();
+    } catch {
+      return false;
+    }
+  });
+}
+
 Deno.serve(async (req: Request) => {
   const origin = (req.headers.get('Origin') || '').trim().replace(/\/+$/, '');
   const allow = (Deno.env.get('ALLOWED_ORIGINS') || '')
     .split(',')
     .map(x => x.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  const originAllowed = isOriginAllowed(origin, allow);
   const cors =
-    origin && allow.includes(origin)
+    origin && originAllowed
       ? {
           'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Headers':
@@ -159,13 +194,13 @@ Deno.serve(async (req: Request) => {
     });
 
   if (req.method === 'OPTIONS') {
-    if (origin && !allow.includes(origin)) {
+    if (origin && !originAllowed) {
       return reply({ error: 'ORIGIN_NOT_ALLOWED' }, 403);
     }
     return new Response(null, { status: 204, headers: { ...headers, ...cors } });
   }
   if (req.method !== 'POST') return reply({ error: 'METHOD_NOT_ALLOWED' }, 405);
-  if (origin && !allow.includes(origin))
+  if (origin && !originAllowed)
     return reply({ error: 'ORIGIN_NOT_ALLOWED' }, 403);
 
   try {

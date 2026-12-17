@@ -3,6 +3,10 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
+import {
+  isAllowedCatProxyOrigin as checkAllowedCatProxyOrigin,
+  resolveConfiguredCatFunctionUrl as resolveCatFnUrl
+} from './src/engine/catProxyHelpers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -139,9 +143,80 @@ async function synthesizeWithGeminiTts(
   throw lastError || new Error('TTS_SYNTHESIS_FAILED');
 }
 
+function resolveConfiguredCatFunctionUrl(req: express.Request): string {
+  return resolveCatFnUrl({
+    envFunctionUrl: process.env.VITE_API_FUNCTION_URL,
+    envSupabaseUrl: process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL,
+    headerFunctionUrl: String(req.headers['x-cat-function-url'] || '')
+  });
+}
+
+function isAllowedCatProxyOrigin(req: express.Request): boolean {
+  return checkAllowedCatProxyOrigin({
+    origin: String(req.headers.origin || ''),
+    host: String(req.headers.host || ''),
+    allowedOriginsEnv: process.env.ALLOWED_ORIGINS
+  });
+}
+
 async function createServer() {
   const app = express();
   app.disable('x-powered-by');
+
+  app.post(
+    '/api/cat-api',
+    express.json({ limit: '850kb' }),
+    async (req, res) => {
+      if (!isAllowedCatProxyOrigin(req)) {
+        res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
+        return;
+      }
+      const targetUrl = resolveConfiguredCatFunctionUrl(req);
+      if (!targetUrl) {
+        res.status(400).json({ error: 'INVALID_REQUEST' });
+        return;
+      }
+
+      const body = req.body as Record<string, unknown> | undefined;
+      if (!body || typeof body.action !== 'string') {
+        res.status(422).json({ error: 'INVALID_REQUEST' });
+        return;
+      }
+
+      const forwardHeaders: Record<string, string> = {
+        'Content-Type': 'application/json'
+      };
+      const auth = req.headers.authorization;
+      if (typeof auth === 'string' && auth.trim()) {
+        forwardHeaders.Authorization = auth.trim();
+      }
+      const apiKey = req.headers.apikey;
+      if (typeof apiKey === 'string' && apiKey.trim()) {
+        forwardHeaders.apikey = apiKey.trim();
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14500);
+      try {
+        const upstream = await fetch(targetUrl, {
+          method: 'POST',
+          headers: forwardHeaders,
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+        const text = await upstream.text();
+        res
+          .status(upstream.status)
+          .type(upstream.headers.get('content-type') || 'application/json')
+          .send(text);
+      } catch {
+        res.status(502).json({ error: 'UPSTREAM_UNREACHABLE' });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  );
+
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', (_req, res) => {
