@@ -2262,7 +2262,9 @@ export default function App() {
 
               {/* 2. RINGKASAN PROGRES & FORMAT UJIAN */}
               <section
-                className="progress-visual-card minimal-progress-panel pro-progress-card"
+                className={`progress-visual-card minimal-progress-panel pro-progress-card ${
+                  !isPremiumUser ? 'public-format-bkn-card' : ''
+                }`}
                 aria-label="Ringkasan latihan"
                 data-testid="pro-progress-card"
               >
@@ -2597,7 +2599,7 @@ export default function App() {
                           <ChevronDown size={15} strokeWidth={1.75} />
                         </summary>
                         <p>
-                          Bisa. Kerjakan 10 soal diagnostik gratis per jalur tes di menu Uji Coba tanpa perlu akun.
+                          Bisa. Kerjakan 10 soal diagnostik per jalur tes di menu Uji Coba tanpa perlu akun.
                         </p>
                       </details>
                       <details className="compact-faq-item">
@@ -3897,7 +3899,7 @@ export default function App() {
                   <p>
                     Koneksi server autentikasi sedang dalam pemeliharaan
                     terjadwal (Fail-Closed). Anda tetap dapat menggunakan fitur
-                    Uji Coba 10 Soal Diagnostik Gratis tanpa login.
+                    Uji Coba 10 Soal Diagnostik tanpa login.
                   </p>
                 </div>
               </div>
@@ -3912,7 +3914,7 @@ export default function App() {
                 // Fail-closed in production when Supabase is not configured
                 if (prodMode && (!configured || !supabase)) {
                   setError(
-                    'Layanan autentikasi sedang dalam pemeliharaan sistem. Silakan gunakan fitur Uji Coba 10 Soal Diagnostik Gratis atau coba beberapa saat lagi.'
+                    'Layanan autentikasi sedang dalam pemeliharaan sistem. Silakan gunakan fitur Uji Coba 10 Soal Diagnostik atau coba beberapa saat lagi.'
                   );
                   return;
                 }
@@ -3976,8 +3978,9 @@ export default function App() {
                     return;
                   }
 
-                  // 3. Jika tidak cocok di lokal dan Supabase tidak dikonfigurasi, catat percobaan & beri pesan aman
-                  if (!configured || !supabase) {
+                  // 3. Jika tidak cocok di lokal dan Supabase tidak dikonfigurasi (atau akun sandbox @siapasn.local), catat percobaan & beri pesan aman
+                  const isLocalSandboxAccount = /@siapasn\.local$/i.test(cleanIdentifier);
+                  if (!configured || !supabase || isLocalSandboxAccount) {
                     const nextFail = failedLoginCount + 1;
                     setFailedLoginCount(nextFail);
                     if (nextFail >= 5) {

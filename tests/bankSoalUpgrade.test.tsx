@@ -4,6 +4,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FR_PREDIKSI_2027_BANK } from '../src/data/frPrediksi2027Bank';
 import { FR_RECALL_EXPANSION_2027 } from '../src/data/frRecallExpansion2027';
+import {
+  FR_2025_HIGH_PROBABILITY_2027_CODES,
+  FR_RECALL_CPNS_2025_BANK,
+  getHighProbability2027FromFr2025
+} from '../src/data/frRecallCpns2025Bank';
 import { getOrderedPracticeQuestions } from '../src/data/memberPracticeBanks';
 import {
   DEFAULT_SALES_PACKAGES_2027,
@@ -310,5 +315,100 @@ describe('Bank Soal 2027 Upgrade — FR Anti-Generic, Shuffled Tryout, Auto-Sync
     expect(teknisAttempt.exam_blocks![1].durationSeconds).toBe(600);
     const teknisDone = finalizeLocalAttempt(teknisAttempt.id);
     expect(teknisDone.result?.maximum).toBe(670);
+  });
+
+  it('validates all 60 FR_RECALL_CPNS_2025_BANK questions for exact field split, anti-generic balance, zero hardcoded option letters, and 2027 high-probability filtering', () => {
+    expect(FR_RECALL_CPNS_2025_BANK).toHaveLength(60);
+    const codes = new Set(FR_RECALL_CPNS_2025_BANK.map(q => q.code));
+    expect(codes.size).toBe(60);
+
+    // Exact per-field distribution: 36 CPNS, 8 PPPK Guru, 8 PPPK Nakes, 8 PPPK Non-Guru/Teknis
+    expect(FR_RECALL_CPNS_2025_BANK.filter(q => q.testTrack === 'CPNS_UMUM')).toHaveLength(36);
+    expect(FR_RECALL_CPNS_2025_BANK.filter(q => q.testTrack === 'PPPK_GURU')).toHaveLength(8);
+    expect(FR_RECALL_CPNS_2025_BANK.filter(q => q.testTrack === 'PPPK_NAKES')).toHaveLength(8);
+    expect(FR_RECALL_CPNS_2025_BANK.filter(q => q.testTrack === 'PPPK_NONGURU_TEKNIS')).toHaveLength(8);
+
+    const hardcodedLetterRegex = /\b(kunci jawaban|jawaban tepat|skor 5 adalah|opsi|pilihan)\s+[A-E]\b/i;
+
+    for (const q of FR_RECALL_CPNS_2025_BANK) {
+      const audit = auditOptionLengthBias(q);
+      expect(audit.balanced, `FR25 ${q.code} ratio ${audit.ratio}`).toBe(true);
+      expect(
+        hardcodedLetterRegex.test(q.explanation || ''),
+        `Hardcoded option letter found in explanation of ${q.code}`
+      ).toBe(false);
+      expect(
+        hardcodedLetterRegex.test(q.tip || ''),
+        `Hardcoded option letter found in tip of ${q.code}`
+      ).toBe(false);
+
+      if (
+        q.subTrack === 'MANAJERIAL' ||
+        q.subTrack === 'SOSIOKULTURAL' ||
+        q.subTrack === 'WAWANCARA'
+      ) {
+        expect(q.options).toHaveLength(4);
+        expect([...q.options.map(o => o.score)].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([
+          1, 2, 3, 4
+        ]);
+      } else {
+        expect(q.options).toHaveLength(5);
+      }
+    }
+
+    // Filtered high-probability 2027 subset spans all 4 fields and matches questionPool: 'both'
+    const highProb2027 = getHighProbability2027FromFr2025();
+    expect(highProb2027.length).toBe(FR_2025_HIGH_PROBABILITY_2027_CODES.size);
+    expect(highProb2027.length).toBeGreaterThanOrEqual(24);
+    expect(highProb2027.every(q => q.questionPool === 'both')).toBe(true);
+    expect(getHighProbability2027FromFr2025('CPNS_UMUM').length).toBeGreaterThanOrEqual(12);
+    expect(getHighProbability2027FromFr2025('PPPK_GURU').length).toBeGreaterThanOrEqual(4);
+    expect(getHighProbability2027FromFr2025('PPPK_NAKES').length).toBeGreaterThanOrEqual(4);
+    expect(getHighProbability2027FromFr2025('PPPK_NONGURU_TEKNIS').length).toBeGreaterThanOrEqual(4);
+
+    // Practice bank source filters isolate Recall FR 2025 and Potensi 2027 cleanly per field
+    const cpnsFr25 = getOrderedPracticeQuestions('paket-cpns-teknis', {
+      shuffle: false,
+      sourceFilter: 'FR_2025'
+    });
+    const cpnsPot27 = getOrderedPracticeQuestions('paket-cpns-teknis', {
+      shuffle: false,
+      sourceFilter: 'POTENSI_2027'
+    });
+    expect(cpnsFr25.length).toBeGreaterThanOrEqual(36);
+    expect(
+      cpnsFr25.filter(q => q.code.startsWith('FR25-CPNS-')).length
+    ).toBe(36);
+    expect(
+      cpnsFr25.every(
+        q =>
+          q.code.startsWith('FR25-') ||
+          q.code.startsWith('FR24-') ||
+          q.examEdition === '2025' ||
+          (q.topic || '').toLowerCase().includes('2025')
+      )
+    ).toBe(true);
+    expect(cpnsPot27.length).toBeGreaterThanOrEqual(18);
+    expect(
+      cpnsPot27.some(q => FR_2025_HIGH_PROBABILITY_2027_CODES.has(q.code))
+    ).toBe(true);
+
+    // UI source filter buttons work in MemberLatihanView without crash
+    const pkg = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === 'paket-cpns-teknis')!;
+    clearPracticeProgress(pkg.id);
+    render(
+      <MemberLatihanView
+        orderedPackage={pkg}
+        allSalesPackages={DEFAULT_SALES_PACKAGES_2027}
+        isAdmin={false}
+        textScale="comfort"
+        onStepTextScale={() => {}}
+      />
+    );
+    expect(screen.getByTestId('latihan-source-filter')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('latihan-filter-fr2025'));
+    expect(screen.getByTestId('latihan-question-stem').textContent).toBeTruthy();
+    fireEvent.click(screen.getByTestId('latihan-filter-potensi2027'));
+    expect(screen.getByTestId('latihan-question-stem').textContent).toBeTruthy();
   });
 });

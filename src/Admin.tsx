@@ -741,7 +741,10 @@ export default function Admin({
 
   const filteredOrders = useMemo(() => {
     const q = orderSearchQuery.trim().toLowerCase();
+    const seen = new Set<string>();
     return orders.filter(ord => {
+      if (!ord?.id || seen.has(ord.id)) return false;
+      seen.add(ord.id);
       if (orderStatusFilter !== 'all' && ord.status !== orderStatusFilter) {
         return false;
       }
@@ -759,15 +762,19 @@ export default function Admin({
 
   const filteredManagedUsers = useMemo(() => {
     const q = userSearchQuery.trim().toLowerCase();
-    if (!q) return managedUsers;
-    return managedUsers.filter(
-      u =>
+    const seen = new Set<string>();
+    return managedUsers.filter(u => {
+      if (!u?.id || seen.has(u.id)) return false;
+      seen.add(u.id);
+      if (!q) return true;
+      return (
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         (u.whatsapp || '').toLowerCase().includes(q) ||
         u.packageTitle.toLowerCase().includes(q) ||
         (u.loginCode || '').toLowerCase().includes(q)
-    );
+      );
+    });
   }, [managedUsers, userSearchQuery]);
 
   function handleCopyLoginCode(code: string) {

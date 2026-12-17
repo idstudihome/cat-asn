@@ -398,7 +398,7 @@ export default function BankExplorer2027({
                           <>
                             <span aria-hidden="true">·</span>
                             <span className="explorer-free-sample-tag">
-                              Sampel Gratis #{idx + 1}
+                              Sampel Soal #{idx + 1}
                             </span>
                           </>
                         )}

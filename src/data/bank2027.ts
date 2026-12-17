@@ -1,6 +1,7 @@
 import rawSkdBank from '../../install/bank-soal.json';
 import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
 import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
+import { getHighProbability2027FromFr2025 } from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import {
   buildOfficialPppk145Questions,
@@ -1867,6 +1868,7 @@ function orderPppkWithWawancaraLast(
 }
 
 const CURATED_DOMAIN_POOL: Question[] = [
+  ...getHighProbability2027FromFr2025(),
   ...FR_RECALL_EXPANSION_2027,
   ...FR_PREDIKSI_2027_BANK,
   ...CAT_2025_2026_2027_DEEP_BANK

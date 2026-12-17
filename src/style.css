@@ -8290,6 +8290,14 @@ body.cat-exam-immersive-mode{
   border:1px solid #e2e8f0;
 }
 
+.latihan-filter-groups{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+
 .latihan-subtest-tabs{
   display:flex;
   flex-wrap:wrap;
@@ -8318,6 +8326,41 @@ body.cat-exam-immersive-mode{
   background:#0a193d;
   color:#ffffff;
   border-color:#0a193d;
+}
+
+.latihan-source-filter{
+  display:inline-flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  padding:3px;
+  border-radius:10px;
+  background:#f8fafc;
+  border:1px solid #dbe4f0;
+}
+
+.latihan-source-btn{
+  min-height:30px;
+  padding:0 11px;
+  border-radius:7px;
+  border:1px solid transparent;
+  background:transparent;
+  color:#475569;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.latihan-source-btn:hover{
+  background:#eef2f7;
+  color:#0f172a;
+}
+.latihan-source-btn.active{
+  background:#ffffff;
+  color:#0a193d;
+  border-color:#cbd5e1;
+  box-shadow:0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .latihan-toolbar-right{
@@ -10599,7 +10642,7 @@ body.cat-exam-immersive-mode{
 }
 
 @media (max-width: 480px){
-  /* PUBLIC HERO: Balanced 2nd CTA row so "Coba latihan gratis" has generous breathing room */
+  /* PUBLIC HERO: Balanced 2nd CTA row so "Coba latihan" has generous breathing room */
   .hero-compact-actions{
     grid-template-columns:minmax(0, 1.32fr) minmax(0, 1fr)!important;
     gap:7px!important;
@@ -12834,7 +12877,33 @@ a.qris-modern-bottom-btn{
     line-height:1.5;
   }
 
-  /* Mobile Redesign: Format Standar CAT BKN Card */
+  /* Hide public Format Standar CAT BKN section on mobile Beranda view */
+  .progress-visual-card.minimal-progress-panel.pro-progress-card.public-format-bkn-card{
+    display:none !important;
+  }
+
+  .latihan-filter-groups{
+    width:100%;
+    gap:8px;
+  }
+
+  .latihan-source-filter{
+    width:100%;
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+  }
+
+  .latihan-source-btn{
+    flex:1 1 auto;
+    min-height:36px;
+    padding:0 10px;
+    font-size:12px;
+    text-align:center;
+    white-space:nowrap;
+  }
+
+  /* Mobile Redesign: Member Progress Card */
   .progress-visual-card.minimal-progress-panel.pro-progress-card{
     padding:18px 16px;
     gap:14px;

@@ -965,7 +965,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Anda bertugas sebagai penata layanan operasional di loket perizinan. Seorang pemohon menyelipkan uang tunai di dalam map berkas sambil berbisik agar permohonannya didahulukan melewati antrean 15 warga lain. Tindakan paling tepat adalah ...',
     options: [
-      { id: 'A', text: 'Segera mengembalikan uang tersebut secara sopan dan transparan di depan loket, menjelaskan bahwa seluruh layanan gratis sesuai urutan antrean, lalu memproses berkasnya sesuai nomor urut.', score: 5,
+      { id: 'A', text: 'Segera mengembalikan uang tersebut secara sopan dan transparan di depan loket, menjelaskan bahwa seluruh layanan tanpa pungutan sesuai urutan antrean, lalu memproses berkasnya sesuai nomor urut.', score: 5,
         reason: 'Skor 5: Akuntabel, anti-pungli, adil bagi seluruh warga, dan tetap melayani secara profesional serta sopan.'
       },
       {

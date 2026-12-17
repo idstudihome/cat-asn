@@ -22,6 +22,7 @@ import {
   getOrderedPracticeQuestions,
   getPackagePracticeMeta
 } from '../data/memberPracticeBanks';
+import { matchesLatihanSourceFilter } from '../data/frRecallCpns2025Bank';
 import { subscribeQuestionsUpdated } from '../engine/localCatStorage';
 import {
   checkServerTtsConfigured,
@@ -247,8 +248,27 @@ export default function MemberLatihanView({
   const [subtestFilter, setSubtestFilter] = useState<string>(
     () => initialSaved?.subtestFilter || 'ALL'
   );
+  const [sourceFilter, setSourceFilter] = useState<
+    'ALL' | 'FR_2025' | 'POTENSI_2027'
+  >('ALL');
   const [shuffleNonce, setShuffleNonce] = useState<number>(0);
   const [questions, setQuestions] = useState<Question[]>(() => initialHydration.list);
+
+  const sourceCounts = useMemo(() => {
+    const scoped =
+      subtestFilter === 'ALL'
+        ? fullPackageBank
+        : fullPackageBank.filter(
+            q => q.subTrack === subtestFilter || q.category === subtestFilter
+          );
+    return {
+      all: scoped.length,
+      fr2025: scoped.filter(q => matchesLatihanSourceFilter(q, 'FR_2025')).length,
+      potensi2027: scoped.filter(q =>
+        matchesLatihanSourceFilter(q, 'POTENSI_2027')
+      ).length
+    };
+  }, [fullPackageBank, subtestFilter]);
 
   const [currentIdx, setCurrentIdx] = useState<number>(() => initialHydration.idx);
   const [picked, setPicked] = useState<string>(() => initialHydration.picked);
@@ -345,12 +365,14 @@ export default function MemberLatihanView({
       ? getOrderedPracticeQuestions(activeSalesPkg.id, {
           shuffle: true,
           shuffleOptions: true,
-          subtestFilter
+          subtestFilter,
+          sourceFilter
         })
       : reconstructQuestionsWithSavedOrder(
           getOrderedPracticeQuestions(activeSalesPkg.id, {
             shuffle: false,
-            subtestFilter
+            subtestFilter,
+            sourceFilter
           }),
           saved?.questionOrder
         );
@@ -420,7 +442,7 @@ export default function MemberLatihanView({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSalesPkg.id, subtestFilter, shuffleNonce, bankVersion]);
+  }, [activeSalesPkg.id, subtestFilter, sourceFilter, shuffleNonce, bankVersion]);
 
   // Auto-bookmark current question if user stops/exits before finishing all questions
   useEffect(() => {
@@ -767,6 +789,7 @@ export default function MemberLatihanView({
                 onChange={e => {
                   setSelectedPkgId(e.target.value);
                   setSubtestFilter('ALL');
+                  setSourceFilter('ALL');
                 }}
                 aria-label="Pratinjau paket latihan"
               >
@@ -826,25 +849,64 @@ export default function MemberLatihanView({
 
       {/* Subtest Filter Segmented Control + Font Size + Quiet Score Readout */}
       <div className="latihan-toolbar">
-        <div
-          className="latihan-subtest-tabs"
-          role="tablist"
-          aria-label="Filter subtes latihan"
-        >
-          {availableSubtests.map(sub => (
+        <div className="latihan-filter-groups">
+          <div
+            className="latihan-subtest-tabs"
+            role="tablist"
+            aria-label="Filter subtes latihan"
+          >
+            {availableSubtests.map(sub => (
+              <button
+                key={sub}
+                type="button"
+                role="tab"
+                aria-selected={subtestFilter === sub}
+                className={`latihan-tab-btn ${subtestFilter === sub ? 'active' : ''}`}
+                onClick={() => setSubtestFilter(sub)}
+              >
+                {sub === 'ALL'
+                  ? `Semua (${fullPackageBank.length})`
+                  : sub.replace(/_/g, ' ')}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="latihan-source-filter"
+            role="group"
+            aria-label="Filter sumber soal latihan"
+            data-testid="latihan-source-filter"
+          >
             <button
-              key={sub}
               type="button"
-              role="tab"
-              aria-selected={subtestFilter === sub}
-              className={`latihan-tab-btn ${subtestFilter === sub ? 'active' : ''}`}
-              onClick={() => setSubtestFilter(sub)}
+              className={`latihan-source-btn tabular-num ${
+                sourceFilter === 'ALL' ? 'active' : ''
+              }`}
+              onClick={() => setSourceFilter('ALL')}
             >
-              {sub === 'ALL'
-                ? `Semua (${fullPackageBank.length})`
-                : sub.replace(/_/g, ' ')}
+              Semua ({sourceCounts.all})
             </button>
-          ))}
+            <button
+              type="button"
+              className={`latihan-source-btn tabular-num ${
+                sourceFilter === 'FR_2025' ? 'active' : ''
+              }`}
+              data-testid="latihan-filter-fr2025"
+              onClick={() => setSourceFilter('FR_2025')}
+            >
+              Recall FR 2025 ({sourceCounts.fr2025})
+            </button>
+            <button
+              type="button"
+              className={`latihan-source-btn tabular-num ${
+                sourceFilter === 'POTENSI_2027' ? 'active' : ''
+              }`}
+              data-testid="latihan-filter-potensi2027"
+              onClick={() => setSourceFilter('POTENSI_2027')}
+            >
+              Potensi 2027 ({sourceCounts.potensi2027})
+            </button>
+          </div>
         </div>
 
         <div className="latihan-toolbar-right">

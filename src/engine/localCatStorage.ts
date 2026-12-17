@@ -5,6 +5,10 @@ import {
   enrichQuestionMetadata
 } from '../data/dualModeBanks';
 import { FR_PREDIKSI_2027_BANK } from '../data/frPrediksi2027Bank';
+import {
+  FR_RECALL_CPNS_2025_BANK,
+  getHighProbability2027FromFr2025
+} from '../data/frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from '../data/frRecallExpansion2027';
 import { isProdMode } from '../api';
 import {
@@ -245,7 +249,7 @@ export const DEFAULT_PUBLIC_CONTENT_2027: PublicContent2027 = {
     'Selisih 1 Poin Menentukan NIP Anda di 2027. Fokus di Paket Bidang Formasi Anda.',
   heroDescription:
     'Tryout CAT BKN CPNS dan PPPK dengan timer asli, hitung ambang batas otomatis, dan pembahasan ringkas sesuai formasi yang Anda lamar.',
-  heroFootnote: 'Uji coba dulu soal gratis tanpa akun!',
+  heroFootnote: 'Uji coba soal diagnostik langsung tanpa akun.',
   heroTargetScore: '458 / 550',
   whatsappAdmin: ADMIN_WHATSAPP_NUMBER
 };
@@ -690,14 +694,23 @@ export function migrateState(raw: unknown): LocalCatState {
     testimonials = structuredClone(DEFAULT_TESTIMONIALS_2027);
   }
 
-  const orders: OrderRecord2027[] = isProdMode()
+  const rawOrders: OrderRecord2027[] = isProdMode()
     ? []
     : Array.isArray(obj.orders)
-      ? obj.orders.map(o => ({
-          ...o,
-          buyerWhatsapp: o.buyerWhatsapp || '081234567890'
-        }))
+      ? obj.orders
+          .filter(o => o && typeof o === 'object' && typeof o.id === 'string' && o.id.trim())
+          .map(o => ({
+            ...o,
+            id: o.id.trim(),
+            buyerWhatsapp: o.buyerWhatsapp || '081234567890'
+          }))
       : structuredClone(DEFAULT_ORDERS_2027);
+
+  const ordersMap = new Map<string, OrderRecord2027>();
+  for (const ord of rawOrders) {
+    ordersMap.set(ord.id, ord);
+  }
+  const orders: OrderRecord2027[] = Array.from(ordersMap.values());
 
   let managedUsers: ManagedUser2027[];
   if (isProdMode()) {
@@ -707,47 +720,82 @@ export function migrateState(raw: unknown): LocalCatState {
     const defaultByEmail = new Map(
       DEFAULT_MANAGED_USERS_2027.map(d => [d.email.toLowerCase(), d])
     );
-    const existingList = obj.managedUsers.map(u => {
-      const def = defaultByEmail.get((u.email || '').toLowerCase());
-      const isSandboxAdmin =
-        def?.role === 'admin' || u.id === 'usr-admin-1';
-      if (isSandboxAdmin && def) {
+    const defaultById = new Map(
+      DEFAULT_MANAGED_USERS_2027.map(d => [d.id, d])
+    );
+    const existingList = obj.managedUsers
+      .filter(u => u && typeof u === 'object' && typeof u.id === 'string' && u.id.trim())
+      .map(u => {
+        const cleanId = u.id.trim();
+        const emailLower = (u.email || '').trim().toLowerCase();
+        const def = defaultByEmail.get(emailLower) || defaultById.get(cleanId);
+        const isSandboxAdmin =
+          def?.role === 'admin' || cleanId === 'usr-admin-1';
+        if (isSandboxAdmin && def) {
+          return {
+            ...def,
+            ...u,
+            id: def.id,
+            email: def.email,
+            role: 'admin' as const,
+            enabled: true,
+            whatsapp: u.whatsapp || def.whatsapp,
+            loginCode:
+              typeof u.loginCode === 'string' && u.loginCode.trim().length >= 6
+                ? u.loginCode.trim()
+                : def.loginCode,
+            approvedAt:
+              typeof u.approvedAt === 'string' && u.approvedAt.trim()
+                ? u.approvedAt
+                : def.approvedAt
+          };
+        }
+        const hasLegacyActiveCode =
+          Boolean(u.enabled) &&
+          typeof u.loginCode === 'string' &&
+          u.loginCode.trim().length >= 6;
         return {
-          ...def,
           ...u,
-          role: 'admin' as const,
-          enabled: true,
-          whatsapp: u.whatsapp || def.whatsapp,
-          loginCode:
-            typeof u.loginCode === 'string' && u.loginCode.trim().length >= 6
-              ? u.loginCode.trim()
-              : def.loginCode,
+          id: cleanId,
+          whatsapp: u.whatsapp || '081234567890',
           approvedAt:
             typeof u.approvedAt === 'string' && u.approvedAt.trim()
               ? u.approvedAt
-              : def.approvedAt
+              : hasLegacyActiveCode
+                ? def?.approvedAt || new Date().toISOString()
+                : ''
         };
+      });
+
+    // Deduplicate existing entries by id (prefer canonical sandbox email if same id existed twice in legacy storage)
+    const dedupedById = new Map<string, ManagedUser2027>();
+    for (const u of existingList) {
+      const prev = dedupedById.get(u.id);
+      if (!prev) {
+        dedupedById.set(u.id, u);
+        continue;
       }
-      const hasLegacyActiveCode =
-        Boolean(u.enabled) &&
-        typeof u.loginCode === 'string' &&
-        u.loginCode.trim().length >= 6;
-      return {
-        ...u,
-        whatsapp: u.whatsapp || '081234567890',
-        approvedAt:
-          typeof u.approvedAt === 'string' && u.approvedAt.trim()
-            ? u.approvedAt
-            : hasLegacyActiveCode
-              ? def?.approvedAt || new Date().toISOString()
-              : ''
-      };
-    });
-    const existingEmails = new Set(existingList.map(u => u.email.toLowerCase()));
-    const missingDefaults = DEFAULT_MANAGED_USERS_2027.filter(
-      d => !existingEmails.has(d.email.toLowerCase())
+      const canonical = defaultById.get(u.id);
+      const uMatchesCanonical =
+        canonical && u.email.toLowerCase() === canonical.email.toLowerCase();
+      const prevMatchesCanonical =
+        canonical && prev.email.toLowerCase() === canonical.email.toLowerCase();
+      if (uMatchesCanonical && !prevMatchesCanonical) {
+        dedupedById.set(u.id, u);
+      } else if (!prevMatchesCanonical && u.enabled && !prev.enabled) {
+        dedupedById.set(u.id, u);
+      }
+    }
+
+    const uniqueExisting = Array.from(dedupedById.values());
+    const existingIds = new Set(uniqueExisting.map(u => u.id));
+    const existingEmails = new Set(
+      uniqueExisting.map(u => (u.email || '').toLowerCase())
     );
-    managedUsers = [...existingList, ...missingDefaults];
+    const missingDefaults = DEFAULT_MANAGED_USERS_2027.filter(
+      d => !existingIds.has(d.id) && !existingEmails.has(d.email.toLowerCase())
+    );
+    managedUsers = [...uniqueExisting, ...missingDefaults];
   } else {
     managedUsers = structuredClone(DEFAULT_MANAGED_USERS_2027);
   }
@@ -1047,7 +1095,13 @@ export function getManagedUsers(): ManagedUser2027[] {
 
 export function saveManagedUsers(users: ManagedUser2027[]): ManagedUser2027[] {
   const state = loadLocalCatState();
-  state.managedUsers = users;
+  const byId = new Map<string, ManagedUser2027>();
+  for (const u of users) {
+    if (u && typeof u.id === 'string' && u.id.trim()) {
+      byId.set(u.id.trim(), { ...u, id: u.id.trim() });
+    }
+  }
+  state.managedUsers = Array.from(byId.values());
   saveLocalCatState(state);
   return state.managedUsers;
 }
@@ -1493,6 +1547,7 @@ function blendFreshTryoutQuestions(
     q => q.questionPool !== 'practice'
   );
   const frTryout = [
+    ...getHighProbability2027FromFr2025(),
     ...FR_RECALL_EXPANSION_2027,
     ...FR_PREDIKSI_2027_BANK
   ].filter(q => q.questionPool !== 'practice');
@@ -1542,6 +1597,7 @@ function hydrateFullQuestionsForAttempt(attempt: Attempt): Question[] {
     : [];
   const byCode = new Map<string, Question>();
   ADMIN_DUAL_MODE_QUESTIONS.forEach(q => byCode.set(q.code, q));
+  FR_RECALL_CPNS_2025_BANK.forEach(q => byCode.set(q.code, q));
   FR_RECALL_EXPANSION_2027.forEach(q => byCode.set(q.code, q));
   FR_PREDIKSI_2027_BANK.forEach(q => byCode.set(q.code, q));
   bankQuestions.forEach(q => byCode.set(q.code, q));

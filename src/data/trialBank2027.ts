@@ -1749,7 +1749,7 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
         id: 'A',
         text: 'Menerima amplop tersebut lalu memasukkannya ke kotak kas makan siang bersama pegawai loket agar tidak dianggap mengambil sendiri',
         score: 1,
-        reason: 'Bobot 1/5. Segala bentuk penerimaan uang terkait pelayanan gratis tetap termasuk pungli/gratifikasi meski untuk kas bersama.'
+        reason: 'Bobot 1/5. Segala bentuk penerimaan uang terkait pelayanan bebas biaya tetap termasuk pungli/gratifikasi meski untuk kas bersama.'
       },
       {
         id: 'B',
@@ -1759,7 +1759,7 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       },
       {
         id: 'C',
-        text: 'Mengembalikan amplop secara ramah sambil menegaskan seluruh layanan gratis dan mengajak pemohon mengisi survei kepuasan resmi saja',
+        text: 'Mengembalikan amplop secara ramah sambil menegaskan seluruh layanan bebas biaya dan mengajak pemohon mengisi survei kepuasan resmi saja',
         score: 5,
         reason: 'Bobot 5/5. Menolak gratifikasi secara tegas, menjaga keramahan pelayanan, serta mengarahkan apresiasi warga ke kanal resmi (SKM).'
       },
@@ -1773,11 +1773,11 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
         id: 'E',
         text: 'Mengembalikan amplop tersebut sambil tersenyum tanpa perlu menjelaskan bahwa seluruh prosedur layanan memang bebas biaya',
         score: 4,
-        reason: 'Bobot 4/5. Sudah menolak dengan ramah, namun memberi edukasi singkat bahwa layanan gratis akan mencegah kebiasaan serupa terulang.'
+        reason: 'Bobot 4/5. Sudah menolak dengan ramah, namun memberi edukasi singkat bahwa layanan bebas biaya akan mencegah kebiasaan serupa terulang.'
       }
     ],
     explanation:
-      'Soal "uang terima kasih" di loket layanan ini hampir selalu muncul di Wawancara PPPK! Hati-hati jebakan "masuk kas makan siang bareng" atau "dimasukkan kotak amal"—selama uang itu diterima dari pemohon layanan gratis, itu tetap melanggar integritas. Jurus paling elegan (poin 5): kembalikan dengan ramah, tegaskan layanan 100% gratis tanpa pungutan, lalu arahkan pemohon mengisi Survei Kepuasan Masyarakat (SKM) sebagai bentuk apresiasi resmi!'
+      'Soal "uang terima kasih" di loket layanan ini hampir selalu muncul di Wawancara PPPK! Hati-hati jebakan "masuk kas makan siang bareng" atau "dimasukkan kotak amal"—selama uang itu diterima dari pemohon layanan bebas biaya, itu tetap melanggar integritas. Jurus paling elegan (poin 5): kembalikan dengan ramah, tegaskan layanan 100% bebas biaya tanpa pungutan, lalu arahkan pemohon mengisi Survei Kepuasan Masyarakat (SKM) sebagai bentuk apresiasi resmi!'
   },
   {
     code: 'UC-TEKNIS-27-01',

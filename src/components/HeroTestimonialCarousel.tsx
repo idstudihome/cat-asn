@@ -40,7 +40,7 @@ export const HERO_ALUMNI_STORIES: HeroAlumniStory[] = [
     signatureName: 'Sari Rahmawati',
     initials: 'SR',
     quote:
-      'Beda jauh sama website tryout gratis yang sering macet dan pembahasannya cuma kunci jawaban singkat. Di sini rumus cepat TIU-nya langsung ke inti, ritme 110 soal jadi kebiasa, alhamdulillah SKD saya tembus 458.',
+      'Beda jauh sama website tryout biasa yang sering macet dan pembahasannya cuma kunci jawaban singkat. Di sini rumus cepat TIU-nya langsung ke inti, ritme 110 soal jadi kebiasa, alhamdulillah SKD saya tembus 458.',
     packageId: 'paket-cpns-teknis',
     ctaLabel: 'Lihat Paket CPNS Teknis',
     uniformAlt: 'Potret Sari Rahmawati mengenakan kemeja putih tes CPNS',

@@ -7,6 +7,10 @@ import {
 import { PACKAGES_2027 } from './bank2027';
 import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
 import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
+import {
+  FR_RECALL_CPNS_2025_BANK,
+  matchesLatihanSourceFilter
+} from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import {
   getCustomAdminQuestions,
@@ -343,7 +347,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Seorang pemohon menyelipkan uang Rp100.000 di dalam map berkas sambil berbisik agar permohonannya dipercepat melewati antrean warga lain. Sikap berintegritas paling tepat adalah ...',
     options: [
-      { id: 'A', text: 'Mengembalikan uang tersebut dengan sopan namun tegas, menjelaskan bahwa seluruh layanan gratis sesuai antrean, dan tetap memproses berkas sesuai prosedur.', score: 5, reason: 'Skor 5: Menolak tegas gratifikasi/pungli secara santun tanpa menelantarkan hak pelayanan warga.' },
+      { id: 'A', text: 'Mengembalikan uang tersebut dengan sopan namun tegas, menjelaskan bahwa seluruh layanan tanpa pungutan sesuai antrean, dan tetap memproses berkas sesuai prosedur.', score: 5, reason: 'Skor 5: Menolak tegas gratifikasi/pungli secara santun tanpa menelantarkan hak pelayanan warga.' },
       { id: 'B', text: 'Memarahi pemohon di depan antrean dan menolak memproses berkasnya.', score: 2, reason: 'Emosional dan menghilangkan hak warga memperoleh layanan sah.' },
       { id: 'C', text: 'Menerima uangnya lalu memasukkannya ke kotak amal kantor.', score: 1, reason: 'Tetap termasuk penerimaan gratifikasi terlarang.' },
       { id: 'D', text: 'Menyimpan uangnya dulu lalu memproses berkasnya sesuai antrean biasa.', score: 1, reason: 'Tidak menolak pemberian tidak sah.' },
@@ -392,6 +396,7 @@ export function getOrderedPracticeQuestions(
     shuffleOptions?: boolean;
     seed?: number;
     subtestFilter?: string;
+    sourceFilter?: 'ALL' | 'FR_2025' | 'POTENSI_2027';
   }
 ): Question[] {
   const track = mapSalesPackageToTrack(packageId);
@@ -415,7 +420,11 @@ export function getOrderedPracticeQuestions(
     .filter(q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout')
     .forEach(pushUnique);
 
-  // 2. Bank Recall/FR 2024–2026 & Prediksi CAT BKN 2027 terbaru (anti-generik, panjang opsi seimbang)
+  // 2. Bank Recall/FR CPNS–PPPK 2025 menyeluruh & saringan Potensi Tinggi 2027 per bidang
+  FR_RECALL_CPNS_2025_BANK.filter(
+    q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
+  ).forEach(pushUnique);
+
   FR_RECALL_EXPANSION_2027.filter(
     q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
   ).forEach(pushUnique);
@@ -439,7 +448,7 @@ export function getOrderedPracticeQuestions(
     pushUnique
   );
 
-  const filtered =
+  const bySubtest =
     options?.subtestFilter && options.subtestFilter !== 'ALL'
       ? combined.filter(
           q =>
@@ -447,6 +456,13 @@ export function getOrderedPracticeQuestions(
             q.category === options.subtestFilter
         )
       : combined;
+
+  const filtered =
+    options?.sourceFilter && options.sourceFilter !== 'ALL'
+      ? bySubtest.filter(q =>
+          matchesLatihanSourceFilter(q, options.sourceFilter!)
+        )
+      : bySubtest;
 
   const ordered = options?.shuffle
     ? fairShuffleQuestions(filtered, options.seed)

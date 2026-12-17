@@ -325,4 +325,103 @@ describe('Batch 1 Security Hardening — Credentials, Draft Secrets & /api/tts G
     expect(authedJson.code).toBe('MISSING_API_KEY');
     expect(authedJson.fallback).toBe('browser_speech');
   });
+
+  it('deduplicates legacy and pre-duplicated sandbox managedUsers IDs on migration so React never sees duplicate keys', () => {
+    window.localStorage.setItem(
+      'cat_siap_asn_2027_v1',
+      JSON.stringify({
+        schemaVersion: 10,
+        managedUsers: [
+          {
+            id: 'usr-admin-1',
+            name: 'Admin Lama',
+            email: 'admin@legacy.example',
+            whatsapp: '081200000000',
+            role: 'admin',
+            packageId: 'paket-pppk-guru-bidang',
+            packageTitle: 'Akses Penuh Administrator',
+            loginCode: 'DEV-ADMIN-2027',
+            enabled: true,
+            approvedAt: '2026-11-26T10:00:00.000Z'
+          },
+          {
+            id: 'usr-guru-1',
+            name: 'Rina Lama',
+            email: 'rina@legacy.example',
+            whatsapp: '081234567801',
+            role: 'participant',
+            packageId: 'paket-pppk-guru-bidang',
+            packageTitle: 'Paket PPPK Guru',
+            loginCode: 'DEV-GURU-01',
+            enabled: true,
+            approvedAt: '2026-11-26T15:10:00.000Z'
+          },
+          {
+            id: 'usr-guru-1',
+            name: 'Rina Kartika, S.Pd.',
+            email: 'rina.guru@siapasn.local',
+            whatsapp: '6281234567801',
+            role: 'participant',
+            packageId: 'paket-pppk-guru-bidang',
+            packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+            loginCode: 'DEV-GURU-01',
+            enabled: true,
+            approvedAt: '2026-11-26T15:10:00.000Z'
+          },
+          {
+            id: 'usr-nakes-1',
+            name: 'Sinta Lama',
+            email: 'sinta@legacy.example',
+            whatsapp: '081234567803',
+            role: 'participant',
+            packageId: 'paket-pppk-nakes',
+            packageTitle: 'Paket Nakes',
+            loginCode: 'DEV-NAKES-01',
+            enabled: true,
+            approvedAt: '2026-11-26T16:20:00.000Z'
+          },
+          {
+            id: 'usr-nonguru-1',
+            name: 'Budi Lama',
+            email: 'budi@legacy.example',
+            whatsapp: '081234567802',
+            role: 'participant',
+            packageId: 'paket-non-guru',
+            packageTitle: 'Paket Non-Guru',
+            loginCode: 'DEV-NONGURU-01',
+            enabled: true,
+            approvedAt: '2026-11-26T12:45:00.000Z'
+          },
+          {
+            id: 'usr-cpns-1',
+            name: 'Dimas Lama',
+            email: 'dimas@legacy.example',
+            whatsapp: '081234567804',
+            role: 'participant',
+            packageId: 'paket-cpns-teknis',
+            packageTitle: 'Paket CPNS',
+            loginCode: 'DEV-CPNS-01',
+            enabled: true,
+            approvedAt: '2026-11-26T17:00:00.000Z'
+          }
+        ],
+        orders: []
+      })
+    );
+
+    const migrated = loadLocalCatState();
+    const ids = migrated.managedUsers.map(u => u.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual([
+      'usr-admin-1',
+      'usr-guru-1',
+      'usr-nakes-1',
+      'usr-nonguru-1',
+      'usr-cpns-1'
+    ]);
+    // Prefers canonical @siapasn.local entry when same id existed twice
+    expect(
+      migrated.managedUsers.find(u => u.id === 'usr-guru-1')?.email
+    ).toBe('rina.guru@siapasn.local');
+  });
 });
