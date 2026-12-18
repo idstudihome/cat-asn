@@ -8,6 +8,8 @@ interface Env {
   SUPABASE_URL?: string;
   VITE_SUPABASE_URL?: string;
   VITE_API_FUNCTION_URL?: string;
+  CF_PAGES?: string;
+  CF_PAGES_URL?: string;
 }
 
 interface PagesContext {
@@ -15,13 +17,20 @@ interface PagesContext {
   env: Env;
 }
 
+function isProductionPagesEnv(env: Env): boolean {
+  return env.CF_PAGES === '1' || Boolean((env.ALLOWED_ORIGINS || '').trim());
+}
+
 function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = (request.headers.get('Origin') || '').trim().replace(/\/+$/, '');
   const host = request.headers.get('Host') || '';
+  const strictOrigin = isProductionPagesEnv(env);
   const allowed = isAllowedCatProxyOrigin({
     origin,
     host,
-    allowedOriginsEnv: env.ALLOWED_ORIGINS
+    allowedOriginsEnv: env.ALLOWED_ORIGINS,
+    strictOrigin,
+    cfPagesUrl: env.CF_PAGES_URL
   });
   return {
     'Content-Type': 'application/json; charset=utf-8',
@@ -30,8 +39,9 @@ function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
     ...(origin && allowed
       ? {
           'Access-Control-Allow-Origin': origin,
-          'Access-Control-Allow-Headers':
-            'authorization, apikey, content-type, x-cat-function-url',
+          'Access-Control-Allow-Headers': strictOrigin
+            ? 'authorization, apikey, content-type'
+            : 'authorization, apikey, content-type, x-cat-function-url',
           'Access-Control-Allow-Methods': 'POST, OPTIONS'
         }
       : {})
@@ -43,7 +53,9 @@ export async function onRequestOptions(context: PagesContext): Promise<Response>
   const allowed = isAllowedCatProxyOrigin({
     origin,
     host: context.request.headers.get('Host') || '',
-    allowedOriginsEnv: context.env.ALLOWED_ORIGINS
+    allowedOriginsEnv: context.env.ALLOWED_ORIGINS,
+    strictOrigin: isProductionPagesEnv(context.env),
+    cfPagesUrl: context.env.CF_PAGES_URL
   });
   if (origin && !allowed) {
     return new Response(JSON.stringify({ error: 'ORIGIN_NOT_ALLOWED' }), {
@@ -59,6 +71,7 @@ export async function onRequestOptions(context: PagesContext): Promise<Response>
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
+  const strictOrigin = isProductionPagesEnv(env);
   const corsHeaders = buildCorsHeaders(request, env);
   const origin = request.headers.get('Origin') || '';
 
@@ -66,7 +79,9 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     !isAllowedCatProxyOrigin({
       origin,
       host: request.headers.get('Host') || '',
-      allowedOriginsEnv: env.ALLOWED_ORIGINS
+      allowedOriginsEnv: env.ALLOWED_ORIGINS,
+      strictOrigin,
+      cfPagesUrl: env.CF_PAGES_URL
     })
   ) {
     return new Response(JSON.stringify({ error: 'ORIGIN_NOT_ALLOWED' }), {
@@ -78,7 +93,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   const targetUrl = resolveConfiguredCatFunctionUrl({
     envFunctionUrl: env.VITE_API_FUNCTION_URL,
     envSupabaseUrl: env.VITE_SUPABASE_URL || env.SUPABASE_URL,
-    headerFunctionUrl: request.headers.get('x-cat-function-url') || ''
+    headerFunctionUrl: request.headers.get('x-cat-function-url') || '',
+    allowHeaderOverride: !strictOrigin
   });
   if (!targetUrl) {
     return new Response(JSON.stringify({ error: 'INVALID_REQUEST' }), {

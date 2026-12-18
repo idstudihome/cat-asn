@@ -42,6 +42,18 @@ jobs:
       - name: Run unit test suite
         run: npm test -- --run
 
+      - name: Verify production Supabase build environment
+        if: github.event_name != 'pull_request'
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "${VITE_SUPABASE_URL}" ] || { [ -z "${VITE_SUPABASE_ANON_KEY}" ] && [ -z "${VITE_SUPABASE_PUBLISHABLE_KEY}" ]; }; then
+            echo "::error::VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY (atau VITE_SUPABASE_PUBLISHABLE_KEY) wajib diatur di GitHub Repository Variables/Secrets agar build produksi tidak masuk mode Fail-Closed."
+            exit 1
+          fi
+
       - name: Build production dist bundle
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}

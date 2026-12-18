@@ -10759,7 +10759,8 @@ footer p,
   .text-button,
   .pwa-install-btn,
   .cat-sub-tab,
-  .member-ghost-btn{
+  .member-ghost-btn,
+  .latihan-source-btn{
     min-height:44px;
     min-width:44px;
   }
@@ -12877,11 +12878,6 @@ a.qris-modern-bottom-btn{
     line-height:1.5;
   }
 
-  /* Hide public Format Standar CAT BKN section on mobile Beranda view */
-  .progress-visual-card.minimal-progress-panel.pro-progress-card.public-format-bkn-card{
-    display:none !important;
-  }
-
   .latihan-filter-groups{
     width:100%;
     gap:8px;
@@ -12896,7 +12892,7 @@ a.qris-modern-bottom-btn{
 
   .latihan-source-btn{
     flex:1 1 auto;
-    min-height:36px;
+    min-height:44px;
     padding:0 10px;
     font-size:12px;
     text-align:center;

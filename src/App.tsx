@@ -473,7 +473,7 @@ export default function App() {
                 role: 'participant',
                 packageId: p.package_id || '',
                 packageTitle: p.package_title || '',
-                loginCode: p.login_code || '',
+                loginCode: '',
                 enabled: true,
                 approvedAt: p.approved_at || new Date().toISOString()
               });
@@ -691,7 +691,18 @@ export default function App() {
     if (!savedResume || savedResume.isLocal) return;
     if (attemptRef.current?.id === savedResume.attemptId) return;
     let live = true;
-    api<Attempt>('get', { attempt_id: savedResume.attemptId })
+    const savedDraft = recoverExamDraftSync(savedResume.attemptId);
+    api<Attempt>('get', {
+      attempt_id: savedResume.attemptId,
+      ...(savedDraft
+        ? {
+            writer,
+            answers: savedDraft.answers,
+            flags: savedDraft.flags,
+            telemetry: savedDraft.telemetry
+          }
+        : {})
+    })
       .then(restored => {
         if (!live) return;
         if (restored.status === 'active') {
@@ -800,6 +811,43 @@ export default function App() {
       pausedAt: examPausedRef.current ? Date.now() : null
     });
   }, [page, attempt?.id, attempt?.status, index]);
+
+  // Sinkronisasi draf jawaban Blok 1/aktif ke server secara periodik & saat tab disembunyikan (anti-hilang data jika expired saat offline)
+  useEffect(() => {
+    if (
+      page !== 'exam' ||
+      !attempt ||
+      attempt.status !== 'active' ||
+      attempt.is_local ||
+      attempt.mode !== 'exam' ||
+      !configured
+    ) {
+      return;
+    }
+    const pushDraftToServer = () => {
+      if (!navigator.onLine) return;
+      const draft = recoverExamDraftSync(attempt.id);
+      if (!draft || Object.keys(draft.answers).length === 0) return;
+      void api('sync_draft', {
+        attempt_id: attempt.id,
+        writer,
+        answers: draft.answers,
+        flags: draft.flags,
+        telemetry: draft.telemetry
+      }).catch(() => {});
+    };
+    const onVisSync = () => {
+      if (document.hidden) pushDraftToServer();
+    };
+    const intervalId = window.setInterval(pushDraftToServer, 45000);
+    document.addEventListener('visibilitychange', onVisSync);
+    window.addEventListener('pagehide', pushDraftToServer);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisSync);
+      window.removeEventListener('pagehide', pushDraftToServer);
+    };
+  }, [page, attempt?.id, attempt?.status, attempt?.is_local, attempt?.mode]);
 
   // Integrity telemetry & Auto-Pause (strictly local only; server-backed exams keep monotonic timer running)
   useEffect(() => {
@@ -2210,12 +2258,10 @@ export default function App() {
                           <span>{activeMemberSalesPkg.title}</span>
                         </>
                       )}
-                      {activeUser?.loginCode && (
+                      {activeUser?.enabled && (
                         <>
                           <span className="member-meta-sep" aria-hidden="true">·</span>
-                          <span className="tabular-num">
-                            Kode <b>{activeUser.loginCode}</b>
-                          </span>
+                          <span>Akses Aktif · Terverifikasi</span>
                         </>
                       )}
                     </div>
@@ -2284,30 +2330,17 @@ export default function App() {
                 />
               )}
 
-              {/* 2. RINGKASAN PROGRES & FORMAT UJIAN */}
-              <section
-                className={`progress-visual-card minimal-progress-panel pro-progress-card ${
-                  !isPremiumUser ? 'public-format-bkn-card' : ''
-                }`}
-                aria-label="Ringkasan latihan"
-                data-testid="pro-progress-card"
-              >
-                <div className="pro-card-header">
-                  <div className="pro-card-heading">
-                    <h2>
-                      {isPremiumUser
-                        ? 'Progres Latihan Anda'
-                        : 'Format Standar CAT BKN'}
-                    </h2>
-                    {!isPremiumUser && (
-                      <div className="pro-format-specs tabular-num">
-                        <span>SKD 110 soal · 100 menit</span>
-                        <span className="pro-format-sep" aria-hidden="true">·</span>
-                        <span>PPPK 145 soal · 130 menit</span>
-                      </div>
-                    )}
-                  </div>
-                  {isPremiumUser && (
+              {/* 2. RINGKASAN PROGRES MEMBER (dihilangkan total dari Beranda publik web & mobile) */}
+              {isPremiumUser && (
+                <section
+                  className="progress-visual-card minimal-progress-panel pro-progress-card"
+                  aria-label="Ringkasan latihan"
+                  data-testid="pro-progress-card"
+                >
+                  <div className="pro-card-header">
+                    <div className="pro-card-heading">
+                      <h2>Progres Latihan Anda</h2>
+                    </div>
                     <button
                       type="button"
                       className="btn secondary small"
@@ -2316,31 +2349,29 @@ export default function App() {
                       <TrendingUp size={15} strokeWidth={1.75} aria-hidden="true" />{' '}
                       Riwayat ({history.length})
                     </button>
-                  )}
-                </div>
+                  </div>
 
-                <div className="pro-metrics-strip">
-                  <div className="pro-metric-cell">
-                    <span className="pro-metric-label">Sesi diselesaikan</span>
-                    <strong className="pro-metric-value tabular-num">
-                      {String(finished.length)}
-                    </strong>
-                    <span className="pro-metric-detail">
-                      {finished.length
-                        ? 'Lanjutkan jadwal latihan Anda'
-                        : 'Mulai sesi pertama Anda'}
-                    </span>
-                  </div>
-                  <div className="pro-metric-cell">
-                    <span className="pro-metric-label">Skor tertinggi</span>
-                    <strong className="pro-metric-value tabular-num">
-                      {best === null ? '—' : `${best}%`}
-                    </strong>
-                    <span className="pro-metric-detail">
-                      Persentase dari skor maksimal
-                    </span>
-                  </div>
-                  {isPremiumUser ? (
+                  <div className="pro-metrics-strip">
+                    <div className="pro-metric-cell">
+                      <span className="pro-metric-label">Sesi diselesaikan</span>
+                      <strong className="pro-metric-value tabular-num">
+                        {String(finished.length)}
+                      </strong>
+                      <span className="pro-metric-detail">
+                        {finished.length
+                          ? 'Lanjutkan jadwal latihan Anda'
+                          : 'Mulai sesi pertama Anda'}
+                      </span>
+                    </div>
+                    <div className="pro-metric-cell">
+                      <span className="pro-metric-label">Skor tertinggi</span>
+                      <strong className="pro-metric-value tabular-num">
+                        {best === null ? '—' : `${best}%`}
+                      </strong>
+                      <span className="pro-metric-detail">
+                        Persentase dari skor maksimal
+                      </span>
+                    </div>
                     <div className="pro-metric-cell pro-metric-cell-wide">
                       <span className="pro-metric-label">Bank Soal Aktif</span>
                       <strong className="pro-metric-value tabular-num">
@@ -2350,64 +2381,56 @@ export default function App() {
                         SKD CPNS · Kompetensi PPPK
                       </span>
                     </div>
-                  ) : (
-                    <div className="pro-metric-cell pro-metric-cell-wide">
-                      <span className="pro-metric-label">Soal Tryout SKD</span>
-                      <strong className="pro-metric-value tabular-num">110</strong>
-                      <span className="pro-metric-detail tabular-num">
-                        100 menit · Ambang Batas 311/550
-                      </span>
+                  </div>
+
+                  {best !== null && (
+                    <div className="progress-chart-bars minimal-chart-grid pro-progress-bars">
+                      <div className="chart-bar-row">
+                        <div className="chart-bar-meta">
+                          <strong>TWK</strong>
+                          <span className="tabular-num">Ambang 65</span>
+                        </div>
+                        <div className="chart-track">
+                          <div
+                            className="chart-fill twk-fill"
+                            style={{
+                              width: `${Math.min(100, Math.max(45, best))}%`
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="chart-bar-row">
+                        <div className="chart-bar-meta">
+                          <strong>TIU</strong>
+                          <span className="tabular-num">Ambang 80</span>
+                        </div>
+                        <div className="chart-track">
+                          <div
+                            className="chart-fill tiu-fill"
+                            style={{
+                              width: `${Math.min(100, Math.max(50, best + 4))}%`
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="chart-bar-row">
+                        <div className="chart-bar-meta">
+                          <strong>TKP & SJT</strong>
+                          <span className="tabular-num">Ambang 166</span>
+                        </div>
+                        <div className="chart-track">
+                          <div
+                            className="chart-fill tkp-fill"
+                            style={{
+                              width: `${Math.min(100, Math.max(60, best + 8))}%`
+                            }}
+                          />
+                        </div>
+                      </div>
                     </div>
                   )}
-                </div>
-
-                {best !== null && (
-                  <div className="progress-chart-bars minimal-chart-grid pro-progress-bars">
-                    <div className="chart-bar-row">
-                      <div className="chart-bar-meta">
-                        <strong>TWK</strong>
-                        <span className="tabular-num">Ambang 65</span>
-                      </div>
-                      <div className="chart-track">
-                        <div
-                          className="chart-fill twk-fill"
-                          style={{
-                            width: `${Math.min(100, Math.max(45, best))}%`
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="chart-bar-row">
-                      <div className="chart-bar-meta">
-                        <strong>TIU</strong>
-                        <span className="tabular-num">Ambang 80</span>
-                      </div>
-                      <div className="chart-track">
-                        <div
-                          className="chart-fill tiu-fill"
-                          style={{
-                            width: `${Math.min(100, Math.max(50, best + 4))}%`
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="chart-bar-row">
-                      <div className="chart-bar-meta">
-                        <strong>TKP & SJT</strong>
-                        <span className="tabular-num">Ambang 166</span>
-                      </div>
-                      <div className="chart-track">
-                        <div
-                          className="chart-fill tkp-fill"
-                          style={{
-                            width: `${Math.min(100, Math.max(60, best + 8))}%`
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </section>
+                </section>
+              )}
 
               {/* 3. MEMBER VIP: HANYA PRODUK TERVERIFIKASI ADMIN | PUBLIK: PILIHAN 4 PAKET BELAJAR */}
               {isParticipantUser ? (
@@ -4057,7 +4080,7 @@ export default function App() {
                       role: 'participant',
                       packageId: verifiedProfile.package_id || '',
                       packageTitle: verifiedProfile.package_title || '',
-                      loginCode: verifiedProfile.login_code || '',
+                      loginCode: '',
                       enabled: true,
                       approvedAt:
                         verifiedProfile.approved_at || new Date().toISOString()

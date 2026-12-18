@@ -268,7 +268,7 @@ export function speakIndonesianBrowser(
       if (token !== activeSpeechToken) return;
       if (ev.error === 'canceled' || ev.error === 'interrupted') return;
       callbacks.onError?.(
-        'Suara sistem tidak tersedia di browser ini. Aktifkan GEMINI_API_KEY untuk audio Gemini 3.8 TTS.'
+        'Suara sistem dan audio server tidak tersedia di browser ini.'
       );
     };
 
@@ -277,7 +277,7 @@ export function speakIndonesianBrowser(
       synth.speak(utter);
     } catch {
       callbacks.onError?.(
-        'Suara sistem tidak tersedia di browser ini. Aktifkan GEMINI_API_KEY untuk audio Gemini 3.8 TTS.'
+        'Suara sistem dan audio server tidak tersedia di browser ini.'
       );
     }
   };

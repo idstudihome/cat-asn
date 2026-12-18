@@ -16,7 +16,7 @@ describe('Learner walkthrough', () => {
     expect(screen.getByTestId('hero-testimonial-carousel')).toBeTruthy();
     expect(screen.getByText(/peringkat 1 Guru PPPK/i)).toBeTruthy();
     expect(screen.getByTestId('hero-package-cta')).toBeTruthy();
-    expect(screen.getByText('Mulai sesi pertama Anda')).toBeTruthy();
+    expect(screen.queryByText('Format Standar CAT BKN')).toBeNull();
     expect(screen.getByText('Jalur Terpercaya Lulus CPNS Nomor 1 di Indonesia')).toBeTruthy();
     expect(screen.queryByText(/Bukan aplikasi resmi BKN/)).toBeNull();
     expect(screen.getByRole('button', { name: /Akun Saya/ })).toBeTruthy();
@@ -107,7 +107,8 @@ describe('Kerapian UI dan aksesibilitas', () => {
       console.error = original;
     }
     expect(screen.getByTestId('hero-testimonial-carousel')).toBeTruthy();
-    expect(screen.getByText('110')).toBeTruthy();
+    expect(screen.queryByText('Format Standar CAT BKN')).toBeNull();
+    expect(screen.queryByText(/SKD 110 soal/)).toBeNull();
     expect(errors.filter(e => !/not wrapped in act/i.test(e))).toEqual([]);
   });
 

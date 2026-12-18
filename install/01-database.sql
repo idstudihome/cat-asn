@@ -181,6 +181,12 @@ create table if not exists cat_private.login_attempts(
   locked_until timestamptz
 );
 
+create table if not exists cat_private.ip_rate_limits(
+  bucket_key text primary key,
+  window_at timestamptz not null default clock_timestamp(),
+  hits integer not null default 1 check(hits >= 0)
+);
+
 alter table cat_private.login_attempts add column if not exists attempted_at timestamptz not null default clock_timestamp();
 
 -- C. INDEKS WAJIB UNTUK PERFORMA 2.000+ PENGGUNA
@@ -218,6 +224,7 @@ alter table cat_private.audit enable row level security;
 alter table cat_private.rate_limits enable row level security;
 alter table cat_private.active_sessions enable row level security;
 alter table cat_private.login_attempts enable row level security;
+alter table cat_private.ip_rate_limits enable row level security;
 
 -- Tolak INSERT, UPDATE, DELETE langsung dari browser pada public.exam_attempts
 revoke all on table public.exam_attempts from public, anon, authenticated;
@@ -256,6 +263,56 @@ as $$
       and role in ('owner', 'admin')
   );
 $$;
+
+create or replace function cat_private.is_package_entitled(p_actor uuid, p_exam_package_id text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  u record;
+  v_email text;
+  v_target text := trim(coalesce(p_exam_package_id, ''));
+  v_sales_id text;
+  v_user_pkg text := '';
+begin
+  if p_actor is null or v_target = '' then
+    return false;
+  end if;
+  select role, enabled into u from cat_private.users where id = p_actor;
+  if not found or not coalesce(u.enabled, false) then
+    return false;
+  end if;
+  if u.role in ('owner', 'admin') then
+    return true;
+  end if;
+  if to_regclass('cat_private.orders') is null then
+    return true;
+  end if;
+  execute 'select coalesce(package_id, '''') from cat_private.users where id = $1' into v_user_pkg using p_actor;
+  select au.email into v_email from auth.users au where au.id = p_actor;
+  for v_sales_id in
+    select distinct x.pkg_id
+    from (
+      select nullif(trim(v_user_pkg), '') as pkg_id
+      union all
+      select nullif(trim(o.package_id), '') as pkg_id
+      from cat_private.orders o
+      where o.status = 'approved'
+        and (o.user_id = p_actor or (v_email is not null and lower(o.buyer_email) = lower(v_email)))
+    ) x
+    where x.pkg_id is not null
+  loop
+    if v_sales_id = v_target then return true; end if;
+    if v_sales_id = 'paket-pppk-guru-bidang' and v_target in ('pppk-resmi-145','pppk-guru-2027','pppk-ke-pns-2027','pppk-kompetensi-25','tkp-45') then return true; end if;
+    if v_sales_id = 'paket-pppk-nakes' and v_target in ('pppk-resmi-145','pppk-nakes-2027','pppk-kompetensi-25','pppk-ke-pns-2027','tkp-45') then return true; end if;
+    if v_sales_id = 'paket-non-guru' and v_target in ('pppk-resmi-145','non-guru-ke-asn-2027','non-guru-asn-2027','teknis-lainnya-2027','simulasi-110','tkp-45') then return true; end if;
+    if v_sales_id = 'paket-cpns-teknis' and v_target in ('simulasi-110','teknis-lainnya-2027','twk-30','tiu-35','tkp-45','latihan-100') then return true; end if;
+  end loop;
+  return false;
+end $$;
 
 -- Policy pada public.exam_attempts: peserta HANYA boleh SELECT baris miliknya sendiri (initPlan auth.uid())
 drop policy if exists exam_attempts_select_own on public.exam_attempts;
@@ -756,7 +813,34 @@ declare
   v_duration integer;
   v_is_pppk_pkg boolean;
   v_blocks jsonb;
+  v_session_tok text;
+  v_rate_key text;
+  v_rate_limit integer;
+  v_rate_window integer;
 begin
+ if p_action='ip_rate_check' then
+  v_rate_key := left(trim(coalesce(p_data->>'key', '')), 180);
+  if v_rate_key = '' then raise exception 'INVALID_REQUEST'; end if;
+  v_rate_limit := least(greatest(coalesce((p_data->>'limit')::integer, 20), 1), 500);
+  v_rate_window := least(greatest(coalesce((p_data->>'window_seconds')::integer, 600), 10), 86400);
+  insert into cat_private.ip_rate_limits(bucket_key, window_at, hits)
+  values (v_rate_key, clock_timestamp(), 1)
+  on conflict (bucket_key) do update
+    set hits = case
+          when cat_private.ip_rate_limits.window_at < clock_timestamp() - make_interval(secs => v_rate_window)
+          then 1
+          else cat_private.ip_rate_limits.hits + 1
+        end,
+        window_at = case
+          when cat_private.ip_rate_limits.window_at < clock_timestamp() - make_interval(secs => v_rate_window)
+          then clock_timestamp()
+          else cat_private.ip_rate_limits.window_at
+        end
+  returning cat_private.ip_rate_limits.hits into hits;
+  if hits > v_rate_limit then raise exception 'RATE_LIMIT'; end if;
+  return jsonb_build_object('allowed', true, 'hits', hits);
+ end if;
+
  if p_action='login_guard' then
   return cat_private.check_login_lockout(
     p_data->>'identifier',
@@ -783,7 +867,7 @@ begin
     select jsonb_agg(jsonb_build_object(
       'id',id,'title',title,'mode',mode,'duration',duration,'count',cardinality(codes),'official_format',official_format
     ))
-    from cat_private.packages where published
+    from cat_private.packages where published and cat_private.is_package_entitled(p_actor, id)
   ),'[]');
  end if;
 
@@ -794,7 +878,7 @@ begin
       select jsonb_agg(jsonb_build_object(
         'id',id,'title',title,'mode',mode,'duration',duration,'count',cardinality(codes),'official_format',official_format
       ))
-      from cat_private.packages where published
+      from cat_private.packages where published and cat_private.is_package_entitled(p_actor, id)
     ),'[]')
   );
  end if;
@@ -818,14 +902,18 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(p_actor::text,0));
   req:=(p_data->>'request_id')::uuid; v_writer:=(p_data->>'writer')::uuid;
   if req is null or v_writer is null then raise exception 'INVALID_REQUEST'; end if;
+  if not cat_private.is_package_entitled(p_actor, p_data->>'package_id') then
+    raise exception 'FORBIDDEN';
+  end if;
 
+  v_session_tok := coalesce(nullif(trim(coalesce(p_data->>'session_token','')), ''), v_writer::text);
   -- Catat Single Active Session Lock pada tabel active_sessions & kolom users.active_session_token
   update cat_private.users
-     set active_session_token = coalesce(p_data->>'session_token', v_writer::text)
+     set active_session_token = v_session_tok
    where id = p_actor;
 
   insert into cat_private.active_sessions(user_id, session_token, writer, updated_at)
-  values (p_actor, coalesce(p_data->>'session_token', v_writer::text), v_writer, clock_timestamp())
+  values (p_actor, v_session_tok, v_writer, clock_timestamp())
   on conflict (user_id) do update
     set session_token = excluded.session_token,
         writer = excluded.writer,
@@ -931,6 +1019,11 @@ begin
   if v_writer is null then raise exception 'INVALID_WRITER'; end if;
   if v_writer<>a.writer then raise exception 'WRITER_CONFLICT'; end if;
 
+  v_session_tok := nullif(trim(coalesce(p_data->>'session_token','')), '');
+  if v_session_tok is not null and u.active_session_token is not null and u.active_session_token <> '' and v_session_tok <> u.active_session_token then
+    raise exception 'WRITER_CONFLICT';
+  end if;
+
   -- Server-Authoritative Timer: tolak jika melewati expires_at + 60 detik grace period jaringan
   if clock_timestamp() > a.expires_at + interval '60 seconds' then
     perform cat_private.finish(a.id, 'expired');
@@ -969,9 +1062,33 @@ begin
   return cat_private.attempt_view(a.id);
  end if;
 
- if p_action in ('get','save','finalize','takeover','advance_block') then
+ if p_action in ('get','save','finalize','takeover','advance_block','sync_draft') then
   select * into a from cat_private.attempts where id=(p_data->>'attempt_id')::uuid and user_id=p_actor for update;
   if not found then raise exception 'NOT_FOUND'; end if;
+
+  if a.status='active' and p_action in ('get','sync_draft') and jsonb_typeof(p_data->'answers') = 'object' and clock_timestamp() <= a.expires_at + interval '60 seconds' then
+    v_writer := nullif(trim(coalesce(p_data->>'writer','')), '')::uuid;
+    if v_writer is not null and v_writer = a.writer then
+      v_new_answers := a.answers;
+      for qcode, opt in select key, case when jsonb_typeof(value)='object' then value->>'option' else value #>> '{}' end from jsonb_each(p_data->'answers') loop
+        if cat_private.question_in_active_block(a, qcode) then
+          select value into q from jsonb_array_elements(a.snapshot) where value->>'code'=qcode;
+          if q is not null and exists(select 1 from jsonb_array_elements(q->'options') o where o->>'id'=opt) then
+            v_new_answers := jsonb_set(v_new_answers, array[qcode], jsonb_build_object('option', opt, 'saved_at', clock_timestamp()));
+          end if;
+        end if;
+      end loop;
+      update cat_private.attempts
+         set answers = v_new_answers,
+             answers_json = v_new_answers,
+             flags = coalesce(p_data->'flags', a.flags),
+             telemetry = coalesce(p_data->'telemetry', a.telemetry),
+             integrity_meta = coalesce(p_data->'telemetry', a.telemetry)
+       where id = a.id;
+      select * into a from cat_private.attempts where id = a.id;
+    end if;
+  end if;
+
   if a.status='active' and a.expires_at<=clock_timestamp() then
     if cat_private.advance_block(a.id, clock_timestamp()) then
       select * into a from cat_private.attempts where id = a.id;
@@ -984,14 +1101,22 @@ begin
   v_writer:=(p_data->>'writer')::uuid;
   if v_writer is null then raise exception 'INVALID_WRITER'; end if;
   if p_action='takeover' then
+    v_session_tok := coalesce(nullif(trim(coalesce(p_data->>'session_token','')), ''), v_writer::text);
     update cat_private.attempts set writer=v_writer where id=a.id;
-    update cat_private.users set active_session_token=v_writer::text where id=p_actor;
+    update cat_private.users set active_session_token=v_session_tok where id=p_actor;
     insert into cat_private.active_sessions(user_id, session_token, writer, updated_at)
-    values (p_actor, v_writer::text, v_writer, clock_timestamp())
+    values (p_actor, v_session_tok, v_writer, clock_timestamp())
     on conflict (user_id) do update set session_token=excluded.session_token, writer=excluded.writer, updated_at=clock_timestamp();
     return cat_private.attempt_view(a.id);
   end if;
   if v_writer<>a.writer then raise exception 'WRITER_CONFLICT'; end if;
+  v_session_tok := nullif(trim(coalesce(p_data->>'session_token','')), '');
+  if v_session_tok is not null and u.active_session_token is not null and u.active_session_token <> '' and v_session_tok <> u.active_session_token then
+    raise exception 'WRITER_CONFLICT';
+  end if;
+  if p_action='sync_draft' then
+    return jsonb_build_object('ok', true, 'revision', a.revision, 'server_now', clock_timestamp());
+  end if;
   if p_action='advance_block' then
     -- Simpan jawaban blok aktif (jika dikirim bersama perpindahan blok) sebelum mengunci blok
     v_batch_answers := coalesce(p_data->'answers', '{}'::jsonb);

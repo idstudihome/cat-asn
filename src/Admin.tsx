@@ -247,6 +247,18 @@ export default function Admin({
     loginCode: string;
   } | null>(null);
   const [copiedCode, setCopiedCode] = useState('');
+  const copiedTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
   const [manualBuyerName, setManualBuyerName] = useState('');
   const [manualBuyerEmail, setManualBuyerEmail] = useState('');
   const [manualBuyerWhatsapp, setManualBuyerWhatsapp] = useState('');
@@ -863,7 +875,13 @@ export default function Admin({
       // Fallback
     }
     setCopiedCode(code);
-    setTimeout(() => setCopiedCode(''), 2500);
+    if (copiedTimerRef.current !== null) {
+      window.clearTimeout(copiedTimerRef.current);
+    }
+    copiedTimerRef.current = window.setTimeout(() => {
+      if (mountedRef.current) setCopiedCode('');
+      copiedTimerRef.current = null;
+    }, 2500);
   }
 
   function handleApproveOrder(orderId: string) {
@@ -1807,6 +1825,13 @@ export default function Admin({
                                 : 'Salin'}
                             </button>
                           </div>
+                        ) : u.enabled ? (
+                          <span
+                            className="admin-code-placeholder"
+                            data-testid="user-login-code"
+                          >
+                            Tersimpan aman (Hash)
+                          </span>
                         ) : (
                           <span className="admin-code-placeholder">
                             Menunggu Setujui Order
@@ -1829,6 +1854,13 @@ export default function Admin({
                                 { user_id: u.id }
                               );
                               await syncOrdersAndUsers(true);
+                              setLastApprovedCode({
+                                buyerName: u.name,
+                                buyerEmail: u.email,
+                                buyerWhatsapp: u.whatsapp || '081234567890',
+                                packageTitle: u.packageTitle,
+                                loginCode: res.loginCode
+                              });
                               setNote(
                                 `Kode Masuk 8 Angka baru untuk ${u.name}: ${res.loginCode}`
                               );
@@ -1838,6 +1870,13 @@ export default function Admin({
                           const res = regenerateUserLoginCode(u.id);
                           setManagedUsers(res.users);
                           setOrders(res.orders);
+                          setLastApprovedCode({
+                            buyerName: res.user.name,
+                            buyerEmail: res.user.email,
+                            buyerWhatsapp: res.user.whatsapp || '081234567890',
+                            packageTitle: res.user.packageTitle,
+                            loginCode: res.user.loginCode
+                          });
                           setNote(
                             `Kode Masuk 8 Angka baru untuk ${res.user.name}: ${res.user.loginCode}`
                           );

@@ -12,6 +12,7 @@ alter table cat_private.users add column if not exists whatsapp text;
 alter table cat_private.users add column if not exists package_id text;
 alter table cat_private.users add column if not exists package_title text;
 alter table cat_private.users add column if not exists login_code text;
+alter table cat_private.users add column if not exists login_code_hash text;
 alter table cat_private.users add column if not exists approved_at timestamptz;
 
 -- 2. Tabel orderan pengguna realtime (terisolasi ketat di cat_private, hanya service_role)
@@ -123,7 +124,6 @@ begin
     'whatsapp', coalesce(u.whatsapp, ''),
     'package_id', coalesce(v_primary_pkg_id, ''),
     'package_title', coalesce(v_primary_pkg_title, ''),
-    'login_code', coalesce(u.login_code, ''),
     'approved_at', u.approved_at,
     'verified_package_ids', to_jsonb(coalesce(v_verified_ids, '{}'::text[]))
   );
@@ -131,6 +131,26 @@ end $$;
 
 revoke all on function cat_private.get_verified_profile(uuid) from public, anon, authenticated;
 grant execute on function cat_private.get_verified_profile(uuid) to service_role;
+
+create or replace function cat_private.canonical_package_info(p_package_id text)
+returns table(package_id text, package_title text, amount integer)
+language sql
+immutable
+set search_path = ''
+as $$
+  select v.id, v.title, v.amount
+  from (
+    values
+      ('paket-pppk-guru-bidang', 'Paket PPPK Guru & Bidang Lainnya', 149000),
+      ('paket-pppk-nakes', 'Paket PPPK-PNS Tenaga Kesehatan', 149000),
+      ('paket-non-guru', 'Paket Non-Guru', 139000),
+      ('paket-cpns-teknis', 'Paket CPNS & Bidang Teknis Lainnya', 149000)
+  ) as v(id, title, amount)
+  where v.id = trim(coalesce(p_package_id, ''));
+$$;
+
+revoke all on function cat_private.canonical_package_info(text) from public, anon, authenticated;
+grant execute on function cat_private.canonical_package_info(text) to service_role;
 
 -- 5. RPC terpusat di schema public (hanya service_role) agar Edge Function tidak perlu ekspos cat_private
 create or replace function public.cat_orders_rpc(
@@ -147,53 +167,61 @@ declare
   v_actor record;
   v_ord record;
   v_target record;
+  v_pkg record;
   v_email text;
   v_wa text;
+  v_order_id text;
+  v_code text;
+  v_code_hash text;
   v_now timestamptz := clock_timestamp();
   v_preserved_role text;
   v_orders jsonb;
   v_users jsonb;
   v_has_other boolean;
 begin
-  -- A. Simpan order publik baru (status pending)
+  -- A. Simpan order publik baru (status pending, harga kanonik server, anti-overwrite)
   if p_action = 'public_order' then
     v_wa := cat_private.normalize_wa(coalesce(p_data->>'buyerWhatsapp', ''));
     v_email := lower(trim(coalesce(p_data->>'buyerEmail', '')));
     if length(trim(coalesce(p_data->>'buyerName', ''))) < 2
       or v_email = ''
       or length(v_wa) < 9
-      or trim(coalesce(p_data->>'packageId', '')) = ''
-      or trim(coalesce(p_data->>'packageTitle', '')) = '' then
+      or trim(coalesce(p_data->>'packageId', '')) = '' then
       raise exception 'INVALID_REQUEST';
+    end if;
+
+    select package_id, package_title, amount
+      into v_pkg
+      from cat_private.canonical_package_info(p_data->>'packageId');
+    if not found then
+      raise exception 'INVALID_PACKAGE';
+    end if;
+
+    v_order_id := nullif(trim(coalesce(p_data->>'id', '')), '');
+    if v_order_id is null or v_order_id !~ '^ORD-[A-Za-z0-9_-]{4,40}$' then
+      v_order_id := 'ORD-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
     end if;
 
     insert into cat_private.orders (
       id, buyer_name, buyer_email, buyer_whatsapp,
       package_id, package_title, amount, status, login_code, created_at
     ) values (
-      trim(coalesce(p_data->>'id', '')),
+      v_order_id,
       left(trim(p_data->>'buyerName'), 120),
       left(v_email, 160),
       v_wa,
-      left(trim(p_data->>'packageId'), 80),
-      left(trim(p_data->>'packageTitle'), 160),
-      greatest(0, coalesce((p_data->>'amount')::integer, 0)),
+      v_pkg.package_id,
+      v_pkg.package_title,
+      v_pkg.amount,
       'pending',
       '',
       v_now
     )
-    on conflict (id) do update set
-      buyer_name = excluded.buyer_name,
-      buyer_email = excluded.buyer_email,
-      buyer_whatsapp = excluded.buyer_whatsapp,
-      package_id = excluded.package_id,
-      package_title = excluded.package_title,
-      amount = excluded.amount
-    where cat_private.orders.status = 'pending'
+    on conflict (id) do nothing
     returning * into v_ord;
 
     if v_ord.id is null then
-      select * into v_ord from cat_private.orders where id = trim(coalesce(p_data->>'id', ''));
+      raise exception 'REQUEST_CONFLICT';
     end if;
 
     return jsonb_build_object(
@@ -205,7 +233,7 @@ begin
       'packageTitle', v_ord.package_title,
       'amount', v_ord.amount,
       'status', v_ord.status,
-      'loginCode', coalesce(v_ord.login_code, ''),
+      'loginCode', '',
       'createdAt', v_ord.created_at,
       'approvedAt', v_ord.approved_at
     );
@@ -269,7 +297,7 @@ begin
       'packageTitle', o.package_title,
       'amount', o.amount,
       'status', o.status,
-      'loginCode', coalesce(o.login_code, ''),
+      'loginCode', '',
       'createdAt', o.created_at,
       'approvedAt', o.approved_at
     ) order by o.created_at desc), '[]'::jsonb)
@@ -289,7 +317,7 @@ begin
         nullif(u.package_title, ''),
         case when u.role in ('owner', 'admin') then 'Akses Penuh Administrator' else 'Belum diverifikasi' end
       ),
-      'loginCode', coalesce(u.login_code, ''),
+      'loginCode', '',
       'enabled', u.enabled,
       'approvedAt', coalesce(u.approved_at::text, '')
     ) order by u.created_at desc), '[]'::jsonb)
@@ -313,7 +341,7 @@ begin
     return to_jsonb(v_ord);
   end if;
 
-  -- D3. Finalisasi persetujuan order & aktifkan akun peserta
+  -- D3. Finalisasi persetujuan order & aktifkan akun peserta (hash SHA-256)
   if p_action = 'admin_finalize_approve_order' then
     select * into v_ord
     from cat_private.orders
@@ -322,10 +350,13 @@ begin
       raise exception 'NOT_FOUND';
     end if;
 
+    v_code := trim(coalesce(p_data->>'login_code', ''));
+    v_code_hash := encode(sha256(convert_to(v_code, 'UTF8')), 'hex');
+
     update cat_private.orders
     set
       status = 'approved',
-      login_code = trim(coalesce(p_data->>'login_code', '')),
+      login_code = '',
       approved_at = v_now,
       user_id = (p_data->>'user_id')::uuid
     where id = v_ord.id;
@@ -340,7 +371,7 @@ begin
 
     insert into cat_private.users (
       id, role, enabled, full_name, email, whatsapp,
-      package_id, package_title, login_code, approved_at
+      package_id, package_title, login_code, login_code_hash, approved_at
     ) values (
       (p_data->>'user_id')::uuid,
       v_preserved_role,
@@ -350,7 +381,8 @@ begin
       cat_private.normalize_wa(v_ord.buyer_whatsapp),
       v_ord.package_id,
       v_ord.package_title,
-      trim(coalesce(p_data->>'login_code', '')),
+      '',
+      v_code_hash,
       v_now
     )
     on conflict (id) do update set
@@ -361,7 +393,8 @@ begin
       whatsapp = excluded.whatsapp,
       package_id = excluded.package_id,
       package_title = excluded.package_title,
-      login_code = excluded.login_code,
+      login_code = '',
+      login_code_hash = excluded.login_code_hash,
       approved_at = excluded.approved_at;
 
     return jsonb_build_object(
@@ -374,7 +407,7 @@ begin
         'packageTitle', v_ord.package_title,
         'amount', v_ord.amount,
         'status', 'approved',
-        'loginCode', trim(coalesce(p_data->>'login_code', '')),
+        'loginCode', v_code,
         'createdAt', v_ord.created_at,
         'approvedAt', v_now
       )
@@ -414,6 +447,15 @@ begin
   if p_action = 'admin_finalize_create_member' then
     v_wa := cat_private.normalize_wa(coalesce(p_data->>'buyerWhatsapp', ''));
     v_email := lower(trim(coalesce(p_data->>'buyerEmail', '')));
+    v_code := trim(coalesce(p_data->>'login_code', ''));
+    v_code_hash := encode(sha256(convert_to(v_code, 'UTF8')), 'hex');
+
+    select package_id, package_title, amount
+      into v_pkg
+      from cat_private.canonical_package_info(p_data->>'packageId');
+    if not found then
+      raise exception 'INVALID_PACKAGE';
+    end if;
 
     insert into cat_private.orders (
       id, buyer_name, buyer_email, buyer_whatsapp,
@@ -424,11 +466,11 @@ begin
       left(trim(coalesce(p_data->>'buyerName', '')), 120),
       left(v_email, 160),
       v_wa,
-      left(trim(coalesce(p_data->>'packageId', '')), 80),
-      left(trim(coalesce(p_data->>'packageTitle', '')), 160),
-      greatest(0, coalesce((p_data->>'amount')::integer, 0)),
+      v_pkg.package_id,
+      v_pkg.package_title,
+      v_pkg.amount,
       'approved',
-      trim(coalesce(p_data->>'login_code', '')),
+      '',
       (p_data->>'user_id')::uuid,
       v_now,
       v_now
@@ -436,7 +478,7 @@ begin
 
     insert into cat_private.users (
       id, role, enabled, full_name, email, whatsapp,
-      package_id, package_title, login_code, approved_at
+      package_id, package_title, login_code, login_code_hash, approved_at
     ) values (
       (p_data->>'user_id')::uuid,
       'participant',
@@ -444,9 +486,10 @@ begin
       left(trim(coalesce(p_data->>'buyerName', '')), 120),
       left(v_email, 160),
       v_wa,
-      left(trim(coalesce(p_data->>'packageId', '')), 80),
-      left(trim(coalesce(p_data->>'packageTitle', '')), 160),
-      trim(coalesce(p_data->>'login_code', '')),
+      v_pkg.package_id,
+      v_pkg.package_title,
+      '',
+      v_code_hash,
       v_now
     )
     on conflict (id) do update set
@@ -457,7 +500,8 @@ begin
       whatsapp = excluded.whatsapp,
       package_id = excluded.package_id,
       package_title = excluded.package_title,
-      login_code = excluded.login_code,
+      login_code = '',
+      login_code_hash = excluded.login_code_hash,
       approved_at = excluded.approved_at;
 
     return jsonb_build_object(
@@ -466,11 +510,11 @@ begin
         'buyerName', left(trim(coalesce(p_data->>'buyerName', '')), 120),
         'buyerEmail', left(v_email, 160),
         'buyerWhatsapp', v_wa,
-        'packageId', left(trim(coalesce(p_data->>'packageId', '')), 80),
-        'packageTitle', left(trim(coalesce(p_data->>'packageTitle', '')), 160),
-        'amount', greatest(0, coalesce((p_data->>'amount')::integer, 0)),
+        'packageId', v_pkg.package_id,
+        'packageTitle', v_pkg.package_title,
+        'amount', v_pkg.amount,
         'status', 'approved',
-        'loginCode', trim(coalesce(p_data->>'login_code', '')),
+        'loginCode', v_code,
         'createdAt', v_now,
         'approvedAt', v_now
       )
@@ -489,17 +533,20 @@ begin
     return jsonb_build_object('ok', true, 'id', v_target.id);
   end if;
 
-  -- D7. Simpan kode 8 angka baru untuk peserta
+  -- D7. Simpan hash kode 8 angka baru untuk peserta
   if p_action = 'admin_finalize_regenerate_code' then
+    v_code := trim(coalesce(p_data->>'login_code', ''));
+    v_code_hash := encode(sha256(convert_to(v_code, 'UTF8')), 'hex');
+
     update cat_private.users
-    set login_code = trim(coalesce(p_data->>'login_code', '')), enabled = true
+    set login_code = '', login_code_hash = v_code_hash, enabled = true
     where id = (p_data->>'user_id')::uuid and role = 'participant';
 
     update cat_private.orders
-    set login_code = trim(coalesce(p_data->>'login_code', ''))
+    set login_code = ''
     where user_id = (p_data->>'user_id')::uuid and status = 'approved';
 
-    return jsonb_build_object('loginCode', trim(coalesce(p_data->>'login_code', '')));
+    return jsonb_build_object('loginCode', v_code);
   end if;
 
   raise exception 'UNKNOWN_ACTION';

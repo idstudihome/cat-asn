@@ -259,11 +259,7 @@ Deno.serve(async (req: Request) => {
         return reply({ error: 'INVALID_REQUEST' }, 422);
       }
 
-      const orderId =
-        typeof body.data.id === 'string' &&
-        /^ORD-[A-Za-z0-9_-]{4,40}$/.test(body.data.id)
-          ? body.data.id
-          : `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+      const orderId = `ORD-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
 
       const { data: orderData, error: orderErr } = await client.rpc(
         'cat_orders_rpc',
@@ -301,6 +297,27 @@ Deno.serve(async (req: Request) => {
       const password = String(body.data.password || '').trim().slice(0, 200);
       if (!rawIdentifier || !password) {
         return reply({ error: 'INVALID_REQUEST' }, 422);
+      }
+
+      const anonKey = (
+        Deno.env.get('SUPABASE_ANON_KEY') ||
+        Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ||
+        ''
+      ).trim();
+      if (!anonKey) {
+        return reply({ error: 'AUTH_MISCONFIGURED' }, 503);
+      }
+
+      // Persistent IP rate-limit across Edge Function isolates
+      if (clientIp && clientIp !== 'unknown') {
+        const { error: ipRateErr } = await client.rpc('cat_api', {
+          p_actor: null,
+          p_action: 'ip_rate_check',
+          p_data: { key: `auth_login:${clientIp}`, limit: 25, window_seconds: 600 }
+        });
+        if (ipRateErr?.message.startsWith('RATE_LIMIT')) {
+          return reply({ error: 'LOGIN_LOCKED' }, 429);
+        }
       }
 
       let resolvedEmail = rawIdentifier.toLowerCase();
@@ -345,10 +362,6 @@ Deno.serve(async (req: Request) => {
         return reply({ error: 'LOGIN_LOCKED', data: guardData }, 429);
       }
 
-      const anonKey =
-        Deno.env.get('SUPABASE_ANON_KEY') ||
-        Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ||
-        serviceRoleKey;
       const authClient = createClient(supabaseUrl, anonKey, {
         auth: { persistSession: false, autoRefreshToken: false }
       });

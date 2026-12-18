@@ -3,8 +3,11 @@ interface Env {
   API_KEY?: string;
   ALLOWED_ORIGINS?: string;
   SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
 }
 
 interface PagesContext {
@@ -99,15 +102,19 @@ async function verifySupabaseBearer(
   request: Request,
   env: Env
 ): Promise<{ ok: true; userId: string | null } | { ok: false }> {
-  const supabaseUrl = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
   const supabaseKey = (
     env.SUPABASE_ANON_KEY ||
     env.SUPABASE_PUBLISHABLE_KEY ||
+    env.VITE_SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     ''
   ).trim();
-  // Jika variabel Supabase disetel di Cloudflare Pages, wajib verifikasi JWT user
+  // Fail-closed: tolak permintaan jika konfigurasi Supabase Pages tidak lengkap
   if (!supabaseUrl || !supabaseKey) {
-    return { ok: true, userId: null };
+    return { ok: false };
   }
   const authHeader = request.headers.get('Authorization') || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';

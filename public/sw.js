@@ -6,14 +6,13 @@
 // 3. NEVER cache or intercept Supabase/API/auth/cross-origin requests.
 // 4. Preserve /favicon.ico, manifest, and hashed /assets/* with clean legacy cache purge.
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const SHELL_CACHE = `cat-app-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `cat-app-assets-${CACHE_VERSION}`;
 const STATIC_CACHE = `cat-app-static-${CACHE_VERSION}`;
 
 const ALLOWED_CACHES = new Set([SHELL_CACHE, ASSETS_CACHE, STATIC_CACHE]);
 const STATIC_PRECACHE = [
-  '/',
   '/manifest.webmanifest',
   '/favicon.ico',
   '/icon.svg',
@@ -22,6 +21,12 @@ const STATIC_PRECACHE = [
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png'
 ];
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
 self.addEventListener('install', event => {
   event.waitUntil(

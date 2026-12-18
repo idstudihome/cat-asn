@@ -26,6 +26,7 @@ export function resolveConfiguredCatFunctionUrl(params: {
   envFunctionUrl?: string;
   envSupabaseUrl?: string;
   headerFunctionUrl?: string;
+  allowHeaderOverride?: boolean;
 }): string {
   const envFn = normalizeSupabaseFunctionUrl(params.envFunctionUrl);
   const envBase = (params.envSupabaseUrl || '').trim().replace(/\/+$/, '');
@@ -37,6 +38,10 @@ export function resolveConfiguredCatFunctionUrl(params: {
     return isAllowedSupabaseFunctionUrl(configuredUrl) ? configuredUrl : '';
   }
 
+  if (params.allowHeaderOverride === false) {
+    return '';
+  }
+
   const headerUrl = normalizeSupabaseFunctionUrl(params.headerFunctionUrl);
   return isAllowedSupabaseFunctionUrl(headerUrl) ? headerUrl : '';
 }
@@ -45,9 +50,11 @@ export function isAllowedCatProxyOrigin(params: {
   origin?: string;
   host?: string;
   allowedOriginsEnv?: string;
+  strictOrigin?: boolean;
+  cfPagesUrl?: string;
 }): boolean {
   const origin = (params.origin || '').trim().replace(/\/+$/, '');
-  if (!origin) return true;
+  if (!origin) return !params.strictOrigin;
 
   let parsed: URL;
   try {
@@ -67,13 +74,29 @@ export function isAllowedCatProxyOrigin(params: {
     return true;
   }
 
+  if (params.cfPagesUrl) {
+    try {
+      const pagesOrigin = new URL(params.cfPagesUrl).origin.replace(/\/+$/, '');
+      if (pagesOrigin === origin) return true;
+    } catch {
+      // Ignore malformed CF_PAGES_URL
+    }
+  }
+
   if (
     originHost === 'localhost' ||
     originHost === '127.0.0.1' ||
-    originHost.endsWith('.run.app') ||
-    originHost.endsWith('.pages.dev') ||
     originHost === 'studihome.id' ||
     originHost.endsWith('.studihome.id')
+  ) {
+    return true;
+  }
+
+  const hasExplicitEnvAllowlist = Boolean((params.allowedOriginsEnv || '').trim());
+  if (
+    !params.strictOrigin &&
+    !hasExplicitEnvAllowlist &&
+    (originHost.endsWith('.run.app') || originHost.endsWith('.pages.dev'))
   ) {
     return true;
   }

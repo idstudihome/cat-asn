@@ -82,6 +82,9 @@ const messages: Record<string, string> = {
   BLOCK_LOCKED:
     'Blok soal sebelumnya sudah dikunci dan tidak dapat diubah lagi.',
   FORBIDDEN: 'Akun ini tidak memiliki izin.',
+  INVALID_PACKAGE: 'Paket yang dipilih tidak dikenali oleh sistem.',
+  AUTH_MISCONFIGURED:
+    'Konfigurasi autentikasi server belum lengkap. Hubungi administrator.',
   INVALID_QUESTION:
     'Format soal belum valid. Periksa opsi, bobot, dan pembahasan.'
 };
@@ -338,24 +341,8 @@ export async function signInWithServerGuard(
   const cleanId = identifier.trim();
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanId);
 
-  // 1. Jika input berupa Email, autentikasi langsung ke Supabase Auth resmi
-  //    (menghindari 401 gateway cat-api saat admin / member masuk dengan email & sandi/kode).
-  if (isEmail) {
-    const { data: directData, error: directErr } =
-      await supabase.auth.signInWithPassword({
-        email: cleanId.toLowerCase(),
-        password
-      });
-    if (!directErr && directData.session?.access_token) {
-      return { accessToken: directData.session.access_token };
-    }
-    throw new Error(
-      'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
-    );
-  }
-
-  // 2. Jika input berupa Nomor HP/WA, selesaikan melalui cat-api auth_login
-  //    agar server mencocokkan nomor WA peserta yang sudah diverifikasi Admin.
+  // Seluruh login (Email maupun Nomor HP/WA) wajib melewati endpoint cat-api auth_login
+  // agar IP rate-limit persisten & lockout 5x gagal berlaku merata tanpa celah bypass klien.
   let usedServerProxy = false;
   try {
     const res = await fetchCatApi(
@@ -403,8 +390,13 @@ export async function signInWithServerGuard(
     if (body.error === 'ORIGIN_NOT_ALLOWED') {
       throw new Error(messages.ORIGIN_NOT_ALLOWED);
     }
+    if (body.error === 'AUTH_MISCONFIGURED') {
+      throw new Error(messages.AUTH_MISCONFIGURED);
+    }
     throw new Error(
-      'Nomor HP/WA atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+      isEmail
+        ? 'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+        : 'Nomor HP/WA atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
     );
   } catch (err) {
     if (err instanceof Error) throw err;
@@ -412,7 +404,9 @@ export async function signInWithServerGuard(
       throw new Error('Gagal menyimpan sesi login. Silakan coba kembali.');
     }
     throw new Error(
-      'Nomor HP/WA atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+      isEmail
+        ? 'Email atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
+        : 'Nomor HP/WA atau Kode Masuk belum sesuai, atau order belum disetujui Admin.'
     );
   }
 }
@@ -446,12 +440,27 @@ export async function submitPublicOrderToServer(payload: {
   }
 }
 
+const SESSION_BOUND_ACTIONS = new Set([
+  'start',
+  'takeover',
+  'save',
+  'submit_batch',
+  'finalize',
+  'advance_block',
+  'sync_draft'
+]);
+
 export async function api<T>(
   action: string,
   data: Record<string, unknown> = {},
   options?: { timeoutMs?: number; signal?: AbortSignal; accessToken?: string }
 ): Promise<T> {
   if (!supabase) throw new Error('Koneksi Supabase belum dikonfigurasi.');
+
+  const scopedData =
+    SESSION_BOUND_ACTIONS.has(action) && !('session_token' in data)
+      ? { ...data, session_token: sessionToken }
+      : data;
 
   const executeRequest = async (accessToken: string): Promise<Response> => {
     try {
@@ -461,7 +470,7 @@ export async function api<T>(
           apikey: key,
           Authorization: `Bearer ${accessToken}`
         },
-        { action, data },
+        { action, data: scopedData },
         options
       );
     } catch (err) {
@@ -473,7 +482,9 @@ export async function api<T>(
         action === 'save' ||
         action === 'submit_batch' ||
         action === 'finalize' ||
-        action === 'start';
+        action === 'start' ||
+        action === 'advance_block' ||
+        action === 'sync_draft';
       if (!isExamMutation) {
         throw new Error(
           isTimeout
@@ -537,6 +548,7 @@ export function safeRandomUUID(): string {
 }
 
 export const writer = safeRandomUUID();
+export const sessionToken = safeRandomUUID();
 
 export function remaining(
   expires: string,

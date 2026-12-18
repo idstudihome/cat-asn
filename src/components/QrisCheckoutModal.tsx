@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Copy,
   MessageCircle,
   QrCode,
+  RefreshCw,
   X
 } from 'lucide-react';
 import {
@@ -14,7 +15,7 @@ import {
   createOrder,
   formatRupiah
 } from '../engine/localCatStorage';
-import { submitPublicOrderToServer } from '../api';
+import { configured, submitPublicOrderToServer } from '../api';
 import type {
   OrderRecord2027,
   PromoConfig2027,
@@ -68,6 +69,21 @@ export default function QrisCheckoutModal({
   const [imgFailed, setImgFailed] = useState(false);
   const [submittedOrder, setSubmittedOrder] =
     useState<OrderRecord2027 | null>(null);
+  const [serverSyncState, setServerSyncState] = useState<
+    'idle' | 'syncing' | 'synced' | 'failed'
+  >('idle');
+  const mountedRef = useRef(true);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const activePkg: SalesPackage2027 =
     salesPackages.find(p => p.id === selectedPkgId) ||
@@ -123,7 +139,33 @@ export default function QrisCheckoutModal({
       // Fallback if clipboard API is restricted
     }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      if (mountedRef.current) setCopied(false);
+      copyTimerRef.current = null;
+    }, 2500);
+  }
+
+  async function syncOrderToServer(order: OrderRecord2027) {
+    if (!configured) {
+      if (mountedRef.current) setServerSyncState('synced');
+      return;
+    }
+    if (mountedRef.current) setServerSyncState('syncing');
+    const ok = await submitPublicOrderToServer({
+      id: order.id,
+      buyerName: order.buyerName,
+      buyerEmail: order.buyerEmail,
+      buyerWhatsapp: order.buyerWhatsapp,
+      packageId: order.packageId,
+      packageTitle: order.packageTitle,
+      amount: order.amount
+    });
+    if (mountedRef.current) {
+      setServerSyncState(ok ? 'synced' : 'failed');
+    }
   }
 
   function handleProceedToPaymentCanvas() {
@@ -153,16 +195,6 @@ export default function QrisCheckoutModal({
       packageTitle: activePkg.title,
       amount: activeDiscountPrice
     });
-    // Kirim order secara realtime ke server Supabase (jika terkonfigurasi)
-    void submitPublicOrderToServer({
-      id: order.id,
-      buyerName: order.buyerName,
-      buyerEmail: order.buyerEmail,
-      buyerWhatsapp: order.buyerWhatsapp,
-      packageId: order.packageId,
-      packageTitle: order.packageTitle,
-      amount: order.amount
-    });
     // Sinkronisasi instan lintas tab (jika Dashboard Admin sedang terbuka di tab lain)
     try {
       if (typeof BroadcastChannel !== 'undefined') {
@@ -176,6 +208,7 @@ export default function QrisCheckoutModal({
     setSubmittedOrder(order);
     onOrderCreated?.(order);
     setStep(2);
+    void syncOrderToServer(order);
   }
 
   function handleConfirmWhatsappClick() {
@@ -472,6 +505,22 @@ export default function QrisCheckoutModal({
                   </button>
                 </div>
               </div>
+
+              {configured && serverSyncState === 'failed' && submittedOrder && (
+                <div className="notice warn" role="status" data-testid="qris-sync-warning">
+                  <span>
+                    Pesanan belum tercatat otomatis di sistem Admin. Kirim ulang atau langsung konfirmasi lewat WhatsApp.
+                  </span>
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    data-testid="qris-retry-sync-btn"
+                    onClick={() => void syncOrderToServer(submittedOrder)}
+                  >
+                    <RefreshCw size={14} /> Kirim Ulang
+                  </button>
+                </div>
+              )}
 
               <a
                 href={waUrl}

@@ -657,7 +657,7 @@ export default function MemberLatihanView({
       if (!startBrowserFallback()) {
         setAudioStatus('error');
         setAudioError(
-          'Browser ini belum mendukung suara sistem. Aktifkan GEMINI_API_KEY untuk audio Gemini 3.8 TTS.'
+          'Browser ini belum mendukung suara sistem dan audio server sedang tidak tersedia.'
         );
       }
       return;
