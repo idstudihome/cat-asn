@@ -155,6 +155,9 @@ describe('Batch 4 — PWA Manifest, Icons, Cloudflare-Safe SW & WCAG 2.2 AA', ()
     fireEvent(window, evt);
 
     const btn = await screen.findByTestId('pwa-install-btn');
+    expect(btn.classList.contains('is-icon-only')).toBe(true);
+    expect(btn.textContent?.trim()).toBe('');
+    expect(btn.getAttribute('aria-label')).toContain('Pasang aplikasi');
     fireEvent.click(btn);
     expect(promptSpy).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => {
@@ -162,14 +165,17 @@ describe('Batch 4 — PWA Manifest, Icons, Cloudflare-Safe SW & WCAG 2.2 AA', ()
     });
   });
 
-  it('shows accessible iOS Safari install guide dialog on iOS devices', () => {
+  it('shows accessible iOS Safari install guide dialog and supports icon-only header mode on iOS', () => {
     const uaGetter = vi
       .spyOn(window.navigator, 'userAgent', 'get')
       .mockReturnValue(
         'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15'
       );
-    render(<PWAInstallButton />);
+    render(<PWAInstallButton compact iconOnly />);
     const iosBtn = screen.getByTestId('pwa-ios-install-btn');
+    expect(iosBtn.classList.contains('is-icon-only')).toBe(true);
+    expect(iosBtn.textContent?.trim()).toBe('');
+    expect(iosBtn.getAttribute('aria-label')).toContain('iPhone');
     fireEvent.click(iosBtn);
 
     const dialog = screen.getByTestId('pwa-ios-guide-dialog');

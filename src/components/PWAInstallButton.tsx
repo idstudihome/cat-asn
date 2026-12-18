@@ -4,15 +4,18 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export interface PWAInstallButtonProps {
   compact?: boolean;
+  iconOnly?: boolean;
   className?: string;
 }
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   compact = false,
+  iconOnly,
   className = ''
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const renderIconOnly = iconOnly ?? compact;
 
   useEffect(() => {
     if (!showIOSGuide) return;
@@ -32,12 +35,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         type="button"
         onClick={() => void install()}
-        className={`pwa-install-btn ${compact ? 'is-compact' : ''} ${className}`.trim()}
+        className={`pwa-install-btn ${compact ? 'is-compact' : ''} ${renderIconOnly ? 'is-icon-only' : ''} ${className}`.trim()}
         aria-label="Pasang aplikasi CAT Siap ASN di perangkat"
+        title="Pasang Aplikasi"
         data-testid="pwa-install-btn"
       >
-        <Download size={15} aria-hidden="true" />
-        <span>{compact ? 'Pasang App' : 'Pasang Aplikasi'}</span>
+        <Download size={renderIconOnly ? 17 : 15} aria-hidden="true" />
+        {!renderIconOnly && (
+          <span>{compact ? 'Pasang App' : 'Pasang Aplikasi'}</span>
+        )}
       </button>
     );
   }
@@ -48,12 +54,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className={`pwa-install-btn is-ios ${compact ? 'is-compact' : ''} ${className}`.trim()}
+          className={`pwa-install-btn is-ios ${compact ? 'is-compact' : ''} ${renderIconOnly ? 'is-icon-only' : ''} ${className}`.trim()}
           aria-label="Panduan pasang aplikasi di iPhone atau iPad"
+          title="Pasang di iPhone/iPad"
           data-testid="pwa-ios-install-btn"
         >
-          <Smartphone size={15} aria-hidden="true" />
-          <span>{compact ? 'Pasang iOS' : 'Pasang di iPhone/iPad'}</span>
+          <Smartphone size={renderIconOnly ? 17 : 15} aria-hidden="true" />
+          {!renderIconOnly && (
+            <span>{compact ? 'Pasang iOS' : 'Pasang di iPhone/iPad'}</span>
+          )}
         </button>
 
         {showIOSGuide && (

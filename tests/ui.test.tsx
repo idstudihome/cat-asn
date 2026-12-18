@@ -514,8 +514,17 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(pwdInput.type).toBe('text');
     fireEvent.click(screen.getByRole('button', { name: 'Tutup login' }));
 
+    const faqSection = screen.getByTestId('home-faq-section');
+    expect(faqSection).toBeTruthy();
+    expect(faqSection.querySelectorAll('.home-faq-card').length).toBe(6);
+    expect(faqSection.textContent).toContain('Pertanyaan Umum');
+    expect(faqSection.textContent).toContain('sesuai CAT BKN terbaru');
+    expect(faqSection.textContent).toContain('bergantian di HP dan laptop');
+
     const footer = screen.getByTestId('single-line-footer');
     expect(footer).toBeTruthy();
+    expect(footer.classList.contains('navy-framed-footer')).toBe(true);
+    expect(footer.textContent).toContain('CAT SIAP ASN');
     expect(footer.textContent).toContain(
       'Latihan dan Tryout terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.'
     );

@@ -72,6 +72,7 @@ import HeroTestimonialCarousel from './components/HeroTestimonialCarousel';
 import PackageCardBanner from './components/PackageCardBanner';
 import PWAInstallButton from './components/PWAInstallButton';
 import BackToTopButton from './components/BackToTopButton';
+import HomeFaqSection from './components/HomeFaqSection';
 import {
   ALL_2027_QUESTIONS,
   PACKAGES_2027
@@ -2165,8 +2166,9 @@ export default function App() {
               )}
             </nav>
 
+            <PWAInstallButton compact iconOnly className="header-pwa-icon-btn" />
+
             <div className="top-actions">
-              <PWAInstallButton compact />
               {!isPremiumUser && (
                 <button
                   type="button"
@@ -2641,55 +2643,15 @@ export default function App() {
                 </section>
               )}
 
-              {/* 4. TESTIMONI & FAQ RINGKAS (KHUSUS HALAMAN PUBLIK) */}
-              {!isPremiumUser && (
-                <>
-                  {renderSpeechBubbleTestimonial(
-                    'dashboard-testimonial-section',
-                    'active-testimonial-card'
-                  )}
+              {/* 4. TESTIMONI (KHUSUS HALAMAN PUBLIK) */}
+              {!isPremiumUser &&
+                renderSpeechBubbleTestimonial(
+                  'dashboard-testimonial-section',
+                  'active-testimonial-card'
+                )}
 
-                  <section
-                    className="compact-faq-section"
-                    aria-label="Pertanyaan umum peserta"
-                  >
-                    <div className="minimal-section-bar">
-                      <div className="minimal-section-title">
-                        <h2>Pertanyaan Umum</h2>
-                      </div>
-                    </div>
-                    <div className="compact-faq-list">
-                      <details className="compact-faq-item">
-                        <summary>
-                          <span>Apakah bisa mencoba soal sebelum membeli paket?</span>
-                          <ChevronDown size={15} strokeWidth={1.75} />
-                        </summary>
-                        <p>
-                          Bisa. Kerjakan 10 soal diagnostik per jalur tes di menu Uji Coba tanpa perlu akun.
-                        </p>
-                      </details>
-                      <details className="compact-faq-item">
-                        <summary>
-                          <span>Bagaimana cara menerima Kode Masuk 8 Angka setelah bayar QRIS?</span>
-                          <ChevronDown size={15} strokeWidth={1.75} />
-                        </summary>
-                        <p>
-                          Setelah memindai QRIS dan mengirim bukti lewat WhatsApp konfirmasi, admin mengaktifkan akun dan mengirimkan kode masuk 8 angka Anda.
-                        </p>
-                      </details>
-                      <details className="compact-faq-item">
-                        <summary>
-                          <span>Apa yang terjadi jika koneksi internet terputus saat tryout?</span>
-                          <ChevronDown size={15} strokeWidth={1.75} />
-                        </summary>
-                        <p>
-                          Jawaban tersimpan otomatis di perangkat dan disinkronkan kembali begitu koneksi pulih.
-                        </p>
-                      </details>
-                    </div>
-                  </section>
-                </>
-              )}
+              {/* 5. PERTANYAAN UMUM BERANDA */}
+              {!isAdminUser && <HomeFaqSection />}
             </>
           )}
 
@@ -3781,12 +3743,19 @@ export default function App() {
 
           {!isExamFullscreen && (
             <footer
-              className="single-line-footer"
+              className="single-line-footer navy-framed-footer"
               data-testid="single-line-footer"
             >
-              <p className="footer-casual-slogan">
-                Latihan dan Tryout terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.
-              </p>
+              <div className="footer-navy-frame-inner">
+                <div className="footer-navy-brand-row">
+                  <span className="footer-navy-brand-title">CAT SIAP ASN</span>
+                  <span className="footer-navy-sep" aria-hidden="true">·</span>
+                  <span className="footer-navy-sub">Persiapan Seleksi CPNS &amp; PPPK</span>
+                </div>
+                <p className="footer-casual-slogan">
+                  Latihan dan Tryout terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.
+                </p>
+              </div>
             </footer>
           )}
         </main>

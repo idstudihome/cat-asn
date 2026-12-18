@@ -13973,3 +13973,282 @@ a.qris-modern-bottom-btn{
     animation:none;
   }
 }
+
+/* ==========================================================================
+   HEADER ICON-ONLY PWA BUTTON · BERANDA PERTANYAAN UMUM · NAVY FRAMED FOOTER
+   ========================================================================== */
+
+.pwa-install-btn.is-icon-only,
+.header-pwa-icon-btn.pwa-install-btn{
+  width:40px;
+  min-width:40px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  gap:0;
+  border-radius:11px;
+  border:1px solid #cbd5e1;
+  background:#ffffff;
+  color:#0a193d;
+  box-shadow:0 2px 6px rgba(10, 25, 61, 0.06);
+  flex-shrink:0;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.pwa-install-btn.is-icon-only:hover,
+.header-pwa-icon-btn.pwa-install-btn:hover{
+  background:#eef2ff;
+  border-color:#93c5fd;
+  color:#0b1e3d;
+  transform:translateY(-1px);
+}
+
+.pwa-install-btn.is-icon-only:focus-visible,
+.header-pwa-icon-btn.pwa-install-btn:focus-visible{
+  outline:3px solid #f59e0b;
+  outline-offset:2px;
+}
+
+@media (pointer: coarse), (max-width: 768px){
+  .pwa-install-btn.is-icon-only,
+  .header-pwa-icon-btn.pwa-install-btn{
+    width:44px;
+    min-width:44px;
+    height:44px;
+    min-height:44px;
+  }
+}
+
+.home-faq-section.compact-faq-section{
+  margin:30px 0 10px;
+  display:grid;
+  gap:16px;
+}
+
+.home-faq-grid.compact-faq-list{
+  display:grid;
+  grid-template-columns:minmax(0, 1fr);
+  gap:12px;
+  align-items:start;
+}
+
+@media (min-width: 860px){
+  .home-faq-grid.compact-faq-list{
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:14px;
+  }
+  .home-faq-card.compact-faq-item summary{
+    min-height:74px;
+  }
+}
+
+.home-faq-card.compact-faq-item{
+  border-radius:16px;
+  background:#ffffff;
+  border:1px solid #dbe4f0;
+  box-shadow:0 2px 10px -6px rgba(10, 25, 61, 0.08);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-faq-card.compact-faq-item:hover{
+  border-color:#93c5fd;
+  box-shadow:0 12px 24px -16px rgba(10, 25, 61, 0.18);
+}
+
+.home-faq-card.compact-faq-item[open]{
+  border-color:#0b1e3d;
+  box-shadow:0 14px 28px -18px rgba(10, 25, 61, 0.24);
+}
+
+.home-faq-card.compact-faq-item summary{
+  min-height:52px;
+  padding:15px 18px;
+  font-size:15px;
+  line-height:1.42;
+  font-weight:750;
+  color:#0a193d;
+}
+
+.home-faq-card.compact-faq-item summary:focus-visible{
+  outline:3px solid #f59e0b;
+  outline-offset:-3px;
+  border-radius:15px;
+}
+
+.home-faq-card.compact-faq-item[open] summary{
+  background:#f8fafc;
+  border-bottom:1px solid #e2e8f0;
+}
+
+.home-faq-card.compact-faq-item p{
+  margin:0;
+  padding:14px 18px 16px;
+  font-size:14.5px;
+  line-height:1.62;
+  color:#334155;
+}
+
+/* Dark Navy Framed Footer with Luminous Rim & Ambient Sweep */
+footer.single-line-footer.navy-framed-footer{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:34px;
+  padding:22px 24px;
+  border-radius:20px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(59, 130, 246, 0.22) 0%, transparent 46%),
+    radial-gradient(circle at 88% 82%, rgba(245, 158, 11, 0.14) 0%, transparent 42%),
+    linear-gradient(135deg, #061224 0%, #0a1d3d 52%, #102a56 100%);
+  border:2px solid #1d3c73;
+  box-shadow:
+    0 0 0 4px rgba(10, 29, 61, 0.08),
+    inset 0 1px 0 rgba(191, 219, 254, 0.24),
+    inset 0 0 0 1px rgba(59, 130, 246, 0.18),
+    0 20px 42px -22px rgba(6, 18, 36, 0.78);
+  color:#f8fafc;
+  text-align:center;
+  overflow:hidden;
+  isolation:isolate;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+footer.single-line-footer.navy-framed-footer::before{
+  content:'';
+  position:absolute;
+  top:0;
+  left:10%;
+  right:10%;
+  height:2px;
+  background:linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(96, 165, 250, 0.65) 28%,
+    rgba(251, 191, 36, 0.85) 50%,
+    rgba(96, 165, 250, 0.65) 72%,
+    transparent 100%
+  );
+  pointer-events:none;
+  z-index:1;
+}
+
+footer.single-line-footer.navy-framed-footer::after{
+  content:'';
+  position:absolute;
+  top:-30%;
+  left:-40%;
+  width:36%;
+  height:160%;
+  background:linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(191, 219, 254, 0.08) 50%,
+    transparent 100%
+  );
+  transform:translate3d(-120%, 0, 0) rotate(18deg);
+  animation:navyFooterSweep 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events:none;
+  z-index:0;
+}
+
+@keyframes navyFooterSweep{
+  0%{
+    transform:translate3d(-120%, 0, 0) rotate(18deg);
+    opacity:0;
+  }
+  18%{
+    opacity:1;
+  }
+  52%{
+    transform:translate3d(420%, 0, 0) rotate(18deg);
+    opacity:0.9;
+  }
+  100%{
+    transform:translate3d(420%, 0, 0) rotate(18deg);
+    opacity:0;
+  }
+}
+
+footer.single-line-footer.navy-framed-footer:hover{
+  border-color:#2b549c;
+  box-shadow:
+    0 0 0 4px rgba(29, 60, 115, 0.14),
+    inset 0 1px 0 rgba(219, 234, 254, 0.34),
+    inset 0 0 0 1px rgba(96, 165, 250, 0.28),
+    0 24px 48px -20px rgba(6, 18, 36, 0.85);
+}
+
+.footer-navy-frame-inner{
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  max-width:780px;
+}
+
+.footer-navy-brand-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  font-size:12.5px;
+  letter-spacing:0.03em;
+  color:#cbd5e1;
+}
+
+.footer-navy-brand-title{
+  font-weight:800;
+  color:#fde68a;
+  letter-spacing:0.06em;
+}
+
+.footer-navy-sep{
+  color:rgba(148, 163, 184, 0.65);
+}
+
+.footer-navy-sub{
+  font-weight:600;
+  color:#cbd5e1;
+}
+
+footer.single-line-footer.navy-framed-footer .footer-casual-slogan{
+  margin:0;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.55;
+  color:#f1f5f9;
+}
+
+@media (max-width: 640px){
+  footer.single-line-footer.navy-framed-footer{
+    margin-top:26px;
+    padding:18px 16px;
+    border-radius:16px;
+  }
+
+  footer.single-line-footer.navy-framed-footer .footer-casual-slogan{
+    font-size:13.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce){
+  footer.single-line-footer.navy-framed-footer::after{
+    animation:none;
+    display:none;
+  }
+}
+
