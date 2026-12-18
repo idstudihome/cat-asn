@@ -40,8 +40,8 @@ function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
       ? {
           'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Headers': strictOrigin
-            ? 'authorization, apikey, content-type'
-            : 'authorization, apikey, content-type, x-cat-function-url',
+            ? 'authorization, apikey, content-type, x-device-id, x-device-label, x-session-token'
+            : 'authorization, apikey, content-type, x-cat-function-url, x-device-id, x-device-label, x-session-token',
           'Access-Control-Allow-Methods': 'POST, OPTIONS'
         }
       : {})
@@ -134,6 +134,18 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   if (auth && auth.trim()) forwardHeaders.Authorization = auth.trim();
   const apiKey = request.headers.get('apikey');
   if (apiKey && apiKey.trim()) forwardHeaders.apikey = apiKey.trim();
+  const deviceId = request.headers.get('x-device-id');
+  if (deviceId && deviceId.trim()) {
+    forwardHeaders['x-device-id'] = deviceId.trim().slice(0, 120);
+  }
+  const deviceLabel = request.headers.get('x-device-label');
+  if (deviceLabel && deviceLabel.trim()) {
+    forwardHeaders['x-device-label'] = deviceLabel.trim().slice(0, 120);
+  }
+  const sessionToken = request.headers.get('x-session-token');
+  if (sessionToken && sessionToken.trim()) {
+    forwardHeaders['x-session-token'] = sessionToken.trim().slice(0, 128);
+  }
 
   try {
     const upstream = await fetch(targetUrl, {

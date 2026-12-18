@@ -117,12 +117,19 @@ function mapRpcError(errorMessage: string): { code: string; status: number } {
     'RATE_LIMIT',
     'LOGIN_LOCKED',
     'EXAM_TIME_EXCEEDED',
-    'BLOCK_LOCKED'
+    'BLOCK_LOCKED',
+    'DEVICE_LIMIT_REACHED',
+    'SESSION_REVOKED_OTHER_DEVICE'
   ];
-  if (code === 'AUTH_REQUIRED') return { code, status: 401 };
+  if (code === 'AUTH_REQUIRED' || code === 'SESSION_REVOKED_OTHER_DEVICE')
+    return { code, status: 401 };
   if (code === 'RATE_LIMIT' || code === 'LOGIN_LOCKED')
     return { code, status: 429 };
-  if (code === 'ACCESS_PENDING' || code === 'FORBIDDEN')
+  if (
+    code === 'ACCESS_PENDING' ||
+    code === 'FORBIDDEN' ||
+    code === 'DEVICE_LIMIT_REACHED'
+  )
     return { code, status: 403 };
   if (code === 'NOT_FOUND') return { code, status: 404 };
   if (
@@ -134,6 +141,26 @@ function mapRpcError(errorMessage: string): { code: string; status: number } {
   }
   if (known.includes(code)) return { code, status: 422 };
   return { code: 'SERVER_ERROR', status: 500 };
+}
+
+function extractDeviceContext(
+  req: Request,
+  data: Record<string, unknown>
+): { deviceId: string; deviceLabel: string; sessionToken: string } {
+  const rawId =
+    req.headers.get('x-device-id') ||
+    (typeof data.device_id === 'string' ? data.device_id : '');
+  const rawLabel =
+    req.headers.get('x-device-label') ||
+    (typeof data.device_label === 'string' ? data.device_label : '');
+  const rawTok =
+    req.headers.get('x-session-token') ||
+    (typeof data.session_token === 'string' ? data.session_token : '');
+  return {
+    deviceId: rawId.trim().slice(0, 120),
+    deviceLabel: rawLabel.trim().slice(0, 120) || 'Perangkat Web',
+    sessionToken: rawTok.trim().slice(0, 128)
+  };
 }
 
 function isOriginAllowed(origin: string, allowList: string[]): boolean {
@@ -182,7 +209,7 @@ Deno.serve(async (req: Request) => {
       ? {
           'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Headers':
-            'authorization, apikey, content-type, x-client-info, x-supabase-api-version',
+            'authorization, apikey, content-type, x-client-info, x-supabase-api-version, x-device-id, x-device-label, x-session-token',
           'Access-Control-Allow-Methods': 'POST, OPTIONS',
           'Access-Control-Max-Age': '86400'
         }
@@ -401,12 +428,52 @@ Deno.serve(async (req: Request) => {
         }
       });
 
+      const deviceCtx = extractDeviceContext(
+        req,
+        body.data as Record<string, unknown>
+      );
+      const effectiveDeviceId =
+        deviceCtx.deviceId || `web-${crypto.randomUUID().slice(0, 16)}`;
+      const loginSessionToken = crypto.randomUUID();
+
+      const { data: deviceData, error: deviceErr } = await client.rpc(
+        'cat_api',
+        {
+          p_actor: signInData.user.id,
+          p_action: 'register_device_login',
+          p_data: {
+            device_id: effectiveDeviceId,
+            device_label: deviceCtx.deviceLabel,
+            session_token: loginSessionToken
+          }
+        }
+      );
+
+      if (deviceErr) {
+        const mapped = mapRpcError(deviceErr.message);
+        if (mapped.code === 'DEVICE_LIMIT_REACHED') {
+          return reply(
+            {
+              error: 'DEVICE_LIMIT_REACHED',
+              message:
+                'Kuota pindah perangkat (3x dalam 30 hari) untuk akun ini sudah habis. Silakan hubungi Admin melalui WhatsApp untuk reset perangkat.'
+            },
+            403
+          );
+        }
+        if (mapped.code !== 'UNKNOWN_ACTION') {
+          return reply({ error: mapped.code }, mapped.status);
+        }
+      }
+
       return reply({
         data: {
           session: {
             access_token: signInData.session.access_token,
             refresh_token: signInData.session.refresh_token
-          }
+          },
+          session_token: loginSessionToken,
+          device_status: deviceData ?? null
         }
       });
     }
@@ -462,6 +529,35 @@ Deno.serve(async (req: Request) => {
       error: authError
     } = await client.auth.getUser(token);
     if (authError || !user) return reply({ error: 'AUTH_REQUIRED' }, 401);
+
+    const deviceCtx = extractDeviceContext(
+      req,
+      body.data as Record<string, unknown>
+    );
+    const { error: devCheckErr } = await client.rpc('cat_api', {
+      p_actor: user.id,
+      p_action: 'check_device_session',
+      p_data: {
+        device_id: deviceCtx.deviceId,
+        session_token: deviceCtx.sessionToken
+      }
+    });
+    if (devCheckErr) {
+      const mapped = mapRpcError(devCheckErr.message);
+      if (mapped.code === 'SESSION_REVOKED_OTHER_DEVICE') {
+        return reply(
+          {
+            error: 'SESSION_REVOKED_OTHER_DEVICE',
+            message:
+              'Sesi Anda dihentikan karena akun ini baru saja masuk dari perangkat lain.'
+          },
+          401
+        );
+      }
+      if (mapped.code !== 'UNKNOWN_ACTION') {
+        return reply({ error: mapped.code }, mapped.status);
+      }
+    }
 
     // 4A. Enhanced profile returning verified_package_ids + package info
     if (body.action === 'profile') {
@@ -685,10 +781,25 @@ Deno.serve(async (req: Request) => {
     }
 
     // 4G. Default RPC pass-through to public.cat_api
+    const rpcData = {
+      ...(body.data as Record<string, unknown>),
+      device_id:
+        (typeof body.data.device_id === 'string' && body.data.device_id.trim()) ||
+        deviceCtx.deviceId,
+      device_label:
+        (typeof body.data.device_label === 'string' &&
+          body.data.device_label.trim()) ||
+        deviceCtx.deviceLabel,
+      session_token:
+        (typeof body.data.session_token === 'string' &&
+          body.data.session_token.trim()) ||
+        deviceCtx.sessionToken
+    };
+
     const { data, error } = await client.rpc('cat_api', {
       p_actor: user.id,
       p_action: body.action,
-      p_data: body.data
+      p_data: rpcData
     });
 
     if (error) {

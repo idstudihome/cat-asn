@@ -28,6 +28,7 @@ import { isPppkTrack } from '../engine/bknCompliance2027';
 import { downloadPracticePdf } from '../engine/practicePdfExport';
 import { loadPracticeProgress } from './MemberLatihanView';
 import PWAInstallButton from './PWAInstallButton';
+import { getDeviceLabel, type ServerProfile } from '../api';
 import type { ExamTextScale } from './SscasnExamView';
 import type {
   Attempt,
@@ -39,6 +40,7 @@ import type {
 export interface MemberAccountViewProps {
   activeUser: ManagedUser2027 | null;
   sessionEmail?: string;
+  serverProfile?: ServerProfile | null;
   isAdmin: boolean;
   orderedPackage: SalesPackage2027 | undefined;
   participant: ParticipantProfile2027;
@@ -88,6 +90,7 @@ const sanitizeWhatsappDigits = (raw: string): string => {
 const MemberAccountView: React.FC<MemberAccountViewProps> = ({
   activeUser,
   sessionEmail,
+  serverProfile,
   isAdmin,
   orderedPackage,
   participant,
@@ -383,6 +386,34 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
               <dt>Paket yang Diorder</dt>
               <dd>{meta.packageTitle}</dd>
             </div>
+            <div>
+              <dt>Perangkat Aktif</dt>
+              <dd data-testid="account-device-status">
+                {isAdmin || serverProfile?.device_unlimited
+                  ? 'Bebas Batas Perangkat (Admin/Owner)'
+                  : serverProfile?.active_device_label || getDeviceLabel()}
+              </dd>
+            </div>
+            {!(isAdmin || serverProfile?.device_unlimited) && (
+              <div>
+                <dt>Kuota Pindah (30 Hari)</dt>
+                <dd
+                  className="tabular-nums"
+                  data-testid="account-device-quota"
+                >
+                  {serverProfile?.device_switch_count ??
+                    activeUser?.deviceSwitchCount ??
+                    0}{' '}
+                  / {serverProfile?.device_switch_limit ?? 3} terpakai (sisa{' '}
+                  {serverProfile?.device_switch_remaining ??
+                    Math.max(
+                      0,
+                      3 - (activeUser?.deviceSwitchCount ?? 0)
+                    )}
+                  x)
+                </dd>
+              </div>
+            )}
             {displayCode && (
               <div>
                 <dt>Kode Masuk Pribadi</dt>

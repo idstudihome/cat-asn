@@ -42,6 +42,11 @@ create table if not exists cat_private.users(
 
 alter table cat_private.users add column if not exists login_code_hash text;
 alter table cat_private.users add column if not exists active_session_token text;
+alter table cat_private.users add column if not exists active_device_id text;
+alter table cat_private.users add column if not exists active_device_label text;
+alter table cat_private.users add column if not exists device_switch_count integer not null default 0;
+alter table cat_private.users add column if not exists device_switch_window_start timestamptz;
+alter table cat_private.users add column if not exists last_device_switch_at timestamptz;
 
 -- Tabel bank soal & kunci jawaban/pembahasan (terisolasi di cat_private)
 create table if not exists cat_private.questions(
@@ -213,9 +218,23 @@ create unique index if not exists idx_attempts_idempotency_key on cat_private.at
 -- 5. Indeks (identifier, attempted_at DESC) pada cat_private.login_attempts untuk pengecekan lockout cepat
 create index if not exists idx_login_attempts_identifier_attempted on cat_private.login_attempts(identifier, attempted_at desc);
 
+-- Tabel riwayat perangkat per pengguna (Model Hybrid: 1 perangkat aktif + 3x/30 hari)
+create table if not exists cat_private.user_devices(
+  user_id uuid not null references cat_private.users(id) on delete cascade,
+  device_id text not null,
+  device_label text not null default 'Perangkat Web',
+  first_seen_at timestamptz not null default clock_timestamp(),
+  last_seen_at timestamptz not null default clock_timestamp(),
+  revoked_at timestamptz,
+  primary key(user_id, device_id)
+);
+
+create index if not exists idx_user_devices_user_last_seen on cat_private.user_devices(user_id, last_seen_at desc);
+
 -- D. KEBIJAKAN ROW LEVEL SECURITY (RLS) KETAT & TEROPTIMASI
 alter table public.exam_attempts enable row level security;
 alter table cat_private.users enable row level security;
+alter table cat_private.user_devices enable row level security;
 alter table cat_private.questions enable row level security;
 alter table cat_private.packages enable row level security;
 alter table cat_private.attempts enable row level security;
@@ -225,6 +244,9 @@ alter table cat_private.rate_limits enable row level security;
 alter table cat_private.active_sessions enable row level security;
 alter table cat_private.login_attempts enable row level security;
 alter table cat_private.ip_rate_limits enable row level security;
+
+revoke all on table cat_private.user_devices from public, anon, authenticated;
+grant all on table cat_private.user_devices to service_role;
 
 -- Tolak INSERT, UPDATE, DELETE langsung dari browser pada public.exam_attempts
 revoke all on table public.exam_attempts from public, anon, authenticated;
@@ -784,9 +806,166 @@ begin
  return jsonb_build_object('id',a.id,'package_id',a.package_id,'title',a.title,'mode',a.mode,'status',a.status,'exam_track',v_track,'cpns_formation',case when v_track='PPPK' then null else a.formation_category end,'pppk_teknis_mode',case when v_track='PPPK' then coalesce(a.pppk_teknis_mode,'BINARY_5_0') else null end,'exam_blocks',a.exam_blocks,'active_block_index',case when a.exam_blocks is not null then a.active_block_index else null end,'started_at',a.started_at,'expires_at',a.expires_at,'server_now',clock_timestamp(),'revision',a.revision,'questions',qs,'answers',a.answers,'flags',a.flags,'telemetry',a.telemetry,'idempotency_key',a.idempotency_key,'bank_version',v_bank_ver,'result',a.result,'official_format',a.official_format);
 end $$;
 
+create or replace function cat_private.assert_member_device_session(
+  p_actor uuid,
+  p_device_id text,
+  p_session_token text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  u record;
+  v_dev_id text;
+  v_tok text;
+  v_now timestamptz := clock_timestamp();
+  v_count integer := 0;
+  v_win_start timestamptz;
+begin
+  if p_actor is null then raise exception 'AUTH_REQUIRED'; end if;
+  select id, role, enabled, active_device_id, active_device_label, active_session_token, device_switch_count, device_switch_window_start
+    into u from cat_private.users where id = p_actor;
+  if not found then
+    return jsonb_build_object('ok', true, 'unlimited', false, 'unregistered', true);
+  end if;
+  if u.role in ('owner', 'admin') then
+    return jsonb_build_object('ok', true, 'unlimited', true, 'role', u.role);
+  end if;
+  if nullif(trim(coalesce(u.active_device_id, '')), '') is null then
+    return jsonb_build_object('ok', true, 'unlimited', false, 'role', u.role, 'bound', false);
+  end if;
+  v_dev_id := left(nullif(trim(coalesce(p_device_id, '')), ''), 120);
+  v_tok := left(nullif(trim(coalesce(p_session_token, '')), ''), 128);
+  if v_dev_id is null or v_dev_id <> u.active_device_id then
+    raise exception 'SESSION_REVOKED_OTHER_DEVICE';
+  end if;
+  if nullif(trim(coalesce(u.active_session_token, '')), '') is not null and coalesce(v_tok, '') <> u.active_session_token then
+    raise exception 'SESSION_REVOKED_OTHER_DEVICE';
+  end if;
+  v_count := coalesce(u.device_switch_count, 0);
+  v_win_start := u.device_switch_window_start;
+  if v_win_start is not null and v_win_start <= v_now - interval '30 days' then
+    v_count := 0;
+    v_win_start := null;
+  end if;
+  return jsonb_build_object(
+    'ok', true,
+    'unlimited', false,
+    'role', u.role,
+    'bound', true,
+    'device_id', u.active_device_id,
+    'device_label', coalesce(u.active_device_label, 'Perangkat Web'),
+    'switch_count', v_count,
+    'switch_limit', 3,
+    'remaining_switches', greatest(0, 3 - v_count),
+    'window_reset_at', case when v_win_start is not null then v_win_start + interval '30 days' else null end
+  );
+end $$;
+
+create or replace function cat_private.register_device_login(
+  p_actor uuid,
+  p_device_id text,
+  p_device_label text,
+  p_session_token text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  u record;
+  v_dev_id text;
+  v_dev_label text;
+  v_tok text;
+  v_now timestamptz := clock_timestamp();
+  v_count integer := 0;
+  v_win_start timestamptz;
+  v_last_switch timestamptz;
+  v_switched boolean := false;
+  v_prev_device_label text := null;
+begin
+  if p_actor is null then raise exception 'AUTH_REQUIRED'; end if;
+  v_dev_id := left(nullif(trim(coalesce(p_device_id, '')), ''), 120);
+  v_dev_label := left(coalesce(nullif(trim(coalesce(p_device_label, '')), ''), 'Perangkat Web'), 120);
+  v_tok := left(nullif(trim(coalesce(p_session_token, '')), ''), 128);
+  if v_dev_id is null or v_tok is null then raise exception 'INVALID_REQUEST'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('device:' || p_actor::text, 0));
+  insert into cat_private.users(id) values(p_actor) on conflict do nothing;
+  select id, role, enabled, active_session_token, active_device_id, active_device_label, device_switch_count, device_switch_window_start, last_device_switch_at
+    into u from cat_private.users where id = p_actor for update;
+
+  if u.role in ('owner', 'admin') then
+    insert into cat_private.user_devices(user_id, device_id, device_label, first_seen_at, last_seen_at, revoked_at)
+    values (p_actor, v_dev_id, v_dev_label, v_now, v_now, null)
+    on conflict (user_id, device_id) do update
+      set device_label = excluded.device_label, last_seen_at = v_now, revoked_at = null;
+    return jsonb_build_object(
+      'allowed', true, 'unlimited', true, 'role', u.role, 'switched', false,
+      'previous_device_label', null, 'switch_count', 0, 'switch_limit', null,
+      'remaining_switches', null, 'window_reset_at', null,
+      'device_id', v_dev_id, 'device_label', v_dev_label
+    );
+  end if;
+
+  v_count := coalesce(u.device_switch_count, 0);
+  v_win_start := u.device_switch_window_start;
+  v_last_switch := u.last_device_switch_at;
+  if v_win_start is not null and v_win_start <= v_now - interval '30 days' then
+    v_count := 0;
+    v_win_start := null;
+  end if;
+
+  if nullif(trim(coalesce(u.active_device_id, '')), '') is null then
+    v_switched := false;
+  elsif u.active_device_id = v_dev_id then
+    v_switched := false;
+  else
+    if v_count >= 3 then raise exception 'DEVICE_LIMIT_REACHED'; end if;
+    v_switched := true;
+    v_prev_device_label := coalesce(nullif(trim(coalesce(u.active_device_label, '')), ''), 'Perangkat sebelumnya');
+    v_count := v_count + 1;
+    if v_win_start is null then v_win_start := v_now; end if;
+    v_last_switch := v_now;
+    update cat_private.user_devices set revoked_at = v_now
+     where user_id = p_actor and device_id <> v_dev_id and revoked_at is null;
+    insert into cat_private.audit(actor, action, detail)
+    values (p_actor, 'device_switch', jsonb_build_object('previous_device_label', v_prev_device_label, 'new_device_label', v_dev_label, 'switch_count', v_count));
+  end if;
+
+  update cat_private.users
+     set active_session_token = v_tok,
+         active_device_id = v_dev_id,
+         active_device_label = v_dev_label,
+         device_switch_count = v_count,
+         device_switch_window_start = v_win_start,
+         last_device_switch_at = v_last_switch
+   where id = p_actor;
+
+  insert into cat_private.user_devices(user_id, device_id, device_label, first_seen_at, last_seen_at, revoked_at)
+  values (p_actor, v_dev_id, v_dev_label, v_now, v_now, null)
+  on conflict (user_id, device_id) do update
+    set device_label = excluded.device_label, last_seen_at = v_now, revoked_at = null;
+
+  insert into cat_private.active_sessions(user_id, session_token, writer, updated_at)
+  values (p_actor, v_tok, gen_random_uuid(), v_now)
+  on conflict (user_id) do update set session_token = excluded.session_token, updated_at = v_now;
+
+  return jsonb_build_object(
+    'allowed', true, 'unlimited', false, 'role', u.role, 'switched', v_switched,
+    'previous_device_label', v_prev_device_label, 'switch_count', v_count, 'switch_limit', 3,
+    'remaining_switches', greatest(0, 3 - v_count), 'window_start', v_win_start,
+    'window_reset_at', case when v_win_start is not null then v_win_start + interval '30 days' else null end,
+    'device_id', v_dev_id, 'device_label', v_dev_label
+  );
+end $$;
+
 create or replace function public.cat_api(p_actor uuid,p_action text,p_data jsonb default '{}') returns jsonb language plpgsql security definer set search_path='' as $$
 declare
-  u cat_private.users;
+  u record;
   a cat_private.attempts;
   p cat_private.packages;
   aid uuid;
@@ -801,6 +980,7 @@ declare
   v_writer uuid;
   ids text[];
   target uuid;
+  v_target_role text;
   v_idem text;
   v_batch_answers jsonb;
   v_new_answers jsonb;
@@ -851,8 +1031,17 @@ begin
 
  if p_actor is null then raise exception 'AUTH_REQUIRED'; end if;
  insert into cat_private.users(id) values(p_actor) on conflict do nothing;
- select id, role, enabled, login_code_hash, active_session_token, created_at into u from cat_private.users where id=p_actor;
- if p_action='profile' then return jsonb_build_object('role',u.role,'enabled',u.enabled); end if;
+ select id, role, enabled, login_code_hash, active_session_token, active_device_id, active_device_label, device_switch_count, device_switch_window_start, created_at into u from cat_private.users where id=p_actor;
+ if p_action='register_device_login' then
+  return cat_private.register_device_login(p_actor, p_data->>'device_id', p_data->>'device_label', p_data->>'session_token');
+ end if;
+ if p_action='check_device_session' then
+  return cat_private.assert_member_device_session(p_actor, p_data->>'device_id', p_data->>'session_token');
+ end if;
+ if p_action='profile' then
+  perform cat_private.assert_member_device_session(p_actor, p_data->>'device_id', p_data->>'session_token');
+  return jsonb_build_object('role',u.role,'enabled',u.enabled);
+ end if;
  if not u.enabled then raise exception 'ACCESS_PENDING'; end if;
 
  insert into cat_private.rate_limits values(p_actor,clock_timestamp(),1)
@@ -861,6 +1050,10 @@ begin
        window_at=case when cat_private.rate_limits.window_at<clock_timestamp()-interval '1 minute' then clock_timestamp() else cat_private.rate_limits.window_at end
    returning rate_limits.hits into hits;
  if hits>180 then raise exception 'RATE_LIMIT'; end if;
+
+ if p_action in ('packages','package_manifest','history','start','submit_batch','get','save','finalize','takeover','advance_block','sync_draft') then
+  perform cat_private.assert_member_device_session(p_actor, p_data->>'device_id', p_data->>'session_token');
+ end if;
 
  if p_action='packages' then
   return coalesce((
@@ -907,10 +1100,12 @@ begin
   end if;
 
   v_session_tok := coalesce(nullif(trim(coalesce(p_data->>'session_token','')), ''), v_writer::text);
-  -- Catat Single Active Session Lock pada tabel active_sessions & kolom users.active_session_token
-  update cat_private.users
-     set active_session_token = v_session_tok
-   where id = p_actor;
+  if nullif(trim(coalesce(u.active_device_id, '')), '') is null then
+    -- Catat Single Active Session Lock pada tabel active_sessions & kolom users.active_session_token
+    update cat_private.users
+       set active_session_token = v_session_tok
+     where id = p_actor;
+  end if;
 
   insert into cat_private.active_sessions(user_id, session_token, writer, updated_at)
   values (p_actor, v_session_tok, v_writer, clock_timestamp())
@@ -1103,7 +1298,9 @@ begin
   if p_action='takeover' then
     v_session_tok := coalesce(nullif(trim(coalesce(p_data->>'session_token','')), ''), v_writer::text);
     update cat_private.attempts set writer=v_writer where id=a.id;
-    update cat_private.users set active_session_token=v_session_tok where id=p_actor;
+    if nullif(trim(coalesce(u.active_device_id, '')), '') is null then
+      update cat_private.users set active_session_token=v_session_tok where id=p_actor;
+    end if;
     insert into cat_private.active_sessions(user_id, session_token, writer, updated_at)
     values (p_actor, v_session_tok, v_writer, clock_timestamp())
     on conflict (user_id) do update set session_token=excluded.session_token, writer=excluded.writer, updated_at=clock_timestamp();
@@ -1256,6 +1453,25 @@ begin
   update cat_private.users set enabled=(p_data->>'enabled')::bool where id=target;
   insert into cat_private.audit(actor,action,detail) values(p_actor,p_action,jsonb_build_object('target',target,'enabled',p_data->'enabled'));
   return jsonb_build_object('ok',true);
+ end if;
+ if p_action='admin_reset_device' then
+  target := nullif(trim(coalesce(p_data->>'user_id', '')), '')::uuid;
+  if target is null then raise exception 'INVALID_REQUEST'; end if;
+  select role into v_target_role from cat_private.users where id = target;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if target = p_actor or v_target_role <> 'participant' then raise exception 'PROTECTED_USER'; end if;
+  update cat_private.users
+     set active_device_id = null,
+         active_device_label = null,
+         device_switch_count = 0,
+         device_switch_window_start = null,
+         last_device_switch_at = null,
+         active_session_token = null
+   where id = target;
+  delete from cat_private.user_devices where user_id = target;
+  delete from cat_private.active_sessions where user_id = target;
+  insert into cat_private.audit(actor,action,detail) values(p_actor,p_action,jsonb_build_object('target',target,'reset',true));
+  return jsonb_build_object('ok',true,'user_id',target,'reset',true);
  end if;
  raise exception 'UNKNOWN_ACTION';
 end $$;

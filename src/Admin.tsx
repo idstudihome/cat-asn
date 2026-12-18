@@ -22,6 +22,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Tag,
   Upload,
@@ -66,6 +67,7 @@ import {
   getTestimonials,
   regenerateUserLoginCode,
   rejectOrder,
+  resetUserDeviceQuota,
   saveManagedUsers,
   savePromoConfig,
   savePublicContent,
@@ -1839,6 +1841,34 @@ export default function Admin({
                         )}
                       </div>
                     </div>
+
+                    <div className="admin-order-meta-row">
+                      <div className="admin-order-meta-item">
+                        <small>PERANGKAT AKTIF</small>
+                        <span>
+                          {u.role === 'admin' || u.deviceUnlimited
+                            ? 'Bebas Batas Perangkat (Admin/Owner)'
+                            : u.activeDeviceLabel || 'Belum login perangkat'}
+                        </span>
+                      </div>
+                      <div className="admin-order-meta-item">
+                        <small>KUOTA PINDAH (30 HARI)</small>
+                        {u.role === 'admin' || u.deviceUnlimited ? (
+                          <span className="pill pg-pass">Tanpa Batas</span>
+                        ) : (
+                          <span className="code-badge-inline tabular-nums">
+                            <span>
+                              {u.deviceSwitchCount ?? 0}/
+                              {u.deviceSwitchLimit ?? 3}x
+                            </span>
+                            {(u.deviceSwitchCount ?? 0) >=
+                              (u.deviceSwitchLimit ?? 3) && (
+                              <span className="pill pg-fail">Kuota Penuh</span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   <div className="admin-user-card-actions">
@@ -1900,6 +1930,34 @@ export default function Admin({
                       >
                         <MessageCircle size={13} /> WA Customer
                       </a>
+                    )}
+                    {u.role !== 'admin' && (
+                      <button
+                        type="button"
+                        className="btn secondary small"
+                        data-testid={`admin-reset-device-${u.id}`}
+                        onClick={() => {
+                          if (useRemoteAdminApi) {
+                            void task(async () => {
+                              await api('admin_reset_device', {
+                                user_id: u.id
+                              });
+                              await syncOrdersAndUsers(true);
+                              setNote(
+                                `Perangkat aktif & kuota pindah perangkat ${u.name} berhasil direset (0/3).`
+                              );
+                            });
+                            return;
+                          }
+                          const res = resetUserDeviceQuota(u.id);
+                          setManagedUsers(res.users);
+                          setNote(
+                            `Perangkat aktif & kuota pindah perangkat ${res.user.name} berhasil direset (0/3).`
+                          );
+                        }}
+                      >
+                        <Smartphone size={13} /> Reset Perangkat
+                      </button>
                     )}
                     {u.role !== 'admin' && (
                       <button

@@ -86,8 +86,124 @@ const messages: Record<string, string> = {
   AUTH_MISCONFIGURED:
     'Konfigurasi autentikasi server belum lengkap. Hubungi administrator.',
   INVALID_QUESTION:
-    'Format soal belum valid. Periksa opsi, bobot, dan pembahasan.'
+    'Format soal belum valid. Periksa opsi, bobot, dan pembahasan.',
+  DEVICE_LIMIT_REACHED:
+    'Kuota pindah perangkat (3x dalam 30 hari) untuk akun ini sudah habis. Hubungi Admin melalui WhatsApp untuk reset perangkat.',
+  SESSION_REVOKED_OTHER_DEVICE:
+    'Sesi Anda dihentikan karena akun baru saja masuk dari perangkat lain.'
 };
+
+export class CatApiError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = 'CatApiError';
+    this.code = code;
+  }
+}
+
+export type DeviceSessionStatus = {
+  allowed: boolean;
+  unlimited: boolean;
+  role?: string;
+  switched?: boolean;
+  previous_device_label?: string | null;
+  switch_count?: number;
+  switch_limit?: number | null;
+  remaining_switches?: number | null;
+  window_reset_at?: string | null;
+  device_id?: string;
+  device_label?: string;
+};
+
+const DEVICE_ID_STORAGE_KEY = 'cat_siap_asn_device_id';
+const SESSION_TOKEN_STORAGE_KEY = 'cat_siap_asn_session_token';
+let memoryDeviceId = '';
+let memorySessionToken = '';
+
+export function getOrCreateDeviceId(): string {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY)?.trim();
+      if (existing && existing.length >= 8) {
+        return existing.slice(0, 120);
+      }
+      const created = safeRandomUUID();
+      window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, created);
+      return created;
+    } catch {
+      // Fallback ke memory if localStorage unavailable
+    }
+  }
+  if (!memoryDeviceId) {
+    memoryDeviceId = safeRandomUUID();
+  }
+  return memoryDeviceId;
+}
+
+export function getDeviceLabel(): string {
+  if (typeof navigator === 'undefined') return 'Perangkat Web';
+  const ua = navigator.userAgent || '';
+  const os = /Android/i.test(ua)
+    ? 'Android'
+    : /iPhone/i.test(ua)
+      ? 'iPhone'
+      : /iPad/i.test(ua)
+        ? 'iPad'
+        : /Windows/i.test(ua)
+          ? 'Windows'
+          : /Macintosh|Mac OS X/i.test(ua)
+            ? 'Mac'
+            : /Linux/i.test(ua)
+              ? 'Linux'
+              : 'Perangkat';
+  const browser = /Edg\//i.test(ua)
+    ? 'Edge'
+    : /OPR\//i.test(ua)
+      ? 'Opera'
+      : /Firefox\//i.test(ua)
+        ? 'Firefox'
+        : /Chrome\//i.test(ua)
+          ? 'Chrome'
+          : /Safari\//i.test(ua)
+            ? 'Safari'
+            : 'Browser';
+  return `${os} · ${browser}`.slice(0, 120);
+}
+
+export function getActiveSessionToken(): string {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const stored = window.localStorage
+        .getItem(SESSION_TOKEN_STORAGE_KEY)
+        ?.trim();
+      if (stored) return stored.slice(0, 128);
+    } catch {
+      // Ignore storage error
+    }
+  }
+  return memorySessionToken || sessionToken;
+}
+
+export function setActiveSessionToken(token: string): void {
+  const clean = (token || '').trim().slice(0, 128);
+  memorySessionToken = clean;
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      if (clean) {
+        window.localStorage.setItem(SESSION_TOKEN_STORAGE_KEY, clean);
+      } else {
+        window.localStorage.removeItem(SESSION_TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }
+}
+
+export function clearActiveSessionToken(): void {
+  setActiveSessionToken('');
+}
 
 export const API_REQUEST_TIMEOUT_MS = 15000;
 const JWT_REFRESH_BUFFER_SECONDS = 90;
@@ -223,7 +339,30 @@ async function fetchCatApi(
   }
 }
 
+export function isDeviceLimitError(err: unknown): boolean {
+  if (err instanceof CatApiError && err.code === 'DEVICE_LIMIT_REACHED') {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return (
+    msg.includes('DEVICE_LIMIT_REACHED') ||
+    msg.includes('Kuota pindah perangkat')
+  );
+}
+
+export function isSessionRevokedOtherDeviceError(err: unknown): boolean {
+  if (err instanceof CatApiError && err.code === 'SESSION_REVOKED_OTHER_DEVICE') {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return (
+    msg.includes('SESSION_REVOKED_OTHER_DEVICE') ||
+    msg.includes('masuk dari perangkat lain')
+  );
+}
+
 export function isAuthRequiredError(err: unknown): boolean {
+  if (isSessionRevokedOtherDeviceError(err)) return true;
   const msg = err instanceof Error ? err.message : String(err || '');
   return (
     msg.includes('AUTH_REQUIRED') ||
@@ -328,38 +467,58 @@ export type ServerProfile = {
   login_code?: string;
   approved_at?: string | null;
   verified_package_ids?: string[];
+  active_device_label?: string;
+  device_switch_count?: number;
+  device_switch_limit?: number | null;
+  device_switch_remaining?: number | null;
+  device_window_reset_at?: string | null;
+  device_unlimited?: boolean;
 };
 
 export async function signInWithServerGuard(
   identifier: string,
   password: string
-): Promise<{ accessToken: string }> {
+): Promise<{ accessToken: string; deviceStatus: DeviceSessionStatus | null }> {
   if (!supabase || !configured || !key) {
     throw new Error('Layanan autentikasi sedang dalam pemeliharaan sistem.');
   }
 
   const cleanId = identifier.trim();
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanId);
+  const deviceId = getOrCreateDeviceId();
+  const deviceLabel = getDeviceLabel();
 
   // Seluruh login (Email maupun Nomor HP/WA) wajib melewati endpoint cat-api auth_login
-  // agar IP rate-limit persisten & lockout 5x gagal berlaku merata tanpa celah bypass klien.
+  // agar IP rate-limit persisten, lockout 5x gagal, & Hybrid Single-Device Lock berlaku merata.
   let usedServerProxy = false;
   try {
     const res = await fetchCatApi(
       {
         'Content-Type': 'application/json',
         apikey: key,
-        Authorization: `Bearer ${key}`
+        Authorization: `Bearer ${key}`,
+        'X-Device-Id': deviceId,
+        'X-Device-Label': deviceLabel
       },
       {
         action: 'auth_login',
-        data: { identifier: cleanId, password }
+        data: {
+          identifier: cleanId,
+          password,
+          device_id: deviceId,
+          device_label: deviceLabel
+        }
       }
     );
     const text = await res.text().catch(() => '');
     let body: {
       error?: string;
-      data?: { session?: { access_token?: string; refresh_token?: string } };
+      message?: string;
+      data?: {
+        session?: { access_token?: string; refresh_token?: string };
+        session_token?: string;
+        device_status?: DeviceSessionStatus | null;
+      };
     } = {};
     try {
       body = text ? (JSON.parse(text) as typeof body) : {};
@@ -373,6 +532,9 @@ export async function signInWithServerGuard(
       body.data?.session?.refresh_token
     ) {
       usedServerProxy = true;
+      if (body.data.session_token) {
+        setActiveSessionToken(body.data.session_token);
+      }
       const { data: setData, error: setErr } = await supabase.auth.setSession({
         access_token: body.data.session.access_token,
         refresh_token: body.data.session.refresh_token
@@ -380,18 +542,25 @@ export async function signInWithServerGuard(
       if (setErr) throw setErr;
       return {
         accessToken:
-          setData.session?.access_token || body.data.session.access_token
+          setData.session?.access_token || body.data.session.access_token,
+        deviceStatus: body.data.device_status ?? null
       };
     }
 
+    if (body.error === 'DEVICE_LIMIT_REACHED') {
+      throw new CatApiError(
+        body.message || messages.DEVICE_LIMIT_REACHED,
+        'DEVICE_LIMIT_REACHED'
+      );
+    }
     if (body.error === 'LOGIN_LOCKED' || res.status === 429) {
-      throw new Error(messages.LOGIN_LOCKED);
+      throw new CatApiError(messages.LOGIN_LOCKED, 'LOGIN_LOCKED');
     }
     if (body.error === 'ORIGIN_NOT_ALLOWED') {
-      throw new Error(messages.ORIGIN_NOT_ALLOWED);
+      throw new CatApiError(messages.ORIGIN_NOT_ALLOWED, 'ORIGIN_NOT_ALLOWED');
     }
     if (body.error === 'AUTH_MISCONFIGURED') {
-      throw new Error(messages.AUTH_MISCONFIGURED);
+      throw new CatApiError(messages.AUTH_MISCONFIGURED, 'AUTH_MISCONFIGURED');
     }
     throw new Error(
       isEmail
@@ -457,9 +626,13 @@ export async function api<T>(
 ): Promise<T> {
   if (!supabase) throw new Error('Koneksi Supabase belum dikonfigurasi.');
 
+  const activeTok = getActiveSessionToken();
+  const deviceId = getOrCreateDeviceId();
+  const deviceLabel = getDeviceLabel();
+
   const scopedData =
     SESSION_BOUND_ACTIONS.has(action) && !('session_token' in data)
-      ? { ...data, session_token: sessionToken }
+      ? { ...data, session_token: activeTok }
       : data;
 
   const executeRequest = async (accessToken: string): Promise<Response> => {
@@ -468,7 +641,10 @@ export async function api<T>(
         {
           'Content-Type': 'application/json',
           apikey: key,
-          Authorization: `Bearer ${accessToken}`
+          Authorization: `Bearer ${accessToken}`,
+          'X-Device-Id': deviceId,
+          'X-Device-Label': deviceLabel,
+          'X-Session-Token': activeTok
         },
         { action, data: scopedData },
         options
@@ -503,31 +679,45 @@ export async function api<T>(
   let accessToken =
     options?.accessToken?.trim() || (await getFreshAccessToken(false));
   let response = await executeRequest(accessToken);
+  let text = await response.text();
+  let body: { error?: string; message?: string; data?: unknown } = {};
+  try {
+    body = text ? (JSON.parse(text) as typeof body) : {};
+  } catch {
+    body = {};
+  }
 
   // If a long CAT exam (100-130m) outlived the 60m access token, refresh once and retry transparently
-  if (response.status === 401) {
+  // EXCEPT when session was revoked by login on another device (401 SESSION_REVOKED_OTHER_DEVICE).
+  if (
+    response.status === 401 &&
+    body.error !== 'SESSION_REVOKED_OTHER_DEVICE'
+  ) {
     try {
       accessToken = await getFreshAccessToken(true);
       response = await executeRequest(accessToken);
+      text = await response.text();
+      body = text ? (JSON.parse(text) as typeof body) : {};
     } catch {
       // Keep original 401 response for standard AUTH_REQUIRED handling below
     }
   }
 
-  const text = await response.text();
-  let body: { error?: string; data?: unknown } = {};
-  try {
-    body = text ? (JSON.parse(text) as { error?: string; data?: unknown }) : {};
-  } catch {
-    body = {};
-  }
   if (!response.ok) {
-    if (response.status === 401 && !body.error) {
-      throw new Error(messages.AUTH_REQUIRED);
+    if (body.error === 'SESSION_REVOKED_OTHER_DEVICE') {
+      throw new CatApiError(
+        body.message || messages.SESSION_REVOKED_OTHER_DEVICE,
+        'SESSION_REVOKED_OTHER_DEVICE'
+      );
     }
-    throw new Error(
+    if (response.status === 401 && !body.error) {
+      throw new CatApiError(messages.AUTH_REQUIRED, 'AUTH_REQUIRED');
+    }
+    throw new CatApiError(
       (body.error && messages[body.error]) ||
-        `Permintaan belum berhasil (${body.error || response.status}).`
+        body.message ||
+        `Permintaan belum berhasil (${body.error || response.status}).`,
+      body.error
     );
   }
   if (!('data' in body))

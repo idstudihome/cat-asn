@@ -364,6 +364,8 @@ progress::-moz-progress-bar{border-radius:99px;background:var(--brand)}
 .modal .brand-icon{width:46px;height:46px}
 .modal [role=status]{margin-top:10px;color:#0b6b47;font-size:12px}
 .form-error{margin-top:10px;color:var(--bad)!important;font-size:12px}
+.form-error-stack{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.form-error-stack .form-error{margin-top:0}
 .instruction-list{margin:14px 0;padding-left:20px;color:#31405f;font-size:13px;line-height:1.75}
 .instruction-list li{margin-bottom:10px}
 

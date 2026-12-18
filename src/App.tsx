@@ -35,10 +35,13 @@ import {
 } from 'lucide-react';
 import {
   api,
+  clearActiveSessionToken,
   supabase,
   configured,
   isAuthRequiredError,
+  isDeviceLimitError,
   isProdMode,
+  isSessionRevokedOtherDeviceError,
   writer,
   safeRandomUUID,
   signInWithServerGuard,
@@ -403,7 +406,24 @@ export default function App() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Terjadi kesalahan. Coba kembali.');
+      if (isSessionRevokedOtherDeviceError(e)) {
+        clearActiveSessionToken();
+        setProfile(null);
+        setSession(null);
+        setLocalRole(null);
+        setActiveUser(null);
+        setAttempt(null);
+        setConfirmFinish(false);
+        clearActiveExamResume();
+        void exitAppFullscreen();
+        if (supabase) {
+          void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        }
+        setPage('home');
+      }
+      setError(
+        e instanceof Error ? e.message : 'Terjadi kesalahan. Coba kembali.'
+      );
     } finally {
       actionLock.current = false;
       setBusy(false);
@@ -483,9 +503,12 @@ export default function App() {
         })
         .catch(async e => {
           if (!live) return;
-          if (isAuthRequiredError(e)) {
+          if (isAuthRequiredError(e) || isSessionRevokedOtherDeviceError(e)) {
+            clearActiveSessionToken();
             setProfile(null);
             setSession(null);
+            setActiveUser(null);
+            setLocalRole(null);
             if (supabase) {
               try {
                 await supabase.auth.signOut({ scope: 'local' });
@@ -1640,6 +1663,7 @@ export default function App() {
     syncAbortRef.current = null;
     saveQueueRef.current.cancel();
     saveQueueRef.current = createSerializedSaveQueue();
+    clearActiveSessionToken();
     setLocalVipRole(null);
     setLocalRole(null);
     setActiveUser(null);
@@ -3648,6 +3672,7 @@ export default function App() {
             <MemberAccountView
               activeUser={activeUser}
               sessionEmail={session?.user.email}
+              serverProfile={profile}
               isAdmin={isAdminUser}
               orderedPackage={activeMemberSalesPkg}
               participant={participant}
@@ -4054,10 +4079,8 @@ export default function App() {
                   if (authMode === 'recover') {
                     return;
                   }
-                  const { accessToken } = await signInWithServerGuard(
-                    cleanIdentifier,
-                    cleanCode
-                  );
+                  const { accessToken, deviceStatus } =
+                    await signInWithServerGuard(cleanIdentifier, cleanCode);
                   const latestSession = (await supabase.auth.getSession()).data.session;
                   if (latestSession) {
                     setSession(latestSession);
@@ -4091,6 +4114,19 @@ export default function App() {
                   setLogin(false);
                   setPassword('');
                   setShowPassword(false);
+                  if (
+                    deviceStatus &&
+                    !deviceStatus.unlimited &&
+                    deviceStatus.switched
+                  ) {
+                    const prevDev =
+                      deviceStatus.previous_device_label || 'perangkat sebelumnya';
+                    const rem = deviceStatus.remaining_switches ?? 0;
+                    const lim = deviceStatus.switch_limit ?? 3;
+                    setConfirmNotice(
+                      `Akun masuk dari perangkat baru (sesi di ${prevDev} otomatis keluar). Sisa kuota pindah 30 hari: ${rem}/${lim}x.`
+                    );
+                  }
                   if (verifiedProfile.enabled) {
                     if (verifiedProfile.role !== 'participant') {
                       setPage('admin');
@@ -4314,9 +4350,32 @@ export default function App() {
 
             {authMessage && <p role="status">{authMessage}</p>}
             {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
+              <div className="form-error-stack" role="alert">
+                <p className="form-error">{error}</p>
+                {isDeviceLimitError(error) && (
+                  <a
+                    href={`https://wa.me/${(() => {
+                      const raw = (
+                        publicContent.whatsappAdmin ||
+                        promo.whatsappNumber ||
+                        '6285111581115'
+                      ).replace(/[^0-9]/g, '');
+                      return raw.startsWith('0')
+                        ? `62${raw.slice(1)}`
+                        : raw || '6285111581115';
+                    })()}?text=${encodeURIComponent(
+                      `Halo Admin CAT Siap ASN,\nKuota pindah perangkat (3x/30 hari) pada akun saya (${email.trim() || '-'}) sudah habis. Mohon bantuan Reset Perangkat agar saya bisa masuk kembali.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn wide secondary small"
+                    data-testid="device-limit-wa-btn"
+                  >
+                    <MessageCircle size={15} />
+                    <span>Minta Reset Perangkat via WhatsApp</span>
+                  </a>
+                )}
+              </div>
             )}
 
             {/* Kotak Penawaran & Tombol Dapatkan Paket di dalam Modal Login */}

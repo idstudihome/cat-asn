@@ -312,6 +312,13 @@ export type ManagedUser2027 = {
   loginCode: string;
   enabled: boolean;
   approvedAt: string;
+  activeDeviceLabel?: string;
+  deviceSwitchCount?: number;
+  deviceSwitchLimit?: number | null;
+  deviceSwitchWindowStart?: string | null;
+  lastDeviceSwitchAt?: string | null;
+  deviceUnlimited?: boolean;
+  registeredDeviceCount?: number;
 };
 
 export type Testimonial2027 = {

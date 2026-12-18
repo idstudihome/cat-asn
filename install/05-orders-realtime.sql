@@ -14,6 +14,25 @@ alter table cat_private.users add column if not exists package_title text;
 alter table cat_private.users add column if not exists login_code text;
 alter table cat_private.users add column if not exists login_code_hash text;
 alter table cat_private.users add column if not exists approved_at timestamptz;
+alter table cat_private.users add column if not exists active_device_id text;
+alter table cat_private.users add column if not exists active_device_label text;
+alter table cat_private.users add column if not exists device_switch_count integer not null default 0;
+alter table cat_private.users add column if not exists device_switch_window_start timestamptz;
+alter table cat_private.users add column if not exists last_device_switch_at timestamptz;
+
+create table if not exists cat_private.user_devices (
+  user_id uuid not null references cat_private.users(id) on delete cascade,
+  device_id text not null,
+  device_label text not null default 'Perangkat Web',
+  first_seen_at timestamptz not null default clock_timestamp(),
+  last_seen_at timestamptz not null default clock_timestamp(),
+  revoked_at timestamptz,
+  primary key (user_id, device_id)
+);
+
+alter table cat_private.user_devices enable row level security;
+revoke all on table cat_private.user_devices from public, anon, authenticated;
+grant all on table cat_private.user_devices to service_role;
 
 -- 2. Tabel orderan pengguna realtime (terisolasi ketat di cat_private, hanya service_role)
 create table if not exists cat_private.orders (
@@ -73,6 +92,10 @@ declare
   v_verified_ids text[];
   v_primary_pkg_id text;
   v_primary_pkg_title text;
+  v_now timestamptz := clock_timestamp();
+  v_switch_count integer := 0;
+  v_win_start timestamptz;
+  v_unlimited boolean := false;
 begin
   insert into cat_private.users(id) values(p_actor) on conflict do nothing;
 
@@ -80,10 +103,21 @@ begin
 
   select
     id, role, enabled, full_name, coalesce(email, v_email) as email,
-    whatsapp, package_id, package_title, login_code, approved_at
+    whatsapp, package_id, package_title, login_code, approved_at,
+    active_device_label, device_switch_count, device_switch_window_start
   into u
   from cat_private.users
   where id = p_actor;
+
+  v_unlimited := (u.role in ('owner', 'admin'));
+  if not v_unlimited then
+    v_switch_count := coalesce(u.device_switch_count, 0);
+    v_win_start := u.device_switch_window_start;
+    if v_win_start is not null and v_win_start <= v_now - interval '30 days' then
+      v_switch_count := 0;
+      v_win_start := null;
+    end if;
+  end if;
 
   select coalesce(array_agg(distinct o.package_id), '{}'::text[])
   into v_verified_ids
@@ -125,7 +159,13 @@ begin
     'package_id', coalesce(v_primary_pkg_id, ''),
     'package_title', coalesce(v_primary_pkg_title, ''),
     'approved_at', u.approved_at,
-    'verified_package_ids', to_jsonb(coalesce(v_verified_ids, '{}'::text[]))
+    'verified_package_ids', to_jsonb(coalesce(v_verified_ids, '{}'::text[])),
+    'active_device_label', case when v_unlimited then '' else coalesce(u.active_device_label, '') end,
+    'device_switch_count', v_switch_count,
+    'device_switch_limit', case when v_unlimited then null else 3 end,
+    'device_switch_remaining', case when v_unlimited then null else greatest(0, 3 - v_switch_count) end,
+    'device_window_reset_at', case when v_unlimited or v_win_start is null then null else v_win_start + interval '30 days' end,
+    'device_unlimited', v_unlimited
   );
 end $$;
 
@@ -319,7 +359,21 @@ begin
       ),
       'loginCode', '',
       'enabled', u.enabled,
-      'approvedAt', coalesce(u.approved_at::text, '')
+      'approvedAt', coalesce(u.approved_at::text, ''),
+      'activeDeviceLabel', case when u.role in ('owner', 'admin') then '' else coalesce(u.active_device_label, '') end,
+      'deviceSwitchCount', case
+        when u.role in ('owner', 'admin') then 0
+        when u.device_switch_window_start is not null and u.device_switch_window_start <= v_now - interval '30 days' then 0
+        else coalesce(u.device_switch_count, 0)
+      end,
+      'deviceSwitchLimit', case when u.role in ('owner', 'admin') then null else 3 end,
+      'deviceSwitchWindowStart', case
+        when u.role in ('owner', 'admin') or u.device_switch_window_start is null or u.device_switch_window_start <= v_now - interval '30 days' then null
+        else u.device_switch_window_start
+      end,
+      'lastDeviceSwitchAt', u.last_device_switch_at,
+      'deviceUnlimited', (u.role in ('owner', 'admin')),
+      'registeredDeviceCount', coalesce((select count(*)::int from cat_private.user_devices ud where ud.user_id = u.id), 0)
     ) order by u.created_at desc), '[]'::jsonb)
     into v_users
     from (

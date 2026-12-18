@@ -1136,6 +1136,33 @@ export function regenerateUserLoginCode(userId: string): {
   return { user: updatedUser, users: state.managedUsers, orders: state.orders };
 }
 
+export function resetUserDeviceQuota(userId: string): {
+  user: ManagedUser2027;
+  users: ManagedUser2027[];
+} {
+  const state = loadLocalCatState();
+  const target = state.managedUsers.find(u => u.id === userId);
+  if (!target) {
+    throw new Error('Data pengguna tidak ditemukan.');
+  }
+  if (target.role === 'admin') {
+    throw new Error('Akun Administrator tidak terkena batas perangkat.');
+  }
+  const updatedUser: ManagedUser2027 = {
+    ...target,
+    activeDeviceLabel: '',
+    deviceSwitchCount: 0,
+    deviceSwitchWindowStart: null,
+    lastDeviceSwitchAt: null,
+    registeredDeviceCount: 0
+  };
+  state.managedUsers = state.managedUsers.map(u =>
+    u.id === userId ? updatedUser : u
+  );
+  saveLocalCatState(state);
+  return { user: updatedUser, users: state.managedUsers };
+}
+
 export function isValidLoginIdentifier(identifierInput: string): boolean {
   const trimmed = (identifierInput || '').trim();
   if (!trimmed) return false;
