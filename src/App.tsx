@@ -1545,10 +1545,22 @@ export default function App() {
       )
     : null;
 
+  function openLoginModal() {
+    setEmail('');
+    setPassword('');
+    setRecoverName('');
+    setRecoverWa('');
+    setError('');
+    setAuthMessage('');
+    setShowPassword(false);
+    setAuthMode('login');
+    setLogin(true);
+  }
+
   function requirePremiumAccount(pkg?: Package) {
     if (pkg) setSelectedLocalPkg(pkg);
     if (!isPremiumUser) {
-      setLogin(true);
+      openLoginModal();
       return;
     }
     if (pkg) {
@@ -1776,8 +1788,15 @@ export default function App() {
       >
         <div className="sidebar-head">
           <a href="/" className="brand">
-            <span className="brand-icon">
-              <Check size={25} />
+            <span className="brand-icon brand-icon-svg-wrap">
+              <img
+                src="/icon.svg?v=2027d"
+                alt=""
+                aria-hidden="true"
+                className="brand-mark-img"
+                width={32}
+                height={32}
+              />
             </span>
             <span>
               CAT<span className="brand-sub">SIAP ASN</span>
@@ -1894,7 +1913,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setSidebar(false);
-                  setLogin(true);
+                  openLoginModal();
                 }}
               >
                 <User size={19} />
@@ -1968,8 +1987,15 @@ export default function App() {
                 go(isAdminUser ? 'admin' : 'home');
               }}
             >
-              <span className="brand-icon small-brand-icon">
-                <Check size={18} />
+              <span className="brand-icon small-brand-icon brand-icon-svg-wrap">
+                <img
+                  src="/icon.svg?v=2027d"
+                  alt=""
+                  aria-hidden="true"
+                  className="brand-mark-img"
+                  width={26}
+                  height={26}
+                />
               </span>
               <span className="header-brand-text">
                 <strong>CAT SIAP ASN</strong>
@@ -2095,7 +2121,7 @@ export default function App() {
                   </button>
                 </>
               ) : (
-                <button className="btn small" onClick={() => setLogin(true)}>
+                <button className="btn small" onClick={openLoginModal}>
                   <User size={15} /> Masuk
                 </button>
               )}
@@ -2480,61 +2506,56 @@ export default function App() {
                           <PackageCardBanner
                             trackType={sp.trackType}
                             title={sp.title}
+                            savePct={pkgSavePct}
+                            pkgId={sp.id}
                           />
 
                           <div className="wc-pkg-body">
-                            {pkgSavePct > 0 && (
-                              <div className="pro-pkg-meta-row pro-pkg-meta-clean">
-                                <span
-                                  className="pro-pkg-discount wc-save-motion tabular-num"
-                                  data-testid={`pkg-save-${sp.id}`}
-                                >
-                                  Hemat {pkgSavePct}%
-                                </span>
-                              </div>
-                            )}
-
                             <div className="pro-pkg-title-block">
                               <h3>{sp.title}</h3>
                               <p className="pro-pkg-subtitle">{sp.subtitle}</p>
                             </div>
 
-                            <ul className="pro-pkg-features">
-                              {sp.features.map((feat, idx) => (
-                                <li key={idx}>
-                                  <CheckCircle2
-                                    size={16}
-                                    strokeWidth={2}
-                                    className="pro-pkg-check"
-                                    aria-hidden="true"
-                                  />
-                                  <span>{feat}</span>
-                                </li>
-                              ))}
-                            </ul>
-
                             <details className="pkg-formation-collapse pro-pkg-details">
                               <summary className="pkg-formation-summary pro-pkg-summary">
-                                <span>Informasi Formasi Lengkap</span>
+                                <span>Informasi Formasi &amp; Fasilitas</span>
                                 <ChevronDown size={16} strokeWidth={1.9} aria-hidden="true" />
                               </summary>
                               <div className="pkg-formation-body pro-pkg-details-body">
-                                <div className="pkg-insight-row">
-                                  <strong>Formasi:</strong>
-                                  <span>{sp.targetFields}</span>
+                                <div className="pkg-details-features-block">
+                                  <strong className="pkg-details-block-heading">Fasilitas Paket:</strong>
+                                  <ul className="pro-pkg-features pro-pkg-features-inside">
+                                    {sp.features.map((feat, idx) => (
+                                      <li key={idx}>
+                                        <CheckCircle2
+                                          size={15}
+                                          strokeWidth={2}
+                                          className="pro-pkg-check"
+                                          aria-hidden="true"
+                                        />
+                                        <span>{feat}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
                                 </div>
-                                {sp.passingGradeSummary && (
+                                <div className="pkg-details-insights-block">
                                   <div className="pkg-insight-row">
-                                    <strong>Ambang Batas:</strong>
-                                    <span>{sp.passingGradeSummary}</span>
+                                    <strong>Formasi:</strong>
+                                    <span>{sp.targetFields}</span>
                                   </div>
-                                )}
-                                {sp.bestStrategy && (
-                                  <div className="pkg-insight-row">
-                                    <strong>Fokus Penilaian:</strong>
-                                    <span>{sp.bestStrategy}</span>
-                                  </div>
-                                )}
+                                  {sp.passingGradeSummary && (
+                                    <div className="pkg-insight-row">
+                                      <strong>Ambang Batas:</strong>
+                                      <span>{sp.passingGradeSummary}</span>
+                                    </div>
+                                  )}
+                                  {sp.bestStrategy && (
+                                    <div className="pkg-insight-row">
+                                      <strong>Fokus Penilaian:</strong>
+                                      <span>{sp.bestStrategy}</span>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </details>
 
@@ -3639,7 +3660,7 @@ export default function App() {
                     pembahasan.
                   </p>
                 </div>
-                <button className="btn" onClick={() => setLogin(true)}>
+                <button className="btn" onClick={openLoginModal}>
                   Masuk Akun
                 </button>
               </div>
@@ -3828,7 +3849,7 @@ export default function App() {
                   type="button"
                   aria-label="Navigasi Masuk"
                   className={`dock-item ${login || showQris ? 'active' : ''}`}
-                  onClick={() => setLogin(true)}
+                  onClick={openLoginModal}
                 >
                   <User size={20} />
                   <span>Masuk</span>
@@ -4074,7 +4095,7 @@ export default function App() {
                         id="login-identifier-input"
                         autoFocus
                         type="text"
-                        autoComplete="username"
+                        autoComplete="off"
                         spellCheck={false}
                         placeholder="nama@email.com atau 0812xxxxxxxx"
                         required
@@ -4115,7 +4136,7 @@ export default function App() {
                       <input
                         id="login-code-input"
                         type={showPassword ? 'text' : 'password'}
-                        autoComplete="current-password"
+                        autoComplete="new-password"
                         spellCheck={false}
                         placeholder="Masukkan kode masuk Anda"
                         required
@@ -4317,7 +4338,7 @@ export default function App() {
           onClose={() => setShowQris(false)}
           onOpenLogin={() => {
             setShowQris(false);
-            setLogin(true);
+            openLoginModal();
           }}
           onConfirmNotice={msg => setConfirmNotice(msg)}
         />

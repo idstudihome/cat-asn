@@ -6,7 +6,7 @@
 // 3. NEVER cache or intercept Supabase/API/auth/cross-origin requests.
 // 4. Preserve /favicon.ico, manifest, and hashed /assets/* with clean legacy cache purge.
 
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const SHELL_CACHE = `cat-app-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `cat-app-assets-${CACHE_VERSION}`;
 const STATIC_CACHE = `cat-app-static-${CACHE_VERSION}`;

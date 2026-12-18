@@ -6,6 +6,8 @@ type SalesTrackType = SalesPackage2027['trackType'];
 export interface PackageCardBannerProps {
   trackType: SalesTrackType;
   title: string;
+  savePct?: number;
+  pkgId?: string;
 }
 
 interface TrackBannerSpec {
@@ -59,7 +61,9 @@ const TRACK_BANNER_SPECS: Record<SalesTrackType, TrackBannerSpec> = {
 
 export const PackageCardBanner: React.FC<PackageCardBannerProps> = ({
   trackType,
-  title
+  title,
+  savePct,
+  pkgId
 }) => {
   const spec = TRACK_BANNER_SPECS[trackType] || TRACK_BANNER_SPECS.non_guru;
   const [imgError, setImgError] = useState(false);
@@ -90,6 +94,18 @@ export const PackageCardBanner: React.FC<PackageCardBannerProps> = ({
 
       {/* Subtle directional navy readability scrim only on left text zone */}
       <div className="wc-pkg-banner-scrim" aria-hidden="true" />
+
+      {/* Crisp Corner Discount Overlay Above Banner Photo */}
+      {typeof savePct === 'number' && savePct > 0 && (
+        <div className="wc-pkg-banner-save-corner">
+          <span
+            className="wc-pkg-save-badge wc-save-motion tabular-num"
+            data-testid={pkgId ? `pkg-save-${pkgId}` : undefined}
+          >
+            Hemat {savePct}%
+          </span>
+        </div>
+      )}
 
       {/* Crisp Left Two-Tone Typography (Amber Gold + White, Zero 'Resmi') */}
       <div className="wc-pkg-banner-copy">

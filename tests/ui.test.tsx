@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect } from 'vitest';
 import React from 'react';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import App from '../src/App';
 
 afterEach(() => {
@@ -260,7 +260,9 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
 
     // Di tampilan publik, keterangan jumlah bank soal ("150 Butir") disembunyikan
     expect(screen.queryByText('150 Butir')).toBeNull();
-    expect(screen.getAllByText('Informasi Formasi Lengkap').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Informasi Formasi & Fasilitas').length).toBe(4);
+    expect(document.querySelectorAll('.wc-pkg-banner .wc-pkg-save-badge').length).toBe(4);
+    expect(document.querySelectorAll('.pro-pkg-details .pro-pkg-features').length).toBe(4);
 
     // Buka halaman Kisi-kisi 2027 di publik melalui menu Modul
     fireEvent.click(screen.getAllByRole('button', { name: /Kisi-kisi 2027|Modul/ })[0]);
@@ -287,19 +289,26 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(lockedCards.length).toBeGreaterThan(0);
     expect(lockedCards[0].textContent).toContain('Bedah penalaran konstitusi & jebakan opsi');
 
-    // Klik tombol Masuk untuk membuka modal Login, lalu klik tombol Dapatkan Promo! di dalam dialog
+    // Klik tombol Masuk untuk membuka modal Login (pastikan kolom login kosong), lalu klik tombol Dapatkan Promo! di dalam dialog
     fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
     const loginDialog = screen.getByRole('dialog');
+    expect((screen.getByLabelText(/Email \/ Nomor WA/i) as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText(/^Kode \/ Password$/i) as HTMLInputElement).value).toBe('');
     const buyInLoginBtn = Array.from(loginDialog.querySelectorAll('button')).find(btn =>
       /Dapatkan Promo!/.test(btn.textContent || '')
     ) as HTMLButtonElement;
     expect(buyInLoginBtn).toBeTruthy();
     fireEvent.click(buyInLoginBtn);
 
-    // Popup QRIS tampil bersih tanpa teks "LANGKAH 1 · DATA PESERTA"
-    expect(screen.queryByText(/LANGKAH 1/i)).toBeNull();
-    expect(screen.getAllByText(/Rp149\.000/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Rp499\.000/).length).toBeGreaterThan(0);
+    // Popup QRIS tampil ringkas tanpa duplikasi info header, tanpa "Isi data singkat...", tanpa Rp499.000, dan kolom order kosong
+    const qrisDialog = screen.getByRole('dialog');
+    expect(within(qrisDialog).queryByText(/LANGKAH 1/i)).toBeNull();
+    expect(within(qrisDialog).queryByText(/Isi data singkat untuk aktivasi akun/i)).toBeNull();
+    expect(within(qrisDialog).queryByText(/Rp499\.000/)).toBeNull();
+    expect((within(qrisDialog).getByLabelText('Nama Lengkap Peserta') as HTMLInputElement).value).toBe('');
+    expect((within(qrisDialog).getByLabelText('Email Aktif Pemesan') as HTMLInputElement).value).toBe('');
+    expect((within(qrisDialog).getByLabelText('Nomor WhatsApp Peserta') as HTMLInputElement).value).toBe('');
+    expect(within(qrisDialog).getAllByText(/Rp149\.000/).length).toBeGreaterThan(0);
 
     // Tombol "Konfirmasi Admin" adalah tautan tab baru ke WA sesuai paket yang dipilih (bukan bypass VIP)
     const confirmAdminWa = screen.getByTestId('qris-confirm-admin-wa-link') as HTMLAnchorElement;

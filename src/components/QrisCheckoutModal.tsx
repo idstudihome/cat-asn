@@ -60,9 +60,10 @@ export default function QrisCheckoutModal({
       salesPackages[0]?.id ||
       'paket-pppk-guru-bidang'
   );
-  const [buyerName, setBuyerName] = useState('Peserta ASN 2027');
-  const [buyerEmail, setBuyerEmail] = useState('peserta2027@gmail.com');
-  const [buyerWhatsapp, setBuyerWhatsapp] = useState('081234567890');
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerEmail, setBuyerEmail] = useState('');
+  const [buyerWhatsapp, setBuyerWhatsapp] = useState('');
+  const [formError, setFormError] = useState('');
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [submittedOrder, setSubmittedOrder] =
@@ -89,7 +90,6 @@ export default function QrisCheckoutModal({
       ? salesPackages.filter(p => p.id === activePkg.id)
       : salesPackages;
 
-  const activeOriginalPrice = activePkg.originalPrice || promo.originalPrice;
   const activeDiscountPrice = activePkg.discountPrice || promo.discountPrice;
   const activeQrisUrl = activePkg.qrisImageUrl || promo.qrisImageUrl;
 
@@ -127,9 +127,24 @@ export default function QrisCheckoutModal({
   }
 
   function handleProceedToPaymentCanvas() {
-    const cleanName = buyerName.trim() || 'Peserta ASN 2027';
-    const cleanEmail = buyerEmail.trim() || 'peserta2027@gmail.com';
-    const cleanWa = buyerWhatsapp.trim() || '081234567890';
+    const cleanName = buyerName.trim();
+    const cleanEmail = buyerEmail.trim();
+    const cleanWa = buyerWhatsapp.trim();
+
+    if (cleanName.length < 2) {
+      setFormError('Masukkan nama lengkap Anda terlebih dahulu.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setFormError('Masukkan alamat email aktif yang valid.');
+      return;
+    }
+    if (cleanWa.replace(/\D/g, '').length < 9) {
+      setFormError('Masukkan nomor WhatsApp aktif Anda.');
+      return;
+    }
+
+    setFormError('');
     const order = createOrder({
       buyerName: cleanName,
       buyerEmail: cleanEmail,
@@ -214,26 +229,14 @@ export default function QrisCheckoutModal({
           <X />
         </button>
 
-        {/* Header Modern, Bersih, Casual & Profesional */}
-        <div className="qris-clean-header qris-modern-header">
-          <div className="qris-clean-title-row">
-            <div className="qris-modern-title-group">
-              <h2 id="qris-modal-title">{activePkg.title}</h2>
-              <p className="qris-modern-lead">
-                {step === 1
-                  ? 'Isi data singkat untuk aktivasi akun & pengiriman kode akses via WhatsApp.'
-                  : 'Scan QRIS sesuai nominal, lalu konfirmasi ke admin agar kode masuk langsung aktif.'}
-              </p>
-            </div>
-            <div className="qris-clean-price-tag qris-modern-price-pill">
-              <del>{formatRupiah(activeOriginalPrice)}</del>
-              <strong>{formatRupiah(activeDiscountPrice)}</strong>
-            </div>
-          </div>
-        </div>
-
         {step === 1 ? (
           <div className="qris-clean-step1 qris-modern-step1">
+            <div className="qris-compact-head-bar">
+              <h2 id="qris-modal-title">
+                {visiblePackages.length > 1 ? 'Pilih Paket & Data Pemesan' : 'Order Paket'}
+              </h2>
+            </div>
+
             <div
               className={`qris-package-switcher ${
                 visiblePackages.length === 1 ? 'single-selected-pkg' : ''
@@ -255,7 +258,7 @@ export default function QrisCheckoutModal({
                   >
                     <div className="qris-pkg-tab-top">
                       <strong>{pkg.title}</strong>
-                      <span className="qris-pkg-tab-price">
+                      <span className="qris-pkg-tab-price tabular-num">
                         {formatRupiah(pkg.discountPrice)}
                       </span>
                     </div>
@@ -270,10 +273,14 @@ export default function QrisCheckoutModal({
                 <span>Nama Lengkap</span>
                 <input
                   type="text"
+                  autoComplete="off"
                   aria-label="Nama Lengkap Peserta"
-                  placeholder="Tulis nama lengkap kamu"
+                  placeholder="Tulis nama lengkap Anda"
                   value={buyerName}
-                  onChange={e => setBuyerName(e.target.value)}
+                  onChange={e => {
+                    setBuyerName(e.target.value);
+                    if (formError) setFormError('');
+                  }}
                 />
               </label>
               <div className="qris-buyer-two-cols">
@@ -281,23 +288,36 @@ export default function QrisCheckoutModal({
                   <span>Email</span>
                   <input
                     type="email"
+                    autoComplete="off"
                     aria-label="Email Aktif Pemesan"
                     placeholder="nama@email.com"
                     value={buyerEmail}
-                    onChange={e => setBuyerEmail(e.target.value)}
+                    onChange={e => {
+                      setBuyerEmail(e.target.value);
+                      if (formError) setFormError('');
+                    }}
                   />
                 </label>
                 <label className="qris-modern-field">
                   <span>Nomor WhatsApp</span>
                   <input
                     type="tel"
+                    autoComplete="off"
                     aria-label="Nomor WhatsApp Peserta"
                     placeholder="0812xxxxxxxx"
                     value={buyerWhatsapp}
-                    onChange={e => setBuyerWhatsapp(e.target.value)}
+                    onChange={e => {
+                      setBuyerWhatsapp(e.target.value);
+                      if (formError) setFormError('');
+                    }}
                   />
                 </label>
               </div>
+              {formError && (
+                <p className="qris-form-error" role="alert">
+                  {formError}
+                </p>
+              )}
             </div>
 
             <button
@@ -309,164 +329,172 @@ export default function QrisCheckoutModal({
             </button>
           </div>
         ) : (
-          <div className="qris-clean-step2">
-            {/* Instruksi Ringkas Pembayaran QRIS & Konfirmasi Admin di Bagian Atas Langkah 2 */}
-            <div
-              className="qris-step2-instruction-box"
-              data-testid="qris-step2-instructions"
-            >
-              <strong>Cara Pembayaran QRIS & Konfirmasi Admin:</strong>
-              <ol>
-                <li>
-                  Scan kode <b>QRIS</b> di bawah melalui Mobile Banking /
-                  E-Wallet sesuai nominal{' '}
-                  <b>{formatRupiah(activeDiscountPrice)}</b>.
-                </li>
-                <li>
-                  Klik tombol <b>Konfirmasi</b> di bawah untuk mengirim bukti
-                  pembayaran ke WhatsApp Admin dan menerima{' '}
-                  <b>8 Angka Kode Masuk</b>.
-                </li>
-              </ol>
-            </div>
-
-            {/* Informasi Nama, Nomor WA, & Nama Produk yang Rapi */}
-            <div className="qris-clean-info-card">
-              <div className="qris-clean-info-item">
-                <span>Produk</span>
-                <strong>{activePkg.title}</strong>
-              </div>
-              <div className="qris-clean-info-item">
-                <span>Nama Peserta</span>
-                <strong>{buyerName}</strong>
-              </div>
-              <div className="qris-clean-info-item">
-                <span>WA & Email Login</span>
-                <strong>
-                  {buyerWhatsapp} · {buyerEmail}
-                </strong>
+          <>
+            <div className="qris-clean-header qris-modern-header">
+              <div className="qris-clean-title-row">
+                <div className="qris-modern-title-group">
+                  <h2 id="qris-modal-title">{activePkg.title}</h2>
+                </div>
+                <div className="qris-clean-price-tag qris-modern-price-pill">
+                  <strong>{formatRupiah(activeDiscountPrice)}</strong>
+                </div>
               </div>
             </div>
 
-            {/* Gambar QRIS beserta Harga */}
-            <div className="qris-card-frame clean-frame" data-testid="qris-image-card">
-              <div className="qris-card-top">
-                <span className="qris-logo-text">QRIS</span>
-                <strong className="qris-clean-nominal">
-                  {formatRupiah(activeDiscountPrice)}
-                </strong>
+            <div className="qris-clean-step2">
+              <div
+                className="qris-step2-instruction-box"
+                data-testid="qris-step2-instructions"
+              >
+                <strong>Cara Pembayaran QRIS & Konfirmasi Admin:</strong>
+                <ol>
+                  <li>
+                    Scan kode <b>QRIS</b> di bawah melalui Mobile Banking /
+                    E-Wallet sesuai nominal{' '}
+                    <b>{formatRupiah(activeDiscountPrice)}</b>.
+                  </li>
+                  <li>
+                    Klik tombol <b>Konfirmasi</b> di bawah untuk mengirim bukti
+                    pembayaran ke WhatsApp Admin dan menerima{' '}
+                    <b>8 Angka Kode Masuk</b>.
+                  </li>
+                </ol>
               </div>
 
-              <div className="qris-art-wrap">
-                {showCustomImage ? (
-                  <img
-                    src={activeQrisUrl}
-                    alt={`Kode QRIS ${activePkg.title}`}
-                    referrerPolicy="no-referrer"
-                    className="qris-custom-img"
-                    onError={() => setImgFailed(true)}
-                  />
-                ) : (
-                  <svg
-                    viewBox="0 0 230 230"
-                    className="qris-svg-code"
-                    role="img"
-                    aria-label={`Gambar QRIS Pembayaran ${activePkg.title}`}
-                  >
-                    <rect width="230" height="230" rx="14" fill="#ffffff" />
-                    <g transform="translate(10, 10)">
-                      {Array.from({ length: qrSize }).map((_, r) =>
-                        Array.from({ length: qrSize }).map((__, c) => {
-                          const dark = isFinderCell(r, c)
-                            ? isFinderDark(r, c)
-                            : isDataDark(r, c);
-                          if (!dark) return null;
-                          return (
-                            <rect
-                              key={`${r}-${c}`}
-                              x={c * 10}
-                              y={r * 10}
-                              width="9.2"
-                              height="9.2"
-                              rx="1.5"
-                              fill="#0b1330"
-                            />
-                          );
-                        })
-                      )}
-                    </g>
-                    <rect
-                      x="84"
-                      y="88"
-                      width="62"
-                      height="54"
-                      rx="10"
-                      fill="#0b1330"
-                      stroke="#ffffff"
-                      strokeWidth="4"
+              <div className="qris-clean-info-card">
+                <div className="qris-clean-info-item">
+                  <span>Produk</span>
+                  <strong>{activePkg.title}</strong>
+                </div>
+                <div className="qris-clean-info-item">
+                  <span>Nama Peserta</span>
+                  <strong>{buyerName}</strong>
+                </div>
+                <div className="qris-clean-info-item">
+                  <span>WA & Email Login</span>
+                  <strong>
+                    {buyerWhatsapp} · {buyerEmail}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="qris-card-frame clean-frame" data-testid="qris-image-card">
+                <div className="qris-card-top">
+                  <span className="qris-logo-text">QRIS</span>
+                  <strong className="qris-clean-nominal">
+                    {formatRupiah(activeDiscountPrice)}
+                  </strong>
+                </div>
+
+                <div className="qris-art-wrap">
+                  {showCustomImage ? (
+                    <img
+                      src={activeQrisUrl}
+                      alt={`Kode QRIS ${activePkg.title}`}
+                      referrerPolicy="no-referrer"
+                      className="qris-custom-img"
+                      onError={() => setImgFailed(true)}
                     />
-                    <text
-                      x="115"
-                      y="112"
-                      textAnchor="middle"
-                      fill="#ffb020"
-                      fontSize="11"
-                      fontWeight="800"
+                  ) : (
+                    <svg
+                      viewBox="0 0 230 230"
+                      className="qris-svg-code"
+                      role="img"
+                      aria-label={`Gambar QRIS Pembayaran ${activePkg.title}`}
                     >
-                      QRIS
-                    </text>
-                    <text
-                      x="115"
-                      y="126"
-                      textAnchor="middle"
-                      fill="#ffffff"
-                      fontSize="8.5"
-                      fontWeight="700"
-                    >
-                      {activePkg.trackType === 'non_guru' ? 'NON-GURU' : 'ASN 2027'}
-                    </text>
-                  </svg>
-                )}
+                      <rect width="230" height="230" rx="14" fill="#ffffff" />
+                      <g transform="translate(10, 10)">
+                        {Array.from({ length: qrSize }).map((_, r) =>
+                          Array.from({ length: qrSize }).map((__, c) => {
+                            const dark = isFinderCell(r, c)
+                              ? isFinderDark(r, c)
+                              : isDataDark(r, c);
+                            if (!dark) return null;
+                            return (
+                              <rect
+                                key={`${r}-${c}`}
+                                x={c * 10}
+                                y={r * 10}
+                                width="9.2"
+                                height="9.2"
+                                rx="1.5"
+                                fill="#0b1330"
+                              />
+                            );
+                          })
+                        )}
+                      </g>
+                      <rect
+                        x="84"
+                        y="88"
+                        width="62"
+                        height="54"
+                        rx="10"
+                        fill="#0b1330"
+                        stroke="#ffffff"
+                        strokeWidth="4"
+                      />
+                      <text
+                        x="115"
+                        y="112"
+                        textAnchor="middle"
+                        fill="#ffb020"
+                        fontSize="11"
+                        fontWeight="800"
+                      >
+                        QRIS
+                      </text>
+                      <text
+                        x="115"
+                        y="126"
+                        textAnchor="middle"
+                        fill="#ffffff"
+                        fontSize="8.5"
+                        fontWeight="700"
+                      >
+                        {activePkg.trackType === 'non_guru' ? 'NON-GURU' : 'ASN 2027'}
+                      </text>
+                    </svg>
+                  )}
+                </div>
+
+                <div className="qris-card-foot">
+                  <span>{promo.merchantName}</span>
+                  <button
+                    type="button"
+                    className="subtle"
+                    onClick={handleCopyNominal}
+                  >
+                    <Copy size={13} />{' '}
+                    {copied
+                      ? 'Tersalin'
+                      : `Salin ${formatRupiah(activeDiscountPrice)}`}
+                  </button>
+                </div>
               </div>
 
-              <div className="qris-card-foot">
-                <span>{promo.merchantName}</span>
-                <button
-                  type="button"
-                  className="subtle"
-                  onClick={handleCopyNominal}
-                >
-                  <Copy size={13} />{' '}
-                  {copied
-                    ? 'Tersalin'
-                    : `Salin ${formatRupiah(activeDiscountPrice)}`}
-                </button>
-              </div>
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn wa-confirm-btn wide"
+                data-testid="whatsapp-confirm-link"
+                onClick={handleConfirmWhatsappClick}
+              >
+                <MessageCircle size={17} /> Konfirmasi
+              </a>
+
+              <button
+                type="button"
+                className="btn secondary small wide"
+                onClick={() => setStep(1)}
+              >
+                <ArrowLeft size={14} /> Ubah Data
+              </button>
             </div>
-
-            {/* Tombol Konfirmasi yang Mengarah ke WA Admin + Auto Close & Notice Modern */}
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn wa-confirm-btn wide"
-              data-testid="whatsapp-confirm-link"
-              onClick={handleConfirmWhatsappClick}
-            >
-              <MessageCircle size={17} /> Konfirmasi
-            </a>
-
-            <button
-              type="button"
-              className="btn secondary small wide"
-              onClick={() => setStep(1)}
-            >
-              <ArrowLeft size={14} /> Ubah Data
-            </button>
-          </div>
+          </>
         )}
 
-        {/* Satu Baris Rapi Modern Tanpa Garis Bawah: Konfirmasi Admin (WA Sesuai Paket) & Sudah Punya Kode */}
         <div className="qris-bottom-links single-row">
           <a
             href={adminConfirmWaUrl}

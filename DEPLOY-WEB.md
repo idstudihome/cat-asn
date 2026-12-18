@@ -61,16 +61,26 @@ Pada halaman proyek Cloudflare Pages, buka **Settings -> Environment variables**
 
 ---
 
-## 4. Daftar GitHub Secrets Wajib (Otomatisasi GitHub Actions)
+## 4. Daftar GitHub Secrets Wajib (Otomatisasi GitHub Actions & Auto-Deploy Cloudflare)
 
-Buka repository GitHub Anda -> **Settings -> Secrets and variables -> Actions -> New repository secret**, lalu tambahkan 4 secret berikut agar workflow di `.github/workflows/` berjalan otomatis:
+Workflow `.github/workflows/deploy-cloudflare.yml` dan `wrangler.toml` sudah terpasang otomatis di proyek ini. Setiap kali Anda melakukan **push ke branch `main` atau `master`**, GitHub Actions akan menjalankan typecheck, unit test, build `dist/`, lalu otomatis melakukan deploy ke **Cloudflare Pages** (beserta `functions/api/*`).
+
+Buka repository GitHub Anda -> **Settings -> Secrets and variables -> Actions -> New repository secret**, lalu tambahkan secret berikut:
 
 | Nama GitHub Secret | Contoh Format Nilai | Digunakan Oleh Workflow | Fungsi Utama |
 | :--- | :--- | :--- | :--- |
-| `SUPABASE_URL` | `https://xyzcompany.supabase.co` | `supabase-keepalive.yml` | Endpoint REST & Auth health check setiap 3 hari sekali agar Supabase Free tidak pernah auto-pause. |
-| `SUPABASE_ANON_KEY` | `eyJhbGciOiJIUzI1NiIs...` | `supabase-keepalive.yml` | Header autentikasi `apikey` & `Bearer` untuk ping ringan ke PostgREST setiap 3 hari. |
+| `CLOUDFLARE_API_TOKEN` | `cf_api_token_...` (permission: *Cloudflare Pages: Edit*) | `deploy-cloudflare.yml` | **Auto-deploy utama** `dist/` + `functions/` langsung via Wrangler ke Cloudflare Pages pada setiap push (`main`/`master`) maupun preview PR. |
+| `CLOUDFLARE_ACCOUNT_ID` | `32-hex-account-id` | `deploy-cloudflare.yml` | ID akun Cloudflare Anda (terlihat di kanan bawah halaman **Workers & Pages** di Cloudflare Dashboard). |
+| `CLOUDFLARE_PAGES_PROJECT` | `cat-siap-asn` *(opsional)* | `deploy-cloudflare.yml` | Nama proyek Cloudflare Pages target (default: `cat-siap-asn`; boleh disimpan di tab **Variables**). |
+| `CLOUDFLARE_DEPLOY_HOOK_URL` | `https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/...` *(opsional)* | `deploy-cloudflare.yml` | Alternatif jika Anda memilih memicu build di Cloudflare Pages tanpa `CLOUDFLARE_API_TOKEN` (cukup salah satu metode). |
+| `SUPABASE_ACCESS_TOKEN` | `sbp_...` *(opsional)* | `deploy-cloudflare.yml` | Jika diisi, setiap perubahan `install/functions/index.ts` otomatis di-deploy ke Supabase Edge Function `cat-api --no-verify-jwt`. |
+| `SUPABASE_PROJECT_REF` | `xyzcompany` *(opsional)* | `deploy-cloudflare.yml` | ID project Supabase untuk auto-deploy Edge Function (otomatis terbaca dari `SUPABASE_URL` jika kosong). |
+| `SUPABASE_URL` | `https://xyzcompany.supabase.co` | `supabase-keepalive.yml` & `deploy-cloudflare.yml` | Endpoint REST & Auth health check setiap 3 hari sekali agar Supabase Free tidak pernah auto-pause, sekaligus fallback `VITE_SUPABASE_URL` saat build. |
+| `SUPABASE_ANON_KEY` | `eyJhbGciOiJIUzI1NiIs...` | `supabase-keepalive.yml` & `deploy-cloudflare.yml` | Header autentikasi `apikey` & `Bearer` untuk ping ringan ke PostgREST setiap 3 hari, sekaligus fallback `VITE_SUPABASE_ANON_KEY` saat build. |
 | `SUPABASE_DB_URL` | `postgresql://postgres.[ref]:[PASS]@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres` | `supabase-backup.yml` | Connection string PostgreSQL (**salin persis dari tombol Connect -> Session Pooler di Supabase**, karena cluster Singapore bisa `aws-0` atau `aws-1`) untuk `pg_dump` mingguan skema `public` & `cat_private`. |
 | `BACKUP_ENCRYPTION_PASSPHRASE` | `Frasa-Sandi-Enkripsi-Sangat-Kuat-Minimal-32-Karakter!` | `supabase-backup.yml` | Passphrase enkripsi simetris GPG AES-256 sebelum file `.sql.gz.gpg` disimpan sebagai GitHub Actions Artifact (retensi 90 hari). |
+
+> **Catatan Build Env (`VITE_*`):** Anda juga dapat menambahkan `VITE_SITE_URL`, `VITE_API_FUNCTION_URL`, dan `VITE_ADMIN_WHATSAPP` di **GitHub Settings -> Secrets and variables -> Actions -> tab Variables** agar ikut tertanam saat GitHub Actions mem-build `dist/` untuk Wrangler.
 
 ### Cara Mendekripsi File Backup `.sql.gz.gpg` (Jika Diperlukan Pemulihan)
 Unduh artifact dari tab **Actions -> Supabase Encrypted Database Backup**, lalu jalankan perintah berikut di terminal lokal:

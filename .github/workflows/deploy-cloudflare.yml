@@ -1,0 +1,175 @@
+name: Auto Deploy to Cloudflare Pages & Supabase Edge
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: cloudflare-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    name: Verify, Test & Build Production Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Run unit test suite
+        run: npm test -- --run
+
+      - name: Build production dist bundle
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_API_FUNCTION_URL: ${{ vars.VITE_API_FUNCTION_URL || secrets.VITE_API_FUNCTION_URL }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || secrets.VITE_SITE_URL }}
+          VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP || secrets.VITE_ADMIN_WHATSAPP }}
+        run: npm run build
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-pages-dist
+          path: dist
+          retention-days: 3
+
+  deploy-cloudflare-pages:
+    name: Deploy to Cloudflare Pages
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository (includes Cloudflare Pages Functions)
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download production dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cloudflare-pages-dist
+          path: dist
+
+      - name: Detect Cloudflare deployment mode
+        id: cf-mode
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "${CLOUDFLARE_API_TOKEN}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "mode=wrangler" >> "$GITHUB_OUTPUT"
+          elif [ -n "${CLOUDFLARE_DEPLOY_HOOK_URL}" ]; then
+            if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+              echo "::notice::Deploy Hook Cloudflare hanya berjalan pada branch produksi (push/workflow_dispatch). Untuk preview PR otomatis, tambahkan CLOUDFLARE_API_TOKEN dan CLOUDFLARE_ACCOUNT_ID."
+              echo "mode=skip" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=hook" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "::notice::Auto-deploy Cloudflare dilewati karena secret CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (atau CLOUDFLARE_DEPLOY_HOOK_URL) belum diatur di GitHub Repository Secrets."
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy dist & functions via Wrangler CLI
+        if: steps.cf-mode.outputs.mode == 'wrangler'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || secrets.CLOUDFLARE_PAGES_PROJECT || 'cat-siap-asn' }}
+          CF_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CF_DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+        run: |
+          npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch="$CF_DEFAULT_BRANCH" >/dev/null 2>&1 || true
+          npx --yes wrangler@4 pages deploy dist --project-name="$CF_PROJECT" --branch="$CF_BRANCH"
+
+      - name: Trigger Cloudflare Pages Deploy Hook
+        if: steps.cf-mode.outputs.mode == 'hook'
+        env:
+          CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
+        run: |
+          case "$CLOUDFLARE_DEPLOY_HOOK_URL" in
+            https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/*)
+              curl -fsSL -X POST "$CLOUDFLARE_DEPLOY_HOOK_URL" >/dev/null
+              echo "Cloudflare Pages Deploy Hook berhasil dipicu."
+              ;;
+            *)
+              echo "::error::Format CLOUDFLARE_DEPLOY_HOOK_URL tidak valid. Harus diawali https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/"
+              exit 1
+              ;;
+          esac
+
+  deploy-supabase-edge:
+    name: Sync Supabase Edge Function (cat-api)
+    needs: verify-and-build
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')) || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Supabase Edge deploy credentials
+        id: sb-mode
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_URL_FALLBACK: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
+        run: |
+          REF="${SUPABASE_PROJECT_REF}"
+          if [ -z "$REF" ] && [ -n "$SUPABASE_URL_FALLBACK" ]; then
+            REF="$(printf '%s' "$SUPABASE_URL_FALLBACK" | sed -nE 's#^https://([a-z0-9-]+)\.supabase\.co.*#\1#p')"
+          fi
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$REF" ]; then
+            echo "::add-mask::$REF"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "project_ref=$REF" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Sinkronisasi otomatis Edge Function cat-api dilewati karena SUPABASE_ACCESS_TOKEN belum diatur di GitHub Secrets."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Supabase CLI
+        if: steps.sb-mode.outputs.enabled == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy cat-api Edge Function (--no-verify-jwt)
+        if: steps.sb-mode.outputs.enabled == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ steps.sb-mode.outputs.project_ref }}
+        run: |
+          mkdir -p /tmp/sb-edge/supabase/functions/cat-api
+          cp install/functions/index.ts /tmp/sb-edge/supabase/functions/cat-api/index.ts
+          supabase functions deploy cat-api --project-ref "$PROJECT_REF" --no-verify-jwt --workdir /tmp/sb-edge

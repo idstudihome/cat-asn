@@ -25,6 +25,17 @@ describe('Skrip instalasi cocok dengan skema asli',()=>{
   expect(readFileSync('public/robots.txt','utf8')).toContain('Sitemap:');
   expect(readFileSync('public/sitemap.xml','utf8')).toContain('<urlset');
   expect(readFileSync('public/llms.txt','utf8')).toContain('CAT Siap ASN 2027');
+  const wrangler=readFileSync('wrangler.toml','utf8');
+  expect(wrangler).toContain('pages_build_output_dir = "dist"');
+  expect(wrangler).toContain('compatibility_date');
+  const deployWf=readFileSync('.github/workflows/deploy-cloudflare.yml','utf8');
+  expect(deployWf).toContain('CLOUDFLARE_API_TOKEN');
+  expect(deployWf).toContain('CLOUDFLARE_ACCOUNT_ID');
+  expect(deployWf).toContain('CLOUDFLARE_DEPLOY_HOOK_URL');
+  expect(deployWf).toContain('pages deploy dist');
+  expect(deployWf).toContain('npx tsc --noEmit');
+  expect(deployWf).toContain('npm test -- --run');
+  expect(deployWf).toContain('--no-verify-jwt');
  });
  it('05-orders-realtime.sql berjalan idempoten di Postgres dan mengamankan public.cat_orders_rpc',async()=>{
   const sql05=readFileSync('install/05-orders-realtime.sql','utf8');
