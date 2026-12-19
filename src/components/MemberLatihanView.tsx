@@ -208,9 +208,13 @@ export default function MemberLatihanView({
 
   // Full unshuffled base bank for subtest list (updates automatically when Admin adds Latihan questions)
   const fullPackageBank = useMemo(
-    () => getOrderedPracticeQuestions(activeSalesPkg.id, { shuffle: false }),
+    () =>
+      getOrderedPracticeQuestions(activeSalesPkg.id, {
+        shuffle: false,
+        bankTrackId: activeSalesPkg.bankTrackId
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeSalesPkg.id, bankVersion]
+    [activeSalesPkg.id, activeSalesPkg.bankTrackId, bankVersion]
   );
 
   const availableSubtests = useMemo(() => {
@@ -227,7 +231,8 @@ export default function MemberLatihanView({
   const initialHydration = useMemo(() => {
     const base = getOrderedPracticeQuestions(activeSalesPkg.id, {
       shuffle: false,
-      subtestFilter: initialSaved?.subtestFilter || 'ALL'
+      subtestFilter: initialSaved?.subtestFilter || 'ALL',
+      bankTrackId: activeSalesPkg.bankTrackId
     });
     const list =
       initialSaved?.questionOrder && initialSaved.questionOrder.length > 0
@@ -260,7 +265,7 @@ export default function MemberLatihanView({
       picked: targetQ && initialSaved?.choices?.[targetQ.code] ? initialSaved.choices[targetQ.code] : '',
       checked: Boolean(targetQ && initialSaved?.choices?.[targetQ.code])
     };
-  }, [activeSalesPkg.id, initialSaved]);
+  }, [activeSalesPkg.id, activeSalesPkg.bankTrackId, initialSaved]);
 
   const [subtestFilter, setSubtestFilter] = useState<string>(
     () => initialSaved?.subtestFilter || 'ALL'
@@ -389,13 +394,15 @@ export default function MemberLatihanView({
           shuffle: true,
           shuffleOptions: true,
           subtestFilter,
-          sourceFilter
+          sourceFilter,
+          bankTrackId: activeSalesPkg.bankTrackId
         })
       : reconstructQuestionsWithSavedOrder(
           getOrderedPracticeQuestions(activeSalesPkg.id, {
             shuffle: false,
             subtestFilter,
-            sourceFilter
+            sourceFilter,
+            bankTrackId: activeSalesPkg.bankTrackId
           }),
           saved?.questionOrder
         );
@@ -465,7 +472,7 @@ export default function MemberLatihanView({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSalesPkg.id, subtestFilter, sourceFilter, shuffleNonce, bankVersion]);
+  }, [activeSalesPkg.id, activeSalesPkg.bankTrackId, subtestFilter, sourceFilter, shuffleNonce, bankVersion]);
 
   // Auto-bookmark current question if user stops/exits before finishing all questions
   useEffect(() => {

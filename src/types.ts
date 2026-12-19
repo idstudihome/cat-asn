@@ -274,6 +274,8 @@ export type SalesPackage2027 = {
   bestStrategy?: string;
   formationResearch2027?: string;
   questionCountLabel?: string;
+  bankTrackId?: TrialTrackId;
+  regulationLabel?: string;
 };
 
 export type PublicContent2027 = {

@@ -47,7 +47,7 @@ const QUESTIONS_SYNC_CHANNEL = 'cat_siap_asn_questions_sync';
 const QUESTIONS_UPDATED_EVENT = 'cat-questions-updated';
 
 const STORAGE_KEY = 'cat_siap_asn_2027_v1';
-const SCHEMA_VERSION = 11;
+const SCHEMA_VERSION = 12;
 
 export const ADMIN_WHATSAPP_NUMBER =
   (import.meta.env.VITE_ADMIN_WHATSAPP || '6285111581115').replace(
@@ -123,13 +123,10 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
       'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
-    examPackageIds: [
-      'pppk-resmi-145',
-      'pppk-guru-2027',
-      'pppk-ke-pns-2027',
-      'pppk-kompetensi-25',
-      'tkp-45'
-    ]
+    bankTrackId: 'PPPK_GURU',
+    regulationLabel:
+      'Seleksi Kompetensi PPPK Guru · 145 Soal (120m+10m) · SJT 1–5',
+    examPackageIds: ['pppk-guru-2027', 'pppk-ke-pns-2027']
   },
   {
     id: 'paket-pppk-nakes',
@@ -158,13 +155,10 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
       'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
-    examPackageIds: [
-      'pppk-resmi-145',
-      'pppk-nakes-2027',
-      'pppk-kompetensi-25',
-      'pppk-ke-pns-2027',
-      'tkp-45'
-    ]
+    bankTrackId: 'PPPK_NAKES',
+    regulationLabel:
+      'Seleksi Kompetensi PPPK Tenaga Kesehatan · 145 Soal (120m+10m) · Teknis +5/0',
+    examPackageIds: ['pppk-nakes-2027', 'pppk-ke-pns-2027']
   },
   {
     id: 'paket-non-guru',
@@ -178,28 +172,25 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     originalPrice: 499000,
     discountPrice: 139000,
     qrisImageUrl: '',
-    questionCountLabel: 'Tryout CAT BKN Non-Guru + Administrasi Kantor + SKD 110 Soal',
+    questionCountLabel: 'Tryout CAT BKN PPPK Non-Guru & Teknis + Administrasi Kantor',
     passingGradeSummary:
-      'Format 145 Soal (Maks 670): Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan + SKD 110 Soal.',
+      'Format 145 Soal (Maks 670): Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan.',
     bestStrategy:
       'Pahami cara melayani warga dengan cepat tanpa pungli, surat-menyurat elektronik (SRIKANDI), dan kerapian arsip kantor.',
     formationResearch2027:
       'Lowongan Semua Jurusan Terbesar (~480.000+ kursi): Wajib tes CAT BKN untuk lulusan SMA/D3/S1 di kantor Pemda, Kementerian, Kemenkumham, Kejaksaan, dan Bawaslu.',
     features: [
-      'Tryout PPPK 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
-      'Pelayanan publik, tata naskah dinas & kearsipan',
-      'Tryout penuh SKD CPNS 110 soal (4 kategori formasi)',
+      'Tryout PPPK Non-Guru 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
+      'Tryout PPPK Teknis & Fungsional 145 Soal sesuai bidang operasional',
+      'Pelayanan publik, tata naskah dinas, BMN & kearsipan',
       'Pembahasan ringkas & evaluasi pemeringkatan otomatis',
       'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
       'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
-    examPackageIds: [
-      'pppk-resmi-145',
-      'non-guru-ke-asn-2027',
-      'teknis-lainnya-2027',
-      'simulasi-110',
-      'tkp-45'
-    ]
+    bankTrackId: 'PPPK_NONGURU_TEKNIS',
+    regulationLabel:
+      'Seleksi Kompetensi PPPK Non-Guru & Teknis · 145 Soal (120m+10m) · Teknis +5/0',
+    examPackageIds: ['non-guru-ke-asn-2027', 'teknis-lainnya-2027']
   },
   {
     id: 'paket-cpns-teknis',
@@ -228,9 +219,11 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
       'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
     ],
+    bankTrackId: 'CPNS_UMUM',
+    regulationLabel:
+      'SKD CPNS Umum · 110 Soal (100m) · PG TWK 65 / TIU 80 / TKP 166',
     examPackageIds: [
       'simulasi-110',
-      'teknis-lainnya-2027',
       'twk-30',
       'tiu-35',
       'tkp-45',
@@ -626,6 +619,19 @@ export function migrateState(raw: unknown): LocalCatState {
           Number.isFinite(Number(sp.discountPrice)) && Number(sp.discountPrice) > 0
             ? Number(sp.discountPrice)
             : fallback.discountPrice,
+        questionCountLabel: isOlderSchema
+          ? fallback.questionCountLabel
+          : sp.questionCountLabel || fallback.questionCountLabel,
+        bankTrackId: isOlderSchema
+          ? fallback.bankTrackId
+          : sp.bankTrackId || fallback.bankTrackId,
+        regulationLabel: isOlderSchema
+          ? fallback.regulationLabel
+          : sp.regulationLabel || fallback.regulationLabel,
+        examPackageIds:
+          isOlderSchema || !Array.isArray(sp.examPackageIds) || sp.examPackageIds.length === 0
+            ? fallback.examPackageIds
+            : sp.examPackageIds,
         features:
           isOlderSchema || !Array.isArray(sp.features)
             ? fallback.features
@@ -1579,7 +1585,7 @@ function blendFreshTryoutQuestions(
     ...FR_PREDIKSI_2027_BANK
   ].filter(q => q.questionPool !== 'practice');
   const candidates = [...customTryout, ...frTryout].filter(q => {
-    if (!targetTrack) return true;
+    if (!targetTrack) return false;
     return classifyQuestionTrack(q) === targetTrack;
   });
 

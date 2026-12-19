@@ -8,7 +8,6 @@ import {
   CopyPlus,
   Database,
   Download,
-  FileSpreadsheet,
   KeyRound,
   LayoutTemplate,
   Layers,
@@ -50,6 +49,10 @@ import {
   getTrackLabel,
   TRIAL_TRACKS
 } from './data/dualModeBanks';
+import {
+  getOrderedPracticeQuestions,
+  mapSalesPackageToTrack
+} from './data/memberPracticeBanks';
 import {
   approveOrder,
   buildCustomerWhatsAppApprovalUrl,
@@ -104,6 +107,60 @@ type Row = {
   payload: Question;
   archived: boolean;
 };
+
+const TRACK_DEFAULT_REGULATION: Record<TrialTrackId, string> = {
+  CPNS_UMUM: 'SKD CPNS Umum · 110 Soal (100m) · PG TWK 65 / TIU 80 / TKP 166',
+  PPPK_GURU:
+    'Seleksi Kompetensi PPPK Guru · 145 Soal (120m+10m) · SJT 1–5',
+  PPPK_NAKES:
+    'Seleksi Kompetensi PPPK Tenaga Kesehatan · 145 Soal (120m+10m) · Teknis +5/0',
+  PPPK_NONGURU_TEKNIS:
+    'Seleksi Kompetensi PPPK Non-Guru & Teknis · 145 Soal (120m+10m) · Teknis +5/0'
+};
+
+const TRACK_DEFAULT_MODULE_IDS: Record<TrialTrackId, string[]> = {
+  CPNS_UMUM: ['simulasi-110', 'twk-30', 'tiu-35', 'tkp-45', 'latihan-100'],
+  PPPK_GURU: ['pppk-guru-2027', 'pppk-ke-pns-2027'],
+  PPPK_NAKES: ['pppk-nakes-2027', 'pppk-ke-pns-2027'],
+  PPPK_NONGURU_TEKNIS: ['non-guru-ke-asn-2027', 'teknis-lainnya-2027']
+};
+
+const EXAM_MODULE_GROUPS: Array<{
+  key: string;
+  label: string;
+  trackHint?: TrialTrackId;
+  moduleIds: string[];
+}> = [
+  {
+    key: 'cpns',
+    label: 'SKD CPNS Umum (TWK · TIU · TKP)',
+    trackHint: 'CPNS_UMUM',
+    moduleIds: ['simulasi-110', 'twk-30', 'tiu-35', 'tkp-45', 'latihan-100']
+  },
+  {
+    key: 'guru',
+    label: 'Seleksi Kompetensi PPPK Guru',
+    trackHint: 'PPPK_GURU',
+    moduleIds: ['pppk-guru-2027']
+  },
+  {
+    key: 'nakes',
+    label: 'Seleksi Kompetensi PPPK Tenaga Kesehatan',
+    trackHint: 'PPPK_NAKES',
+    moduleIds: ['pppk-nakes-2027']
+  },
+  {
+    key: 'nonguru',
+    label: 'Seleksi Kompetensi PPPK Non-Guru & Teknis',
+    trackHint: 'PPPK_NONGURU_TEKNIS',
+    moduleIds: ['non-guru-ke-asn-2027', 'teknis-lainnya-2027']
+  },
+  {
+    key: 'lintas',
+    label: 'Lintas Bidang / Transisi & Ringkas',
+    moduleIds: ['pppk-ke-pns-2027', 'pppk-resmi-145', 'pppk-kompetensi-25']
+  }
+];
 
 type QuestionPoolType = 'practice' | 'tryout' | 'both';
 
@@ -254,6 +311,7 @@ export default function Admin({
   } | null>(null);
   const [copiedCode, setCopiedCode] = useState('');
   const copiedTimerRef = useRef<number | null>(null);
+  const xlsUploadInputRef = useRef<HTMLInputElement | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -583,7 +641,7 @@ export default function Admin({
     'all' | 'pending' | 'approved' | 'rejected'
   >('all');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
-  const [userSearchQuery] = useState('');
+
   const [showManualUserForm, setShowManualUserForm] = useState(false);
   const QUESTION_PAGE_SIZE = 25;
 
@@ -823,46 +881,8 @@ export default function Admin({
     o => o.status === 'rejected'
   ).length;
 
-  const filteredOrders = useMemo(() => {
-    const q = orderSearchQuery.trim().toLowerCase();
-    const seen = new Set<string>();
-    return orders.filter(ord => {
-      if (!ord?.id || seen.has(ord.id)) return false;
-      seen.add(ord.id);
-      if (orderStatusFilter !== 'all' && ord.status !== orderStatusFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        ord.id.toLowerCase().includes(q) ||
-        ord.buyerName.toLowerCase().includes(q) ||
-        ord.buyerEmail.toLowerCase().includes(q) ||
-        (ord.buyerWhatsapp || '').toLowerCase().includes(q) ||
-        ord.packageTitle.toLowerCase().includes(q) ||
-        (ord.loginCode || '').toLowerCase().includes(q)
-      );
-    });
-  }, [orders, orderStatusFilter, orderSearchQuery]);
-
-  const filteredManagedUsers = useMemo(() => {
-    const q = userSearchQuery.trim().toLowerCase();
-    const seen = new Set<string>();
-    return managedUsers.filter(u => {
-      if (!u?.id || seen.has(u.id)) return false;
-      seen.add(u.id);
-      if (!q) return true;
-      return (
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (u.whatsapp || '').toLowerCase().includes(q) ||
-        u.packageTitle.toLowerCase().includes(q) ||
-        (u.loginCode || '').toLowerCase().includes(q)
-      );
-    });
-  }, [managedUsers, userSearchQuery]);
-
   // Unified 1-row-per-record dataset combining Order Masuk & Akun Member
-  const unifiedOrderUserRows = useMemo(() => {
+  const allUnifiedOrderUserRows = useMemo(() => {
     const userByEmail = new Map<string, ManagedUser2027>();
     managedUsers.forEach(u => {
       const key = (u.email || '').trim().toLowerCase();
@@ -922,8 +942,36 @@ export default function Admin({
       });
     });
 
+    return combined;
+  }, [orders, managedUsers]);
+
+  const unifiedFilterCounts = useMemo(() => {
+    let pending = 0;
+    let active = 0;
+    let rejected = 0;
+    for (const row of allUnifiedOrderUserRows) {
+      if (row.status === 'pending') pending += 1;
+      else if (
+        row.status === 'approved' ||
+        row.status === 'active' ||
+        row.status === 'admin'
+      ) {
+        active += 1;
+      } else {
+        rejected += 1;
+      }
+    }
+    return {
+      all: allUnifiedOrderUserRows.length,
+      pending,
+      active,
+      rejected
+    };
+  }, [allUnifiedOrderUserRows]);
+
+  const unifiedOrderUserRows = useMemo(() => {
     const q = orderSearchQuery.trim().toLowerCase();
-    return combined.filter(row => {
+    return allUnifiedOrderUserRows.filter(row => {
       if (orderStatusFilter === 'pending' && row.status !== 'pending') return false;
       if (
         orderStatusFilter === 'approved' &&
@@ -950,7 +998,7 @@ export default function Admin({
         row.loginCode.toLowerCase().includes(q)
       );
     });
-  }, [orders, managedUsers, orderStatusFilter, orderSearchQuery]);
+  }, [allUnifiedOrderUserRows, orderStatusFilter, orderSearchQuery]);
 
   async function readSpreadsheetFileSafely(file: File): Promise<string> {
     if (file.size > 1500000) {
@@ -1663,29 +1711,29 @@ export default function Admin({
                   className={`admin-filter-chip ${orderStatusFilter === 'all' ? 'active' : ''}`}
                   onClick={() => setOrderStatusFilter('all')}
                 >
-                  Semua ({orders.length + managedUsers.filter(u => !orders.some(o => o.buyerEmail.toLowerCase() === u.email.toLowerCase())).length})
+                  Semua ({unifiedFilterCounts.all})
                 </button>
                 <button
                   type="button"
                   className={`admin-filter-chip is-pending ${orderStatusFilter === 'pending' ? 'active' : ''}`}
                   onClick={() => setOrderStatusFilter('pending')}
                 >
-                  Menunggu ({pendingOrdersCount})
+                  Menunggu ({unifiedFilterCounts.pending})
                 </button>
                 <button
                   type="button"
                   className={`admin-filter-chip is-approved ${orderStatusFilter === 'approved' ? 'active' : ''}`}
                   onClick={() => setOrderStatusFilter('approved')}
                 >
-                  Aktif ({approvedOrdersCount})
+                  Aktif ({unifiedFilterCounts.active})
                 </button>
-                {rejectedOrdersCount > 0 && (
+                {unifiedFilterCounts.rejected > 0 && (
                   <button
                     type="button"
                     className={`admin-filter-chip is-rejected ${orderStatusFilter === 'rejected' ? 'active' : ''}`}
                     onClick={() => setOrderStatusFilter('rejected')}
                   >
-                    Ditolak ({rejectedOrdersCount})
+                    Ditolak ({unifiedFilterCounts.rejected})
                   </button>
                 )}
               </div>
@@ -1714,12 +1762,12 @@ export default function Admin({
                 >
                   <thead>
                     <tr>
-                      <th>Peserta &amp; Kontak</th>
-                      <th>Paket &amp; Nominal</th>
+                      <th>Peserta</th>
+                      <th>Paket</th>
                       <th>Status</th>
-                      <th>Kode 8 Angka</th>
-                      <th>Perangkat</th>
-                      <th className="col-actions">Aksi Cepat</th>
+                      <th>Kode</th>
+                      <th>Kuota</th>
+                      <th className="col-actions">Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2196,6 +2244,216 @@ export default function Admin({
                       }
                     />
                   </label>
+
+                  {(() => {
+                    const activeTrack = mapSalesPackageToTrack(sp.id, sp);
+                    const latihanCount = getOrderedPracticeQuestions(sp.id, {
+                      shuffle: false,
+                      bankTrackId: activeTrack
+                    }).length;
+                    const selectedIds = new Set(sp.examPackageIds || []);
+                    const hasCrossWarning =
+                      (activeTrack === 'CPNS_UMUM' &&
+                        [
+                          'pppk-guru-2027',
+                          'pppk-nakes-2027',
+                          'non-guru-ke-asn-2027',
+                          'teknis-lainnya-2027',
+                          'pppk-resmi-145'
+                        ].some(id => selectedIds.has(id))) ||
+                      (activeTrack !== 'CPNS_UMUM' &&
+                        ['simulasi-110', 'twk-30', 'tiu-35', 'tkp-45', 'latihan-100'].some(
+                          id => selectedIds.has(id)
+                        ));
+
+                    return (
+                      <div className="admin-pkg-bank-config">
+                        <div className="admin-pkg-bank-head">
+                          <strong>Kategori Bank Soal &amp; Hak Akses Bidang</strong>
+                          <span className="admin-pkg-bank-meta">
+                            {latihanCount} soal latihan · {selectedIds.size} modul aktif
+                          </span>
+                        </div>
+
+                        <div className="admin-pkg-bank-row">
+                          <label>
+                            Kategori Bank Soal (Bidang)
+                            <select
+                              aria-label={`Kategori Bank Soal Paket ${idx + 1}`}
+                              data-testid={`pkg-bank-track-${sp.id}`}
+                              value={activeTrack}
+                              onChange={e => {
+                                const nextTrack = e.target.value as TrialTrackId;
+                                setSalesPackages(prev =>
+                                  prev.map(item =>
+                                    item.id === sp.id
+                                      ? {
+                                          ...item,
+                                          bankTrackId: nextTrack,
+                                          regulationLabel:
+                                            TRACK_DEFAULT_REGULATION[nextTrack]
+                                        }
+                                      : item
+                                  )
+                                );
+                              }}
+                            >
+                              {TRIAL_TRACKS.map(t => (
+                                <option key={t.id} value={t.id}>
+                                  {t.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <button
+                            type="button"
+                            className="btn secondary small admin-pkg-sync-btn"
+                            onClick={() =>
+                              setSalesPackages(prev =>
+                                prev.map(item =>
+                                  item.id === sp.id
+                                    ? {
+                                        ...item,
+                                        bankTrackId: activeTrack,
+                                        regulationLabel:
+                                          TRACK_DEFAULT_REGULATION[activeTrack],
+                                        examPackageIds: [
+                                          ...TRACK_DEFAULT_MODULE_IDS[activeTrack]
+                                        ]
+                                      }
+                                    : item
+                                )
+                              )
+                            }
+                          >
+                            <RefreshCw size={13} /> Sesuaikan Modul Bidang
+                          </button>
+                        </div>
+
+                        <label>
+                          Label Regulasi &amp; Format CAT 2027
+                          <input
+                            aria-label={`Regulasi Paket ${idx + 1}`}
+                            value={
+                              sp.regulationLabel ||
+                              TRACK_DEFAULT_REGULATION[activeTrack]
+                            }
+                            onChange={e =>
+                              setSalesPackages(prev =>
+                                prev.map(item =>
+                                  item.id === sp.id
+                                    ? { ...item, regulationLabel: e.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                          />
+                        </label>
+
+                        {hasCrossWarning && (
+                          <div
+                            className="admin-pkg-cross-warning"
+                            role="status"
+                          >
+                            Ada modul lintas bidang (CPNS vs PPPK) yang masih
+                            tercentang. Klik &ldquo;Sesuaikan Modul Bidang&rdquo;
+                            agar akses member tetap ketat sesuai bidang.
+                          </div>
+                        )}
+
+                        <div
+                          className="admin-pkg-modules-wrap"
+                          data-testid={`pkg-modules-group-${sp.id}`}
+                        >
+                          <span className="admin-pkg-modules-label">
+                            Modul Tryout &amp; Latihan yang Diizinkan untuk Paket Ini
+                          </span>
+                          <div className="admin-pkg-modules-groups">
+                            {[...EXAM_MODULE_GROUPS]
+                              .sort((a, b) => {
+                                const am = a.trackHint === activeTrack ? 0 : 1;
+                                const bm = b.trackHint === activeTrack ? 0 : 1;
+                                return am - bm;
+                              })
+                              .map(group => {
+                              const groupMods = group.moduleIds
+                                .map(mid => PACKAGES_2027.find(m => m.id === mid))
+                                .filter(
+                                  (m): m is (typeof PACKAGES_2027)[number] =>
+                                    Boolean(m)
+                                );
+                              if (groupMods.length === 0) return null;
+                              const isOwnTrack =
+                                group.trackHint === activeTrack;
+                              return (
+                                <div
+                                  key={group.key}
+                                  className={`admin-pkg-mod-group${isOwnTrack ? ' is-match' : ''}`}
+                                >
+                                  <div className="admin-pkg-mod-group-title">
+                                    {group.label}
+                                    {isOwnTrack && (
+                                      <span className="admin-pkg-mod-match-tag">
+                                        Sesuai Bidang
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="admin-pkg-mod-list">
+                                    {groupMods.map(mod => {
+                                      const checked = selectedIds.has(mod.id);
+                                      return (
+                                        <label
+                                          key={mod.id}
+                                          className={`admin-pkg-mod-check${checked ? ' is-checked' : ''}`}
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() =>
+                                              setSalesPackages(prev =>
+                                                prev.map(item => {
+                                                  if (item.id !== sp.id) {
+                                                    return item;
+                                                  }
+                                                  const next = new Set(
+                                                    item.examPackageIds || []
+                                                  );
+                                                  if (next.has(mod.id)) {
+                                                    next.delete(mod.id);
+                                                  } else {
+                                                    next.add(mod.id);
+                                                  }
+                                                  return {
+                                                    ...item,
+                                                    examPackageIds:
+                                                      Array.from(next)
+                                                  };
+                                                })
+                                              )
+                                            }
+                                          />
+                                          <span className="admin-pkg-mod-text">
+                                            <strong>{mod.title}</strong>
+                                            <small>
+                                              {mod.count || 0} soal ·{' '}
+                                              {Math.round(mod.duration / 60)}m ·{' '}
+                                              {mod.mode === 'learn'
+                                                ? 'Latihan'
+                                                : 'Tryout'}
+                                            </small>
+                                          </span>
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   <label>
                     URL / Data Gambar QRIS Khusus Paket Ini
@@ -2829,39 +3087,53 @@ export default function Admin({
                 }
               >
                 <Plus size={14} />
-                Manual ({bankTrackFilter === 'ALL' ? 'CPNS' : getTrackLabel(bankTrackFilter).split(' ')[0]})
+                Manual (
+                {bankTrackFilter === 'ALL' || bankTrackFilter === 'CPNS_UMUM'
+                  ? 'CPNS'
+                  : bankTrackFilter === 'PPPK_GURU'
+                    ? 'Guru'
+                    : bankTrackFilter === 'PPPK_NAKES'
+                      ? 'Nakes'
+                      : 'Non-Guru'}
+                )
               </button>
 
-              <label
+              <button
+                type="button"
                 className="btn secondary small"
                 data-testid="admin-upload-xls-label"
+                aria-label={`Unggah file Excel .xls untuk bidang ${bankTrackFilter === 'ALL' ? 'CPNS Umum' : getTrackLabel(bankTrackFilter)}`}
+                onClick={() => xlsUploadInputRef.current?.click()}
               >
-                <Upload size={14} />
+                <Upload size={14} aria-hidden="true" />
                 Unggah .xls
-                <input
-                  type="file"
-                  accept=".xls,.csv,.tsv,.txt,.json,application/vnd.ms-excel,text/csv,text/tab-separated-values,application/json"
-                  data-testid="admin-upload-xls-input"
-                  hidden
-                  onChange={e => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    task(async () => {
-                      const text = await readSpreadsheetFileSafely(f);
-                      const data = parseBulkQuestionsInput(text, {
-                        track:
-                          bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
-                        pool:
-                          bankPoolFilter === 'tryout' ? 'tryout' : 'practice',
-                        edition:
-                          bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
-                      });
-                      setImported(data);
+              </button>
+              <input
+                ref={xlsUploadInputRef}
+                type="file"
+                accept=".xls,.csv,.tsv,.txt,.json,application/vnd.ms-excel,text/csv,text/tab-separated-values,application/json"
+                data-testid="admin-upload-xls-input"
+                aria-hidden="true"
+                tabIndex={-1}
+                hidden
+                onChange={e => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  task(async () => {
+                    const text = await readSpreadsheetFileSafely(f);
+                    const data = parseBulkQuestionsInput(text, {
+                      track:
+                        bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
+                      pool:
+                        bankPoolFilter === 'tryout' ? 'tryout' : 'practice',
+                      edition:
+                        bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter
                     });
-                    e.target.value = '';
-                  }}
-                />
-              </label>
+                    setImported(data);
+                  });
+                  e.target.value = '';
+                }}
+              />
 
               <button
                 type="button"
@@ -3343,7 +3615,7 @@ export default function Admin({
                       Latihan khusus (tanpa ambang resmi)
                     </option>
                     <option value="true">
-                      Format umum SKD 2024/2027 (110 soal / 100 menit)
+                      Format resmi CAT BKN (SKD CPNS 110 soal/100m atau PPPK 145 soal/120m+10m)
                     </option>
                   </select>
                 </label>

@@ -1352,6 +1352,14 @@ export default function App() {
       setLogin(true);
       return;
     }
+    if (
+      !isAdminUser &&
+      !scopedMemberExamPackages.some(p => p.id === pendingPackage.id)
+    ) {
+      setError('Paket ini tidak termasuk dalam bidang yang Anda beli.');
+      setPendingPackage(null);
+      return;
+    }
     void requestAppFullscreen();
     if (
       !prodMode &&

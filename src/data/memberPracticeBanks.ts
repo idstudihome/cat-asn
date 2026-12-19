@@ -14,14 +14,29 @@ import {
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import {
   getCustomAdminQuestions,
-  getDeletedAdminQuestionCodes
+  getDeletedAdminQuestionCodes,
+  getSalesPackages
 } from '../engine/localCatStorage';
 import { shuffleQuestionOptionsFairly } from '../engine/questionQuality';
 
 /**
  * Mapping resmi antara SalesPackage2027 yang diorder user dengan TrialTrackId bank soal.
  */
-export function mapSalesPackageToTrack(packageId?: string | null): TrialTrackId {
+export function mapSalesPackageToTrack(
+  packageId?: string | null,
+  salesPkg?: SalesPackage2027
+): TrialTrackId {
+  if (salesPkg?.bankTrackId) {
+    return salesPkg.bankTrackId;
+  }
+  if (packageId) {
+    try {
+      const saved = getSalesPackages().find(p => p.id === packageId);
+      if (saved?.bankTrackId) return saved.bankTrackId;
+    } catch {
+      // Fallback safely in non-storage environments
+    }
+  }
   switch (packageId) {
     case 'paket-pppk-guru-bidang':
       return 'PPPK_GURU';
@@ -397,9 +412,10 @@ export function getOrderedPracticeQuestions(
     seed?: number;
     subtestFilter?: string;
     sourceFilter?: 'ALL' | 'FR_2025' | 'POTENSI_2027';
+    bankTrackId?: TrialTrackId;
   }
 ): Question[] {
-  const track = mapSalesPackageToTrack(packageId);
+  const track = options?.bankTrackId || mapSalesPackageToTrack(packageId);
   const deletedCodes = new Set(
     getDeletedAdminQuestionCodes().map(c => c.toUpperCase())
   );
@@ -487,11 +503,12 @@ export function getOrderedSimulationPackages(
   allPackages: Package[] = PACKAGES_2027
 ): Package[] {
   if (!salesPkg) {
-    return allPackages.filter(p => p.mode === 'exam' || p.official_format);
+    return [];
   }
   const allowed = new Set(salesPkg.examPackageIds || []);
+  if (allowed.size === 0) return [];
   const scoped = allPackages.filter(p => allowed.has(p.id));
-  if (scoped.length === 0) return allPackages.slice(0, 3);
+  if (scoped.length === 0) return [];
   // Pastikan semua paket simulasi diprioritaskan tampil dalam mode ujian CAT BKN 2027
   return scoped.map(pkg => ({
     ...pkg,
@@ -543,12 +560,12 @@ export function getPackagePracticeMeta(
   packageTitle: string;
   frSubtitle: string;
 } {
-  const trackId = mapSalesPackageToTrack(salesPkg?.id);
+  const trackId = mapSalesPackageToTrack(salesPkg?.id, salesPkg);
   const trackLabel = getTrackLabel(trackId);
   return {
     trackId,
     trackLabel,
     packageTitle: salesPkg?.title || trackLabel,
-    frSubtitle: ''
+    frSubtitle: salesPkg?.regulationLabel || ''
   };
 }

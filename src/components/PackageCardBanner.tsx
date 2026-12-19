@@ -41,9 +41,9 @@ const TRACK_BANNER_SPECS: Record<SalesTrackType, TrackBannerSpec> = {
   },
   non_guru: {
     accentLine1: 'Paket Non-Guru',
-    accentLine2: 'PPPK & SKD Umum',
+    accentLine2: 'PPPK & Teknis Umum',
     whiteSubtitle: 'SMA, D3 & S1 Semua Jurusan.',
-    subCaption: 'Layanan Publik · 145 & 110 Soal',
+    subCaption: '145 Soal Layanan · 130 Menit',
     bannerSrc: '/images/paket-nonguru.webp',
     bannerAlt: 'Aparatur formasi operasional mengenakan seragam PDH khaki di depan laptop CAT',
     initials: 'NG'

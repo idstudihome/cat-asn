@@ -129,6 +129,11 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
       </header>
 
       <div className="simulasi-clean-grid">
+        {orderedSimulations.length === 0 && (
+          <div className="simulasi-empty-box" data-testid="simulasi-empty-state">
+            <p>Belum ada modul simulasi yang terhubung ke paket bidang ini.</p>
+          </div>
+        )}
         {orderedSimulations.map(pkg => {
           const detail = getExamCardDetailMeta(pkg);
           return (

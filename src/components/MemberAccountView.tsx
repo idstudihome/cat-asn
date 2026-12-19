@@ -127,8 +127,12 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
   );
 
   const practiceQuestions = useMemo(
-    () => getOrderedPracticeQuestions(orderedPackage?.id, { shuffle: false }),
-    [orderedPackage?.id]
+    () =>
+      getOrderedPracticeQuestions(orderedPackage?.id, {
+        shuffle: false,
+        bankTrackId: orderedPackage?.bankTrackId
+      }),
+    [orderedPackage?.id, orderedPackage?.bankTrackId]
   );
 
   const practiceProgress = useMemo(
