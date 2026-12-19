@@ -7,38 +7,38 @@ export interface HomeFaqItem {
 export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
   {
     id: 'faq-trial',
-    question: 'Apakah bisa mencoba soal sebelum membeli paket?',
+    question: 'Apakah bisa mencoba soal sebelum membeli?',
     answer:
-      'Bisa. Kerjakan 10 soal diagnostik per jalur tes di menu Uji Coba secara gratis tanpa perlu membuat akun terlebih dahulu.'
+      'Bisa. Kerjakan 10 soal uji coba per bidang secara gratis tanpa login.'
   },
   {
-    id: 'faq-qris-code',
-    question: 'Bagaimana cara menerima Kode Masuk 8 Angka setelah bayar QRIS?',
+    id: 'faq-monthly',
+    question: 'Apakah harus membayar bulanan?',
     answer:
-      'Setelah memindai QRIS dan mengirim bukti pembayaran lewat WhatsApp konfirmasi, Admin akan mengaktifkan akun dan mengirimkan kode masuk 8 angka Anda.'
+      'Tidak. Cukup sekali bayar untuk akses penuh modul latihan, tryout, dan pembahasan sesuai paket Anda.'
   },
   {
     id: 'faq-offline-sync',
-    question: 'Apa yang terjadi jika koneksi internet terputus saat tryout?',
+    question: 'Bagaimana jika koneksi terputus saat tryout?',
     answer:
-      'Jawaban tersimpan otomatis di perangkat Anda secara real-time dan akan disinkronkan kembali ke server begitu koneksi internet pulih.'
+      'Jawaban tersimpan otomatis di perangkat dan tersinkronisasi ulang saat koneksi pulih.'
   },
   {
     id: 'faq-cat-bkn',
-    question: 'Apakah format soal dan pembobotan sudah sesuai CAT BKN terbaru?',
+    question: 'Apakah format soal sesuai CAT BKN terbaru?',
     answer:
-      'Ya. Simulasi CPNS SKD (110 soal, 100 menit) dan PPPK (145 soal, 130 menit dengan 2 tahap timer) mengikuti standar CAT BKN 2025–2027, termasuk bobot nilai 1–5 pada TKP, Manajerial, Sosiokultural, SJT, dan Wawancara.'
+      'Ya. Simulasi CPNS SKD dan PPPK mengikuti standar CAT BKN terbaru, termasuk bobot nilai 1–5.'
   },
   {
     id: 'faq-device-limit',
-    question: 'Apakah akun bisa dipakai bergantian di HP dan laptop?',
+    question: 'Bisakah akun dipakai di HP dan laptop?',
     answer:
-      'Satu akun peserta aktif di 1 perangkat pada satu waktu dengan kuota pindah perangkat hingga 3 kali dalam 30 hari. Jika melebihi kuota karena ganti perangkat atau browser, hubungi Admin via WhatsApp untuk reset perangkat.'
+      'Bisa bergantian. Akun aktif di 1 perangkat per waktu dengan kuota 3 kali pindah perangkat per 30 hari.'
   },
   {
-    id: 'faq-pdf-export',
-    question: 'Apakah ringkasan hasil dan pembahasan soal bisa disimpan atau diunduh?',
+    id: 'faq-review-history',
+    question: 'Di mana melihat hasil dan pembahasan?',
     answer:
-      'Bisa. Setelah login ke akun member, Anda dapat mengakses seluruh modul latihan beserta pembahasan praktis serta mengunduh ringkasan modul dalam format PDF dari halaman Akun.'
+      'Semua skor, riwayat tryout, dan pembahasan lengkap tersimpan rapi di menu Akun dan Latihan Anda.'
   }
 ];

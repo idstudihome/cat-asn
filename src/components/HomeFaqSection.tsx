@@ -13,7 +13,7 @@ export const HomeFaqSection: React.FC = () => {
         <div>
           <h2>Pertanyaan Umum</h2>
           <p className="pro-section-sub">
-            Informasi ringkas seputar uji coba gratis, aktivasi QRIS, standar CAT BKN, dan akses akun.
+            Jawaban singkat seputar uji coba, pembayaran, simulasi CAT BKN, dan akun.
           </p>
         </div>
       </div>

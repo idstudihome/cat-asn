@@ -210,7 +210,7 @@ describe('Bank Soal 2027 Upgrade — FR Anti-Generic, Shuffled Tryout, Auto-Sync
     fireEvent.click(num3Buttons[0]);
 
     const stemAt3 = screen.getByTestId('latihan-question-stem').textContent || '';
-    expect(screen.getByText(/Soal 3 \//i)).toBeTruthy();
+    expect(screen.getByText(/Soal (?:No\.\s*)?3\b/i)).toBeTruthy();
 
     // Unmount (simulating user stopping/leaving before finishing all questions)
     firstRender.unmount();
@@ -231,7 +231,7 @@ describe('Bank Soal 2027 Upgrade — FR Anti-Generic, Shuffled Tryout, Auto-Sync
       />
     );
 
-    expect(screen.getByText(/Soal 3 \//i)).toBeTruthy();
+    expect(screen.getByText(/Soal (?:No\.\s*)?3\b/i)).toBeTruthy();
     expect(screen.getByTestId('latihan-question-stem').textContent).toBe(stemAt3);
     expect(screen.getByTestId('latihan-auto-bookmark-banner')).toBeTruthy();
   });
@@ -405,6 +405,7 @@ describe('Bank Soal 2027 Upgrade — FR Anti-Generic, Shuffled Tryout, Auto-Sync
         onStepTextScale={() => {}}
       />
     );
+    fireEvent.click(screen.getByTestId('latihan-soal-modal-trigger'));
     expect(screen.getByTestId('latihan-source-filter')).toBeTruthy();
     fireEvent.click(screen.getByTestId('latihan-filter-fr2025'));
     expect(screen.getByTestId('latihan-question-stem').textContent).toBeTruthy();

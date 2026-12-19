@@ -351,8 +351,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(ttsBtn).toBeTruthy();
     expect(ttsBtn.textContent?.trim()).toBe('');
 
-    // 2. Buka Menu Tryout: info Layar Penuh / Jeda / Passing Grade di dalam popup tombol icon
-    fireEvent.click(topNav.querySelectorAll('button')[2]);
+    // 2. Kembali ke beranda dari layar bersih Latihan, lalu buka Menu Tryout
+    fireEvent.click(screen.getByTestId('latihan-back-home-btn'));
+    const topNavAfter = document.querySelector('.desktop-top-nav')!;
+    fireEvent.click(topNavAfter.querySelectorAll('button')[2]);
     expect(screen.getByTestId('member-simulasi-view')).toBeTruthy();
     expect(screen.queryByText(/Simulasi ujian resmi berwaktu sesuai paket/i)).toBeNull();
     expect(screen.queryByTestId('simulasi-info-modal')).toBeNull();
@@ -364,12 +366,20 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(screen.getByText('Jeda & Lanjut Otomatis')).toBeTruthy();
     expect(screen.getByText('Passing Grade 2027')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Tutup info tryout' }));
-    expect(screen.getAllByText(/Mulai Tryout CAT 2027/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Detail Simulasi :/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Tanggal Tersedia:/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Passing Grade:/i).length).toBeGreaterThan(0);
+    const detailBtns = screen.getAllByRole('button', { name: /Lihat Detail & Mulai Ujian/i });
+    expect(detailBtns.length).toBeGreaterThan(0);
+    fireEvent.click(detailBtns[0]);
+    expect(screen.getByTestId('exam-detail-prepare-view')).toBeTruthy();
+    expect(screen.getByText('Perhatian Penting')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('exam-detail-back-btn'));
 
-    // 3. Buka Menu Akun: informasi akun, unduh PDF, riwayat belajar, hubungi admin, keluar
-    fireEvent.click(topNav.querySelectorAll('button')[3]);
+    // 3. Buka Menu Akun: informasi akun, tanpa fitur unduh soal PDF, riwayat belajar, hubungi admin, keluar
+    fireEvent.click(topNavAfter.querySelectorAll('button')[3]);
     expect(screen.getByTestId('member-account-view')).toBeTruthy();
-    expect(screen.getByTestId('download-practice-pdf-btn')).toBeTruthy();
+    expect(screen.queryByTestId('download-practice-pdf-btn')).toBeNull();
     expect(screen.getByTestId('member-learning-history')).toBeTruthy();
     expect(screen.getByTestId('account-contact-admin-btn')).toBeTruthy();
     expect(screen.getByTestId('account-logout-btn')).toBeTruthy();
@@ -518,8 +528,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(faqSection).toBeTruthy();
     expect(faqSection.querySelectorAll('.home-faq-card').length).toBe(6);
     expect(faqSection.textContent).toContain('Pertanyaan Umum');
+    expect(faqSection.textContent).toContain('Apakah harus membayar bulanan?');
     expect(faqSection.textContent).toContain('sesuai CAT BKN terbaru');
-    expect(faqSection.textContent).toContain('bergantian di HP dan laptop');
+    expect(faqSection.textContent).toContain('dipakai di HP dan laptop');
+    expect(faqSection.textContent).not.toContain('Kode Masuk 8 Angka');
 
     const footer = screen.getByTestId('single-line-footer');
     expect(footer).toBeTruthy();

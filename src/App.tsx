@@ -73,6 +73,8 @@ import PackageCardBanner from './components/PackageCardBanner';
 import PWAInstallButton from './components/PWAInstallButton';
 import BackToTopButton from './components/BackToTopButton';
 import HomeFaqSection from './components/HomeFaqSection';
+import ExamDetailPrepareView from './components/ExamDetailPrepareView';
+import MemberHomeDashboard from './components/MemberHomeDashboard';
 import {
   ALL_2027_QUESTIONS,
   PACKAGES_2027
@@ -1834,7 +1836,9 @@ export default function App() {
     setDemoChecked(true);
   }
 
-  const isExamFullscreen = page === 'exam';
+  const isExamFullscreen =
+    page === 'exam' ||
+    (page === 'latihan' && isPremiumUser && Boolean(activeMemberSalesPkg));
 
   return (
     <div
@@ -2267,257 +2271,31 @@ export default function App() {
         >
           {page === 'home' && (
             <>
-              {/* 1. HERO: PROPOSISI NILAI JELAS DALAM 3 DETIK + CTA UTAMA & SEKUNDER */}
+              {/* 1. DASHBOARD MEMBER BERSIH | BERANDA PUBLIK: HERO CAROUSEL & 4 PAKET */}
               {isParticipantUser ? (
-                <section className="member-minimal-workspace">
-                  <div className="member-minimal-main">
-                    <div className="member-minimal-meta-row">
-                      <span className="member-meta-status">
-                        <CheckCircle2 size={14} strokeWidth={2} />{' '}
-                        {activeMemberSalesPkg
-                          ? 'Produk Terverifikasi Admin'
-                          : 'Menunggu Verifikasi Admin'}
-                      </span>
-                      {activeMemberSalesPkg && (
-                        <>
-                          <span className="member-meta-sep" aria-hidden="true">·</span>
-                          <span>{activeMemberSalesPkg.title}</span>
-                        </>
-                      )}
-                      {activeUser?.enabled && (
-                        <>
-                          <span className="member-meta-sep" aria-hidden="true">·</span>
-                          <span>Akses Aktif · Terverifikasi</span>
-                        </>
-                      )}
-                    </div>
-                    <h1 className="gsap-mask-reveal">
-                      Halo, {activeUser?.name || participant.fullName}
-                    </h1>
-                    <p>
-                      {activeMemberSalesPkg
-                        ? `Hanya paket yang sudah Anda order & diverifikasi Admin yang aktif di akun ini (${verifiedSalesPackages.map(sp => sp.title).join(', ')}).`
-                        : 'Belum ada produk terverifikasi di akun Anda. Silakan pilih paket atau konfirmasi pembayaran ke Admin agar produk segera aktif.'}
-                    </p>
-
-                    {activeMemberSalesPkg ? (
-                      <div className="question-actions" style={{ marginTop: 14 }}>
-                        <button
-                          type="button"
-                          className="btn"
-                          onClick={() => go('latihan')}
-                        >
-                          <BookOpen size={16} strokeWidth={1.75} /> Mulai Latihan
-                        </button>
-                        <button
-                          type="button"
-                          className="btn secondary"
-                          onClick={() => go('simulasi')}
-                        >
-                          <Target size={16} strokeWidth={1.75} /> Tryout CAT 2027{' '}
-                          <ArrowRight size={15} strokeWidth={1.75} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn secondary"
-                          onClick={() => go('account')}
-                        >
-                          <User size={16} strokeWidth={1.75} /> Akun &amp; Unduh PDF
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="question-actions" style={{ marginTop: 14 }}>
-                        <button
-                          type="button"
-                          className="btn gold"
-                          onClick={() => openQrisForPackage(salesPackages[0]?.id)}
-                        >
-                          <QrCode size={16} strokeWidth={1.75} /> Order Paket Sekarang
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="member-minimal-summary">
-                    <div className="member-mini-stat">
-                      <span>Produk Aktif</span>
-                      <strong className="tabular-num">{scopedMemberExamPackages.length} Modul</strong>
-                      <small>{activeMemberSalesPkg?.title || 'Belum terverifikasi'}</small>
-                    </div>
-                    <div className="member-mini-stat">
-                      <span>Bank Soal</span>
-                      <strong className="tabular-num">{ALL_2027_QUESTIONS.length} Butir</strong>
-                      <small>SKD & Kompetensi PPPK</small>
-                    </div>
-                  </div>
-                </section>
-              ) : (
-                <HeroTestimonialCarousel
-                  onSelectPackage={handleFocusPackageFromHero}
+                <MemberHomeDashboard
+                  participantName={activeUser?.name || participant.fullName}
+                  activeSalesPkg={activeMemberSalesPkg}
+                  verifiedSalesPackages={verifiedSalesPackages}
+                  scopedModules={scopedMemberExamPackages}
+                  history={history}
+                  bankCount={ALL_2027_QUESTIONS.length}
+                  onGoLatihan={() => go('latihan')}
+                  onGoTryout={() => go('simulasi')}
+                  onStartModule={pkgId => {
+                    const target = scopedMemberExamPackages.find(m => m.id === pkgId);
+                    if (target) setPendingPackage(target);
+                  }}
+                  onOpenHistory={() => go('account')}
+                  onOrderPackage={() => openQrisForPackage(salesPackages[0]?.id)}
                 />
-              )}
-
-              {/* 2. RINGKASAN PROGRES MEMBER (dihilangkan total dari Beranda publik web & mobile) */}
-              {isPremiumUser && (
-                <section
-                  className="progress-visual-card minimal-progress-panel pro-progress-card"
-                  aria-label="Ringkasan latihan"
-                  data-testid="pro-progress-card"
-                >
-                  <div className="pro-card-header">
-                    <div className="pro-card-heading">
-                      <h2>Progres Latihan Anda</h2>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn secondary small"
-                      onClick={() => go('history')}
-                    >
-                      <TrendingUp size={15} strokeWidth={1.75} aria-hidden="true" />{' '}
-                      Riwayat ({history.length})
-                    </button>
-                  </div>
-
-                  <div className="pro-metrics-strip">
-                    <div className="pro-metric-cell">
-                      <span className="pro-metric-label">Sesi diselesaikan</span>
-                      <strong className="pro-metric-value tabular-num">
-                        {String(finished.length)}
-                      </strong>
-                      <span className="pro-metric-detail">
-                        {finished.length
-                          ? 'Lanjutkan jadwal latihan Anda'
-                          : 'Mulai sesi pertama Anda'}
-                      </span>
-                    </div>
-                    <div className="pro-metric-cell">
-                      <span className="pro-metric-label">Skor tertinggi</span>
-                      <strong className="pro-metric-value tabular-num">
-                        {best === null ? '—' : `${best}%`}
-                      </strong>
-                      <span className="pro-metric-detail">
-                        Persentase dari skor maksimal
-                      </span>
-                    </div>
-                    <div className="pro-metric-cell pro-metric-cell-wide">
-                      <span className="pro-metric-label">Bank Soal Aktif</span>
-                      <strong className="pro-metric-value tabular-num">
-                        {ALL_2027_QUESTIONS.length} Butir
-                      </strong>
-                      <span className="pro-metric-detail">
-                        SKD CPNS · Kompetensi PPPK
-                      </span>
-                    </div>
-                  </div>
-
-                  {best !== null && (
-                    <div className="progress-chart-bars minimal-chart-grid pro-progress-bars">
-                      <div className="chart-bar-row">
-                        <div className="chart-bar-meta">
-                          <strong>TWK</strong>
-                          <span className="tabular-num">Ambang 65</span>
-                        </div>
-                        <div className="chart-track">
-                          <div
-                            className="chart-fill twk-fill"
-                            style={{
-                              width: `${Math.min(100, Math.max(45, best))}%`
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <div className="chart-bar-row">
-                        <div className="chart-bar-meta">
-                          <strong>TIU</strong>
-                          <span className="tabular-num">Ambang 80</span>
-                        </div>
-                        <div className="chart-track">
-                          <div
-                            className="chart-fill tiu-fill"
-                            style={{
-                              width: `${Math.min(100, Math.max(50, best + 4))}%`
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <div className="chart-bar-row">
-                        <div className="chart-bar-meta">
-                          <strong>TKP & SJT</strong>
-                          <span className="tabular-num">Ambang 166</span>
-                        </div>
-                        <div className="chart-track">
-                          <div
-                            className="chart-fill tkp-fill"
-                            style={{
-                              width: `${Math.min(100, Math.max(60, best + 8))}%`
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {/* 3. MEMBER VIP: HANYA PRODUK TERVERIFIKASI ADMIN | PUBLIK: PILIHAN 4 PAKET BELAJAR */}
-              {isParticipantUser ? (
-                <section
-                  className="member-active-modules-section pro-modules-section"
-                  aria-label="Modul tryout aktif"
-                >
-                  <div className="pro-section-head">
-                    <div>
-                      <h2>Produk &amp; Modul Terverifikasi Anda</h2>
-                      <p className="pro-section-sub">
-                        {verifiedSalesPackages.length > 0
-                          ? verifiedSalesPackages.map(sp => sp.title).join(' · ')
-                          : 'Belum ada produk terverifikasi Admin pada akun ini.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {scopedMemberExamPackages.length === 0 ? (
-                    <div className="admin-empty-box">
-                      <p>
-                        Pesanan Anda belum diverifikasi Admin. Setelah Admin menyetujui order Anda, produk dan seluruh modul tryout akan otomatis tampil di sini.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="member-modules-grid pro-modules-grid">
-                      {scopedMemberExamPackages.map((pkg, idx) => (
-                        <article
-                          key={pkg.id}
-                          className="member-module-card pro-module-card"
-                        >
-                          <div className="pro-module-meta-line tabular-num">
-                            <span>{String(idx + 1).padStart(2, '0')}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{pkg.count} soal</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{Math.round(pkg.duration / 60)} menit</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{pkg.mode === 'exam' ? 'Standar CAT BKN' : 'Mode Latihan'}</span>
-                          </div>
-                          <h3 className="pro-module-title">{pkg.title}</h3>
-                          {pkg.description && (
-                            <p className="pro-module-desc">{pkg.description}</p>
-                          )}
-                          <div className="pro-module-actions">
-                            <button
-                              type="button"
-                              className={`btn small pro-module-btn ${pkg.mode === 'exam' ? '' : 'secondary'}`}
-                              onClick={() => setPendingPackage(pkg)}
-                            >
-                              {pkg.mode === 'exam' ? 'Mulai Tryout' : 'Mulai Latihan'}
-                              <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
-                            </button>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </section>
               ) : (
-                <section className="pro-packages-section" aria-label="Pilihan paket belajar">
+                <>
+                  <HeroTestimonialCarousel
+                    onSelectPackage={handleFocusPackageFromHero}
+                  />
+
+                  <section className="pro-packages-section" aria-label="Pilihan paket belajar">
                   <div className="pro-section-head">
                     <div>
                       <h2>Pilih Paket Sesuai Bidang Formasi</h2>
@@ -2641,6 +2419,7 @@ export default function App() {
                     })}
                   </div>
                 </section>
+                </>
               )}
 
               {/* 4. TESTIMONI (KHUSUS HALAMAN PUBLIK) */}
@@ -3606,7 +3385,9 @@ export default function App() {
               orderedPackage={activeMemberSalesPkg}
               allSalesPackages={salesPackages}
               isAdmin={isAdminUser}
+              participantName={participant.fullName}
               textScale={examTextScale}
+              onExitLatihan={() => go('home')}
               onStepTextScale={dir => {
                 const next = stepExamTextScale(
                   examTextScale,
@@ -4395,193 +4176,21 @@ export default function App() {
         />
       )}
 
-      {pendingPackage && (() => {
-        const isPendingPppk = isPppkTrack(
-          pendingPackage.exam_track,
-          pendingPackage.id
-        );
-        const cpnsRule = CPNS_FORMATION_RULES[selectedCpnsFormation];
-        const effectiveMinutes = isPendingPppk
-          ? Math.round(pendingPackage.duration / 60)
-          : pendingPackage.official_format
-            ? Math.round(
-                getCpnsDurationSeconds(
-                  selectedCpnsFormation,
-                  pendingPackage.duration
-                ) / 60
-              )
-            : Math.round(pendingPackage.duration / 60);
-
-        return (
-          <div className="modal-overlay">
-            <section
-              className="modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="start-title"
-            >
-              <h2 id="start-title">Siap memulai?</h2>
-              <p>{pendingPackage.title}</p>
-
-              {!isPendingPppk && pendingPackage.official_format && (
-                <div
-                  style={{
-                    margin: '12px 0',
-                    padding: '12px',
-                    borderRadius: '10px',
-                    background: 'var(--bg-muted, #f4f6f8)',
-                    border: '1px solid var(--border, #dce3ea)'
-                  }}
-                >
-                  <label
-                    htmlFor="cpns-formation-select"
-                    style={{
-                      display: 'block',
-                      fontWeight: 700,
-                      fontSize: '0.88rem',
-                      marginBottom: '6px'
-                    }}
-                  >
-                    Kategori Formasi SKD CPNS (KepmenPANRB 321/2024)
-                  </label>
-                  <select
-                    id="cpns-formation-select"
-                    data-testid="cpns-formation-select"
-                    value={selectedCpnsFormation}
-                    onChange={e =>
-                      setSelectedCpnsFormation(
-                        e.target.value as CpnsFormationCategory
-                      )
-                    }
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border, #cbd5e1)',
-                      background: '#fff',
-                      fontSize: '0.92rem'
-                    }}
-                  >
-                    {CPNS_FORMATION_LIST.map(item => (
-                      <option key={item.id} value={item.id}>
-                        {item.shortLabel} — {item.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p
-                    className="small-note"
-                    style={{ marginTop: '6px', marginBottom: 0 }}
-                  >
-                    <b>Ketentuan Resmi:</b> {cpnsRule.ruleSummary}
-                  </p>
-                </div>
-              )}
-
-              {isPendingPppk && (
-                <div
-                  style={{
-                    margin: '12px 0',
-                    padding: '12px',
-                    borderRadius: '10px',
-                    background: 'var(--bg-muted, #f4f6f8)',
-                    border: '1px solid var(--border, #dce3ea)'
-                  }}
-                >
-                  <label
-                    htmlFor="pppk-teknis-mode-select"
-                    style={{
-                      display: 'block',
-                      fontWeight: 700,
-                      fontSize: '0.88rem',
-                      marginBottom: '6px'
-                    }}
-                  >
-                    Skema Pembobotan Kompetensi Teknis PPPK
-                  </label>
-                  <select
-                    id="pppk-teknis-mode-select"
-                    data-testid="pppk-teknis-mode-select"
-                    value={selectedPppkTeknisMode}
-                    onChange={e =>
-                      setSelectedPppkTeknisMode(
-                        e.target.value as PppkTeknisScoringMode
-                      )
-                    }
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border, #cbd5e1)',
-                      background: '#fff',
-                      fontSize: '0.92rem'
-                    }}
-                  >
-                    <option value="BINARY_5_0">
-                      Umum / Nakes / Non-Guru / Teknis (Benar +5 · Salah/Kosong 0)
-                    </option>
-                    <option value="GURU_SJT_1_5">
-                      Formasi Guru Instansi Daerah (SJT Berjenjang 1–5 · Kosong 0)
-                    </option>
-                  </select>
-                  <p
-                    className="small-note"
-                    style={{ marginTop: '6px', marginBottom: 0 }}
-                  >
-                    <b>Standar PPPK BKN:</b> Manajerial, Sosiokultural, dan
-                    Wawancara menggunakan 4 opsi skala 1–4. Kelulusan berbasis{' '}
-                    <b>Pemeringkatan (Ranking Terbaik)</b>.
-                  </p>
-                </div>
-              )}
-
-              <ul className="instruction-list">
-                <li>
-                  {pendingPackage.count} soal ·{' '}
-                  {pendingPackage.supports_two_stage_blocks
-                    ? pendingPackage.id === 'pppk-resmi-145'
-                      ? 'Blok 1 Kompetensi 120 menit + Blok 2 Wawancara Terkunci 10 menit'
-                      : `Blok 1 Kompetensi ${Math.max(10, effectiveMinutes - 10)} menit + Blok 2 Wawancara Terkunci 10 menit`
-                    : `${effectiveMinutes} menit`}{' '}
-                  (Format Timer CAT BKN JJ:MM:DD).
-                </li>
-                <li>
-                  Indikator warna standar CAT BKN: <b>Hijau</b> (Sudah Dijawab),{' '}
-                  <b>Merah</b> (Belum Dijawab), <b>Kuning</b> (Ragu-ragu).
-                </li>
-                <li>
-                  {pendingPackage.mode === 'learn'
-                    ? 'Pembahasan langsung setelah diperiksa; jawaban lalu terkunci.'
-                    : isPendingPppk
-                      ? 'Blok 1 akan terkunci otomatis sebelum masuk Blok 2 Wawancara; hasil pemeringkatan & pembahasan dibuka setelah selesai.'
-                      : 'Pembahasan & tabel Passing Grade dibuka setelah selesai; jawaban dapat diubah sebelum batas waktu.'}
-                </li>
-                <li>
-                  PIN Sesi CAT Peserta: <b>{participant.pinSession}</b> · Nomor
-                  Peserta: <b>{participant.participantNumber}</b>
-                </li>
-                <li>Anda dapat melanjutkan sesi melalui Riwayat belajar.</li>
-              </ul>
-              <div className="question-actions">
-                <button
-                  className="btn secondary"
-                  onClick={() => setPendingPackage(null)}
-                >
-                  Nanti dulu
-                </button>
-                <button
-                  className="btn"
-                  disabled={busy || (!!session && configured && !online)}
-                  onClick={start}
-                >
-                  {busy ? 'Menyiapkan…' : 'Mulai sekarang'}
-                  <ArrowRight size={16} />
-                </button>
-              </div>
-              {error && <p className="form-error">{error}</p>}
-            </section>
-          </div>
-        );
-      })()}
+      {pendingPackage && (
+        <ExamDetailPrepareView
+          pkg={pendingPackage}
+          participant={participant}
+          selectedCpnsFormation={selectedCpnsFormation}
+          onChangeCpnsFormation={setSelectedCpnsFormation}
+          selectedPppkTeknisMode={selectedPppkTeknisMode}
+          onChangePppkTeknisMode={setSelectedPppkTeknisMode}
+          busy={busy}
+          offlineLocked={Boolean(session && configured && !online)}
+          error={error}
+          onStart={start}
+          onBack={() => setPendingPackage(null)}
+        />
+      )}
 
       {confirmFinish && attempt && (() => {
         const isStageTransition = hasNextExamBlock(attempt);

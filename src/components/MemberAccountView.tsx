@@ -6,11 +6,9 @@ import {
   CheckCircle2,
   Clock3,
   Copy,
-  Download,
   ExternalLink,
   Eye,
   EyeOff,
-  FileText,
   History,
   LogOut,
   MessageCircle,
@@ -25,7 +23,6 @@ import {
   getPackagePracticeMeta
 } from '../data/memberPracticeBanks';
 import { isPppkTrack } from '../engine/bknCompliance2027';
-import { downloadPracticePdf } from '../engine/practicePdfExport';
 import { loadPracticeProgress } from './MemberLatihanView';
 import PWAInstallButton from './PWAInstallButton';
 import { getDeviceLabel, type ServerProfile } from '../api';
@@ -107,8 +104,6 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
 }) => {
   const [showCode, setShowCode] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const [pdfFeedback, setPdfFeedback] = useState('');
   const [profileForm, setProfileForm] =
     useState<ParticipantProfile2027>(participant);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -116,7 +111,6 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
   const mountedRef = useRef(true);
   const copyTimerRef = useRef<number | null>(null);
   const saveTimerRef = useRef<number | null>(null);
-  const pdfTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -124,7 +118,6 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
       mountedRef.current = false;
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-      if (pdfTimerRef.current !== null) window.clearTimeout(pdfTimerRef.current);
     };
   }, []);
 
@@ -198,42 +191,6 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
     } catch {
       // Clipboard unavailable in restricted contexts
     }
-  };
-
-  const handleDownloadPdf = () => {
-    if (pdfBusy || practiceQuestions.length === 0) return;
-    setPdfBusy(true);
-    setPdfFeedback('Menyusun modul PDF lengkap...');
-    if (pdfTimerRef.current !== null) window.clearTimeout(pdfTimerRef.current);
-    pdfTimerRef.current = window.setTimeout(() => {
-      pdfTimerRef.current = null;
-      if (!mountedRef.current) return;
-      try {
-        const summary = downloadPracticePdf({
-          packageTitle: meta.packageTitle,
-          memberName: displayName,
-          memberEmail: displayEmail,
-          questions: practiceQuestions,
-          watermarkText: 'studihome.id',
-          siteUrl: 'https://studihome.id'
-        });
-        if (mountedRef.current) {
-          setPdfFeedback(
-            `Berhasil mengunduh ${summary.fileName} (${summary.questionCount} soal · ${summary.pageCount} halaman).`
-          );
-        }
-      } catch {
-        if (mountedRef.current) {
-          setPdfFeedback(
-            'Gagal menyusun file PDF di browser ini. Silakan coba ulang.'
-          );
-        }
-      } finally {
-        if (mountedRef.current) {
-          setPdfBusy(false);
-        }
-      }
-    }, 20);
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
@@ -526,39 +483,8 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
           )}
         </article>
 
-        {/* Card Unduh Modul PDF Latihan + Pengaturan */}
+        {/* Preferensi Tampilan */}
         <div className="member-account-right-stack">
-          <article className="member-card member-pdf-card">
-            <div className="member-card-header">
-              <div className="member-card-title-row">
-                <FileText size={17} aria-hidden="true" />
-                <h3>Unduh Modul Latihan (.pdf)</h3>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="member-primary-btn member-pdf-btn"
-              onClick={handleDownloadPdf}
-              disabled={pdfBusy || practiceQuestions.length === 0}
-              data-testid="download-practice-pdf-btn"
-            >
-              <Download size={16} aria-hidden="true" />
-              <span>
-                {pdfBusy
-                  ? 'Menyusun Dokumen PDF...'
-                  : 'Unduh PDF Soal & Pembahasan (.pdf)'}
-              </span>
-            </button>
-
-            {pdfFeedback && (
-              <p className="member-pdf-feedback" role="status">
-                {pdfFeedback}
-              </p>
-            )}
-          </article>
-
-          {/* Preferensi Tampilan Wajib */}
           <article className="member-card member-prefs-card">
             <div className="member-card-header">
               <div className="member-card-title-row">
@@ -758,8 +684,8 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
       <footer className="member-account-security-note">
         <Shield size={15} aria-hidden="true" />
         <span>
-          Jaga kerahasiaan kode masuk pribadi Anda. Seluruh riwayat latihan dan
-          unduhan PDF dipersonalisasi khusus untuk akun{' '}
+          Jaga kerahasiaan kode masuk pribadi Anda. Seluruh riwayat tryout dan
+          progres latihan dipersonalisasi khusus untuk akun{' '}
           <strong>{displayEmail}</strong> di studihome.id.
         </span>
       </footer>

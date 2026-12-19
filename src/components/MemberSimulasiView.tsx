@@ -1,21 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
   BookOpen,
+  CalendarDays,
   Clock3,
-  FileCheck2,
+  FileText,
+  HelpCircle,
   Info,
+  Laptop,
   Maximize2,
   PauseCircle,
-  Play,
   ShieldCheck,
-  Target,
+  Trophy,
   X
 } from 'lucide-react';
 import {
   getOrderedSimulationPackages,
   getPackagePracticeMeta
 } from '../data/memberPracticeBanks';
+import { getExamCardDetailMeta } from '../utils/examDetailMeta';
 import type { Package, SalesPackage2027 } from '../types';
 
 export interface MemberSimulasiViewProps {
@@ -27,11 +29,6 @@ export interface MemberSimulasiViewProps {
   onStartPackage: (pkg: Package) => void;
   onGoLatihan: () => void;
 }
-
-const formatDurationLabel = (seconds: number): string => {
-  const mins = Math.max(1, Math.round(seconds / 60));
-  return `${mins} menit`;
-};
 
 const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
   orderedPackage,
@@ -75,13 +72,19 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
 
   return (
     <section
-      className="member-section-shell"
+      className="member-section-shell simulasi-portal-shell"
       data-testid="member-simulasi-view"
-      aria-label="Menu Tryout CAT BKN 2027"
+      aria-label={`Daftar Simulasi ${meta.packageTitle}`}
     >
-      <header className="member-section-header member-section-header-compact">
-        <div className="member-section-header-copy">
-          <h2 className="member-page-title">{meta.packageTitle}</h2>
+      <header className="simulasi-portal-header">
+        <div className="simulasi-portal-title-group">
+          <div className="simulasi-portal-heading-row">
+            <Laptop size={26} strokeWidth={2} className="simulasi-portal-icon" aria-hidden="true" />
+            <h2 className="simulasi-portal-title">Daftar Simulasi</h2>
+          </div>
+          <p className="simulasi-portal-subtitle">
+            Silakan pilih menu Simulasi Ujian yang tersedia untuk {meta.packageTitle}.
+          </p>
         </div>
 
         <div className="member-section-header-actions">
@@ -125,57 +128,62 @@ const MemberSimulasiView: React.FC<MemberSimulasiViewProps> = ({
         </div>
       </header>
 
-      <div className="member-simulasi-grid">
-        {orderedSimulations.map((pkg, idx) => (
-          <article
-            key={pkg.id}
-            className="member-simulasi-card"
-            data-testid={`simulasi-card-${pkg.id}`}
-          >
-            <div className="member-simulasi-card-top">
-              <span className="member-simulasi-index">
-                Tryout {String(idx + 1).padStart(2, '0')}
-              </span>
-              <span className="member-simulasi-meta-inline">
-                <Clock3 size={14} aria-hidden="true" />
-                {formatDurationLabel(pkg.duration)} · {pkg.count} soal
-              </span>
-            </div>
-
-            <h3 className="member-simulasi-card-title">{pkg.title}</h3>
-
-            <dl className="member-simulasi-specs">
-              <div>
-                <dt>
-                  <Target size={13} aria-hidden="true" /> Ambang Batas
-                </dt>
-                <dd>{pkg.passing_grade_note || 'Standar Resmi BKN 2027'}</dd>
+      <div className="simulasi-clean-grid">
+        {orderedSimulations.map(pkg => {
+          const detail = getExamCardDetailMeta(pkg);
+          return (
+            <article
+              key={pkg.id}
+              className="simulasi-clean-card"
+              data-testid={`simulasi-card-${pkg.id}`}
+            >
+              <div className="simulasi-card-doc-badge" aria-hidden="true">
+                <FileText size={22} strokeWidth={2} />
               </div>
-              {pkg.premium_highlight && (
-                <div>
-                  <dt>
-                    <FileCheck2 size={13} aria-hidden="true" /> Materi
-                  </dt>
-                  <dd>{pkg.premium_highlight}</dd>
-                </div>
-              )}
-            </dl>
 
-            <div className="member-simulasi-card-footer">
-              <button
-                type="button"
-                className="member-primary-btn"
-                disabled={busy}
-                onClick={() => onStartPackage(pkg)}
-                data-testid={`start-simulasi-${pkg.id}`}
-              >
-                <Play size={15} aria-hidden="true" />
-                <span>Mulai Tryout CAT 2027</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            </div>
-          </article>
-        ))}
+              <h3 className="simulasi-clean-card-title">{pkg.title}</h3>
+              <p className="simulasi-clean-card-label">Detail Simulasi :</p>
+
+              <ul className="simulasi-clean-meta-list">
+                <li>
+                  <Clock3 size={16} className="sim-ic-amber" aria-hidden="true" />
+                  <span className="tabular-num">Durasi: {detail.durationLabel}</span>
+                </li>
+                <li>
+                  <CalendarDays size={16} className="sim-ic-cyan" aria-hidden="true" />
+                  <span className="tabular-num">
+                    Tanggal Tersedia: {detail.availableDatesLabel}
+                  </span>
+                </li>
+                <li>
+                  <HelpCircle size={16} className="sim-ic-emerald" aria-hidden="true" />
+                  <span className="tabular-num">
+                    Total Soal: {detail.totalQuestionsShort}
+                  </span>
+                </li>
+                <li>
+                  <Trophy size={16} className="sim-ic-gold" aria-hidden="true" />
+                  <span className="tabular-num">
+                    Passing Grade: {detail.passingGradeLabel}
+                  </span>
+                </li>
+              </ul>
+
+              <div className="simulasi-clean-card-footer">
+                <button
+                  type="button"
+                  className="simulasi-detail-cta-btn"
+                  disabled={busy}
+                  onClick={() => onStartPackage(pkg)}
+                  data-testid={`start-simulasi-${pkg.id}`}
+                >
+                  <Info size={16} aria-hidden="true" />
+                  <span>Lihat Detail &amp; Mulai Ujian</span>
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       {infoOpen && (

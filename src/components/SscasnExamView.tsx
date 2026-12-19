@@ -8,12 +8,15 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ChevronsRight,
   Clock3,
   FileCheck2,
   Flag,
   HelpCircle,
   LayoutGrid,
+  List,
   Lock,
+  Save,
   ShieldCheck,
   Sparkles,
   Target,
@@ -258,6 +261,45 @@ type ExamProps = {
   onTakeover?: () => void;
 };
 
+export function getSubtestDisplayMeta(rawKey?: string): {
+  title: string;
+  label: string;
+} {
+  const key = (rawKey || '').trim().toUpperCase();
+  switch (key) {
+    case 'TWK':
+      return {
+        title: 'Tes Wawasan Kebangsaan',
+        label: 'Tes Wawasan Kebangsaan (TWK)'
+      };
+    case 'TIU':
+      return {
+        title: 'Tes Intelegensi Umum',
+        label: 'Tes Intelegensi Umum (TIU)'
+      };
+    case 'TKP':
+      return {
+        title: 'Tes Karakteristik Pribadi',
+        label: 'Tes Karakteristik Pribadi (TKP)'
+      };
+    case 'TEKNIS':
+      return { title: 'Kompetensi Teknis', label: 'Kompetensi Teknis' };
+    case 'MANAJERIAL':
+      return { title: 'Kompetensi Manajerial', label: 'Kompetensi Manajerial' };
+    case 'SOSIOKULTURAL':
+      return {
+        title: 'Kompetensi Sosiokultural',
+        label: 'Kompetensi Sosiokultural'
+      };
+    case 'WAWANCARA':
+      return { title: 'Wawancara', label: 'Wawancara Berbasis Komputer' };
+    default: {
+      const pretty = key ? key.replace(/_/g, ' ') : 'Materi Ujian';
+      return { title: pretty, label: pretty };
+    }
+  }
+}
+
 export function SscasnExamView({
   attempt,
   q,
@@ -285,8 +327,7 @@ export function SscasnExamView({
     getSavedExamTextScale()
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [navFilter, setNavFilter] = useState<NavFilterTab>('all');
-  const [metaExpanded, setMetaExpanded] = useState(false);
+  const [activeGroupIdx, setActiveGroupIdx] = useState(0);
 
   const activeScale = controlledScale ?? internalScale;
 
@@ -312,9 +353,6 @@ export function SscasnExamView({
   const answeredCount = blockQuestionsWithIndex.filter(
     ({ item }) => !!attempt.answers[item.code]?.option
   ).length;
-  const flaggedCount = blockQuestionsWithIndex.filter(
-    ({ item }) => !!flags[item.code]
-  ).length;
   const unansweredCount = Math.max(0, totalQuestions - answeredCount);
   const canSubmitAnswer =
     !!picked &&
@@ -324,12 +362,55 @@ export function SscasnExamView({
   const optionLocked =
     busy || seconds === 0 || (attempt.mode === 'learn' && !!saved);
   const optionIds = q.options.map(o => o.id.toUpperCase());
-  const optionRangeLabel =
-    optionIds.length > 0
-      ? `${optionIds[0]}–${optionIds[optionIds.length - 1]}`
-      : 'A–E';
 
-  // Keyboard shortcuts for authentic desktop CAT convenience (A-D/E to pick, R to flag)
+  // Group contiguous subtests inside the active block for < Subtest > switcher
+  const subtestGroups: {
+    key: string;
+    label: string;
+    startIndex: number;
+    endIndex: number;
+    items: { item: Question; i: number }[];
+  }[] = [];
+  blockQuestionsWithIndex.forEach(entry => {
+    const key = (entry.item.subTrack || entry.item.category || 'SOAL').toUpperCase();
+    const last = subtestGroups[subtestGroups.length - 1];
+    if (!last || last.key !== key) {
+      subtestGroups.push({
+        key,
+        label: getSubtestDisplayMeta(key).label,
+        startIndex: entry.i,
+        endIndex: entry.i,
+        items: [entry]
+      });
+    } else {
+      last.endIndex = entry.i;
+      last.items.push(entry);
+    }
+  });
+
+  // Sync viewed subtest group whenever current question index changes
+  useEffect(() => {
+    const found = subtestGroups.findIndex(
+      g => index >= g.startIndex && index <= g.endIndex
+    );
+    if (found >= 0) {
+      setActiveGroupIdx(found);
+    }
+  }, [index, subtestGroups.length]);
+
+  const safeGroupIdx = Math.min(
+    Math.max(0, activeGroupIdx),
+    Math.max(0, subtestGroups.length - 1)
+  );
+  const currentGroup = subtestGroups[safeGroupIdx] || {
+    key: q.subTrack || q.category,
+    label: getSubtestDisplayMeta(q.subTrack || q.category).label,
+    startIndex: blockStart,
+    endIndex: blockEnd,
+    items: blockQuestionsWithIndex
+  };
+
+  // Keyboard shortcuts for desktop convenience (A-E to pick, R to flag, Esc to close modal)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -357,29 +438,6 @@ export function SscasnExamView({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [q.code, optionIds.join(','), optionLocked, busy, drawerOpen, onPick, onToggleFlag]);
 
-  // Group subtest start indices within the active block for quick jump bar
-  const subtestGroups: { label: string; startIndex: number; count: number }[] =
-    [];
-  blockQuestionsWithIndex.forEach(({ item, i }) => {
-    const key = item.subTrack || item.category;
-    const last = subtestGroups[subtestGroups.length - 1];
-    if (!last || last.label !== key) {
-      subtestGroups.push({ label: key, startIndex: i, count: 1 });
-    } else {
-      last.count += 1;
-    }
-  });
-
-  const isOfflineOrQueued =
-    !online || syncStatus === 'retry_queued' || syncStatus === 'syncing';
-  const shortSyncText = !online
-    ? 'Mode Offline (Tersimpan)'
-    : syncStatus === 'retry_queued'
-      ? 'Antre Sinkronisasi'
-      : syncStatus === 'syncing'
-        ? 'Menyinkronkan…'
-        : 'Tersimpan';
-
   const timerTierClass =
     seconds <= 180
       ? 'timer-critical'
@@ -387,225 +445,142 @@ export function SscasnExamView({
         ? 'timer-warning'
         : 'timer-normal';
 
-  const filteredQuestions = blockQuestionsWithIndex.filter(({ item }) => {
-    if (navFilter === 'unanswered') return !attempt.answers[item.code]?.option;
-    if (navFilter === 'flagged') return !!flags[item.code];
-    return true;
-  });
+  const currentSubtestMeta = getSubtestDisplayMeta(q.subTrack || q.category);
+  const avatarInitial = (participant.fullName || 'P').trim().slice(0, 1).toUpperCase();
+  const formattedClock = clockHMS(seconds).replace(/:/g, ' : ');
+  const isFlaggedCurrent = Boolean(flags[q.code]);
+
+  const handlePrimaryClick = () => {
+    if (attempt.mode === 'learn' && saved) {
+      if (index < blockEnd) {
+        onNavigate(index + 1);
+      } else {
+        onConfirmFinish();
+      }
+      return;
+    }
+    if (canSubmitAnswer) {
+      onSave();
+      return;
+    }
+    if (index < blockEnd && !picked) {
+      onNavigate(index + 1);
+      return;
+    }
+    if (index >= blockEnd) {
+      onConfirmFinish();
+    }
+  };
+
+  const primaryLabel =
+    attempt.mode === 'learn' && saved
+      ? index < blockEnd
+        ? 'Selanjutnya'
+        : hasNextBlock
+          ? 'Lanjut Blok 2'
+          : 'Selesai'
+      : attempt.mode === 'learn'
+        ? 'Periksa Jawaban'
+        : index === blockEnd
+          ? hasNextBlock
+            ? 'Simpan & Lanjut Blok 2'
+            : 'Simpan & Selesai'
+          : 'Simpan & Lanjutkan';
+
+  const renderGridButtons = (
+    items: { item: Question; i: number }[],
+    closeOnSelect: boolean
+  ) => (
+    <div className="clean-num-grid" role="grid" aria-label="Daftar nomor soal">
+      {items.map(({ item, i }) => {
+        const ans = attempt.answers[item.code]?.option;
+        const isFlagged = Boolean(flags[item.code]);
+        const isCurrent = i === index;
+        const statusCls = isCurrent
+          ? 'is-active'
+          : ans
+            ? 'is-answered'
+            : 'is-unanswered';
+        return (
+          <button
+            key={item.code}
+            type="button"
+            aria-label={`Soal ${i + 1}${ans ? `, terjawab (${ans})` : ', belum dijawab'}${isFlagged ? ', ditandai ragu-ragu' : ''}`}
+            aria-current={isCurrent ? 'step' : undefined}
+            className={`clean-num-btn tabular-num ${statusCls}${isFlagged ? ' is-flagged' : ''}`}
+            onClick={() => {
+              onNavigate(i);
+              if (closeOnSelect) setDrawerOpen(false);
+            }}
+          >
+            {i + 1}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // Silence unused props lint while preserving contract compatibility
+  void online;
+  void syncStatus;
+  void telemetryNotice;
 
   return (
     <div
-      className={`cat-exam-wrapper eye-comfort-exam-room scale-${activeScale}`}
+      className={`clean-cat-room cat-exam-wrapper eye-comfort-exam-room scale-${activeScale}`}
       data-testid="cat-exam-room"
     >
-      {/* B. STICKY EXAM HEADER & TIMER PRESISI (Maksimal 56px di HP) */}
-      <header
-        className="exam-sticky-topbar"
-        aria-label="Bar Kontrol Utama Ruang Ujian"
-      >
-        <div className="exam-topbar-left">
-          <span className="exam-active-q-pill tabular-num">
-            <strong>{q.subTrack || q.category}</strong>
-            <span className="exam-q-divider">•</span>
-            <span>
-              Soal {blockQuestionNumber}/{totalQuestions}
-            </span>
+      {/* A. ULTRA-CLEAN WHITE TOPBAR: Brand | Soal | Timer | Avatar */}
+      <header className="clean-cat-topbar" aria-label="Bar Utama Tryout CAT">
+        <div className="clean-cat-topbar-inner">
+          <span className="clean-cat-brand">
+            CAT <span>Siap ASN</span>
           </span>
-          <span
-            className={`exam-sync-micro-badge ${
-              isOfflineOrQueued ? 'is-amber' : 'is-green'
-            }`}
-            title={
-              isOfflineOrQueued
-                ? 'Jawaban aman di perangkat dan menunggu sinkronisasi'
-                : 'Jawaban tersimpan otomatis di perangkat'
-            }
+
+          <button
+            type="button"
+            className="clean-soal-pill-btn"
+            data-testid="exam-soal-modal-trigger"
+            aria-label="Buka daftar soal"
+            onClick={() => setDrawerOpen(true)}
           >
-            <span className="sync-dot" aria-hidden="true" />
-            <span className="sync-text">{shortSyncText}</span>
-          </span>
-        </div>
+            <LayoutGrid size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span>Soal</span>
+          </button>
 
-        <div
-          className={`exam-timer-pill tabular-num ${timerTierClass}`}
-          role="timer"
-          aria-label="Sisa waktu ujian"
-        >
-          <Clock3 size={15} strokeWidth={2} aria-hidden="true" />
-          <strong>{clockHMS(seconds)}</strong>
-        </div>
-
-        <div className="exam-topbar-right">
           <div
-            className="exam-text-scale-control"
-            role="group"
-            aria-label="Pengatur ukuran teks soal"
+            className={`clean-timer-pill tabular-num ${timerTierClass}`}
+            data-testid="exam-timer-pill"
+            role="timer"
+            aria-label="Sisa waktu ujian"
           >
-            <button
-              type="button"
-              className="scale-btn"
-              aria-label="Perkecil ukuran teks soal (A-)"
-              disabled={activeScale === 'normal'}
-              onClick={() => updateScale('down')}
-            >
-              A-
-            </button>
-            <button
-              type="button"
-              className="scale-btn"
-              aria-label="Perbesar ukuran teks soal (A+)"
-              disabled={activeScale === 'large'}
-              onClick={() => updateScale('up')}
-            >
-              A+
-            </button>
+            <strong>{formattedClock}</strong>
           </div>
 
           <button
             type="button"
-            className="exam-header-finish-btn"
-            disabled={busy}
-            onClick={onConfirmFinish}
+            className="clean-avatar-btn"
+            title={`${participant.fullName || 'Peserta'} — Pengaturan soal`}
+            aria-label="Buka ringkasan dan pengaturan soal"
+            onClick={() => setDrawerOpen(true)}
           >
-            <FileCheck2 size={14} aria-hidden="true" />
-            <span>{hasNextBlock ? 'Lanjut Blok 2' : 'Selesai'}</span>
+            {avatarInitial}
           </button>
         </div>
       </header>
 
-      {/* C. COMPACT 1-ROW PROGRESS SUMMARY BAR (Status counters desktop-only; mobile shows them inside Daftar Soal) */}
-      <section
-        className="cat-status-bar compact-exam-summary-bar"
-        aria-label="Ringkasan Status Jawaban"
-      >
-        <div className="compact-summary-row">
-          <div className="cat-counters compact-counters-strip desktop-only-counters">
-            <span className="cat-counter green tabular-num">
-              <i aria-hidden="true">
-                <Check size={11} strokeWidth={2.6} />
-              </i>{' '}
-              Sudah Dijawab: <b>{answeredCount}</b>
-            </span>
-            <span className="cat-counter red tabular-num">
-              <i aria-hidden="true">
-                <AlertTriangle size={11} strokeWidth={2.5} />
-              </i>{' '}
-              Belum Dijawab: <b>{unansweredCount}</b>
-            </span>
-            <span className="cat-counter yellow tabular-num">
-              <i aria-hidden="true">
-                <HelpCircle size={11} strokeWidth={2.5} />
-              </i>{' '}
-              Ragu-ragu: <b>{flaggedCount}</b>
-            </span>
-          </div>
+      {/* B. CENTERED WORKSPACE: QUESTION CARD + COMPACT DAFTAR SOAL CARD */}
+      <main className="clean-cat-main">
+        <section className="clean-question-card" aria-label="Panel soal ujian">
+          <h2 className="clean-subtest-heading">{currentSubtestMeta.title}</h2>
 
-          <button
-            type="button"
-            className="summary-toggle-detail-btn"
-            aria-expanded={metaExpanded}
-            onClick={() => setMetaExpanded(prev => !prev)}
-          >
-            <span>{metaExpanded ? 'Tutup Info Sesi' : 'Info Sesi'}</span>
-          </button>
-        </div>
-
-        {metaExpanded && (
-          <div className="exam-collapsible-session-meta">
-            <div className="session-meta-item">
-              <small>MODUL UJIAN</small>
-              <strong>{attempt.title}</strong>
-            </div>
-            <div className="session-meta-item">
-              <small>PESERTA & NIK</small>
-              <strong>
-                {participant.fullName} ({participant.participantNumber})
-              </strong>
-            </div>
-            <div className="session-meta-item">
-              <small>PIN SESI CAT</small>
-              <strong>{attempt.pin_session || participant.pinSession}</strong>
-            </div>
-          </div>
-        )}
-
-        {attempt.exam_blocks && attempt.exam_blocks.length > 1 && (
-          <div
-            className="cat-subtest-tabs"
-            role="status"
-            aria-label="Tahapan Blok Waktu CAT BKN PPPK"
-            data-testid="pppk-stage-blocks-bar"
-          >
-            {attempt.exam_blocks.map((block, bIdx) => {
-              const isCurrent = bIdx === (attempt.active_block_index ?? 0);
-              const isLocked = Boolean(block.locked);
-              return (
-                <span
-                  key={block.id}
-                  className={`cat-sub-tab ${isCurrent ? 'active' : ''}`}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    opacity: isLocked ? 0.65 : 1,
-                    cursor: 'default'
-                  }}
-                >
-                  {isLocked && <Lock size={13} aria-hidden="true" />}
-                  <span>
-                    {block.label} ({Math.round(block.durationSeconds / 60)}m)
-                    {isLocked ? ' · Terkunci' : isCurrent ? ' · Aktif' : ''}
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-        )}
-
-        {subtestGroups.length > 1 && (
-          <div
-            className="cat-subtest-tabs"
-            role="navigation"
-            aria-label="Pindah Subtes"
-          >
-            {subtestGroups.map(g => {
-              const isCurrentSub =
-                index >= g.startIndex && index < g.startIndex + g.count;
-              return (
-                <button
-                  key={`${g.label}-${g.startIndex}`}
-                  type="button"
-                  className={`cat-sub-tab ${isCurrentSub ? 'active' : ''}`}
-                  onClick={() => onNavigate(g.startIndex)}
-                >
-                  {g.label} ({g.startIndex + 1}–{g.startIndex + g.count})
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Distraction-free fullscreen simulation: zero notifications/telemetry banners */}
-      {void telemetryNotice}
-
-      <div className="exam-grid eye-comfort-grid">
-        <section className="question-card cat-question-panel eye-comfort-card">
-          <div className="question-top eye-comfort-question-top">
-            <div className="cat-q-badges">
-              <span className="pill dark tabular-num">
-                SOAL NO. {index + 1}
-              </span>
-              <span className="pill">
-                {q.subTrack || q.category} · {q.topic}
-              </span>
-              {q.regulationRef && (
-                <span className="cat-reg-badge">{q.regulationRef}</span>
-              )}
-            </div>
-            <span className="question-progress-fraction tabular-num">
-              Soal <b>{blockQuestionNumber}</b> / {totalQuestions}
-            </span>
+          <div className="clean-qno-row">
+            <strong className="clean-qno-label tabular-num">
+              Soal No. {blockQuestionNumber}
+            </strong>
+            {isFlaggedCurrent && (
+              <span className="clean-flagged-tag">Ragu-ragu</span>
+            )}
           </div>
 
           <SscasnQuestionBody
@@ -621,401 +596,273 @@ export function SscasnExamView({
             <SscasnExplanation q={q} picked={saved} />
           )}
 
-          <div className="cat-save-bar">
-            <div className="save-state" aria-live="polite">
-              {busy ? (
-                'Menyinkronkan jawaban…'
-              ) : dirty ? (
-                <>
-                  <AlertTriangle
-                    size={14}
-                    style={{ verticalAlign: 'text-bottom', marginRight: 5 }}
-                  />
-                  Pilihan belum disimpan. Klik tombol lanjutkan untuk menyimpan.
-                </>
-              ) : saved ? (
-                <>
-                  <CheckCircle2
-                    size={14}
-                    style={{ verticalAlign: 'text-bottom', marginRight: 5 }}
-                  />
-                  {`Jawaban (${saved}) tersimpan instan di perangkat`}
-                </>
-              ) : (
-                `Pilih salah satu opsi jawaban ${optionRangeLabel}`
-              )}
-            </div>
-            <span className="cat-shortcut-hint">
-              Pintasan: [{optionRangeLabel}] Pilih Opsi · [R] Ragu-ragu
-            </span>
-          </div>
+          {dirty && !busy && (
+            <p className="clean-save-hint" aria-live="polite">
+              Pilihan belum tersimpan. Tekan &ldquo;Simpan &amp; Lanjutkan&rdquo;.
+            </p>
+          )}
 
-          {/* F. BOTTOM ACTION BAR (THUMB-ZONE) & TOMBOL RAGU-RAGU */}
-          <div className="question-actions cat-action-bar exam-thumb-action-bar">
+          <div className="clean-primary-actions">
             <button
               type="button"
-              className="btn secondary thumb-nav-btn"
-              disabled={index <= blockStart || busy}
-              onClick={() => onNavigate(Math.max(blockStart, index - 1))}
+              className="clean-btn-save"
+              disabled={busy || (attempt.mode === 'learn' && !saved && !picked)}
+              onClick={handlePrimaryClick}
             >
-              <ChevronLeft size={16} /> <span>Sebelumnya</span>
+              <Save size={16} aria-hidden="true" />
+              <span>{primaryLabel}</span>
             </button>
 
-            <div className="thumb-center-actions">
-              <button
-                type="button"
-                className={`btn amber thumb-flag-btn ${
-                  flags[q.code] ? 'flagged-active' : ''
-                }`}
-                disabled={busy}
-                onClick={() => onToggleFlag(q.code)}
-              >
-                <Flag size={15} />{' '}
-                <span>{flags[q.code] ? 'Ragu Aktif' : 'Ragu-ragu'}</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn secondary thumb-drawer-trigger mobile-only-drawer-btn"
-                aria-label="Daftar Soal"
-                onClick={() => setDrawerOpen(true)}
-              >
-                <LayoutGrid size={15} aria-hidden="true" />
-                <span>Daftar Soal</span>
-              </button>
-            </div>
-
-            {attempt.mode === 'learn' && saved ? (
-              index < blockEnd ? (
-                <button
-                  type="button"
-                  className="btn thumb-primary-btn"
-                  disabled={busy}
-                  onClick={() => onNavigate(index + 1)}
-                >
-                  <span>Selanjutnya</span> <ChevronRight size={16} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn gold thumb-primary-btn"
-                  disabled={busy}
-                  onClick={onConfirmFinish}
-                >
-                  <span>{hasNextBlock ? 'Lanjut Blok 2' : 'Kumpulkan'}</span>{' '}
-                  <FileCheck2 size={16} />
-                </button>
-              )
-            ) : canSubmitAnswer ? (
-              <button
-                type="button"
-                className="btn thumb-primary-btn"
-                disabled={!canSubmitAnswer}
-                onClick={onSave}
-              >
-                <span>
-                  {attempt.mode === 'learn'
-                    ? 'Periksa jawaban'
-                    : index === blockEnd
-                      ? hasNextBlock
-                        ? 'Simpan & Lanjut Blok 2'
-                        : 'Simpan & Selesai'
-                      : 'Simpan dan Lanjutkan'}
-                </span>{' '}
-                <ArrowRight size={16} />
-              </button>
-            ) : index < blockEnd ? (
-              <button
-                type="button"
-                className="btn secondary thumb-primary-btn"
-                disabled={busy}
-                onClick={() => onNavigate(index + 1)}
-              >
-                <span>Selanjutnya</span> <ChevronRight size={16} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn gold thumb-primary-btn"
-                disabled={busy}
-                onClick={onConfirmFinish}
-              >
-                <span>{hasNextBlock ? 'Lanjut Blok 2' : 'Kumpulkan'}</span>{' '}
-                <FileCheck2 size={16} />
-              </button>
-            )}
+            <button
+              type="button"
+              className="clean-btn-skip"
+              disabled={busy || index >= blockEnd}
+              onClick={() => {
+                if (index < blockEnd) {
+                  onNavigate(index + 1);
+                }
+              }}
+            >
+              <span>Lewatkan</span>
+              <ChevronsRight size={16} aria-hidden="true" />
+            </button>
           </div>
         </section>
 
-        {/* E. PANEL NAVIGASI NOMOR SOAL DESKTOP SIDEBAR (>= 1024px) */}
-        <aside
-          className="navigator cat-navigator desktop-sticky-navigator"
-          aria-label="Navigasi nomor soal"
+        {/* COMPACT BELOW-CARD DAFTAR SOAL */}
+        <section
+          className="clean-daftar-card"
+          aria-label="Navigasi daftar nomor soal"
         >
-          <div className="nav-heading">
-            <h2>Daftar Nomor Soal</h2>
-            <span className="tabular-num">
-              {answeredCount}/{totalQuestions} Terjawab
-            </span>
-          </div>
-          <progress value={answeredCount} max={totalQuestions} />
-
-          <div
-            className="drawer-filter-tabs"
-            role="tablist"
-            aria-label="Filter daftar nomor soal"
-          >
+          <div className="clean-daftar-head">
             <button
               type="button"
-              role="tab"
-              aria-selected={navFilter === 'all'}
-              className={`filter-tab-btn tabular-num ${
-                navFilter === 'all' ? 'active' : ''
-              }`}
-              onClick={() => setNavFilter('all')}
+              className="clean-group-arrow"
+              aria-label="Kelompok soal sebelumnya"
+              disabled={safeGroupIdx <= 0}
+              onClick={() => setActiveGroupIdx(i => Math.max(0, i - 1))}
             >
-              Semua ({totalQuestions})
+              <ChevronLeft size={20} />
             </button>
+            <div className="clean-daftar-title-wrap">
+              <h3>Daftar Soal</h3>
+              {subtestGroups.length > 1 && (
+                <small className="tabular-num">
+                  {currentGroup.key} ({currentGroup.startIndex - blockStart + 1} -{' '}
+                  {currentGroup.endIndex - blockStart + 1})
+                </small>
+              )}
+            </div>
             <button
               type="button"
-              role="tab"
-              aria-selected={navFilter === 'unanswered'}
-              className={`filter-tab-btn tabular-num ${
-                navFilter === 'unanswered' ? 'active' : ''
-              }`}
-              onClick={() => setNavFilter('unanswered')}
+              className="clean-group-arrow"
+              aria-label="Kelompok soal berikutnya"
+              disabled={safeGroupIdx >= subtestGroups.length - 1}
+              onClick={() =>
+                setActiveGroupIdx(i => Math.min(subtestGroups.length - 1, i + 1))
+              }
             >
-              Belum ({unansweredCount})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={navFilter === 'flagged'}
-              className={`filter-tab-btn tabular-num ${
-                navFilter === 'flagged' ? 'active' : ''
-              }`}
-              onClick={() => setNavFilter('flagged')}
-            >
-              Ragu-ragu ({flaggedCount})
+              <ChevronRight size={20} />
             </button>
           </div>
 
-          <div className="legend cat-legend compact-one-line-legend">
+          {renderGridButtons(currentGroup.items, false)}
+
+          <div className="clean-legend-row" aria-label="Keterangan warna nomor soal">
             <span>
-              <i className="cat-box-green" /> Dijawab
+              <i className="clean-dot is-answered" aria-hidden="true" />
+              Dijawab
             </span>
             <span>
-              <i className="cat-box-yellow" /> Ragu-ragu
+              <i className="clean-dot is-unanswered" aria-hidden="true" />
+              Belum
             </span>
             <span>
-              <i className="cat-box-empty" /> Belum
+              <i className="clean-dot is-active" aria-hidden="true" />
+              Aktif
             </span>
           </div>
 
-          <div className="number-grid eye-comfort-number-grid">
-            {filteredQuestions.map(({ item, i }) => {
-              const ans = attempt.answers[item.code]?.option;
-              const isFlagged = !!flags[item.code];
-              const stateClass = isFlagged
-                ? 'flagged cat-flagged'
-                : ans
-                  ? 'answered cat-answered'
-                  : 'cat-unanswered';
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  aria-label={`Soal ${i + 1}${
-                    ans ? `, terjawab (${ans})` : ', belum dijawab'
-                  }${isFlagged ? ', ditandai ragu-ragu' : ''}`}
-                  aria-current={i === index ? 'step' : undefined}
-                  className={`${stateClass} ${
-                    i === index ? 'current' : ''
-                  } tabular-num`}
-                  onClick={() => onNavigate(i)}
-                >
-                  <span className="num-label">{i + 1}</span>
-                  {ans && <small className="ans-badge">{ans}</small>}
-                  {isFlagged && <span className="flag-dot" aria-hidden="true" />}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            className="btn secondary wide finish-sidebar-btn"
-            disabled={busy}
-            onClick={onConfirmFinish}
-          >
-            <FileCheck2 size={16} />{' '}
-            {hasNextBlock
-              ? 'Selesai Blok 1 & Lanjut Wawancara'
-              : 'Selesai Ujian / Kumpulkan'}
-          </button>
-
-          {!attempt.is_local && onTakeover && (
+          <div className="clean-finish-wrap">
             <button
               type="button"
-              className="text-button"
+              className="clean-btn-finish"
               disabled={busy}
-              onClick={onTakeover}
+              onClick={onConfirmFinish}
             >
-              Ambil alih sesi di tab ini
+              {hasNextBlock ? 'LANJUT BLOK 2' : 'SELESAI'}
             </button>
-          )}
-        </aside>
-      </div>
+          </div>
+        </section>
+      </main>
 
-      {/* E. MOBILE & TABLET BOTTOM SHEET DRAWER (< 1024px) */}
+      {/* C. SOAL POPUP MODAL (MATCHES REFERENCE IMAGE 1450acbe.png) */}
       {drawerOpen && (
         <div
-          className="exam-sheet-overlay"
+          className="clean-soal-overlay"
           role="presentation"
           onClick={() => setDrawerOpen(false)}
         >
           <section
-            className="exam-bottom-sheet"
+            className="clean-soal-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Daftar Nomor Soal"
+            aria-label="Daftar Soal dan Ringkasan Tryout"
+            data-testid="exam-soal-modal"
             onClick={e => e.stopPropagation()}
           >
-            <div className="sheet-drag-handle" aria-hidden="true" />
-            <div className="sheet-header">
-              <div>
-                <h3>Daftar Nomor Soal</h3>
-                <p className="tabular-num">
-                  Terjawab {answeredCount} dari {totalQuestions} soal
-                </p>
-              </div>
-              <button
-                type="button"
-                className="sheet-close-btn"
-                aria-label="Tutup daftar soal"
-                onClick={() => setDrawerOpen(false)}
-              >
-                <X size={18} />
-              </button>
+            <button
+              type="button"
+              className="clean-modal-close"
+              aria-label="Tutup daftar soal"
+              onClick={() => setDrawerOpen(false)}
+            >
+              <X size={20} />
+            </button>
+
+            <div className="clean-modal-header-card">
+              <h3>{attempt.title}</h3>
+              <p>
+                <UserCheck size={14} aria-hidden="true" />
+                <span>{participant.fullName || 'Peserta CAT Siap ASN'}</span>
+              </p>
             </div>
 
             <div
-              className="drawer-status-summary-grid tabular-num"
+              className="clean-modal-stats-row tabular-num"
               data-testid="exam-drawer-status-summary"
             >
-              <div className="drawer-status-tile is-answered">
-                <i aria-hidden="true">
-                  <Check size={12} strokeWidth={2.6} />
-                </i>
-                <span className="drawer-status-label">Sudah Dijawab</span>
+              <div className="clean-stat-box is-total">
+                <span>TOTAL</span>
+                <strong>{totalQuestions}</strong>
+              </div>
+              <div className="clean-stat-box is-answered">
+                <span>DIJAWAB</span>
                 <strong>{answeredCount}</strong>
               </div>
-              <div className="drawer-status-tile is-unanswered">
-                <i aria-hidden="true">
-                  <AlertTriangle size={12} strokeWidth={2.4} />
-                </i>
-                <span className="drawer-status-label">Belum Dijawab</span>
+              <div className="clean-stat-box is-unanswered">
+                <span>BELUM</span>
                 <strong>{unansweredCount}</strong>
               </div>
-              <div className="drawer-status-tile is-flagged">
-                <i aria-hidden="true">
-                  <HelpCircle size={12} strokeWidth={2.4} />
-                </i>
-                <span className="drawer-status-label">Ragu-ragu</span>
-                <strong>{flaggedCount}</strong>
+            </div>
+
+            <div className="clean-modal-grid-card">
+              <div className="clean-modal-subtest-nav">
+                <button
+                  type="button"
+                  className="clean-subtest-box-arrow"
+                  aria-label="Subtes sebelumnya"
+                  disabled={safeGroupIdx <= 0}
+                  onClick={() => setActiveGroupIdx(i => Math.max(0, i - 1))}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <div className="clean-modal-subtest-title">
+                  <strong>{currentGroup.label}</strong>
+                  <span className="tabular-num">
+                    Soal {currentGroup.startIndex - blockStart + 1} -{' '}
+                    {currentGroup.endIndex - blockStart + 1}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="clean-subtest-box-arrow"
+                  aria-label="Subtes berikutnya"
+                  disabled={safeGroupIdx >= subtestGroups.length - 1}
+                  onClick={() =>
+                    setActiveGroupIdx(i =>
+                      Math.min(subtestGroups.length - 1, i + 1)
+                    )
+                  }
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+
+              {renderGridButtons(currentGroup.items, true)}
+
+              <div className="clean-legend-row">
+                <span>
+                  <i className="clean-dot is-answered" aria-hidden="true" />
+                  Dijawab
+                </span>
+                <span>
+                  <i className="clean-dot is-unanswered" aria-hidden="true" />
+                  Belum
+                </span>
+                <span>
+                  <i className="clean-dot is-active" aria-hidden="true" />
+                  Aktif
+                </span>
               </div>
             </div>
 
-            <div
-              className="drawer-filter-tabs"
-              role="tablist"
-              aria-label="Filter soal di drawer"
-            >
+            <div className="clean-modal-utility-row">
               <button
                 type="button"
-                role="tab"
-                aria-selected={navFilter === 'all'}
-                className={`filter-tab-btn tabular-num ${
-                  navFilter === 'all' ? 'active' : ''
-                }`}
-                onClick={() => setNavFilter('all')}
+                className={`clean-util-chip ${isFlaggedCurrent ? 'is-flagged' : ''}`}
+                disabled={busy}
+                onClick={() => onToggleFlag(q.code)}
               >
-                Semua ({totalQuestions})
+                <Flag size={13} aria-hidden="true" />
+                <span>{isFlaggedCurrent ? 'Ragu Aktif' : 'Tandai Ragu'}</span>
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={navFilter === 'unanswered'}
-                className={`filter-tab-btn tabular-num ${
-                  navFilter === 'unanswered' ? 'active' : ''
-                }`}
-                onClick={() => setNavFilter('unanswered')}
-              >
-                Belum ({unansweredCount})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={navFilter === 'flagged'}
-                className={`filter-tab-btn tabular-num ${
-                  navFilter === 'flagged' ? 'active' : ''
-                }`}
-                onClick={() => setNavFilter('flagged')}
-              >
-                Ragu-ragu ({flaggedCount})
-              </button>
-            </div>
 
-            <div className="legend cat-legend compact-one-line-legend">
-              <span>
-                <i className="cat-box-green" /> Dijawab
-              </span>
-              <span>
-                <i className="cat-box-yellow" /> Ragu-ragu
-              </span>
-              <span>
-                <i className="cat-box-empty" /> Belum
-              </span>
-            </div>
+              <div
+                className="clean-util-scale"
+                role="group"
+                aria-label="Ukuran teks soal"
+              >
+                <button
+                  type="button"
+                  disabled={activeScale === 'normal'}
+                  onClick={() => updateScale('down')}
+                  aria-label="Perkecil ukuran teks"
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  disabled={activeScale === 'large'}
+                  onClick={() => updateScale('up')}
+                  aria-label="Perbesar ukuran teks"
+                >
+                  A+
+                </button>
+              </div>
 
-            <div className="sheet-grid-scroll">
-              {filteredQuestions.length === 0 ? (
-                <p className="sheet-empty-filter">
-                  Tidak ada nomor soal pada kategori filter ini.
-                </p>
-              ) : (
-                <div className="number-grid eye-comfort-number-grid">
-                  {filteredQuestions.map(({ item, i }) => {
-                    const ans = attempt.answers[item.code]?.option;
-                    const isFlagged = !!flags[item.code];
-                    const stateClass = isFlagged
-                      ? 'flagged cat-flagged'
-                      : ans
-                        ? 'answered cat-answered'
-                        : 'cat-unanswered';
-                    return (
-                      <button
-                        key={item.code}
-                        type="button"
-                        aria-label={`Pilih soal nomor ${i + 1}`}
-                        className={`${stateClass} ${
-                          i === index ? 'current' : ''
-                        } tabular-num`}
-                        onClick={() => {
-                          onNavigate(i);
-                          setDrawerOpen(false);
-                        }}
-                      >
-                        <span className="num-label">{i + 1}</span>
-                        {ans && <small className="ans-badge">{ans}</small>}
-                        {isFlagged && (
-                          <span className="flag-dot" aria-hidden="true" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+              {!attempt.is_local && onTakeover && (
+                <button
+                  type="button"
+                  className="clean-util-chip"
+                  disabled={busy}
+                  onClick={onTakeover}
+                >
+                  <Lock size={13} aria-hidden="true" />
+                  <span>Ambil alih</span>
+                </button>
               )}
+            </div>
+
+            <div className="clean-modal-footer-btns">
+              <button
+                type="button"
+                className="clean-modal-btn-close"
+                onClick={() => setDrawerOpen(false)}
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                className="clean-modal-btn-finish"
+                disabled={busy}
+                onClick={() => {
+                  setDrawerOpen(false);
+                  onConfirmFinish();
+                }}
+              >
+                {hasNextBlock ? 'Lanjut Blok 2' : 'Selesai Tryout'}
+              </button>
             </div>
           </section>
         </div>

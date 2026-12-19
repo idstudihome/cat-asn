@@ -31,7 +31,12 @@ import {
   XCircle
 } from 'lucide-react';
 import { api, configured, isProdMode } from './api';
-import Papa from 'papaparse';
+import {
+  downloadQuestionsXlsTemplate,
+  extractQuestionRecordsFromText,
+  isBinaryLegacyXlsBuffer,
+  isXlsxZipBuffer
+} from './utils/xlsQuestions';
 import {
   ALL_2027_QUESTIONS,
   PACKAGES_2027,
@@ -48,7 +53,6 @@ import {
 import {
   approveOrder,
   buildCustomerWhatsAppApprovalUrl,
-  buildSafeCsvFromQuestions,
   createOrder,
   DEFAULT_PROMO_CONFIG_2027,
   DEFAULT_PUBLIC_CONTENT_2027,
@@ -579,7 +583,8 @@ export default function Admin({
     'all' | 'pending' | 'approved' | 'rejected'
   >('all');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
-  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [userSearchQuery] = useState('');
+  const [showManualUserForm, setShowManualUserForm] = useState(false);
   const QUESTION_PAGE_SIZE = 25;
 
   const bankTrackStats = useMemo(() => {
@@ -710,24 +715,13 @@ export default function Admin({
       edition: ExamEdition;
     }
   ): Question[] {
-    const trimmed = rawText.trim();
-    if (!trimmed) {
-      throw new Error('Tempelkan data JSON atau CSV terlebih dahulu.');
-    }
-
+    const extracted = extractQuestionRecordsFromText(rawText);
     let rawList: Question[];
-    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-      const parsedJson = JSON.parse(trimmed);
-      rawList = Array.isArray(parsedJson) ? parsedJson : [parsedJson];
+
+    if (extracted.kind === 'json') {
+      rawList = extracted.items;
     } else {
-      const parsedCsv = Papa.parse<Record<string, string>>(trimmed, {
-        header: true,
-        skipEmptyLines: true
-      });
-      if (parsedCsv.errors.length) {
-        throw new Error('CSV tidak valid: ' + parsedCsv.errors[0].message);
-      }
-      rawList = parsedCsv.data.map((r, idx) => {
+      rawList = extracted.rows.map((r, idx) => {
         const optionLetters = ['A', 'B', 'C', 'D', 'E'].filter(id =>
           Boolean((r['option_' + id.toLowerCase()] || '').trim())
         );
@@ -741,7 +735,7 @@ export default function Admin({
             `${buildAutoQuestionCode(defaults.track, defaults.pool, defaults.edition)}-${idx + 1}`
           ).trim(),
           category,
-          subTrack: ((r.sub_track || r.subTrack || category).trim().toUpperCase() ||
+          subTrack: ((r.sub_track || r.subtrack || category).trim().toUpperCase() ||
             category) as Question['subTrack'],
           examTrack:
             defaults.track === 'CPNS_UMUM'
@@ -755,7 +749,7 @@ export default function Admin({
           topic: (r.topic || 'FR & Prediksi CAT BKN').trim(),
           regulationRef: (
             r.regulation_ref ||
-            r.regulationRef ||
+            r.regulationref ||
             `Kisi-kisi CAT BKN ${defaults.edition}`
           ).trim(),
           stem: (r.stem || '').trim(),
@@ -866,6 +860,116 @@ export default function Admin({
       );
     });
   }, [managedUsers, userSearchQuery]);
+
+  // Unified 1-row-per-record dataset combining Order Masuk & Akun Member
+  const unifiedOrderUserRows = useMemo(() => {
+    const userByEmail = new Map<string, ManagedUser2027>();
+    managedUsers.forEach(u => {
+      const key = (u.email || '').trim().toLowerCase();
+      if (key && !userByEmail.has(key)) userByEmail.set(key, u);
+    });
+    const matchedUserIds = new Set<string>();
+    const combined: {
+      rowKey: string;
+      order: OrderRecord2027 | null;
+      user: ManagedUser2027 | null;
+      name: string;
+      email: string;
+      whatsapp: string;
+      packageTitle: string;
+      amount: number | null;
+      status: 'pending' | 'approved' | 'rejected' | 'active' | 'disabled' | 'admin';
+      loginCode: string;
+    }[] = [];
+
+    orders.forEach(ord => {
+      const emailKey = (ord.buyerEmail || '').trim().toLowerCase();
+      const matchedUser = emailKey ? userByEmail.get(emailKey) || null : null;
+      if (matchedUser) matchedUserIds.add(matchedUser.id);
+      combined.push({
+        rowKey: `ord-${ord.id}`,
+        order: ord,
+        user: matchedUser,
+        name: ord.buyerName || matchedUser?.name || 'Peserta',
+        email: ord.buyerEmail || matchedUser?.email || '—',
+        whatsapp: ord.buyerWhatsapp || matchedUser?.whatsapp || '',
+        packageTitle: ord.packageTitle || matchedUser?.packageTitle || '—',
+        amount: ord.amount,
+        status:
+          ord.status === 'pending'
+            ? 'pending'
+            : ord.status === 'rejected'
+              ? 'rejected'
+              : 'approved',
+        loginCode: ord.loginCode || matchedUser?.loginCode || ''
+      });
+    });
+
+    managedUsers.forEach(u => {
+      if (matchedUserIds.has(u.id)) return;
+      combined.push({
+        rowKey: `usr-${u.id}`,
+        order: null,
+        user: u,
+        name: u.name,
+        email: u.email,
+        whatsapp: u.whatsapp || '',
+        packageTitle: u.packageTitle,
+        amount: null,
+        status:
+          u.role === 'admin' ? 'admin' : u.enabled ? 'active' : 'disabled',
+        loginCode: u.loginCode || ''
+      });
+    });
+
+    const q = orderSearchQuery.trim().toLowerCase();
+    return combined.filter(row => {
+      if (orderStatusFilter === 'pending' && row.status !== 'pending') return false;
+      if (
+        orderStatusFilter === 'approved' &&
+        row.status !== 'approved' &&
+        row.status !== 'active' &&
+        row.status !== 'admin'
+      ) {
+        return false;
+      }
+      if (
+        orderStatusFilter === 'rejected' &&
+        row.status !== 'rejected' &&
+        row.status !== 'disabled'
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (row.order?.id || '').toLowerCase().includes(q) ||
+        row.name.toLowerCase().includes(q) ||
+        row.email.toLowerCase().includes(q) ||
+        row.whatsapp.toLowerCase().includes(q) ||
+        row.packageTitle.toLowerCase().includes(q) ||
+        row.loginCode.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, managedUsers, orderStatusFilter, orderSearchQuery]);
+
+  async function readSpreadsheetFileSafely(file: File): Promise<string> {
+    if (file.size > 1500000) {
+      throw new Error('Ukuran file maksimum 1,5 MB.');
+    }
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    if (isBinaryLegacyXlsBuffer(bytes)) {
+      throw new Error(
+        'File .xls biner lama (Excel 97-2003) tidak dapat dibaca langsung di browser. Unduh & isi Template .xls resmi kami atau simpan sebagai XML Spreadsheet 2003 / CSV.'
+      );
+    }
+    if (isXlsxZipBuffer(bytes)) {
+      throw new Error(
+        'File .xlsx terkompresi belum didukung tanpa library berat. Gunakan Template .xls resmi kami atau simpan dari Excel sebagai XML Spreadsheet 2003 (.xls) / CSV.'
+      );
+    }
+    return new TextDecoder('utf-8').decode(bytes);
+  }
 
   function handleCopyLoginCode(code: string) {
     try {
@@ -1476,58 +1580,109 @@ export default function Admin({
             </div>
           )}
 
-          {/* SEKSI 1: PENGELOLAAN ORDER BERSIH & RAPI */}
-          <section className="question-card admin-section-card">
-            <div className="admin-section-header-bar">
+          {/* TAB TERPADU: ORDER & AKUN MEMBER DALAM 1 BARIS RINGKAS */}
+          <section
+            className="question-card admin-section-card admin-unified-card"
+            data-testid="admin-unified-orders-users-section"
+          >
+            <div className="admin-section-header-bar admin-unified-head">
               <div>
-                <h2>Order Masuk ({orders.length})</h2>
+                <h2>
+                  Order &amp; Akun Member ({unifiedOrderUserRows.length})
+                </h2>
                 <p>
-                  Setujui pembayaran untuk menerbitkan kode masuk 8 angka dan
-                  tautan konfirmasi WhatsApp.
+                  Kelola pesanan masuk, persetujuan kode 8 angka, status akun, dan kuota perangkat dalam satu baris.
                 </p>
               </div>
+              <button
+                type="button"
+                className="btn small"
+                data-testid="admin-toggle-manual-user-btn"
+                onClick={() => setShowManualUserForm(v => !v)}
+              >
+                <Plus size={14} />
+                {showManualUserForm ? 'Tutup Form' : 'Tambah Akun'}
+              </button>
             </div>
 
-            {/* Filter Status & Pencarian Order */}
+            {showManualUserForm && (
+              <form
+                onSubmit={e => {
+                  handleCreateManualOrder(e);
+                  setShowManualUserForm(false);
+                }}
+                className="admin-quick-user-form admin-collapsible-user-form"
+              >
+                <input
+                  required
+                  placeholder="Nama Lengkap Peserta"
+                  aria-label="Nama Lengkap Peserta Baru"
+                  value={manualBuyerName}
+                  onChange={e => setManualBuyerName(e.target.value)}
+                />
+                <input
+                  required
+                  type="email"
+                  placeholder="Email Login Peserta"
+                  aria-label="Email Peserta Baru"
+                  value={manualBuyerEmail}
+                  onChange={e => setManualBuyerEmail(e.target.value)}
+                />
+                <input
+                  type="tel"
+                  placeholder="Nomor WA (0812...)"
+                  aria-label="Nomor WA Peserta Baru"
+                  value={manualBuyerWhatsapp}
+                  onChange={e => setManualBuyerWhatsapp(e.target.value)}
+                />
+                <select
+                  aria-label="Pilih Paket Peserta Baru"
+                  value={manualPackageId}
+                  onChange={e => setManualPackageId(e.target.value)}
+                >
+                  {salesPackages.map(sp => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.title} ({formatRupiah(sp.discountPrice)})
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" className="btn small">
+                  <Plus size={15} /> Buat Akun &amp; Kode
+                </button>
+              </form>
+            )}
+
             <div className="admin-order-toolbar">
               <div
                 className="admin-order-filter-pills"
                 role="group"
-                aria-label="Filter status order"
+                aria-label="Filter status order dan akun"
               >
                 <button
                   type="button"
-                  className={`admin-filter-chip ${
-                    orderStatusFilter === 'all' ? 'active' : ''
-                  }`}
+                  className={`admin-filter-chip ${orderStatusFilter === 'all' ? 'active' : ''}`}
                   onClick={() => setOrderStatusFilter('all')}
                 >
-                  Semua ({orders.length})
+                  Semua ({orders.length + managedUsers.filter(u => !orders.some(o => o.buyerEmail.toLowerCase() === u.email.toLowerCase())).length})
                 </button>
                 <button
                   type="button"
-                  className={`admin-filter-chip is-pending ${
-                    orderStatusFilter === 'pending' ? 'active' : ''
-                  }`}
+                  className={`admin-filter-chip is-pending ${orderStatusFilter === 'pending' ? 'active' : ''}`}
                   onClick={() => setOrderStatusFilter('pending')}
                 >
                   Menunggu ({pendingOrdersCount})
                 </button>
                 <button
                   type="button"
-                  className={`admin-filter-chip is-approved ${
-                    orderStatusFilter === 'approved' ? 'active' : ''
-                  }`}
+                  className={`admin-filter-chip is-approved ${orderStatusFilter === 'approved' ? 'active' : ''}`}
                   onClick={() => setOrderStatusFilter('approved')}
                 >
-                  Disetujui ({approvedOrdersCount})
+                  Aktif ({approvedOrdersCount})
                 </button>
                 {rejectedOrdersCount > 0 && (
                   <button
                     type="button"
-                    className={`admin-filter-chip is-rejected ${
-                      orderStatusFilter === 'rejected' ? 'active' : ''
-                    }`}
+                    className={`admin-filter-chip is-rejected ${orderStatusFilter === 'rejected' ? 'active' : ''}`}
                     onClick={() => setOrderStatusFilter('rejected')}
                   >
                     Ditolak ({rejectedOrdersCount})
@@ -1539,459 +1694,320 @@ export default function Admin({
                 <Search size={15} />
                 <input
                   type="search"
-                  placeholder="Cari nama, email, WA, atau ID order…"
-                  aria-label="Cari order masuk"
+                  placeholder="Cari nama, email, WA, paket, ID, atau kode…"
+                  aria-label="Cari order dan akun member"
                   value={orderSearchQuery}
                   onChange={e => setOrderSearchQuery(e.target.value)}
                 />
               </label>
             </div>
 
-            {/* Daftar Order Responsif (Kartu Rapi Anti-Overflow di Ponsel & Desktop) */}
-            {filteredOrders.length === 0 ? (
+            {unifiedOrderUserRows.length === 0 ? (
               <div className="admin-empty-box">
-                <p>Tidak ada data order yang cocok dengan filter saat ini.</p>
+                <p>Tidak ada data order atau akun yang cocok dengan filter saat ini.</p>
               </div>
             ) : (
-              <div className="admin-order-cards-grid">
-                {filteredOrders.map(ord => {
-                  const statusLabel =
-                    ord.status === 'approved'
-                      ? 'Disetujui'
-                      : ord.status === 'rejected'
-                        ? 'Ditolak'
-                        : 'Menunggu';
-                  return (
-                    <article
-                      key={ord.id}
-                      className={`admin-order-card is-${ord.status}`}
-                    >
-                      <div className="admin-order-card-head">
-                        <div className="admin-order-id-group">
-                          <span className="admin-order-id tabular-num">
-                            {ord.id}
-                          </span>
-                          <span
-                            className={`pill ${
-                              ord.status === 'approved'
-                                ? 'pg-pass'
-                                : ord.status === 'rejected'
-                                  ? 'pg-fail'
-                                  : 'gold-pill'
-                            }`}
-                          >
-                            {statusLabel}
-                          </span>
-                        </div>
-                        <strong className="admin-order-amount tabular-num">
-                          {formatRupiah(ord.amount)}
-                        </strong>
-                      </div>
+              <div className="admin-unified-table-wrap">
+                <table
+                  className="admin-unified-table"
+                  data-testid="admin-unified-row-table"
+                >
+                  <thead>
+                    <tr>
+                      <th>Peserta &amp; Kontak</th>
+                      <th>Paket &amp; Nominal</th>
+                      <th>Status</th>
+                      <th>Kode 8 Angka</th>
+                      <th>Perangkat</th>
+                      <th className="col-actions">Aksi Cepat</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {unifiedOrderUserRows.map(row => {
+                      const ord = row.order;
+                      const u = row.user;
+                      const badgeText =
+                        row.status === 'pending'
+                          ? 'Menunggu'
+                          : row.status === 'approved'
+                            ? 'Disetujui'
+                            : row.status === 'rejected'
+                              ? 'Ditolak'
+                              : row.status === 'admin'
+                                ? 'Admin'
+                                : row.status === 'active'
+                                  ? 'Aktif'
+                                  : 'Nonaktif';
+                      const badgeTone =
+                        row.status === 'pending'
+                          ? 'gold-pill'
+                          : row.status === 'rejected' || row.status === 'disabled'
+                            ? 'pg-fail'
+                            : 'pg-pass';
 
-                      <div className="admin-order-card-body">
-                        <div className="admin-order-buyer">
-                          <strong>{ord.buyerName}</strong>
-                          <span className="admin-order-contact">
-                            {ord.buyerEmail}
-                          </span>
-                          <span className="admin-order-contact">
-                            WA: {ord.buyerWhatsapp || '—'}
-                          </span>
-                        </div>
-
-                        <div className="admin-order-meta-row">
-                          <div className="admin-order-meta-item">
-                            <small>PAKET PILIHAN</small>
-                            <span>{ord.packageTitle}</span>
-                          </div>
-
-                          <div className="admin-order-meta-item">
-                            <small>KODE MASUK (8 ANGKA)</small>
-                            {ord.loginCode ? (
+                      return (
+                        <tr
+                          key={row.rowKey}
+                          className={`admin-u-row is-${row.status}`}
+                        >
+                          <td data-label="Peserta">
+                            <div className="admin-u-identity">
+                              <strong>{row.name}</strong>
+                              <small>{row.email}</small>
+                              <small className="tabular-num">
+                                WA: {row.whatsapp || '—'}
+                                {ord ? ` · ${ord.id}` : ''}
+                              </small>
+                            </div>
+                          </td>
+                          <td data-label="Paket">
+                            <div className="admin-u-package">
+                              <span>{row.packageTitle}</span>
+                              {row.amount !== null && (
+                                <strong className="tabular-num">
+                                  {formatRupiah(row.amount)}
+                                </strong>
+                              )}
+                            </div>
+                          </td>
+                          <td data-label="Status">
+                            <span className={`pill ${badgeTone}`}>
+                              {badgeText}
+                            </span>
+                          </td>
+                          <td data-label="Kode">
+                            {row.loginCode ? (
                               <div className="code-badge-inline">
                                 <code
                                   className="tabular-num"
-                                  data-testid={`order-code-${ord.id}`}
+                                  data-testid={u ? 'user-login-code' : `order-code-${ord?.id}`}
                                 >
-                                  {ord.loginCode}
+                                  {row.loginCode}
                                 </code>
                                 <button
                                   type="button"
                                   className="text-button"
-                                  onClick={() =>
-                                    handleCopyLoginCode(ord.loginCode)
-                                  }
+                                  onClick={() => handleCopyLoginCode(row.loginCode)}
                                 >
-                                  {copiedCode === ord.loginCode
-                                    ? 'Disalin'
-                                    : 'Salin'}
+                                  {copiedCode === row.loginCode ? 'OK' : 'Salin'}
                                 </button>
                               </div>
-                            ) : (
-                              <span className="admin-code-placeholder">
-                                Terbit otomatis saat disetujui
+                            ) : u?.enabled ? (
+                              <span
+                                className="admin-code-placeholder"
+                                data-testid="user-login-code"
+                              >
+                                Hash Aman
                               </span>
+                            ) : (
+                              <span className="admin-code-placeholder">—</span>
                             )}
-                          </div>
-                        </div>
-                      </div>
+                          </td>
+                          <td data-label="Perangkat">
+                            {u ? (
+                              u.role === 'admin' || u.deviceUnlimited ? (
+                                <span className="admin-u-device-unlimited">
+                                  Bebas
+                                </span>
+                              ) : (
+                                <span className="admin-u-device tabular-num">
+                                  {u.deviceSwitchCount ?? 0}/{u.deviceSwitchLimit ?? 3}x
+                                </span>
+                              )
+                            ) : (
+                              <span className="admin-code-placeholder">—</span>
+                            )}
+                          </td>
+                          <td data-label="Aksi" className="col-actions">
+                            <div className="admin-u-actions">
+                              {ord &&
+                                (ord.status === 'pending' ||
+                                  ord.status === 'rejected') && (
+                                <button
+                                  type="button"
+                                  className="btn small admin-approve-btn"
+                                  onClick={() => {
+                                    setPendingConfirm(null);
+                                    handleApproveOrder(ord.id);
+                                  }}
+                                >
+                                  <Check size={13} /> Setujui
+                                </button>
+                              )}
 
-                      <div className="admin-order-card-actions">
-                        <button
-                          type="button"
-                          className="btn small admin-approve-btn"
-                          onClick={() => {
-                            setPendingConfirm(null);
-                            handleApproveOrder(ord.id);
-                          }}
-                        >
-                          <Check size={14} /> Setujui
-                        </button>
-                        {pendingConfirm?.type === 'reject_order' &&
-                        pendingConfirm.id === ord.id ? (
-                          <div className="admin-inline-confirm">
-                            <button
-                              type="button"
-                              className="btn small admin-danger-confirm-btn"
-                              onClick={() => {
-                                setPendingConfirm(null);
-                                handleRejectOrder(ord.id);
-                              }}
-                            >
-                              <XCircle size={14} /> Yakin Tolak
-                            </button>
-                            <button
-                              type="button"
-                              className="btn ghost small"
-                              onClick={() => setPendingConfirm(null)}
-                            >
-                              Batal
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn secondary small admin-reject-btn"
-                            onClick={() =>
-                              setPendingConfirm({
-                                type: 'reject_order',
-                                id: ord.id
-                              })
-                            }
-                          >
-                            <XCircle size={14} /> Tolak
-                          </button>
-                        )}
-                        {ord.status === 'approved' && ord.loginCode && (
-                          <a
-                            href={buildCustomerWhatsAppApprovalUrl({
-                              customerName: ord.buyerName,
-                              customerEmail: ord.buyerEmail,
-                              customerWhatsapp:
-                                ord.buyerWhatsapp || '081234567890',
-                              packageTitle: ord.packageTitle,
-                              loginCode: ord.loginCode
-                            })}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn wa-confirm-btn small admin-wa-btn"
-                            data-testid={`wa-order-customer-${ord.id}`}
-                          >
-                            <MessageCircle size={14} /> Kirim WA Customer
-                          </a>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
+                              {ord &&
+                                ord.status === 'pending' &&
+                                (pendingConfirm?.type === 'reject_order' &&
+                                pendingConfirm.id === ord.id ? (
+                                  <div className="admin-inline-confirm">
+                                    <button
+                                      type="button"
+                                      className="btn small admin-danger-confirm-btn"
+                                      onClick={() => {
+                                        setPendingConfirm(null);
+                                        handleRejectOrder(ord.id);
+                                      }}
+                                    >
+                                      Yakin
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn ghost small"
+                                      onClick={() => setPendingConfirm(null)}
+                                    >
+                                      Batal
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn secondary small admin-reject-btn"
+                                    onClick={() =>
+                                      setPendingConfirm({
+                                        type: 'reject_order',
+                                        id: ord.id
+                                      })
+                                    }
+                                  >
+                                    <XCircle size={13} /> Tolak
+                                  </button>
+                                ))}
+
+                              {row.loginCode &&
+                                (row.status === 'approved' ||
+                                  row.status === 'active' ||
+                                  row.status === 'admin') && (
+                                  <a
+                                    href={buildCustomerWhatsAppApprovalUrl({
+                                      customerName: row.name,
+                                      customerEmail: row.email,
+                                      customerWhatsapp: row.whatsapp || '081234567890',
+                                      packageTitle: row.packageTitle,
+                                      loginCode: row.loginCode
+                                    })}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn wa-confirm-btn small admin-wa-btn"
+                                    title="Kirim WA Customer"
+                                    data-testid={
+                                      ord ? `wa-order-customer-${ord.id}` : undefined
+                                    }
+                                  >
+                                    <MessageCircle size={13} /> WA
+                                  </a>
+                                )}
+
+                              {u && u.role !== 'admin' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn secondary small"
+                                    title="Buat kode masuk 8 angka baru"
+                                    onClick={() => {
+                                      if (useRemoteAdminApi) {
+                                        void task(async () => {
+                                          const res = await api<{ loginCode: string }>(
+                                            'admin_regenerate_code',
+                                            { user_id: u.id }
+                                          );
+                                          await syncOrdersAndUsers(true);
+                                          setLastApprovedCode({
+                                            buyerName: u.name,
+                                            buyerEmail: u.email,
+                                            buyerWhatsapp: u.whatsapp || '081234567890',
+                                            packageTitle: u.packageTitle,
+                                            loginCode: res.loginCode
+                                          });
+                                          setNote(
+                                            `Kode Masuk 8 Angka baru untuk ${u.name}: ${res.loginCode}`
+                                          );
+                                        });
+                                        return;
+                                      }
+                                      const res = regenerateUserLoginCode(u.id);
+                                      setManagedUsers(res.users);
+                                      setOrders(res.orders);
+                                      setLastApprovedCode({
+                                        buyerName: res.user.name,
+                                        buyerEmail: res.user.email,
+                                        buyerWhatsapp: res.user.whatsapp || '081234567890',
+                                        packageTitle: res.user.packageTitle,
+                                        loginCode: res.user.loginCode
+                                      });
+                                      setNote(
+                                        `Kode Masuk 8 Angka baru untuk ${res.user.name}: ${res.user.loginCode}`
+                                      );
+                                    }}
+                                  >
+                                    <RefreshCw size={12} /> Kode
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="btn secondary small"
+                                    title="Reset perangkat aktif & kuota pindah (0/3)"
+                                    data-testid={`admin-reset-device-${u.id}`}
+                                    onClick={() => {
+                                      if (useRemoteAdminApi) {
+                                        void task(async () => {
+                                          await api('admin_reset_device', {
+                                            user_id: u.id
+                                          });
+                                          await syncOrdersAndUsers(true);
+                                          setNote(
+                                            `Perangkat aktif & kuota pindah perangkat ${u.name} berhasil direset (0/3).`
+                                          );
+                                        });
+                                        return;
+                                      }
+                                      const res = resetUserDeviceQuota(u.id);
+                                      setManagedUsers(res.users);
+                                      setNote(
+                                        `Perangkat aktif & kuota pindah perangkat ${res.user.name} berhasil direset (0/3).`
+                                      );
+                                    }}
+                                  >
+                                    <Smartphone size={12} /> Reset
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="btn secondary small"
+                                    onClick={() => {
+                                      if (useRemoteAdminApi) {
+                                        void task(async () => {
+                                          await api('admin_access', {
+                                            user_id: u.id,
+                                            enabled: !u.enabled
+                                          });
+                                          await syncOrdersAndUsers(true);
+                                          setNote(
+                                            `Status akun ${u.name} diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
+                                          );
+                                        });
+                                        return;
+                                      }
+                                      const next = managedUsers.map(item =>
+                                        item.id === u.id
+                                          ? { ...item, enabled: !item.enabled }
+                                          : item
+                                      );
+                                      setManagedUsers(saveManagedUsers(next));
+                                    }}
+                                  >
+                                    {u.enabled ? 'Nonaktif' : 'Aktifkan'}
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
-          </section>
-
-          {/* SEKSI 2: DAFTAR PENGGUNA & KODE MASUK 8 ANGKA SETIAP USER */}
-          <section className="question-card admin-section-card">
-            <div className="admin-section-header-bar">
-              <div>
-                <h2>Akun Member & Kode Masuk ({managedUsers.length})</h2>
-                <p>
-                  Tambahkan akun baru atau perbarui kode masuk 8 angka peserta.
-                </p>
-              </div>
-            </div>
-
-            <form
-              onSubmit={handleCreateManualOrder}
-              className="admin-quick-user-form"
-            >
-              <input
-                required
-                placeholder="Nama Lengkap Peserta"
-                aria-label="Nama Lengkap Peserta Baru"
-                value={manualBuyerName}
-                onChange={e => setManualBuyerName(e.target.value)}
-              />
-              <input
-                required
-                type="email"
-                placeholder="Email Login Peserta"
-                aria-label="Email Peserta Baru"
-                value={manualBuyerEmail}
-                onChange={e => setManualBuyerEmail(e.target.value)}
-              />
-              <input
-                type="tel"
-                placeholder="Nomor WA (0812...)"
-                aria-label="Nomor WA Peserta Baru"
-                value={manualBuyerWhatsapp}
-                onChange={e => setManualBuyerWhatsapp(e.target.value)}
-              />
-              <select
-                aria-label="Pilih Paket Peserta Baru"
-                value={manualPackageId}
-                onChange={e => setManualPackageId(e.target.value)}
-              >
-                {salesPackages.map(sp => (
-                  <option key={sp.id} value={sp.id}>
-                    {sp.title} ({formatRupiah(sp.discountPrice)})
-                  </option>
-                ))}
-              </select>
-              <button type="submit" className="btn small">
-                <Plus size={15} /> Buat Akun & Kode 8 Angka
-              </button>
-            </form>
-
-            <div className="admin-user-toolbar">
-              <label className="admin-compact-search">
-                <Search size={15} />
-                <input
-                  type="search"
-                  placeholder="Cari pengguna berdasarkan nama, email, WA, atau kode…"
-                  aria-label="Cari pengguna terdaftar"
-                  value={userSearchQuery}
-                  onChange={e => setUserSearchQuery(e.target.value)}
-                />
-              </label>
-            </div>
-
-            <div className="admin-user-cards-grid">
-              {filteredManagedUsers.map(u => (
-                <article
-                  key={u.id}
-                  className={`admin-user-card ${u.enabled ? 'is-active' : 'is-pending'}`}
-                >
-                  <div className="admin-user-card-head">
-                    <div className="admin-user-identity">
-                      <strong>{u.name}</strong>
-                      <small>
-                        {u.role === 'admin' ? 'Administrator' : 'Member VIP'}
-                      </small>
-                    </div>
-                    <span
-                      className={`pill ${
-                        u.enabled ? 'pg-pass' : 'gold-pill'
-                      }`}
-                    >
-                      {u.enabled ? 'Aktif' : 'Menunggu'}
-                    </span>
-                  </div>
-
-                  <div className="admin-user-card-body">
-                    <div className="admin-user-contact-box">
-                      <span>{u.email}</span>
-                      <small>WA: {u.whatsapp || '—'}</small>
-                    </div>
-
-                    <div className="admin-order-meta-row">
-                      <div className="admin-order-meta-item">
-                        <small>PAKET AKTIF</small>
-                        <span>{u.packageTitle}</span>
-                      </div>
-                      <div className="admin-order-meta-item">
-                        <small>KODE MASUK</small>
-                        {u.loginCode ? (
-                          <div className="code-badge-inline">
-                            <code
-                              className="tabular-num"
-                              data-testid="user-login-code"
-                            >
-                              {u.loginCode}
-                            </code>
-                            <button
-                              type="button"
-                              className="text-button"
-                              onClick={() => handleCopyLoginCode(u.loginCode)}
-                            >
-                              {copiedCode === u.loginCode
-                                ? 'Tersalin'
-                                : 'Salin'}
-                            </button>
-                          </div>
-                        ) : u.enabled ? (
-                          <span
-                            className="admin-code-placeholder"
-                            data-testid="user-login-code"
-                          >
-                            Tersimpan aman (Hash)
-                          </span>
-                        ) : (
-                          <span className="admin-code-placeholder">
-                            Menunggu Setujui Order
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="admin-order-meta-row">
-                      <div className="admin-order-meta-item">
-                        <small>PERANGKAT AKTIF</small>
-                        <span>
-                          {u.role === 'admin' || u.deviceUnlimited
-                            ? 'Bebas Batas Perangkat (Admin/Owner)'
-                            : u.activeDeviceLabel || 'Belum login perangkat'}
-                        </span>
-                      </div>
-                      <div className="admin-order-meta-item">
-                        <small>KUOTA PINDAH (30 HARI)</small>
-                        {u.role === 'admin' || u.deviceUnlimited ? (
-                          <span className="pill pg-pass">Tanpa Batas</span>
-                        ) : (
-                          <span className="code-badge-inline tabular-nums">
-                            <span>
-                              {u.deviceSwitchCount ?? 0}/
-                              {u.deviceSwitchLimit ?? 3}x
-                            </span>
-                            {(u.deviceSwitchCount ?? 0) >=
-                              (u.deviceSwitchLimit ?? 3) && (
-                              <span className="pill pg-fail">Kuota Penuh</span>
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="admin-user-card-actions">
-                    {u.role !== 'admin' && (
-                      <button
-                        type="button"
-                        className="btn secondary small"
-                        onClick={() => {
-                          if (useRemoteAdminApi) {
-                            void task(async () => {
-                              const res = await api<{ loginCode: string }>(
-                                'admin_regenerate_code',
-                                { user_id: u.id }
-                              );
-                              await syncOrdersAndUsers(true);
-                              setLastApprovedCode({
-                                buyerName: u.name,
-                                buyerEmail: u.email,
-                                buyerWhatsapp: u.whatsapp || '081234567890',
-                                packageTitle: u.packageTitle,
-                                loginCode: res.loginCode
-                              });
-                              setNote(
-                                `Kode Masuk 8 Angka baru untuk ${u.name}: ${res.loginCode}`
-                              );
-                            });
-                            return;
-                          }
-                          const res = regenerateUserLoginCode(u.id);
-                          setManagedUsers(res.users);
-                          setOrders(res.orders);
-                          setLastApprovedCode({
-                            buyerName: res.user.name,
-                            buyerEmail: res.user.email,
-                            buyerWhatsapp: res.user.whatsapp || '081234567890',
-                            packageTitle: res.user.packageTitle,
-                            loginCode: res.user.loginCode
-                          });
-                          setNote(
-                            `Kode Masuk 8 Angka baru untuk ${res.user.name}: ${res.user.loginCode}`
-                          );
-                        }}
-                      >
-                        <RefreshCw size={13} /> Kode Baru
-                      </button>
-                    )}
-                    {u.loginCode && (
-                      <a
-                        href={buildCustomerWhatsAppApprovalUrl({
-                          customerName: u.name,
-                          customerEmail: u.email,
-                          customerWhatsapp: u.whatsapp || '081234567890',
-                          packageTitle: u.packageTitle,
-                          loginCode: u.loginCode
-                        })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn wa-confirm-btn small"
-                      >
-                        <MessageCircle size={13} /> WA Customer
-                      </a>
-                    )}
-                    {u.role !== 'admin' && (
-                      <button
-                        type="button"
-                        className="btn secondary small"
-                        data-testid={`admin-reset-device-${u.id}`}
-                        onClick={() => {
-                          if (useRemoteAdminApi) {
-                            void task(async () => {
-                              await api('admin_reset_device', {
-                                user_id: u.id
-                              });
-                              await syncOrdersAndUsers(true);
-                              setNote(
-                                `Perangkat aktif & kuota pindah perangkat ${u.name} berhasil direset (0/3).`
-                              );
-                            });
-                            return;
-                          }
-                          const res = resetUserDeviceQuota(u.id);
-                          setManagedUsers(res.users);
-                          setNote(
-                            `Perangkat aktif & kuota pindah perangkat ${res.user.name} berhasil direset (0/3).`
-                          );
-                        }}
-                      >
-                        <Smartphone size={13} /> Reset Perangkat
-                      </button>
-                    )}
-                    {u.role !== 'admin' && (
-                      <button
-                        type="button"
-                        className="btn secondary small"
-                        onClick={() => {
-                          if (useRemoteAdminApi) {
-                            void task(async () => {
-                              await api('admin_access', {
-                                user_id: u.id,
-                                enabled: !u.enabled
-                              });
-                              await syncOrdersAndUsers(true);
-                              setNote(
-                                `Status akun ${u.name} berhasil diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
-                              );
-                            });
-                            return;
-                          }
-                          const next = managedUsers.map(item =>
-                            item.id === u.id
-                              ? { ...item, enabled: !item.enabled }
-                              : item
-                          );
-                          setManagedUsers(saveManagedUsers(next));
-                        }}
-                      >
-                        {u.enabled ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
           </section>
         </div>
       )}
@@ -2784,13 +2800,13 @@ export default function Admin({
             </div>
           </div>
 
-          {/* 3. PENCARIAN & AKSI IMPOR/EKSPOR RINGAN */}
-          <div className="admin-toolbar admin-questions-toolbar">
+          {/* 3. AKSI CEPAT PER BIDANG (MANUAL + UNGGAH MASSAL .XLS + TEMPLATE .XLS) — TANPA UNDUH SOAL */}
+          <div className="admin-toolbar admin-questions-toolbar admin-bidang-action-bar">
             <label className="search admin-compact-search">
               <Search size={16} />
               <input
                 aria-label="Cari soal"
-                placeholder="Cari kode, topik, regulasi, atau isi pertanyaan…"
+                placeholder={`Cari soal di ${bankTrackFilter === 'ALL' ? 'semua bidang' : getTrackLabel(bankTrackFilter)}…`}
                 value={query}
                 onChange={e => {
                   setQuery(e.target.value);
@@ -2799,20 +2815,39 @@ export default function Admin({
               />
             </label>
             <div className="admin-questions-actions">
-              <label className="btn secondary small">
+              <button
+                type="button"
+                className="btn small"
+                onClick={() =>
+                  setEdit(
+                    fresh(
+                      bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
+                      bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter,
+                      bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
+                    )
+                  )
+                }
+              >
+                <Plus size={14} />
+                Manual ({bankTrackFilter === 'ALL' ? 'CPNS' : getTrackLabel(bankTrackFilter).split(' ')[0]})
+              </button>
+
+              <label
+                className="btn secondary small"
+                data-testid="admin-upload-xls-label"
+              >
                 <Upload size={14} />
-                Impor JSON / CSV
+                Unggah .xls
                 <input
                   type="file"
-                  accept=".json,.csv,application/json,text/csv"
+                  accept=".xls,.csv,.tsv,.txt,.json,application/vnd.ms-excel,text/csv,text/tab-separated-values,application/json"
+                  data-testid="admin-upload-xls-input"
                   hidden
                   onChange={e => {
                     const f = e.target.files?.[0];
                     if (!f) return;
                     task(async () => {
-                      if (f.size > 800000)
-                        throw new Error('File maksimum 800 KB.');
-                      const text = await f.text();
+                      const text = await readSpreadsheetFileSafely(f);
                       const data = parseBulkQuestionsInput(text, {
                         track:
                           bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
@@ -2827,24 +2862,30 @@ export default function Admin({
                   }}
                 />
               </label>
+
               <button
                 type="button"
                 className="btn secondary small"
+                data-testid="admin-download-xls-template-btn"
                 onClick={() => {
-                  const blob = new Blob([BULK_CSV_TEMPLATE], {
-                    type: 'text/csv;charset=utf-8;'
-                  });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = 'template-bank-soal-cat-2027.csv';
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  const targetTrack =
+                    bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter;
+                  const targetPool =
+                    bankPoolFilter === 'tryout' ? 'tryout' : 'practice';
+                  const targetEdition =
+                    bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter;
+                  const fileName = downloadQuestionsXlsTemplate(
+                    targetTrack,
+                    targetPool,
+                    targetEdition
+                  );
+                  setNote(`Template Excel ${fileName} berhasil diunduh untuk bidang ${getTrackLabel(targetTrack)}.`);
                 }}
               >
                 <Download size={14} />
-                Template CSV
+                Template .xls
               </button>
+
               <button
                 type="button"
                 className="btn secondary small"
@@ -2854,7 +2895,7 @@ export default function Admin({
                 }}
               >
                 <Database size={14} />
-                +40 Soal PPPK
+                +40 PPPK
               </button>
             </div>
           </div>
@@ -2895,52 +2936,6 @@ export default function Admin({
               </div>
             </div>
           )}
-
-          <div className="admin-bank-export-strip">
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                const exportList = filteredRows.map(r => r.payload);
-                const blob = new Blob([JSON.stringify(exportList, null, 2)], {
-                  type: 'application/json'
-                });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `bank-soal-${bankTrackFilter.toLowerCase()}-${bankEditionFilter.toLowerCase()}.json`;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-              }}
-            >
-              Ekspor JSON ({filteredRows.length})
-            </button>
-            <span className="admin-dot-sep" aria-hidden="true">·</span>
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                const csv = buildSafeCsvFromQuestions(
-                  filteredRows.map(r => r.payload)
-                );
-                const blob = new Blob([csv], {
-                  type: 'text/csv;charset=utf-8;'
-                });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `bank-soal-${bankTrackFilter.toLowerCase()}-${bankEditionFilter.toLowerCase()}-aman.csv`;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-              }}
-            >
-              <FileSpreadsheet
-                size={13}
-                style={{ verticalAlign: 'middle', marginRight: 4 }}
-              />
-              Ekspor CSV Aman ({filteredRows.length})
-            </button>
-          </div>
 
           <div className="table-wrap admin-bank-table-wrap">
             <table className="admin-bank-clean-table">
@@ -3379,11 +3374,9 @@ export default function Admin({
             aria-labelledby="bulk-paste-title"
             data-testid="admin-bulk-paste-modal"
           >
-            <h2 id="bulk-paste-title">Tambah Soal Massal (JSON / CSV)</h2>
+            <h2 id="bulk-paste-title">Unggah Massal Soal per Bidang (.xls)</h2>
             <p className="text-muted">
-              Tempelkan array JSON atau data CSV dengan header. Soal Latihan yang
-              disimpan akan otomatis menambah jumlah soal di halaman Latihan bidang
-              tujuan.
+              Unduh template <strong>.xls</strong> sesuai bidang, isi di Excel, lalu unggah file <strong>.xls</strong> atau tempel baris dari Excel di bawah ini.
             </p>
             <form
               onSubmit={e => {
@@ -3453,15 +3446,48 @@ export default function Admin({
                   <button
                     type="button"
                     className="btn secondary small"
+                    onClick={() =>
+                      downloadQuestionsXlsTemplate(
+                        bulkTargetTrack,
+                        bulkTargetPool,
+                        bulkTargetEdition
+                      )
+                    }
+                  >
+                    <Download size={14} />
+                    Unduh Template .xls
+                  </button>
+                  <label className="btn secondary small">
+                    <Upload size={14} />
+                    Pilih File .xls
+                    <input
+                      type="file"
+                      accept=".xls,.csv,.tsv,.txt,.json,application/vnd.ms-excel,text/csv"
+                      hidden
+                      onChange={e => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        task(async () => {
+                          const content = await readSpreadsheetFileSafely(f);
+                          setBulkPasteText(content);
+                          setNote(`File ${f.name} siap disimpan. Periksa bidang lalu klik Simpan Semua Soal.`);
+                        });
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn secondary small"
                     onClick={() => setBulkPasteText(BULK_CSV_TEMPLATE)}
                   >
                     <Sparkles size={14} />
-                    Isi Contoh CSV
+                    Isi Contoh
                   </button>
                 </div>
               </div>
               <label>
-                Data Soal (Tempel JSON Array atau CSV ber-header)
+                Isi Data Soal (.xls XML, baris salinan Excel, atau JSON)
                 <textarea
                   required
                   rows={8}
