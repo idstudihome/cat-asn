@@ -8,9 +8,11 @@ import {
   CopyPlus,
   Database,
   Download,
+  Eye,
   KeyRound,
   LayoutTemplate,
   Layers,
+  Menu,
   MessageCircle,
   Plus,
   QrCode,
@@ -30,6 +32,13 @@ import {
   X,
   XCircle
 } from 'lucide-react';
+import { AdminMemberResultModal } from './components/AdminMemberResultModal';
+import {
+  type AdminReportRawRow,
+  formatReportDateTime,
+  groupReportsByMember,
+  type MemberReportGroup
+} from './utils/adminReports';
 import { api, configured, isProdMode } from './api';
 import {
   downloadQuestionsXlsTemplate,
@@ -384,23 +393,24 @@ export default function Admin({
     () => getSalesPackages()[0]?.id || 'paket-pppk-guru-bidang'
   );
 
-  const [reports, setReports] = useState<
-    {
-      id: string;
-      title: string;
-      status: string;
-      result: { total: number; maximum: number } | null;
-    }[]
-  >(() =>
+  const [reports, setReports] = useState<AdminReportRawRow[]>(() =>
     getLocalHistory().map(h => ({
       id: h.id || 'local-1',
       title: h.title || 'Tryout CAT BKN',
       status: h.status || 'submitted',
+      started_at: h.started_at || null,
+      finished_at: h.result?.finished_at || null,
+      score_total: h.result ? h.result.total : null,
+      telemetry: h.telemetry || null,
       result: h.result
-        ? { total: h.result.total, maximum: h.result.maximum }
+        ? { ...h.result, total: h.result.total, maximum: h.result.maximum }
         : null
     }))
   );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [reportSearchQuery, setReportSearchQuery] = useState('');
+  const [selectedMemberReport, setSelectedMemberReport] =
+    useState<MemberReportGroup | null>(null);
   const [query, setQuery] = useState('');
   const [edit, setEdit] = useState<Question | null>(null);
   const [imported, setImported] = useState<Question[] | null>(null);
@@ -1443,6 +1453,37 @@ export default function Admin({
     );
   }
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  const memberReportGroups = useMemo(
+    () => groupReportsByMember(reports, managedUsers),
+    [reports, managedUsers]
+  );
+
+  const filteredMemberReportGroups = useMemo(() => {
+    const q = reportSearchQuery.trim().toLowerCase();
+    if (!q) return memberReportGroups;
+    return memberReportGroups.filter(
+      group =>
+        group.name.toLowerCase().includes(q) ||
+        group.email.toLowerCase().includes(q) ||
+        group.whatsapp.toLowerCase().includes(q) ||
+        group.packageTitle.toLowerCase().includes(q) ||
+        group.latestTitle.toLowerCase().includes(q) ||
+        group.attempts.some(a => a.title.toLowerCase().includes(q))
+    );
+  }, [memberReportGroups, reportSearchQuery]);
+
   const adminMenuItems: {
     id: string;
     group: 'Operasional' | 'Kurikulum CAT' | 'Etalase Publik';
@@ -1468,8 +1509,8 @@ export default function Admin({
       group: 'Operasional',
       label: 'Hasil Ujian',
       shortTitle: 'Hasil Ujian',
-      subLabel: `${reports.length} riwayat sesi`,
-      badge: String(reports.length),
+      subLabel: `${memberReportGroups.length} member · ${reports.length} sesi`,
+      badge: String(memberReportGroups.length),
       icon: <UserCheck size={16} />
     },
     {
@@ -1544,6 +1585,7 @@ export default function Admin({
   const selectAdminTab = (nextTab: string) => {
     setTab(nextTab);
     setPendingConfirm(null);
+    setMobileMenuOpen(false);
     if (nextTab === 'orders') {
       void syncOrdersAndUsers(false);
     }
@@ -1571,6 +1613,135 @@ export default function Admin({
 
   return (
     <div className="admin-dashboard-shell admin-workspace-shell admin-mobile-fixed">
+      {/* Bar Navigasi Mobile Admin (<= 1024px) */}
+      <div className="admin-mobile-topbar">
+        <button
+          type="button"
+          className="admin-mobile-menu-btn"
+          aria-label={
+            mobileMenuOpen
+              ? 'Tutup menu navigasi admin'
+              : 'Buka menu navigasi admin'
+          }
+          aria-expanded={mobileMenuOpen}
+          aria-controls="admin-mobile-nav-drawer"
+          data-testid="admin-mobile-menu-btn"
+          onClick={() => setMobileMenuOpen(prev => !prev)}
+        >
+          {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          <span>Menu</span>
+        </button>
+        <div className="admin-mobile-topbar-title">
+          <strong>{activeMenuItem.shortTitle}</strong>
+          <small>{activeMenuItem.subLabel}</small>
+        </div>
+        {pendingOrdersCount > 0 && (
+          <button
+            type="button"
+            className="admin-mobile-pending-pill tabular-num"
+            aria-label={`${pendingOrdersCount} order menunggu konfirmasi`}
+            onClick={() => {
+              selectAdminTab('orders');
+              setOrderStatusFilter('pending');
+            }}
+          >
+            {pendingOrdersCount} Pending
+          </button>
+        )}
+      </div>
+
+      {mobileMenuOpen && (
+        <div
+          className="admin-mobile-drawer-overlay"
+          role="presentation"
+          onClick={e => {
+            if (e.target === e.currentTarget) setMobileMenuOpen(false);
+          }}
+        >
+          <aside
+            id="admin-mobile-nav-drawer"
+            className="admin-mobile-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu Navigasi Panel Pengelola"
+            data-testid="admin-mobile-nav-drawer"
+          >
+            <div className="admin-mobile-drawer-head">
+              <div className="admin-sidebar-brand-title">
+                <ShieldCheck size={18} aria-hidden="true" />
+                <span>Menu Pengelola</span>
+              </div>
+              <button
+                type="button"
+                className="btn ghost small admin-mobile-drawer-close"
+                aria-label="Tutup menu navigasi admin"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <nav
+              className="admin-mobile-drawer-nav"
+              aria-label="Daftar menu pengelola"
+            >
+              {navGroups.map(groupName => (
+                <div className="admin-sidebar-group" key={`m-${groupName}`}>
+                  <span className="admin-sidebar-group-label">{groupName}</span>
+                  <div className="admin-sidebar-group-list">
+                    {adminMenuItems
+                      .filter(item => item.group === groupName)
+                      .map(item => (
+                        <button
+                          type="button"
+                          aria-current={tab === item.id ? 'page' : undefined}
+                          className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
+                          key={`m-${item.id}`}
+                          onClick={() => selectAdminTab(item.id)}
+                        >
+                          <span className="admin-nav-item-main">
+                            <span className="admin-nav-icon" aria-hidden="true">
+                              {item.icon}
+                            </span>
+                            <span className="admin-nav-label">
+                              {item.shortTitle}
+                            </span>
+                          </span>
+                          {item.badge && (
+                            <span
+                              className={`admin-nav-count tabular-num ${
+                                item.highlightPending ? 'is-alert' : ''
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </nav>
+
+            {useRemoteAdminApi && (
+              <div className="admin-mobile-drawer-foot">
+                <button
+                  type="button"
+                  className="btn secondary small admin-sidebar-util-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void syncOrdersAndUsers(false, true);
+                  }}
+                >
+                  <RefreshCw size={14} /> Sinkronkan Order
+                </button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
       <aside className="admin-workspace-sidebar" aria-label="Navigasi panel pengelola">
         <div className="admin-sidebar-brand">
           <div className="admin-sidebar-brand-title">
@@ -3877,51 +4048,136 @@ export default function Admin({
       )}
 
       {tab === 'reports' && (
-        <section className="question-card admin-section-card">
-          <div className="admin-section-header-bar">
+        <section
+          className="question-card admin-section-card"
+          data-testid="admin-member-reports-section"
+        >
+          <div className="admin-section-header-bar admin-unified-head">
             <div>
-              <h2>Hasil Ujian ({reports.length} Sesi)</h2>
-              <p>Riwayat pengerjaan tryout dan skor peserta.</p>
+              <h2>
+                Hasil Ujian Per Member ({filteredMemberReportGroups.length}{' '}
+                Member · {reports.length} Sesi)
+              </h2>
+              <p>
+                Rekap skor dirangkum per peserta. Tekan &ldquo;Lihat Rincian&rdquo;
+                untuk membuka pop-up riwayat lengkap beserta rincian subtes.
+              </p>
             </div>
+            <label className="admin-compact-search">
+              <Search size={15} />
+              <input
+                type="search"
+                placeholder="Cari nama, email, WA, atau paket…"
+                aria-label="Cari hasil ujian member"
+                value={reportSearchQuery}
+                onChange={e => setReportSearchQuery(e.target.value)}
+              />
+            </label>
           </div>
-          {reports.length === 0 ? (
+          {filteredMemberReportGroups.length === 0 ? (
             <div className="admin-empty-box">
-              <p>Belum ada riwayat hasil ujian yang tercatat.</p>
+              <p>
+                {reports.length === 0
+                  ? 'Belum ada riwayat hasil ujian yang tercatat.'
+                  : 'Tidak ada member yang cocok dengan kata kunci pencarian.'}
+              </p>
             </div>
           ) : (
-            <div className="table-wrap">
-              <table>
+            <div className="table-wrap admin-member-results-wrap">
+              <table
+                className="admin-member-results-table"
+                data-testid="admin-member-results-table"
+              >
                 <thead>
                   <tr>
-                    <th>ID sesi</th>
-                    <th>Paket</th>
+                    <th>Member</th>
+                    <th>Sesi Terbaru</th>
+                    <th>Jumlah Sesi</th>
+                    <th>Skor Terbaik</th>
                     <th>Status</th>
-                    <th>Nilai</th>
+                    <th className="col-actions">Rincian</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {reports.map(r => (
-                    <tr key={r.id}>
-                      <td data-label="ID Sesi">
-                        <span className="admin-order-id">
-                          {r.id.slice(0, 8)}
-                        </span>
-                      </td>
-                      <td data-label="Paket">
-                        <strong>{r.title}</strong>
-                      </td>
-                      <td data-label="Status">
-                        <span className="pill">{r.status}</span>
-                      </td>
-                      <td data-label="Nilai">
-                        <strong className="tabular-num">
-                          {r.result
-                            ? `${r.result.total}/${r.result.maximum}`
-                            : '—'}
-                        </strong>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredMemberReportGroups.map(group => {
+                    const toneClass =
+                      group.latestStatusTone === 'pass'
+                        ? 'pg-pass'
+                        : group.latestStatusTone === 'fail'
+                          ? 'pg-fail'
+                          : group.latestStatusTone === 'ranking'
+                            ? 'gold-pill'
+                            : group.latestStatusTone === 'active'
+                              ? 'admin-result-tone-active'
+                              : '';
+                    return (
+                      <tr key={group.memberKey}>
+                        <td data-label="Member">
+                          <div className="admin-u-identity">
+                            <strong>{group.name}</strong>
+                            <small>{group.email}</small>
+                            {group.whatsapp && (
+                              <small className="tabular-num">
+                                WA: {group.whatsapp}
+                              </small>
+                            )}
+                          </div>
+                        </td>
+                        <td data-label="Sesi Terbaru">
+                          <div className="admin-u-package">
+                            <span>{group.latestTitle}</span>
+                            <small className="admin-result-date tabular-num">
+                              {formatReportDateTime(group.latestAt)}
+                            </small>
+                          </div>
+                        </td>
+                        <td data-label="Jumlah Sesi">
+                          <strong className="tabular-num">
+                            {group.attemptCount} sesi
+                          </strong>
+                          {group.submittedCount > 0 && (
+                            <small className="admin-result-sub-meta tabular-num">
+                              {group.pgEligibleCount > 0
+                                ? `${group.passedCount}/${group.pgEligibleCount} lulus`
+                                : `${group.submittedCount} selesai`}
+                            </small>
+                          )}
+                        </td>
+                        <td data-label="Skor Terbaik">
+                          <strong className="tabular-num">
+                            {group.bestScore !== null
+                              ? group.bestMax !== null
+                                ? `${group.bestScore}/${group.bestMax}`
+                                : String(group.bestScore)
+                              : '—'}
+                          </strong>
+                          {group.bestPct !== null && (
+                            <small className="admin-result-sub-meta tabular-num">
+                              {group.bestPct}% tertinggi
+                            </small>
+                          )}
+                        </td>
+                        <td data-label="Status">
+                          <span className={`pill ${toneClass}`}>
+                            {group.latestStatusLabel}
+                          </span>
+                        </td>
+                        <td
+                          data-label="Rincian"
+                          className="admin-table-actions-cell col-actions"
+                        >
+                          <button
+                            type="button"
+                            className="btn small admin-view-result-btn"
+                            data-testid={`admin-view-member-result-${group.memberKey}`}
+                            onClick={() => setSelectedMemberReport(group)}
+                          >
+                            <Eye size={14} /> Lihat Rincian
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -4586,6 +4842,10 @@ export default function Admin({
           </section>
         </div>
       )}
+      <AdminMemberResultModal
+        member={selectedMemberReport}
+        onClose={() => setSelectedMemberReport(null)}
+      />
       </div>
     </div>
   );
