@@ -14,7 +14,8 @@ import {
 import {
   CPNS_FORMATION_LIST,
   CPNS_FORMATION_RULES,
-  isPppkTrack
+  isPppkTrack,
+  isSkbRankingPackage
 } from '../engine/bknCompliance2027';
 import { getExamCardDetailMeta } from '../utils/examDetailMeta';
 import type {
@@ -147,7 +148,7 @@ export const ExamDetailPrepareView: React.FC<ExamDetailPrepareViewProps> = ({
                 </div>
               </div>
 
-              {!isPendingPppk && pkg.official_format && (
+              {!isPendingPppk && pkg.official_format && !isSkbRankingPackage(pkg.id) && (
                 <div className="exam-detail-option-box">
                   <label htmlFor="cpns-formation-select">
                     Kategori Formasi SKD CPNS (KepmenPANRB 321/2024)
@@ -174,7 +175,7 @@ export const ExamDetailPrepareView: React.FC<ExamDetailPrepareViewProps> = ({
                 </div>
               )}
 
-              {isPendingPppk && (
+              {isPendingPppk && pkg.id !== 'pppk-nakes-mansoswaw-2027' && (
                 <div className="exam-detail-option-box">
                   <label htmlFor="pppk-teknis-mode-select">
                     Skema Pembobotan Kompetensi Teknis PPPK

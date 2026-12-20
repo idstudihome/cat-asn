@@ -5,6 +5,12 @@ import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
 import { FR_RECALL_CPNS_2025_BANK } from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import { PPPK_KEPMEN_2027_BANK } from './pppkKepmen2027Bank';
+import { PPPK_GURU_2027_PAKET_B } from './pppkGuru2027PaketBBank';
+import { SKB_CPNS_GURU_2026_ALL } from './skbCpnsGuru2026Bank';
+import { SKB_PPPK_BIDAN_2026 } from './skbNakesBidan2026Bank';
+import { SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026 } from './skbNakesPerawat2026Bank';
+import { PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026 } from './pppkNakesManSosWaw2026Bank';
+import { SKB_PPPK_RADIOGRAFER_2026 } from './skbNakesRadiografer2026Bank';
 import { SKD_CPNS_KEPMEN674_ALL } from './skdCpnsKepmen674Bank';
 import {
   shuffleTrialQuestions,
@@ -498,6 +504,12 @@ export const ADMIN_DUAL_MODE_QUESTIONS: Question[] = (() => {
   add(FR_RECALL_CPNS_2025_BANK);
   add(FR_PREDIKSI_2027_BANK);
   add(SKD_CPNS_KEPMEN674_ALL);
+  add(SKB_CPNS_GURU_2026_ALL);
+  add(SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026);
+  add(SKB_PPPK_BIDAN_2026);
+  add(SKB_PPPK_RADIOGRAFER_2026);
+  add(PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026);
+  add(PPPK_GURU_2027_PAKET_B);
   add(PPPK_KEPMEN_2027_BANK);
   add(TRIAL_QUESTIONS_BY_TRACK.CPNS_UMUM);
   add(TRIAL_QUESTIONS_BY_TRACK.PPPK_GURU);

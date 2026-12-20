@@ -1,7 +1,8 @@
 import {
   CPNS_FORMATION_RULES,
   getCpnsDurationSeconds,
-  isPppkTrack
+  isPppkTrack,
+  isSkbRankingPackage
 } from '../engine/bknCompliance2027';
 import type { CpnsFormationCategory, Package } from '../types';
 
@@ -28,6 +29,9 @@ export function getPackageEffectiveMinutes(
   cpnsFormation: CpnsFormationCategory = 'UMUM'
 ): number {
   const isPppk = isPppkTrack(pkg.exam_track, pkg.id);
+  if (isSkbRankingPackage(pkg.id)) {
+    return Math.max(1, Math.round(pkg.duration / 60));
+  }
   if (isPppk) {
     if (pkg.supports_two_stage_blocks && pkg.count === 145) {
       return 130;
@@ -48,6 +52,9 @@ export function getPackagePassingGradeDisplay(
   cpnsFormation: CpnsFormationCategory = 'UMUM'
 ): string {
   const isPppk = isPppkTrack(pkg.exam_track, pkg.id);
+  if (isSkbRankingPackage(pkg.id)) {
+    return 'Pemeringkatan (Maks 500)';
+  }
   if (!isPppk && pkg.official_format) {
     const rule = CPNS_FORMATION_RULES[cpnsFormation];
     if (rule.cumulativeMin !== null) {
@@ -56,6 +63,9 @@ export function getPackagePassingGradeDisplay(
     return '311.00';
   }
   if (isPppk) {
+    if (pkg.id === 'pppk-nakes-mansoswaw-2027') {
+      return 'Pemeringkatan (Maks 220)';
+    }
     return pkg.count === 145 ? 'Pemeringkatan (Maks 670)' : 'Pemeringkatan Terbaik';
   }
   if (pkg.id === 'twk-30') return '65.00';
@@ -76,7 +86,9 @@ export function getPackageMaterialBreakdown(pkg: Package): ExamMaterialRow[] {
 
   if (isPppk && pkg.count === 145) {
     const teknisLabel =
-      pkg.pppk_teknis_mode === 'GURU_SJT_1_5' || pkg.id === 'pppk-guru-2027'
+      pkg.pppk_teknis_mode === 'GURU_SJT_1_5' ||
+      pkg.id === 'pppk-guru-2027' ||
+      pkg.id === 'pppk-guru-paket-b-2027'
         ? 'Kompetensi Teknis (SJT Pedagogik)'
         : 'Kompetensi Teknis';
     return [
@@ -92,6 +104,14 @@ export function getPackageMaterialBreakdown(pkg: Package): ExamMaterialRow[] {
       { label: 'Kompetensi Teknis', countLabel: '10 soal' },
       { label: 'Manajerial & Sosial Kultural', countLabel: '10 soal' },
       { label: 'Wawancara (Blok 2)', countLabel: '5 soal' }
+    ];
+  }
+
+  if (pkg.id === 'pppk-nakes-mansoswaw-2027') {
+    return [
+      { label: 'Manajerial (RS & Puskesmas)', countLabel: '25 soal' },
+      { label: 'Sosial Kultural (RS & Puskesmas)', countLabel: '20 soal' },
+      { label: 'Wawancara (Blok 2 · RS & Puskesmas)', countLabel: '10 soal' }
     ];
   }
 
@@ -116,6 +136,33 @@ export function getPackageMaterialBreakdown(pkg: Package): ExamMaterialRow[] {
       { label: 'Tes Wawasan Kebangsaan (TWK)', countLabel: '30 soal' },
       { label: 'Tes Intelegensi Umum (TIU)', countLabel: '35 soal' },
       { label: 'Tes Karakteristik Pribadi (TKP)', countLabel: '35 soal' }
+    ];
+  }
+
+  if (isSkbRankingPackage(pkg.id)) {
+    if (pkg.id === 'skb-nakes-perawat-2027') {
+      return [
+        { label: 'Kesehatan Umum (Regulasi, ILP, JKN, SKP & PPI)', countLabel: '30 soal' },
+        { label: 'Teknis & SKB Keperawatan', countLabel: '70 soal' }
+      ];
+    }
+    if (pkg.id === 'skb-nakes-bidan-2027') {
+      return [
+        { label: 'Kebidanan Umum (Etik Legal, PPI & Klinis Dasar)', countLabel: '24 soal' },
+        { label: 'Kebidanan Khusus (ANC, Persalinan, Nifas, BBL, KB & PWS)', countLabel: '76 soal' }
+      ];
+    }
+    if (pkg.id === 'skb-nakes-radiografer-2027') {
+      return [
+        { label: 'Pelayanan Radiologi Klinik, Etik & RIS/PACS', countLabel: '18 soal' },
+        { label: 'Proteksi Radiasi, Fisika, Posisi, Kontras, CT/MRI & QC', countLabel: '82 soal' }
+      ];
+    }
+    return [
+      {
+        label: 'SKB CAT Guru (Pedagogik, Asesmen & Regulasi)',
+        countLabel: `${pkg.count} soal`
+      }
     ];
   }
 

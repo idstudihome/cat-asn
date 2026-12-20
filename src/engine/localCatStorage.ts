@@ -19,6 +19,7 @@ import {
   hasNextExamBlock,
   isPppkTrack,
   isQuestionInActiveBlock,
+  isSkbRankingPackage,
   normalizeCpnsFormation
 } from './bknCompliance2027';
 import { stripQuestionSecretsForActiveExam } from './catExamEngine';
@@ -47,7 +48,7 @@ const QUESTIONS_SYNC_CHANNEL = 'cat_siap_asn_questions_sync';
 const QUESTIONS_UPDATED_EVENT = 'cat-questions-updated';
 
 const STORAGE_KEY = 'cat_siap_asn_2027_v1';
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 17;
 
 export const ADMIN_WHATSAPP_NUMBER =
   (import.meta.env.VITE_ADMIN_WHATSAPP || '6285111581115').replace(
@@ -126,7 +127,14 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     bankTrackId: 'PPPK_GURU',
     regulationLabel:
       'Seleksi Kompetensi PPPK Guru · 145 Soal (120m+10m) · SJT 1–5',
-    examPackageIds: ['pppk-guru-2027', 'pppk-guru-paket-2', 'pppk-ke-pns-2027']
+    examPackageIds: [
+      'pppk-guru-2027',
+      'pppk-guru-paket-2',
+      'pppk-guru-paket-b-2027',
+      'skb-cpns-guru-paket-a',
+      'skb-cpns-guru-paket-b',
+      'pppk-ke-pns-2027'
+    ]
   },
   {
     id: 'paket-pppk-nakes',
@@ -158,7 +166,15 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     bankTrackId: 'PPPK_NAKES',
     regulationLabel:
       'Seleksi Kompetensi PPPK Tenaga Kesehatan · 145 Soal (120m+10m) · Teknis +5/0',
-    examPackageIds: ['pppk-nakes-2027', 'pppk-nakes-paket-2', 'pppk-ke-pns-2027']
+    examPackageIds: [
+      'pppk-nakes-2027',
+      'pppk-nakes-paket-2',
+      'skb-nakes-perawat-2027',
+      'skb-nakes-bidan-2027',
+      'skb-nakes-radiografer-2027',
+      'pppk-nakes-mansoswaw-2027',
+      'pppk-ke-pns-2027'
+    ]
   },
   {
     id: 'paket-non-guru',
@@ -1565,9 +1581,16 @@ function inferTryoutTrackForPackage(packageId: string): TrialTrackId | null {
       return 'CPNS_UMUM';
     case 'pppk-guru-2027':
     case 'pppk-guru-paket-2':
+    case 'pppk-guru-paket-b-2027':
+    case 'skb-cpns-guru-paket-a':
+    case 'skb-cpns-guru-paket-b':
       return 'PPPK_GURU';
     case 'pppk-nakes-2027':
     case 'pppk-nakes-paket-2':
+    case 'skb-nakes-perawat-2027':
+    case 'skb-nakes-bidan-2027':
+    case 'skb-nakes-radiografer-2027':
+    case 'pppk-nakes-mansoswaw-2027':
       return 'PPPK_NAKES';
     case 'non-guru-ke-asn-2027':
     case 'teknis-lainnya-2027':
@@ -1585,10 +1608,18 @@ function blendFreshTryoutQuestions(
   const customTryout = getCustomAdminQuestions().filter(
     q => q.questionPool !== 'practice'
   );
-  // Paket kurasi Kepmen 674 A & B mempertahankan komposisi soal murni masing-masing paket (hanya menerima tambahan soal kustom Admin)
-  const isDedicatedKepmenSet =
-    packageId === 'skd-cpns-paket-a' || packageId === 'skd-cpns-paket-b';
-  const frTryout = isDedicatedKepmenSet
+  // Paket kurasi Kepmen 674 A & B serta PPPK Guru Paket B mempertahankan komposisi soal murni masing-masing paket (hanya menerima tambahan soal kustom Admin)
+  const isDedicatedCuratedSet =
+    packageId === 'skd-cpns-paket-a' ||
+    packageId === 'skd-cpns-paket-b' ||
+    packageId === 'pppk-guru-paket-b-2027' ||
+    packageId === 'skb-cpns-guru-paket-a' ||
+    packageId === 'skb-cpns-guru-paket-b' ||
+    packageId === 'skb-nakes-perawat-2027' ||
+    packageId === 'skb-nakes-bidan-2027' ||
+    packageId === 'skb-nakes-radiografer-2027' ||
+    packageId === 'pppk-nakes-mansoswaw-2027';
+  const frTryout = isDedicatedCuratedSet
     ? []
     : [
         ...getHighProbability2027FromFr2025(),
@@ -1757,9 +1788,11 @@ export function startLocalAttempt(
 
   const durationSeconds = isPppk
     ? examBlocks?.[0]?.durationSeconds ?? pkg.duration
-    : pkg.official_format
-      ? getCpnsDurationSeconds(cpnsFormation, pkg.duration)
-      : pkg.duration;
+    : isSkbRankingPackage(pkg.id)
+      ? pkg.duration
+      : pkg.official_format
+        ? getCpnsDurationSeconds(cpnsFormation, pkg.duration)
+        : pkg.duration;
 
   const attempt: Attempt = {
     id,

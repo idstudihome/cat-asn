@@ -153,10 +153,10 @@ begin
     if v_sales_id = v_target then
       return true;
     end if;
-    if v_sales_id = 'paket-pppk-guru-bidang' and v_target in ('pppk-resmi-145','pppk-guru-2027','pppk-guru-paket-2','pppk-ke-pns-2027','pppk-kompetensi-25','tkp-45') then
+    if v_sales_id = 'paket-pppk-guru-bidang' and v_target in ('pppk-resmi-145','pppk-guru-2027','pppk-guru-paket-2','pppk-guru-paket-b-2027','skb-cpns-guru-paket-a','skb-cpns-guru-paket-b','pppk-ke-pns-2027','pppk-kompetensi-25','tkp-45') then
       return true;
     end if;
-    if v_sales_id = 'paket-pppk-nakes' and v_target in ('pppk-resmi-145','pppk-nakes-2027','pppk-nakes-paket-2','pppk-kompetensi-25','pppk-ke-pns-2027','tkp-45') then
+    if v_sales_id = 'paket-pppk-nakes' and v_target in ('pppk-resmi-145','pppk-nakes-2027','pppk-nakes-paket-2','skb-nakes-perawat-2027','skb-nakes-bidan-2027','skb-nakes-radiografer-2027','pppk-nakes-mansoswaw-2027','pppk-kompetensi-25','pppk-ke-pns-2027','tkp-45') then
       return true;
     end if;
     if v_sales_id = 'paket-non-guru' and v_target in ('pppk-resmi-145','non-guru-ke-asn-2027','non-guru-asn-2027','teknis-lainnya-2027','simulasi-110','tkp-45') then

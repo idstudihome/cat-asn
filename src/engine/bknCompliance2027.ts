@@ -134,6 +134,11 @@ export function isPppkTrack(
   );
 }
 
+export function isSkbRankingPackage(packageId?: string | null): boolean {
+  const id = (packageId || '').toLowerCase();
+  return id.startsWith('skb-');
+}
+
 export function getCpnsDurationSeconds(
   formation: CpnsFormationCategory = 'UMUM',
   fallbackDurationSeconds = 6000
@@ -613,7 +618,17 @@ export function evaluateBknAttemptResult(
     // Official CAT BKN 2025-2027 PPPK policy: Ranking Terbaik (no CPNS passing grade cutoff)
     passed = null;
     rankingMode = true;
-    pgSummary = PPPK_OFFICIAL_BLUEPRINT.rankingPolicy;
+    pgSummary =
+      (attempt.package_id || '').toLowerCase() === 'pppk-nakes-mansoswaw-2027'
+        ? 'Pelengkap Manajerial (25) · Sosial Kultural (20) · Wawancara (10) PPPK Nakes RS & Puskesmas · Skala 1–4 · Skor Maks 220 (Pemeringkatan)'
+        : PPPK_OFFICIAL_BLUEPRINT.rankingPolicy;
+  } else if (isSkbRankingPackage(attempt.package_id)) {
+    passed = null;
+    rankingMode = true;
+    const isNakesSkb = (attempt.package_id || '').toLowerCase().startsWith('skb-nakes-');
+    pgSummary = isNakesSkb
+      ? 'Seleksi SKB CAT / Teknis PPPK Nakes · Benar +5 / Salah 0 · Skor Maks 500 (Pemeringkatan)'
+      : 'Seleksi SKB CAT BKN · Benar +5 / Salah 0 · Skor Maks 500 (Integrasi 40% SKD + 60% SKB)';
   } else if (attempt.official_format) {
     const evalCpns = evaluateCpnsPassingGrade({ TWK, TIU, TKP }, cpnsFormation);
     passed = evalCpns.passed;

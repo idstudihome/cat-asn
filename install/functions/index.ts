@@ -780,6 +780,27 @@ Deno.serve(async (req: Request) => {
       return reply({ data: updated });
     }
 
+    // 4F2. Admin Dynamic Package Entitlements (Whitelist paket 100% dari Dashboard Admin)
+    if (
+      body.action === 'admin_list_package_entitlements' ||
+      body.action === 'admin_save_package_entitlements' ||
+      body.action === 'admin_delete_package_entitlements'
+    ) {
+      const { data: entData, error: entErr } = await client.rpc(
+        'cat_entitlements_rpc',
+        {
+          p_actor: user.id,
+          p_action: body.action,
+          p_data: body.data
+        }
+      );
+      if (entErr) {
+        const mapped = mapRpcError(entErr.message);
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: entData });
+    }
+
     // 4G. Default RPC pass-through to public.cat_api
     const rpcData = {
       ...(body.data as Record<string, unknown>),

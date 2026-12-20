@@ -52,7 +52,7 @@ begin
     if v_sales_id = v_target then
       return true;
     end if;
-    if v_sales_id = 'paket-pppk-guru-bidang' and v_target in ('pppk-resmi-145','pppk-guru-2027','pppk-guru-paket-2','pppk-ke-pns-2027','pppk-kompetensi-25','tkp-45') then
+    if v_sales_id = 'paket-pppk-guru-bidang' and v_target in ('pppk-resmi-145','pppk-guru-2027','pppk-guru-paket-2','pppk-guru-paket-b-2027','pppk-ke-pns-2027','pppk-kompetensi-25','tkp-45') then
       return true;
     end if;
     if v_sales_id = 'paket-pppk-nakes' and v_target in ('pppk-resmi-145','pppk-nakes-2027','pppk-nakes-paket-2','pppk-kompetensi-25','pppk-ke-pns-2027','tkp-45') then

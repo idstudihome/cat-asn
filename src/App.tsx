@@ -111,7 +111,8 @@ import {
   getActiveExamBlock,
   getCpnsDurationSeconds,
   hasNextExamBlock,
-  isPppkTrack
+  isPppkTrack,
+  isSkbRankingPackage
 } from './engine/bknCompliance2027';
 import {
   buildBatchSubmitPayload,
@@ -274,7 +275,11 @@ export default function App() {
     if (!pendingPackage) return;
     setSelectedPppkTeknisMode(
       pendingPackage.pppk_teknis_mode ||
-        (pendingPackage.id === 'pppk-guru-2027' ? 'GURU_SJT_1_5' : 'BINARY_5_0')
+        (pendingPackage.id === 'pppk-guru-2027' ||
+        pendingPackage.id === 'pppk-guru-paket-2' ||
+        pendingPackage.id === 'pppk-guru-paket-b-2027'
+          ? 'GURU_SJT_1_5'
+          : 'BINARY_5_0')
     );
   }, [pendingPackage?.id, pendingPackage?.pppk_teknis_mode]);
 
@@ -1314,7 +1319,7 @@ export default function App() {
     const activeBlock = getActiveExamBlock(a);
     const initialSeconds =
       activeBlock?.durationSeconds ??
-      (isPppkTrack(pkg.exam_track, pkg.id)
+      (isPppkTrack(pkg.exam_track, pkg.id) || isSkbRankingPackage(pkg.id)
         ? pkg.duration
         : pkg.official_format
           ? getCpnsDurationSeconds(selectedCpnsFormation, pkg.duration)
@@ -1367,6 +1372,7 @@ export default function App() {
         pendingPackage.id === 'pppk-kompetensi-25' ||
         pendingPackage.id === 'pppk-guru-2027' ||
         pendingPackage.id === 'pppk-guru-paket-2' ||
+        pendingPackage.id === 'pppk-guru-paket-b-2027' ||
         pendingPackage.id === 'pppk-nakes-2027' ||
         pendingPackage.id === 'pppk-nakes-paket-2' ||
         pendingPackage.id === 'teknis-lainnya-2027' ||
@@ -1375,6 +1381,12 @@ export default function App() {
         pendingPackage.id === 'non-guru-asn-2027' ||
         pendingPackage.id === 'skd-cpns-paket-a' ||
         pendingPackage.id === 'skd-cpns-paket-b' ||
+        pendingPackage.id === 'skb-cpns-guru-paket-a' ||
+        pendingPackage.id === 'skb-cpns-guru-paket-b' ||
+        pendingPackage.id === 'skb-nakes-perawat-2027' ||
+        pendingPackage.id === 'skb-nakes-bidan-2027' ||
+        pendingPackage.id === 'skb-nakes-radiografer-2027' ||
+        pendingPackage.id === 'pppk-nakes-mansoswaw-2027' ||
         localRole !== null ||
         !configured)
     ) {

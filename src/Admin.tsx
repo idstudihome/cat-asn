@@ -24,6 +24,7 @@ import {
   Smartphone,
   Sparkles,
   Tag,
+  Trash2,
   Upload,
   UserCheck,
   X,
@@ -89,6 +90,15 @@ import {
   mergeRemoteAndCuratedAdminRows,
   toServerValidatedQuestion
 } from './engine/serverQuestionSync';
+import {
+  buildPackageEntitlementPayloads,
+  CORE_DEFAULT_SALES_PACKAGE_IDS,
+  fetchAllAdminQuestions,
+  isValidPackageSlug,
+  mergeServerPackageConfigs,
+  type ServerPackageEntitlementRow,
+  slugifySalesPackageId
+} from './engine/packageEntitlementsSync';
 import type {
   ExamEdition,
   ManagedUser2027,
@@ -128,8 +138,23 @@ const TRACK_DEFAULT_MODULE_IDS: Record<TrialTrackId, string[]> = {
     'tkp-45',
     'latihan-100'
   ],
-  PPPK_GURU: ['pppk-guru-2027', 'pppk-guru-paket-2', 'pppk-ke-pns-2027'],
-  PPPK_NAKES: ['pppk-nakes-2027', 'pppk-nakes-paket-2', 'pppk-ke-pns-2027'],
+  PPPK_GURU: [
+    'pppk-guru-2027',
+    'pppk-guru-paket-2',
+    'pppk-guru-paket-b-2027',
+    'skb-cpns-guru-paket-a',
+    'skb-cpns-guru-paket-b',
+    'pppk-ke-pns-2027'
+  ],
+  PPPK_NAKES: [
+    'pppk-nakes-2027',
+    'pppk-nakes-paket-2',
+    'skb-nakes-perawat-2027',
+    'skb-nakes-bidan-2027',
+    'skb-nakes-radiografer-2027',
+    'pppk-nakes-mansoswaw-2027',
+    'pppk-ke-pns-2027'
+  ],
   PPPK_NONGURU_TEKNIS: ['non-guru-ke-asn-2027', 'teknis-lainnya-2027']
 };
 
@@ -157,13 +182,26 @@ const EXAM_MODULE_GROUPS: Array<{
     key: 'guru',
     label: 'Seleksi Kompetensi PPPK Guru',
     trackHint: 'PPPK_GURU',
-    moduleIds: ['pppk-guru-2027', 'pppk-guru-paket-2']
+    moduleIds: [
+      'pppk-guru-2027',
+      'pppk-guru-paket-2',
+      'pppk-guru-paket-b-2027',
+      'skb-cpns-guru-paket-a',
+      'skb-cpns-guru-paket-b'
+    ]
   },
   {
     key: 'nakes',
     label: 'Seleksi Kompetensi PPPK Tenaga Kesehatan',
     trackHint: 'PPPK_NAKES',
-    moduleIds: ['pppk-nakes-2027', 'pppk-nakes-paket-2']
+    moduleIds: [
+      'pppk-nakes-2027',
+      'pppk-nakes-paket-2',
+      'skb-nakes-perawat-2027',
+      'skb-nakes-bidan-2027',
+      'skb-nakes-radiografer-2027',
+      'pppk-nakes-mansoswaw-2027'
+    ]
   },
   {
     key: 'nonguru',
@@ -374,8 +412,31 @@ export default function Admin({
   );
   const [syncingQuestions, setSyncingQuestions] = useState(false);
   const autoSyncedQuestionsRef = useRef(false);
+  const [entitlementsSyncStatus, setEntitlementsSyncStatus] = useState<
+    'local' | 'synced' | 'migration_needed'
+  >('local');
+  const [entitlementsSyncMessage, setEntitlementsSyncMessage] = useState('');
+  const [savingEntitlements, setSavingEntitlements] = useState(false);
+  const [showNewSalesPkgForm, setShowNewSalesPkgForm] = useState(false);
+  const [newSalesPkgDraft, setNewSalesPkgDraft] = useState<{
+    title: string;
+    id: string;
+    badge: string;
+    track: TrialTrackId;
+    targetFields: string;
+    originalPrice: number;
+    discountPrice: number;
+  }>({
+    title: '',
+    id: '',
+    badge: '',
+    track: 'PPPK_NAKES',
+    targetFields: '',
+    originalPrice: 499000,
+    discountPrice: 149000
+  });
   const [pendingConfirm, setPendingConfirm] = useState<{
-    type: 'reject_order' | 'archive_question';
+    type: 'reject_order' | 'archive_question' | 'delete_sales_package';
     id: string;
   } | null>(null);
   const ordersApiPausedRef = useRef(false);
@@ -432,7 +493,9 @@ export default function Admin({
       for (const batch of chunks) {
         await api('admin_import', { questions: batch });
       }
-      const remoteRows = await api<Row[]>('admin_questions');
+      const remoteRows = await fetchAllAdminQuestions<Row>((action, data) =>
+        api<Row[]>(action, data)
+      );
       const merged = mergeRemoteAndCuratedAdminRows(
         remoteRows,
         buildInitialAdminRows()
@@ -474,7 +537,9 @@ export default function Admin({
       return;
     }
     try {
-      const remoteRows = await api<Row[]>('admin_questions');
+      const remoteRows = await fetchAllAdminQuestions<Row>((action, data) =>
+        api<Row[]>(action, data)
+      );
       const merged = mergeRemoteAndCuratedAdminRows(remoteRows, localRows);
       setRows(merged.rows);
       setPendingSyncQuestions(merged.pendingServerSyncQuestions);
@@ -533,11 +598,44 @@ export default function Admin({
     setManagedUsers(getManagedUsers());
   };
 
+  async function loadServerPackageEntitlements() {
+    if (!useRemoteAdminApi) {
+      setEntitlementsSyncStatus('local');
+      setEntitlementsSyncMessage('');
+      return;
+    }
+    try {
+      const res = await api<{ packages?: ServerPackageEntitlementRow[] }>(
+        'admin_list_package_entitlements'
+      );
+      if (Array.isArray(res?.packages) && res.packages.length > 0) {
+        const merged = mergeServerPackageConfigs(
+          getSalesPackages(),
+          res.packages
+        );
+        const saved = saveSalesPackages(merged);
+        setSalesPackages(saved);
+        onSalesPackagesUpdated?.(saved);
+      }
+      setEntitlementsSyncStatus('synced');
+      setEntitlementsSyncMessage('');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/UNKNOWN_ACTION|NOT_FOUND|SERVER_ERROR/i.test(msg)) {
+        setEntitlementsSyncStatus('migration_needed');
+        setEntitlementsSyncMessage(
+          'Jalankan migrasi satu kali install/sql/12-dynamic-package-entitlements.sql di Supabase SQL Editor lalu deploy ulang cat-api agar perubahan paket tersinkron penuh ke database server.'
+        );
+      }
+    }
+  }
+
   useEffect(() => {
     ordersApiPausedRef.current = false;
     setOrdersSyncWarning('');
     task(load);
     void syncOrdersAndUsers(true, true);
+    void loadServerPackageEntitlements();
   }, [useRemoteAdminApi]);
 
   // Sinkronisasi orderan masuk secara realtime (polling ringan 8 detik saat tab aktif + BroadcastChannel/storage lintas tab)
@@ -1168,6 +1266,37 @@ export default function Admin({
     );
   }
 
+  async function syncPackageEntitlementsToServer(
+    nextPackages: SalesPackage2027[],
+    successLabel: string
+  ) {
+    if (!useRemoteAdminApi) {
+      setNote(successLabel);
+      return;
+    }
+    setSavingEntitlements(true);
+    try {
+      const payloads = buildPackageEntitlementPayloads(nextPackages);
+      await api('admin_save_package_entitlements', { packages: payloads });
+      setEntitlementsSyncStatus('synced');
+      setEntitlementsSyncMessage('');
+      setNote(`${successLabel} Pemetaan hak akses di server ikut diperbarui.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/UNKNOWN_ACTION|SERVER_ERROR/i.test(msg)) {
+        setEntitlementsSyncStatus('migration_needed');
+        setEntitlementsSyncMessage(
+          'Perubahan tersimpan lokal. Jalankan migrasi satu kali install/sql/12-dynamic-package-entitlements.sql di Supabase lalu deploy ulang cat-api agar tersimpan ke server.'
+        );
+        setNote(`${successLabel} (Menunggu migrasi satu kali SQL 12 di Supabase).`);
+      } else {
+        onError(msg || 'Gagal menyinkronkan pemetaan paket ke server.');
+      }
+    } finally {
+      setSavingEntitlements(false);
+    }
+  }
+
   function handleSavePackagesAndPromo(e: React.FormEvent) {
     e.preventDefault();
     const savedPkgs = saveSalesPackages(salesPackages);
@@ -1176,9 +1305,101 @@ export default function Admin({
     setPromoForm(savedPromo);
     onSalesPackagesUpdated?.(savedPkgs);
     onPromoUpdated?.(savedPromo);
-    setNote(
-      'Seluruh Paket Penjualan (PPPK Guru & Bidang Lainnya / Non-Guru) beserta Gambar QRIS per paket berhasil disimpan.'
+    void syncPackageEntitlementsToServer(
+      savedPkgs,
+      'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan.'
     );
+  }
+
+  function handleCreateSalesPackage() {
+    const cleanTitle = newSalesPkgDraft.title.trim();
+    const cleanId = slugifySalesPackageId(newSalesPkgDraft.id || cleanTitle);
+    if (cleanTitle.length < 3 || !isValidPackageSlug(cleanId)) {
+      onError('Isi judul minimal 3 karakter dan ID paket huruf kecil/angka/strip.');
+      return;
+    }
+    if (salesPackages.some(p => p.id.toLowerCase() === cleanId)) {
+      onError(`ID paket "${cleanId}" sudah ada. Gunakan ID lain.`);
+      return;
+    }
+    const track = newSalesPkgDraft.track;
+    const trackType: SalesPackage2027['trackType'] =
+      track === 'PPPK_GURU'
+        ? 'pppk_guru_bidang'
+        : track === 'PPPK_NAKES'
+          ? 'pppk_nakes'
+          : track === 'PPPK_NONGURU_TEKNIS'
+            ? 'non_guru'
+            : 'cpns_teknis';
+    const created: SalesPackage2027 = {
+      id: cleanId,
+      trackType,
+      badge: newSalesPkgDraft.badge.trim() || 'Paket Baru',
+      title: cleanTitle,
+      subtitle: `Paket fokus ${cleanTitle} sesuai kisi-kisi resmi CAT BKN terbaru.`,
+      targetFields:
+        newSalesPkgDraft.targetFields.trim() || 'Formasi sesuai bidang paket',
+      originalPrice: Math.max(1000, Number(newSalesPkgDraft.originalPrice) || 499000),
+      discountPrice: Math.max(1000, Number(newSalesPkgDraft.discountPrice) || 149000),
+      qrisImageUrl: '',
+      questionCountLabel: `${TRACK_DEFAULT_MODULE_IDS[track].length} modul tryout & latihan`,
+      passingGradeSummary: 'Mengikuti standar penilaian resmi CAT BKN.',
+      bestStrategy: 'Kerjakan simulasi berulang dan evaluasi pembahasan tiap soal.',
+      formationResearch2027: 'Ditambahkan langsung melalui Dashboard Admin.',
+      features: [
+        'Akses tryout & latihan khusus sesuai bidang paket',
+        'Update bank soal otomatis dari Dashboard Admin',
+        'Akses penuh sekali bayar tanpa biaya bulanan'
+      ],
+      bankTrackId: track,
+      regulationLabel: TRACK_DEFAULT_REGULATION[track],
+      examPackageIds: [...TRACK_DEFAULT_MODULE_IDS[track]]
+    };
+    const nextList = [...salesPackages, created];
+    const saved = saveSalesPackages(nextList);
+    setSalesPackages(saved);
+    onSalesPackagesUpdated?.(saved);
+    setShowNewSalesPkgForm(false);
+    setNewSalesPkgDraft({
+      title: '',
+      id: '',
+      badge: '',
+      track: 'PPPK_NAKES',
+      targetFields: '',
+      originalPrice: 499000,
+      discountPrice: 149000
+    });
+    void syncPackageEntitlementsToServer(
+      saved,
+      `Paket baru "${created.title}" berhasil dibuat.`
+    );
+  }
+
+  async function handleConfirmDeleteSalesPackage(pkgId: string) {
+    if (CORE_DEFAULT_SALES_PACKAGE_IDS.has(pkgId)) {
+      setPendingConfirm(null);
+      onError('Empat paket utama bawaan tidak dapat dihapus.');
+      return;
+    }
+    const nextList = salesPackages.filter(p => p.id !== pkgId);
+    const saved = saveSalesPackages(nextList);
+    setSalesPackages(saved);
+    onSalesPackagesUpdated?.(saved);
+    setPendingConfirm(null);
+    if (useRemoteAdminApi) {
+      try {
+        await api('admin_delete_package_entitlements', { id: pkgId });
+        setNote(`Paket "${pkgId}" berhasil dihapus dari Dashboard & server.`);
+      } catch (err) {
+        onError(
+          err instanceof Error
+            ? err.message
+            : 'Paket dihapus lokal, namun gagal dihapus dari server.'
+        );
+      }
+      return;
+    }
+    setNote(`Paket "${pkgId}" berhasil dihapus.`);
   }
 
   function handlePackageQrisUpload(
@@ -2081,38 +2302,264 @@ export default function Admin({
         <section className="question-card admin-section-card admin-pricing-card">
           <div className="admin-section-header-bar">
             <div>
-              <h2>Paket Formasi & QRIS</h2>
+              <h2>Paket Formasi &amp; QRIS</h2>
               <p>
-                Atur judul paket, harga promo, cakupan materi, dan gambar QRIS
-                per paket.
+                Tambah paket baru, atur hak akses modul tryout, harga promo, dan
+                gambar QRIS langsung dari sini tanpa menyentuh SQL Editor.
               </p>
             </div>
-            <button
-              type="button"
-              className="btn secondary small"
-              onClick={() => {
-                const resetPkgs = saveSalesPackages(
-                  DEFAULT_SALES_PACKAGES_2027
-                );
-                const resetPromo = savePromoConfig(DEFAULT_PROMO_CONFIG_2027);
-                setSalesPackages(resetPkgs);
-                setPromoForm(resetPromo);
-                onSalesPackagesUpdated?.(resetPkgs);
-                onPromoUpdated?.(resetPromo);
-                setNote('Paket penjualan & QRIS dikembalikan ke standar awal.');
-              }}
-            >
-              <RotateCcw size={14} /> Reset Paket Default
-            </button>
+            <div className="admin-toolbar" style={{ margin: 0 }}>
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => setShowNewSalesPkgForm(prev => !prev)}
+                data-testid="toggle-new-sales-package"
+              >
+                {showNewSalesPkgForm ? (
+                  <>
+                    <X size={14} /> Tutup Form
+                  </>
+                ) : (
+                  <>
+                    <Plus size={14} /> Tambah Paket Baru
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                className="btn secondary small"
+                onClick={() => {
+                  const resetPkgs = saveSalesPackages(
+                    DEFAULT_SALES_PACKAGES_2027
+                  );
+                  const resetPromo = savePromoConfig(DEFAULT_PROMO_CONFIG_2027);
+                  setSalesPackages(resetPkgs);
+                  setPromoForm(resetPromo);
+                  onSalesPackagesUpdated?.(resetPkgs);
+                  onPromoUpdated?.(resetPromo);
+                  void syncPackageEntitlementsToServer(
+                    resetPkgs,
+                    'Paket penjualan & QRIS dikembalikan ke standar awal.'
+                  );
+                }}
+              >
+                <RotateCcw size={14} /> Reset Default
+              </button>
+            </div>
           </div>
+
+          {useRemoteAdminApi && entitlementsSyncStatus === 'synced' && (
+            <div
+              className="notice success"
+              role="status"
+              style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}
+            >
+              <ShieldCheck size={16} />
+              <span>
+                Hak akses paket terhubung dinamis ke database server. Setiap
+                penambahan paket atau perubahan centang modul langsung aktif
+                tanpa perlu push SQL.
+              </span>
+            </div>
+          )}
+
+          {entitlementsSyncMessage && (
+            <div
+              className="notice"
+              role="status"
+              style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}
+            >
+              <ShieldAlert size={16} />
+              <span>{entitlementsSyncMessage}</span>
+            </div>
+          )}
+
+          {showNewSalesPkgForm && (
+            <div
+              className="admin-pkg-editor-box"
+              style={{ marginBottom: 18, borderColor: 'var(--navy, #0f2942)' }}
+              data-testid="new-sales-package-form"
+            >
+              <div className="admin-pkg-editor-head">
+                <span className="pill dark">PAKET BARU</span>
+                <strong>Buat Paket Formasi Baru (Tanpa SQL)</strong>
+              </div>
+              <div className="form-grid">
+                <label>
+                  Judul Paket
+                  <input
+                    placeholder="Contoh: Paket SKB Khusus Bidan 2027"
+                    value={newSalesPkgDraft.title}
+                    onChange={e => {
+                      const title = e.target.value;
+                      setNewSalesPkgDraft(prev => ({
+                        ...prev,
+                        title,
+                        id: slugifySalesPackageId(title)
+                      }));
+                    }}
+                  />
+                </label>
+                <label>
+                  ID Paket (otomatis, huruf kecil)
+                  <input
+                    placeholder="paket-skb-bidan-2027"
+                    value={newSalesPkgDraft.id}
+                    onChange={e =>
+                      setNewSalesPkgDraft(prev => ({
+                        ...prev,
+                        id: slugifySalesPackageId(e.target.value)
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+              <div className="form-grid">
+                <label>
+                  Jalur Bank Soal
+                  <select
+                    value={newSalesPkgDraft.track}
+                    onChange={e =>
+                      setNewSalesPkgDraft(prev => ({
+                        ...prev,
+                        track: e.target.value as TrialTrackId
+                      }))
+                    }
+                  >
+                    {TRIAL_TRACKS.map(t => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Badge Singkat
+                  <input
+                    placeholder="Contoh: SKB Bidan"
+                    value={newSalesPkgDraft.badge}
+                    onChange={e =>
+                      setNewSalesPkgDraft(prev => ({
+                        ...prev,
+                        badge: e.target.value
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+              <div className="form-grid">
+                <label>
+                  Harga Normal (Rp)
+                  <input
+                    type="number"
+                    min={1000}
+                    step={1000}
+                    value={newSalesPkgDraft.originalPrice}
+                    onChange={e =>
+                      setNewSalesPkgDraft(prev => ({
+                        ...prev,
+                        originalPrice: Number(e.target.value)
+                      }))
+                    }
+                  />
+                </label>
+                <label>
+                  Harga Promo (Rp)
+                  <input
+                    type="number"
+                    min={1000}
+                    step={1000}
+                    value={newSalesPkgDraft.discountPrice}
+                    onChange={e =>
+                      setNewSalesPkgDraft(prev => ({
+                        ...prev,
+                        discountPrice: Number(e.target.value)
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+              <label>
+                Sasaran Formasi
+                <input
+                  placeholder="Contoh: Bidan Ahli Pertama · Bidan Terampil"
+                  value={newSalesPkgDraft.targetFields}
+                  onChange={e =>
+                    setNewSalesPkgDraft(prev => ({
+                      ...prev,
+                      targetFields: e.target.value
+                    }))
+                  }
+                />
+              </label>
+              <div className="admin-toolbar" style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={handleCreateSalesPackage}
+                  disabled={savingEntitlements}
+                  data-testid="submit-new-sales-package"
+                >
+                  <Save size={14} /> Buat &amp; Aktifkan Paket
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary small"
+                  onClick={() => setShowNewSalesPkgForm(false)}
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSavePackagesAndPromo} className="package-form">
             <div className="admin-packages-editor-grid">
               {salesPackages.map((sp, idx) => (
                 <div className="admin-pkg-editor-box" key={sp.id}>
-                  <div className="admin-pkg-editor-head">
-                    <span className="pill dark">PAKET #{idx + 1}</span>
-                    <strong>{sp.title}</strong>
+                  <div className="admin-pkg-editor-head" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="pill dark">PAKET #{idx + 1}</span>
+                      <strong>{sp.title}</strong>
+                      <small style={{ opacity: 0.7 }}>({sp.id})</small>
+                    </div>
+                    {!CORE_DEFAULT_SALES_PACKAGE_IDS.has(sp.id) && (
+                      pendingConfirm?.type === 'delete_sales_package' &&
+                      pendingConfirm.id === sp.id ? (
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn danger small"
+                            onClick={() =>
+                              void handleConfirmDeleteSalesPackage(sp.id)
+                            }
+                          >
+                            Ya, Hapus
+                          </button>
+                          <button
+                            type="button"
+                            className="btn secondary small"
+                            onClick={() => setPendingConfirm(null)}
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn secondary small"
+                          aria-label={`Hapus paket ${sp.title}`}
+                          onClick={() =>
+                            setPendingConfirm({
+                              type: 'delete_sales_package',
+                              id: sp.id
+                            })
+                          }
+                        >
+                          <Trash2 size={13} /> Hapus
+                        </button>
+                      )
+                    )}
                   </div>
 
                   <label>
@@ -2547,8 +2994,15 @@ export default function Admin({
             </div>
 
             <div className="admin-toolbar" style={{ marginTop: 12 }}>
-              <button type="submit" className="btn">
-                <Save size={16} /> Simpan Semua Paket & QRIS Per Paket
+              <button
+                type="submit"
+                className="btn"
+                disabled={savingEntitlements}
+              >
+                <Save size={16} />{' '}
+                {savingEntitlements
+                  ? 'Menyimpan & Menyinkronkan…'
+                  : 'Simpan Semua Paket & Hak Akses'}
               </button>
             </div>
           </form>

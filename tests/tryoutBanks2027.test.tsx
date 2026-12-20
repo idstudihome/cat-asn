@@ -9,7 +9,19 @@ import {
   SKD_CPNS_KEPMEN674_PAKET_B
 } from '../src/data/skdCpnsKepmen674Bank';
 import { PPPK_KEPMEN_2027_BANK } from '../src/data/pppkKepmen2027Bank';
+import { PPPK_GURU_2027_PAKET_B } from '../src/data/pppkGuru2027PaketBBank';
+import {
+  SKB_CPNS_GURU_2026_ALL,
+  SKB_CPNS_GURU_2026_PAKET_A,
+  SKB_CPNS_GURU_2026_PAKET_B
+} from '../src/data/skbCpnsGuru2026Bank';
+import { SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026 } from '../src/data/skbNakesPerawat2026Bank';
+import { SKB_PPPK_BIDAN_2026 } from '../src/data/skbNakesBidan2026Bank';
+import { SKB_PPPK_RADIOGRAFER_2026 } from '../src/data/skbNakesRadiografer2026Bank';
+import { PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026 } from '../src/data/pppkNakesManSosWaw2026Bank';
 import { PACKAGES_2027, getQuestionsForPackage2027 } from '../src/data/bank2027';
+import { evaluateBknAttemptResult } from '../src/engine/bknCompliance2027';
+import { getExamCardDetailMeta } from '../src/utils/examDetailMeta';
 import {
   getOrderedPracticeQuestions,
   getOrderedSimulationPackages
@@ -185,5 +197,331 @@ describe('Database Bank Soal Tryout Kepmen 674 (220 SKD) & PPPK (62 Soal) + Mult
       />
     );
     expect(screen.getByTestId('latihan-question-stem')).toBeTruthy();
+  });
+
+  it('memuat 145 soal PPPK Guru 2027 Paket B lengkap dengan 2 blok resmi (135 + 10) dan isolasi penuh di Latihan Guru', () => {
+    expect(PPPK_GURU_2027_PAKET_B).toHaveLength(145);
+    const teknis = PPPK_GURU_2027_PAKET_B.filter(q => q.subTrack === 'TEKNIS');
+    const manajerial = PPPK_GURU_2027_PAKET_B.filter(q => q.subTrack === 'MANAJERIAL');
+    const sosiokultural = PPPK_GURU_2027_PAKET_B.filter(q => q.subTrack === 'SOSIOKULTURAL');
+    const wawancara = PPPK_GURU_2027_PAKET_B.filter(q => q.subTrack === 'WAWANCARA');
+
+    expect(teknis).toHaveLength(90);
+    expect(manajerial).toHaveLength(25);
+    expect(sosiokultural).toHaveLength(20);
+    expect(wawancara).toHaveLength(10);
+
+    for (const q of teknis) {
+      expect(q.options).toHaveLength(5);
+      expect([...q.options.map(o => o.score ?? 0)].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+    }
+    for (const q of [...manajerial, ...sosiokultural, ...wawancara]) {
+      expect(q.options).toHaveLength(4);
+      expect([...q.options.map(o => o.score ?? 0)].sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
+    }
+
+    for (const q of PPPK_GURU_2027_PAKET_B) {
+      const combined = [
+        q.stem,
+        q.topic,
+        q.explanation || '',
+        q.tip || '',
+        ...q.options.map(o => o.text)
+      ].join(' ');
+      expect(combined).not.toMatch(/belajarbro|scribd/i);
+      expect(combined).not.toMatch(/\b(?:opsi|pilihan|jawaban)\s+[A-E]\b/i);
+    }
+
+    const paketBQuestions = getQuestionsForPackage2027('pppk-guru-paket-b-2027');
+    expect(paketBQuestions.map(q => q.code)).toEqual(
+      PPPK_GURU_2027_PAKET_B.map(q => q.code)
+    );
+
+    const attempt = startLocalAttempt('pppk-guru-paket-b-2027');
+    expect(attempt.package_id).toBe('pppk-guru-paket-b-2027');
+    expect(attempt.questions).toHaveLength(145);
+    expect(attempt.exam_blocks).toBeDefined();
+    expect(attempt.exam_blocks).toHaveLength(2);
+    expect(attempt.exam_blocks![0].id).toBe('kompetensi');
+    expect(attempt.exam_blocks![0].endIndex - attempt.exam_blocks![0].startIndex + 1).toBe(135);
+    expect(attempt.exam_blocks![0].durationSeconds).toBe(7200);
+    expect(attempt.exam_blocks![1].id).toBe('wawancara');
+    expect(attempt.exam_blocks![1].endIndex - attempt.exam_blocks![1].startIndex + 1).toBe(10);
+    expect(attempt.exam_blocks![1].durationSeconds).toBe(600);
+
+    const guruCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-guru-bidang', { shuffle: false }).map(q => q.code)
+    );
+    const cpnsCodes = new Set(
+      getOrderedPracticeQuestions('paket-cpns-teknis', { shuffle: false }).map(q => q.code)
+    );
+    const nakesCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-nakes', { shuffle: false }).map(q => q.code)
+    );
+    const nonGuruCodes = new Set(
+      getOrderedPracticeQuestions('paket-non-guru', { shuffle: false }).map(q => q.code)
+    );
+
+    for (const q of PPPK_GURU_2027_PAKET_B) {
+      expect(guruCodes.has(q.code)).toBe(true);
+      expect(cpnsCodes.has(q.code)).toBe(false);
+      expect(nakesCodes.has(q.code)).toBe(false);
+      expect(nonGuruCodes.has(q.code)).toBe(false);
+    }
+  });
+
+  it('memuat 200 soal SKB CAT CPNS Guru 2026/2027 (Paket A & B) biner +5/0, durasi 90 menit, ranking maks 500, dan terisolasi di jalur Guru', () => {
+    expect(SKB_CPNS_GURU_2026_PAKET_A).toHaveLength(100);
+    expect(SKB_CPNS_GURU_2026_PAKET_B).toHaveLength(100);
+    expect(SKB_CPNS_GURU_2026_ALL).toHaveLength(200);
+
+    const codesA = new Set(SKB_CPNS_GURU_2026_PAKET_A.map(q => q.code));
+    const codesB = new Set(SKB_CPNS_GURU_2026_PAKET_B.map(q => q.code));
+    for (const c of codesA) {
+      expect(codesB.has(c)).toBe(false);
+    }
+
+    for (const q of SKB_CPNS_GURU_2026_ALL) {
+      expect(q.options).toHaveLength(5);
+      expect([...q.options.map(o => o.score ?? 0)].sort((a, b) => a - b)).toEqual([0, 0, 0, 0, 5]);
+      const combined = [
+        q.stem,
+        q.topic,
+        q.explanation || '',
+        q.tip || '',
+        ...q.options.map(o => o.text)
+      ].join(' ');
+      expect(combined).not.toMatch(/belajarbro|scribd/i);
+      expect(combined).not.toMatch(/\b(?:opsi|pilihan|jawaban)\s+[A-E]\b/i);
+    }
+
+    for (const [pkgId, expectedList] of [
+      ['skb-cpns-guru-paket-a', SKB_CPNS_GURU_2026_PAKET_A],
+      ['skb-cpns-guru-paket-b', SKB_CPNS_GURU_2026_PAKET_B]
+    ] as const) {
+      const pkg = PACKAGES_2027.find(p => p.id === pkgId)!;
+      expect(pkg).toBeDefined();
+      const meta = getExamCardDetailMeta(pkg);
+      expect(meta.durationMinutes).toBe(90);
+      expect(meta.passingGradeLabel).toBe('Pemeringkatan (Maks 500)');
+
+      const questions = getQuestionsForPackage2027(pkgId);
+      expect(questions.map(q => q.code)).toEqual(expectedList.map(q => q.code));
+
+      const attempt = startLocalAttempt(pkgId);
+      expect(attempt.questions).toHaveLength(100);
+      const durationSec = Math.round(
+        (Date.parse(attempt.expires_at) - Date.parse(attempt.started_at)) / 1000
+      );
+      expect(durationSec).toBe(5400);
+
+      const res = evaluateBknAttemptResult(attempt, expectedList);
+      expect(res.maximum).toBe(500);
+      expect(res.ranking_mode).toBe(true);
+      expect(res.passed).toBeNull();
+    }
+
+    const guruCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-guru-bidang', { shuffle: false }).map(q => q.code)
+    );
+    const cpnsCodes = new Set(
+      getOrderedPracticeQuestions('paket-cpns-teknis', { shuffle: false }).map(q => q.code)
+    );
+    const nakesCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-nakes', { shuffle: false }).map(q => q.code)
+    );
+    const nonGuruCodes = new Set(
+      getOrderedPracticeQuestions('paket-non-guru', { shuffle: false }).map(q => q.code)
+    );
+
+    for (const q of SKB_CPNS_GURU_2026_ALL) {
+      expect(guruCodes.has(q.code)).toBe(true);
+      expect(cpnsCodes.has(q.code)).toBe(false);
+      expect(nakesCodes.has(q.code)).toBe(false);
+      expect(nonGuruCodes.has(q.code)).toBe(false);
+    }
+  });
+
+  it('memuat 300 soal SKB CAT / Teknis PPPK Nakes 2026/2027 (Perawat, Bidan, Radiografer) biner +5/0, durasi 90 menit, ranking maks 500, dan terisolasi di jalur Nakes', () => {
+    const nakesAll = [
+      ...SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026,
+      ...SKB_PPPK_BIDAN_2026,
+      ...SKB_PPPK_RADIOGRAFER_2026
+    ];
+
+    expect(SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026).toHaveLength(100);
+    expect(SKB_PPPK_BIDAN_2026).toHaveLength(100);
+    expect(SKB_PPPK_RADIOGRAFER_2026).toHaveLength(100);
+    expect(nakesAll).toHaveLength(300);
+
+    const uniqueCodes = new Set(nakesAll.map(q => q.code));
+    expect(uniqueCodes.size).toBe(300);
+
+    for (const q of nakesAll) {
+      expect(q.options).toHaveLength(5);
+      expect([...q.options.map(o => o.score ?? 0)].sort((a, b) => a - b)).toEqual([0, 0, 0, 0, 5]);
+      const combined = [
+        q.stem,
+        q.topic,
+        q.explanation || '',
+        q.tip || '',
+        ...q.options.map(o => o.text)
+      ].join(' ');
+      expect(combined).not.toMatch(/belajarbro|scribd/i);
+      expect(combined).not.toMatch(/\b(?:opsi|pilihan|jawaban)\s+[A-E]\b/i);
+    }
+
+    const specs = [
+      {
+        id: 'skb-nakes-perawat-2027',
+        list: SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026,
+        expectedCounts: ['30 soal', '70 soal']
+      },
+      {
+        id: 'skb-nakes-bidan-2027',
+        list: SKB_PPPK_BIDAN_2026,
+        expectedCounts: ['24 soal', '76 soal']
+      },
+      {
+        id: 'skb-nakes-radiografer-2027',
+        list: SKB_PPPK_RADIOGRAFER_2026,
+        expectedCounts: ['18 soal', '82 soal']
+      }
+    ] as const;
+
+    for (const spec of specs) {
+      const pkg = PACKAGES_2027.find(p => p.id === spec.id)!;
+      expect(pkg).toBeDefined();
+      const meta = getExamCardDetailMeta(pkg);
+      expect(meta.durationMinutes).toBe(90);
+      expect(meta.passingGradeLabel).toBe('Pemeringkatan (Maks 500)');
+      expect(meta.materials.map(m => m.countLabel)).toEqual(spec.expectedCounts);
+
+      const questions = getQuestionsForPackage2027(spec.id);
+      expect(questions.map(q => q.code)).toEqual(spec.list.map(q => q.code));
+
+      const attempt = startLocalAttempt(spec.id);
+      expect(attempt.questions).toHaveLength(100);
+      const durationSec = Math.round(
+        (Date.parse(attempt.expires_at) - Date.parse(attempt.started_at)) / 1000
+      );
+      expect(durationSec).toBe(5400);
+
+      const res = evaluateBknAttemptResult(attempt, spec.list);
+      expect(res.maximum).toBe(500);
+      expect(res.ranking_mode).toBe(true);
+      expect(res.passed).toBeNull();
+      expect(res.pg_summary).toContain('Nakes');
+    }
+
+    const nakesCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-nakes', { shuffle: false }).map(q => q.code)
+    );
+    const cpnsCodes = new Set(
+      getOrderedPracticeQuestions('paket-cpns-teknis', { shuffle: false }).map(q => q.code)
+    );
+    const guruCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-guru-bidang', { shuffle: false }).map(q => q.code)
+    );
+    const nonGuruCodes = new Set(
+      getOrderedPracticeQuestions('paket-non-guru', { shuffle: false }).map(q => q.code)
+    );
+
+    for (const q of nakesAll) {
+      expect(nakesCodes.has(q.code)).toBe(true);
+      expect(cpnsCodes.has(q.code)).toBe(false);
+      expect(guruCodes.has(q.code)).toBe(false);
+      expect(nonGuruCodes.has(q.code)).toBe(false);
+    }
+  });
+
+  it('memuat 55 soal Pelengkap Manajerial, Soskul & Wawancara PPPK Nakes (RS & Puskesmas) skala 1–4, 2 blok (45m+10m), maks 220, dan terisolasi di jalur Nakes', () => {
+    expect(PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026).toHaveLength(55);
+    expect(
+      PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.filter(q => q.subTrack === 'MANAJERIAL')
+    ).toHaveLength(25);
+    expect(
+      PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.filter(q => q.subTrack === 'SOSIOKULTURAL')
+    ).toHaveLength(20);
+    expect(
+      PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.filter(q => q.subTrack === 'WAWANCARA')
+    ).toHaveLength(10);
+
+    const uniqueCodes = new Set(PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.map(q => q.code));
+    expect(uniqueCodes.size).toBe(55);
+
+    for (const q of PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026) {
+      expect(q.options).toHaveLength(4);
+      expect([...q.options.map(o => o.score ?? 0)].sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
+      const combined = [
+        q.stem,
+        q.topic,
+        q.explanation || '',
+        q.tip || '',
+        ...q.options.map(o => o.text)
+      ].join(' ');
+      expect(combined).not.toMatch(/belajarbro|scribd/i);
+      expect(combined).not.toMatch(/\b(?:opsi|pilihan|jawaban)\s+[A-E]\b|\badalah\s+[A-E]\b/i);
+    }
+
+    const pkg = PACKAGES_2027.find(p => p.id === 'pppk-nakes-mansoswaw-2027')!;
+    expect(pkg).toBeDefined();
+    expect(pkg.exam_track).toBe('PPPK');
+    expect(pkg.count).toBe(55);
+    expect(pkg.duration).toBe(3300);
+
+    const meta = getExamCardDetailMeta(pkg);
+    expect(meta.durationMinutes).toBe(55);
+    expect(meta.passingGradeLabel).toBe('Pemeringkatan (Maks 220)');
+    expect(meta.materials.map(m => m.countLabel)).toEqual([
+      '25 soal',
+      '20 soal',
+      '10 soal'
+    ]);
+
+    const questions = getQuestionsForPackage2027('pppk-nakes-mansoswaw-2027');
+    expect(questions.map(q => q.code)).toEqual(
+      PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.map(q => q.code)
+    );
+
+    const attempt = startLocalAttempt('pppk-nakes-mansoswaw-2027');
+    expect(attempt.questions).toHaveLength(55);
+    expect(attempt.exam_blocks).toBeDefined();
+    expect(attempt.exam_blocks).toHaveLength(2);
+    expect(attempt.exam_blocks![0].id).toBe('kompetensi');
+    expect(attempt.exam_blocks![0].endIndex - attempt.exam_blocks![0].startIndex + 1).toBe(45);
+    expect(attempt.exam_blocks![0].durationSeconds).toBe(2700);
+    expect(attempt.exam_blocks![1].id).toBe('wawancara');
+    expect(attempt.exam_blocks![1].endIndex - attempt.exam_blocks![1].startIndex + 1).toBe(10);
+    expect(attempt.exam_blocks![1].durationSeconds).toBe(600);
+
+    const res = evaluateBknAttemptResult(attempt, PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026);
+    expect(res.maximum).toBe(220);
+    expect(res.ranking_mode).toBe(true);
+    expect(res.passed).toBeNull();
+    expect(res.subtest_max?.MANAJERIAL).toBe(100);
+    expect(res.subtest_max?.SOSIOKULTURAL).toBe(80);
+    expect(res.subtest_max?.WAWANCARA).toBe(40);
+    expect(res.pg_summary).toContain('Maks 220');
+
+    const nakesCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-nakes', { shuffle: false }).map(q => q.code)
+    );
+    const cpnsCodes = new Set(
+      getOrderedPracticeQuestions('paket-cpns-teknis', { shuffle: false }).map(q => q.code)
+    );
+    const guruCodes = new Set(
+      getOrderedPracticeQuestions('paket-pppk-guru-bidang', { shuffle: false }).map(q => q.code)
+    );
+    const nonGuruCodes = new Set(
+      getOrderedPracticeQuestions('paket-non-guru', { shuffle: false }).map(q => q.code)
+    );
+
+    for (const q of PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026) {
+      expect(nakesCodes.has(q.code)).toBe(true);
+      expect(cpnsCodes.has(q.code)).toBe(false);
+      expect(guruCodes.has(q.code)).toBe(false);
+      expect(nonGuruCodes.has(q.code)).toBe(false);
+    }
   });
 });

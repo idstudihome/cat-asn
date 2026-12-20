@@ -13,6 +13,12 @@ import {
 } from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import { PPPK_KEPMEN_2027_BANK } from './pppkKepmen2027Bank';
+import { PPPK_GURU_2027_PAKET_B } from './pppkGuru2027PaketBBank';
+import { SKB_CPNS_GURU_2026_ALL } from './skbCpnsGuru2026Bank';
+import { SKB_PPPK_BIDAN_2026 } from './skbNakesBidan2026Bank';
+import { SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026 } from './skbNakesPerawat2026Bank';
+import { PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026 } from './pppkNakesManSosWaw2026Bank';
+import { SKB_PPPK_RADIOGRAFER_2026 } from './skbNakesRadiografer2026Bank';
 import { SKD_CPNS_KEPMEN674_ALL } from './skdCpnsKepmen674Bank';
 import {
   getCustomAdminQuestions,
@@ -455,6 +461,30 @@ export function getOrderedPracticeQuestions(
   SKD_CPNS_KEPMEN674_ALL.filter(
     q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
   ).forEach(pushUnique);
+
+  if (track === 'PPPK_GURU') {
+    PPPK_GURU_2027_PAKET_B.filter(q => q.questionPool !== 'tryout').forEach(
+      pushUnique
+    );
+    SKB_CPNS_GURU_2026_ALL.filter(q => q.questionPool !== 'tryout').forEach(
+      pushUnique
+    );
+  }
+
+  if (track === 'PPPK_NAKES') {
+    SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026.filter(
+      q => q.questionPool !== 'tryout'
+    ).forEach(pushUnique);
+    SKB_PPPK_BIDAN_2026.filter(q => q.questionPool !== 'tryout').forEach(
+      pushUnique
+    );
+    SKB_PPPK_RADIOGRAFER_2026.filter(q => q.questionPool !== 'tryout').forEach(
+      pushUnique
+    );
+    PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.filter(
+      q => q.questionPool !== 'tryout'
+    ).forEach(pushUnique);
+  }
 
   if (
     track === 'PPPK_GURU' ||

@@ -4,6 +4,15 @@ import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
 import { getHighProbability2027FromFr2025 } from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
 import { PPPK_KEPMEN_2027_BANK } from './pppkKepmen2027Bank';
+import { PPPK_GURU_2027_PAKET_B } from './pppkGuru2027PaketBBank';
+import {
+  SKB_CPNS_GURU_2026_PAKET_A,
+  SKB_CPNS_GURU_2026_PAKET_B
+} from './skbCpnsGuru2026Bank';
+import { SKB_PPPK_BIDAN_2026 } from './skbNakesBidan2026Bank';
+import { SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026 } from './skbNakesPerawat2026Bank';
+import { PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026 } from './pppkNakesManSosWaw2026Bank';
+import { SKB_PPPK_RADIOGRAFER_2026 } from './skbNakesRadiografer2026Bank';
 import {
   SKD_CPNS_KEPMEN674_PAKET_A,
   SKD_CPNS_KEPMEN674_PAKET_B
@@ -1776,6 +1785,47 @@ export const PACKAGES_2027: Package[] = [
     passing_grade_note: 'Skor Maks 670 · SJT Guru (1–5) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
   },
   {
+    id: 'pppk-guru-paket-b-2027',
+    title: 'Tryout CAT BKN PPPK Guru 2027 · Paket B · 145 Soal (2 Blok: 120m + 10m)',
+    mode: 'exam',
+    duration: 7200,
+    count: 145,
+    official_format: true,
+    exam_track: 'PPPK_KE_ASN',
+    supports_two_stage_blocks: true,
+    pppk_teknis_mode: 'GURU_SJT_1_5',
+    badge: 'BARU · GURU PAKET B · 145 SOAL',
+    premium_highlight: '90 SJT Pedagogik Guru (1–5) + 25 Manajerial + 20 Sosiokultural (120m) → 10 Wawancara Terkunci (10m)',
+    description: 'Tryout penuh 145 soal Seleksi Kompetensi PPPK Guru 2027 Paket B (kurasi murni tanpa pengulangan): 90 SJT Pedagogik skala 1–5, 25 Manajerial, 20 Sosial Kultural, dan 10 Wawancara skala 1–4.',
+    passing_grade_note: 'Skor Maks 670 · SJT Guru (1–5) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
+  },
+  {
+    id: 'skb-cpns-guru-paket-a',
+    title: 'Tryout SKB CAT CPNS Guru 2026/2027 · Paket A (100 Soal)',
+    mode: 'exam',
+    duration: 5400,
+    count: 100,
+    official_format: true,
+    exam_track: 'CPNS',
+    badge: 'BARU · SKB GURU PAKET A · 100 SOAL',
+    premium_highlight: '100 Soal Pedagogik, Teori Belajar, Asesmen & Regulasi Terbaru (+5/0 · 90 Menit)',
+    description: 'Tryout resmi SKB CAT CPNS Guru 2026/2027 Paket A (KepmenPANRB 674/2026, Perdirjen GTK 2626/2023, PP 13/2020, PermenPANRB 7/2026 & UU 20/2023).',
+    passing_grade_note: 'Benar +5 / Salah 0 · Skor Maks 500 · Integrasi 40% SKD + 60% SKB (Pemeringkatan)'
+  },
+  {
+    id: 'skb-cpns-guru-paket-b',
+    title: 'Tryout SKB CAT CPNS Guru 2026/2027 · Paket B (100 Soal)',
+    mode: 'exam',
+    duration: 5400,
+    count: 100,
+    official_format: true,
+    exam_track: 'CPNS',
+    badge: 'BARU · SKB GURU PAKET B · 100 SOAL',
+    premium_highlight: '100 Soal Variasi Baru Tanpa Pengulangan Paket A (+5/0 · 90 Menit)',
+    description: 'Tryout penuh SKB CAT CPNS Guru 2026/2027 Paket B mencakup Taksonomi SOLO, Pembelajaran Mendalam, Desain ASSURE/PjBL, Restitusi, dan Pengadaan SNT.',
+    passing_grade_note: 'Benar +5 / Salah 0 · Skor Maks 500 · Integrasi 40% SKD + 60% SKB (Pemeringkatan)'
+  },
+  {
     id: 'pppk-nakes-2027',
     title: 'Tryout CAT BKN PPPK Tenaga Kesehatan Paket 1 · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
@@ -1804,6 +1854,59 @@ export const PACKAGES_2027: Package[] = [
     premium_highlight: '90 Teknis Faskes (+5/0) + 25 Manajerial + 20 Sosiokultural + 10 Wawancara Terkunci (Bank Terbaru 2027)',
     description: 'Tryout penuh PPPK Tenaga Kesehatan Paket 2 dengan variasi kasus klinis darurat serta bank Manajerial, Sosial Kultural, dan Wawancara terbaru 2027.',
     passing_grade_note: 'Skor Maks 670 · Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
+  },
+  {
+    id: 'skb-nakes-perawat-2027',
+    title: 'Tryout SKB CAT / Teknis PPPK Kesehatan Umum + Perawat 2026/2027 (100 Soal)',
+    mode: 'exam',
+    duration: 5400,
+    count: 100,
+    official_format: true,
+    exam_track: 'CPNS',
+    badge: 'BARU · SKB PERAWAT · 100 SOAL',
+    premium_highlight: '30 Kesehatan Umum + 70 Teknis & SKB Keperawatan (+5/0 · 90 Menit)',
+    description: 'Tryout resmi SKB CAT / Teknis PPPK 2026/2027 mencakup PMK 12/2025, ILP 5 Klaster, UU 17/2023, Perpres 59/2024 (KRIS), 6 SKP, PPI, SDKI/SIKI, KMB, Gadar, Maternitas, Anak, Jiwa & Komunitas.',
+    passing_grade_note: 'Benar +5 / Salah 0 · Skor Maks 500 · Evaluasi Pemeringkatan SKB CAT / Teknis BKN'
+  },
+  {
+    id: 'skb-nakes-bidan-2027',
+    title: 'Tryout SKB CAT / Teknis PPPK Khusus Bidan 2026/2027 (100 Soal)',
+    mode: 'exam',
+    duration: 5400,
+    count: 100,
+    official_format: true,
+    exam_track: 'CPNS',
+    badge: 'BARU · SKB BIDAN · 100 SOAL',
+    premium_highlight: '24 Kebidanan Umum + 76 Kebidanan Khusus (+5/0 · 90 Menit)',
+    description: 'Tryout resmi SKB CAT / Teknis PPPK Khusus Bidan (Ahli Pertama & Terampil) 2026/2027 mencakup Kepmenkes 320/2020, Permenkes 21/2021, MMS, ANC 10T, Partograf, PONEK, Nifas, SHK/S-PJB, KB & PWS KIA.',
+    passing_grade_note: 'Benar +5 / Salah 0 · Skor Maks 500 · Evaluasi Pemeringkatan SKB CAT / Teknis BKN'
+  },
+  {
+    id: 'skb-nakes-radiografer-2027',
+    title: 'Tryout SKB CAT / Teknis PPPK Khusus Radiografer Terampil 2026/2027 (100 Soal)',
+    mode: 'exam',
+    duration: 5400,
+    count: 100,
+    official_format: true,
+    exam_track: 'CPNS',
+    badge: 'BARU · SKB RADIOGRAFER · 100 SOAL',
+    premium_highlight: '18 Radiologi Klinik Umum + 82 Proteksi, Fisika, Posisi, Kontras, CT/MRI & QC (+5/0 · 90 Menit)',
+    description: 'Tryout resmi SKB CAT / Teknis PPPK Khusus Radiografer Terampil 2026/2027 mencakup Permenkes 24/2020, Kepmenkes 316/2020, PP 45/2023, BAPETEN 4/2020 & 2/2022, posisi radiografi, media kontras, CT/MRI & QA/QC.',
+    passing_grade_note: 'Benar +5 / Salah 0 · Skor Maks 500 · Evaluasi Pemeringkatan SKB CAT / Teknis BKN'
+  },
+  {
+    id: 'pppk-nakes-mansoswaw-2027',
+    title: 'Pelengkap Manajerial, Soskul & Wawancara PPPK Nakes (RS & Puskesmas · 55 Soal)',
+    mode: 'exam',
+    duration: 3300,
+    count: 55,
+    official_format: true,
+    exam_track: 'PPPK',
+    supports_two_stage_blocks: true,
+    badge: 'BARU · RS & PUSKESMAS · 55 SOAL',
+    premium_highlight: '25 Manajerial + 20 Sosial Kultural (45m) → 10 Wawancara Terkunci (10m) · Skala 1–4',
+    description: 'Paket pelengkap resmi konteks Rumah Sakit & Puskesmas: 25 soal Manajerial, 20 Sosial Kultural, dan 10 Wawancara (4 opsi A–D skala 1–4, Maks 220) berbasis PermenPANRB 38/2017, KepmenPANRB 349/2024, UU 17/2023 & Permenkes 11/2017.',
+    passing_grade_note: 'Skala 1–4 · Skor Maks 220 (Manajerial 100 · Soskul 80 · Wawancara 40) · Pemeringkatan'
   },
   {
     id: 'pppk-ke-pns-2027',
@@ -1951,11 +2054,27 @@ export function getQuestionsForPackage2027(
 ): Question[] {
   const defaultTeknisMode: PppkTeknisScoringMode =
     options?.pppkTeknisMode ||
-    (packageId === 'pppk-guru-2027' || packageId === 'pppk-guru-paket-2'
+    (packageId === 'pppk-guru-2027' ||
+    packageId === 'pppk-guru-paket-2' ||
+    packageId === 'pppk-guru-paket-b-2027'
       ? 'GURU_SJT_1_5'
       : 'BINARY_5_0');
 
   switch (packageId) {
+    case 'pppk-guru-paket-b-2027':
+      return PPPK_GURU_2027_PAKET_B;
+    case 'skb-cpns-guru-paket-a':
+      return SKB_CPNS_GURU_2026_PAKET_A;
+    case 'skb-cpns-guru-paket-b':
+      return SKB_CPNS_GURU_2026_PAKET_B;
+    case 'skb-nakes-perawat-2027':
+      return SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026;
+    case 'skb-nakes-bidan-2027':
+      return SKB_PPPK_BIDAN_2026;
+    case 'skb-nakes-radiografer-2027':
+      return SKB_PPPK_RADIOGRAFER_2026;
+    case 'pppk-nakes-mansoswaw-2027':
+      return PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026;
     case 'skd-cpns-paket-a':
       return SKD_CPNS_KEPMEN674_PAKET_A;
     case 'skd-cpns-paket-b':
