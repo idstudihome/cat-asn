@@ -115,6 +115,8 @@ export function normalizeQuestionFromServer(
     examEdition: rawPayload.examEdition || curatedMatch?.examEdition,
     questionPool: rawPayload.questionPool || curatedMatch?.questionPool || 'both',
     visual: rawPayload.visual || curatedMatch?.visual,
+    imageUrl: rawPayload.imageUrl || curatedMatch?.imageUrl,
+    imageAlt: rawPayload.imageAlt || curatedMatch?.imageAlt,
     regulationRef: rawPayload.regulationRef || curatedMatch?.regulationRef,
     tip: rawPayload.tip || curatedMatch?.tip
   });

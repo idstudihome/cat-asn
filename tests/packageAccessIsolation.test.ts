@@ -16,6 +16,8 @@ import type { SalesPackage2027 } from '../src/types';
 
 const CPNS_ONLY_MODULE_IDS = new Set([
   'simulasi-110',
+  'skd-cpns-paket-a',
+  'skd-cpns-paket-b',
   'twk-30',
   'tiu-35',
   'tkp-45',
@@ -24,7 +26,9 @@ const CPNS_ONLY_MODULE_IDS = new Set([
 
 const PPPK_ONLY_MODULE_IDS = new Set([
   'pppk-guru-2027',
+  'pppk-guru-paket-2',
   'pppk-nakes-2027',
+  'pppk-nakes-paket-2',
   'non-guru-ke-asn-2027',
   'teknis-lainnya-2027',
   'pppk-resmi-145',

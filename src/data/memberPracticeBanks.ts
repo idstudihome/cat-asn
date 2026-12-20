@@ -12,6 +12,8 @@ import {
   matchesLatihanSourceFilter
 } from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
+import { PPPK_KEPMEN_2027_BANK } from './pppkKepmen2027Bank';
+import { SKD_CPNS_KEPMEN674_ALL } from './skdCpnsKepmen674Bank';
 import {
   getCustomAdminQuestions,
   getDeletedAdminQuestionCodes,
@@ -449,7 +451,23 @@ export function getOrderedPracticeQuestions(
     q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
   ).forEach(pushUnique);
 
-  // 3. Bank soal riset CAT 2025, 2026 & 2027 (termasuk TIU Figural bergambar)
+  // 3. Bank soal KepmenPANRB 674 SKD (220 butir) & Bank Kompetensi PPPK 2027 (62 butir) + Riset Figural
+  SKD_CPNS_KEPMEN674_ALL.filter(
+    q => classifyQuestionTrack(q) === track && q.questionPool !== 'tryout'
+  ).forEach(pushUnique);
+
+  if (
+    track === 'PPPK_GURU' ||
+    track === 'PPPK_NAKES' ||
+    track === 'PPPK_NONGURU_TEKNIS'
+  ) {
+    PPPK_KEPMEN_2027_BANK.filter(
+      q =>
+        q.questionPool !== 'tryout' &&
+        (q.testTrack === track || q.source_type === 'PPPK_KOMPETENSI_UMUM')
+    ).forEach(pushUnique);
+  }
+
   CAT_2025_2026_2027_DEEP_BANK.filter(q => classifyQuestionTrack(q) === track).forEach(
     pushUnique
   );
@@ -464,14 +482,34 @@ export function getOrderedPracticeQuestions(
     pushUnique
   );
 
+  // Pilah berurutan per jenis soal agar grup subtes di Latihan rapi dan tidak terpecah
+  const subtestOrderRank = (q: Question): number => {
+    const key = String(q.subTrack || q.category || 'UMUM').toUpperCase();
+    const orderMap: Record<string, number> = {
+      TEKNIS: 0,
+      PPPK_KE_ASN: 1,
+      NON_GURU_ASN: 2,
+      MANAJERIAL: 3,
+      SOSIOKULTURAL: 4,
+      WAWANCARA: 5,
+      TWK: 6,
+      TIU: 7,
+      TKP: 8
+    };
+    return orderMap[key] ?? 99;
+  };
+  const groupedCombined = [...combined].sort(
+    (a, b) => subtestOrderRank(a) - subtestOrderRank(b)
+  );
+
   const bySubtest =
     options?.subtestFilter && options.subtestFilter !== 'ALL'
-      ? combined.filter(
+      ? groupedCombined.filter(
           q =>
             q.subTrack === options.subtestFilter ||
             q.category === options.subtestFilter
         )
-      : combined;
+      : groupedCombined;
 
   const filtered =
     options?.sourceFilter && options.sourceFilter !== 'ALL'

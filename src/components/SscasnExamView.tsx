@@ -102,6 +102,17 @@ export function SscasnQuestionBody({
       data-text-scale={textScale}
     >
       <legend className="eye-comfort-stem">{q.stem}</legend>
+      {q.imageUrl && (
+        <figure className="figural-image-frame" data-testid="figural-image-frame">
+          <img
+            src={q.imageUrl}
+            alt={q.imageAlt || `Diagram figural ${q.code}`}
+            className="figural-image-asset"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+      )}
       {q.visual && <FiguralDiagram visual={q.visual} />}
       <div className="options eye-comfort-options">
         {q.options.map(o => {

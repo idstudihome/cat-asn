@@ -1366,11 +1366,15 @@ export default function App() {
       (pendingPackage.id === 'pppk-resmi-145' ||
         pendingPackage.id === 'pppk-kompetensi-25' ||
         pendingPackage.id === 'pppk-guru-2027' ||
+        pendingPackage.id === 'pppk-guru-paket-2' ||
         pendingPackage.id === 'pppk-nakes-2027' ||
+        pendingPackage.id === 'pppk-nakes-paket-2' ||
         pendingPackage.id === 'teknis-lainnya-2027' ||
         pendingPackage.id === 'pppk-ke-pns-2027' ||
         pendingPackage.id === 'non-guru-ke-asn-2027' ||
         pendingPackage.id === 'non-guru-asn-2027' ||
+        pendingPackage.id === 'skd-cpns-paket-a' ||
+        pendingPackage.id === 'skd-cpns-paket-b' ||
         localRole !== null ||
         !configured)
     ) {

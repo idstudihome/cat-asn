@@ -47,7 +47,7 @@ const QUESTIONS_SYNC_CHANNEL = 'cat_siap_asn_questions_sync';
 const QUESTIONS_UPDATED_EVENT = 'cat-questions-updated';
 
 const STORAGE_KEY = 'cat_siap_asn_2027_v1';
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 13;
 
 export const ADMIN_WHATSAPP_NUMBER =
   (import.meta.env.VITE_ADMIN_WHATSAPP || '6285111581115').replace(
@@ -126,7 +126,7 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     bankTrackId: 'PPPK_GURU',
     regulationLabel:
       'Seleksi Kompetensi PPPK Guru · 145 Soal (120m+10m) · SJT 1–5',
-    examPackageIds: ['pppk-guru-2027', 'pppk-ke-pns-2027']
+    examPackageIds: ['pppk-guru-2027', 'pppk-guru-paket-2', 'pppk-ke-pns-2027']
   },
   {
     id: 'paket-pppk-nakes',
@@ -158,7 +158,7 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
     bankTrackId: 'PPPK_NAKES',
     regulationLabel:
       'Seleksi Kompetensi PPPK Tenaga Kesehatan · 145 Soal (120m+10m) · Teknis +5/0',
-    examPackageIds: ['pppk-nakes-2027', 'pppk-ke-pns-2027']
+    examPackageIds: ['pppk-nakes-2027', 'pppk-nakes-paket-2', 'pppk-ke-pns-2027']
   },
   {
     id: 'paket-non-guru',
@@ -224,6 +224,8 @@ export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'SKD CPNS Umum · 110 Soal (100m) · PG TWK 65 / TIU 80 / TKP 166',
     examPackageIds: [
       'simulasi-110',
+      'skd-cpns-paket-a',
+      'skd-cpns-paket-b',
       'twk-30',
       'tiu-35',
       'tkp-45',
@@ -1554,14 +1556,18 @@ function getQuestionScoringSignature(q: Question): string {
 function inferTryoutTrackForPackage(packageId: string): TrialTrackId | null {
   switch (packageId) {
     case 'simulasi-110':
+    case 'skd-cpns-paket-a':
+    case 'skd-cpns-paket-b':
     case 'twk-30':
     case 'tiu-35':
     case 'tkp-45':
     case 'latihan-100':
       return 'CPNS_UMUM';
     case 'pppk-guru-2027':
+    case 'pppk-guru-paket-2':
       return 'PPPK_GURU';
     case 'pppk-nakes-2027':
+    case 'pppk-nakes-paket-2':
       return 'PPPK_NAKES';
     case 'non-guru-ke-asn-2027':
     case 'teknis-lainnya-2027':
@@ -1579,11 +1585,16 @@ function blendFreshTryoutQuestions(
   const customTryout = getCustomAdminQuestions().filter(
     q => q.questionPool !== 'practice'
   );
-  const frTryout = [
-    ...getHighProbability2027FromFr2025(),
-    ...FR_RECALL_EXPANSION_2027,
-    ...FR_PREDIKSI_2027_BANK
-  ].filter(q => q.questionPool !== 'practice');
+  // Paket kurasi Kepmen 674 A & B mempertahankan komposisi soal murni masing-masing paket (hanya menerima tambahan soal kustom Admin)
+  const isDedicatedKepmenSet =
+    packageId === 'skd-cpns-paket-a' || packageId === 'skd-cpns-paket-b';
+  const frTryout = isDedicatedKepmenSet
+    ? []
+    : [
+        ...getHighProbability2027FromFr2025(),
+        ...FR_RECALL_EXPANSION_2027,
+        ...FR_PREDIKSI_2027_BANK
+      ].filter(q => q.questionPool !== 'practice');
   const candidates = [...customTryout, ...frTryout].filter(q => {
     if (!targetTrack) return false;
     return classifyQuestionTrack(q) === targetTrack;
@@ -1606,6 +1617,8 @@ function blendFreshTryoutQuestions(
     const candSig = getQuestionScoringSignature(candidate);
     const slotIdx = result.findIndex((existing, idx) => {
       if (replacedIndices.has(idx)) return false;
+      // Jangan menimpa slot soal figural bergambar
+      if (existing.imageUrl || existing.visual) return false;
       const existSub = existing.subTrack || existing.category;
       if (existSub !== candSub) return false;
       return getQuestionScoringSignature(existing) === candSig;

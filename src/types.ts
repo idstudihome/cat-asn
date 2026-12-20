@@ -90,6 +90,8 @@ export type Question = {
   difficulty?: 'Standar' | 'Sedang' | 'HOTS';
   stem: string;
   visual?: FiguralVisualSpec;
+  imageUrl?: string;
+  imageAlt?: string;
   options: Option[];
   explanation?: string;
   tip?: string;

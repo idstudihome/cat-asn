@@ -22,6 +22,7 @@ import type {
   PromoConfig2027,
   QuestionCategory
 } from '../types';
+import { FiguralDiagram } from './FiguralDiagram';
 
 type ExplorerProps = {
   participant: ParticipantProfile2027;
@@ -411,6 +412,18 @@ export default function BankExplorer2027({
                   </summary>
 
                   <div className="review-body">
+                    {item.imageUrl && (
+                      <figure className="figural-image-frame">
+                        <img
+                          src={item.imageUrl}
+                          alt={item.imageAlt || `Diagram figural ${item.code}`}
+                          className="figural-image-asset"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </figure>
+                    )}
+                    {item.visual && <FiguralDiagram visual={item.visual} />}
                     <div className="options">
                       {item.options.map(o => (
                         <div

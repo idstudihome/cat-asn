@@ -8629,6 +8629,25 @@ body.cat-exam-immersive-mode{
   text-align:center;
 }
 
+.figural-image-frame{
+  margin:12px 0 18px;
+  padding:8px;
+  border-radius:14px;
+  background:#ffffff;
+  border:1px solid #cbd5e1;
+  box-shadow:0 4px 14px rgba(15,23,42,0.05);
+  overflow:hidden;
+}
+
+.figural-image-asset{
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  border-radius:10px;
+  object-fit:contain;
+}
+
 .member-latihan-shell .opt.opt-has-visual,
 .option.eye-comfort-option.opt-has-visual{
   align-items:center;

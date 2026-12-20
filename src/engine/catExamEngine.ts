@@ -274,9 +274,13 @@ export function stripQuestionSecretsForActiveExam(questions: Question[]): Questi
     regulationRef: q.regulationRef,
     difficulty: q.difficulty,
     stem: q.stem,
+    ...(q.visual ? { visual: q.visual } : {}),
+    ...(q.imageUrl ? { imageUrl: q.imageUrl } : {}),
+    ...(q.imageAlt ? { imageAlt: q.imageAlt } : {}),
     options: q.options.map(o => ({
       id: o.id,
-      text: o.text
+      text: o.text,
+      ...(o.visualTile ? { visualTile: o.visualTile } : {})
     }))
   }));
 }

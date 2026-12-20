@@ -119,9 +119,17 @@ const TRACK_DEFAULT_REGULATION: Record<TrialTrackId, string> = {
 };
 
 const TRACK_DEFAULT_MODULE_IDS: Record<TrialTrackId, string[]> = {
-  CPNS_UMUM: ['simulasi-110', 'twk-30', 'tiu-35', 'tkp-45', 'latihan-100'],
-  PPPK_GURU: ['pppk-guru-2027', 'pppk-ke-pns-2027'],
-  PPPK_NAKES: ['pppk-nakes-2027', 'pppk-ke-pns-2027'],
+  CPNS_UMUM: [
+    'simulasi-110',
+    'skd-cpns-paket-a',
+    'skd-cpns-paket-b',
+    'twk-30',
+    'tiu-35',
+    'tkp-45',
+    'latihan-100'
+  ],
+  PPPK_GURU: ['pppk-guru-2027', 'pppk-guru-paket-2', 'pppk-ke-pns-2027'],
+  PPPK_NAKES: ['pppk-nakes-2027', 'pppk-nakes-paket-2', 'pppk-ke-pns-2027'],
   PPPK_NONGURU_TEKNIS: ['non-guru-ke-asn-2027', 'teknis-lainnya-2027']
 };
 
@@ -135,19 +143,27 @@ const EXAM_MODULE_GROUPS: Array<{
     key: 'cpns',
     label: 'SKD CPNS Umum (TWK · TIU · TKP)',
     trackHint: 'CPNS_UMUM',
-    moduleIds: ['simulasi-110', 'twk-30', 'tiu-35', 'tkp-45', 'latihan-100']
+    moduleIds: [
+      'simulasi-110',
+      'skd-cpns-paket-a',
+      'skd-cpns-paket-b',
+      'twk-30',
+      'tiu-35',
+      'tkp-45',
+      'latihan-100'
+    ]
   },
   {
     key: 'guru',
     label: 'Seleksi Kompetensi PPPK Guru',
     trackHint: 'PPPK_GURU',
-    moduleIds: ['pppk-guru-2027']
+    moduleIds: ['pppk-guru-2027', 'pppk-guru-paket-2']
   },
   {
     key: 'nakes',
     label: 'Seleksi Kompetensi PPPK Tenaga Kesehatan',
     trackHint: 'PPPK_NAKES',
-    moduleIds: ['pppk-nakes-2027']
+    moduleIds: ['pppk-nakes-2027', 'pppk-nakes-paket-2']
   },
   {
     key: 'nonguru',
@@ -3249,6 +3265,12 @@ export default function Admin({
                               <span>{r.payload.regulationRef}</span>
                             </>
                           )}
+                          {(r.payload.imageUrl || r.payload.visual) && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>Diagram Figural</span>
+                            </>
+                          )}
                         </div>
                       </td>
                       <td data-label="Peruntukan" className="admin-bank-pool-cell">
@@ -4005,6 +4027,17 @@ export default function Admin({
                   onChange={e => setEdit({ ...edit, stem: e.target.value })}
                 />
               </label>
+              {edit.imageUrl && (
+                <figure className="figural-image-frame">
+                  <img
+                    src={edit.imageUrl}
+                    alt={edit.imageAlt || `Diagram figural ${edit.code}`}
+                    className="figural-image-asset"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              )}
               {edit.options.every(o => o.text.trim().length > 0) &&
                 !auditOptionLengthBias(edit).balanced && (
                   <p className="admin-bias-warning" role="status">

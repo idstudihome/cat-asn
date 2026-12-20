@@ -217,10 +217,18 @@ export default function MemberLatihanView({
     [activeSalesPkg.id, activeSalesPkg.bankTrackId, bankVersion]
   );
 
-  const availableSubtests = useMemo(() => {
+  const { availableSubtests, subtestCounts } = useMemo(() => {
+    const counts: Record<string, number> = { ALL: fullPackageBank.length };
     const set = new Set<string>();
-    fullPackageBank.forEach(q => set.add(q.subTrack || q.category));
-    return ['ALL', ...Array.from(set)];
+    fullPackageBank.forEach(q => {
+      const key = q.subTrack || q.category;
+      set.add(key);
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return {
+      availableSubtests: ['ALL', ...Array.from(set)],
+      subtestCounts: counts
+    };
   }, [fullPackageBank]);
 
   const initialSaved = useMemo(
@@ -360,6 +368,7 @@ export default function MemberLatihanView({
   const abortRef = useRef<AbortController | null>(null);
   const serverTtsConfiguredRef = useRef<boolean | null>(null);
   const lastShuffleNonceRef = useRef<number>(0);
+  const lastFilterSignatureRef = useRef<string>(`${subtestFilter}::${sourceFilter}`);
 
   const stopAudio = () => {
     abortRef.current?.abort();
@@ -383,6 +392,9 @@ export default function MemberLatihanView({
     stopAudio();
     const isExplicitReshuffle = shuffleNonce !== lastShuffleNonceRef.current;
     lastShuffleNonceRef.current = shuffleNonce;
+    const currentFilterSig = `${subtestFilter}::${sourceFilter}`;
+    const isFilterChanged = currentFilterSig !== lastFilterSignatureRef.current;
+    lastFilterSignatureRef.current = currentFilterSig;
 
     const saved = loadPracticeProgress(activeSalesPkg.id);
     const nextScores = saved?.scores || {};
@@ -413,9 +425,10 @@ export default function MemberLatihanView({
     setFlags(nextFlags);
 
     let targetIdx = 0;
-    const targetBookmark = !isExplicitReshuffle
-      ? saved?.bookmarkCode || saved?.lastQuestionCode || ''
-      : '';
+    const targetBookmark =
+      !isExplicitReshuffle && !isFilterChanged
+        ? saved?.bookmarkCode || saved?.lastQuestionCode || ''
+        : '';
 
     if (targetBookmark && nextQuestions.length > 0) {
       const foundIdx = nextQuestions.findIndex(q => q.code === targetBookmark);
@@ -1016,6 +1029,18 @@ export default function MemberLatihanView({
             {currentQ.stem}
           </p>
 
+          {currentQ.imageUrl && (
+            <figure className="figural-image-frame" data-testid="figural-image-frame">
+              <img
+                src={currentQ.imageUrl}
+                alt={currentQ.imageAlt || `Diagram figural ${currentQ.code}`}
+                className="figural-image-asset"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+          )}
+
           {currentQ.visual && <FiguralDiagram visual={currentQ.visual} />}
 
           <div
@@ -1379,22 +1404,27 @@ export default function MemberLatihanView({
                 </button>
               </div>
 
-              <div className="clean-modal-chips-row" role="tablist" aria-label="Filter subtes latihan">
-                {availableSubtests.map(sub => (
-                  <button
-                    key={sub}
-                    type="button"
-                    role="tab"
-                    aria-selected={subtestFilter === sub}
-                    className={`clean-util-chip ${subtestFilter === sub ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setSubtestFilter(sub);
-                      setActiveGroupIdx(0);
-                    }}
-                  >
-                    {sub === 'ALL' ? 'Semua Subtes' : sub.replace(/_/g, ' ')}
-                  </button>
-                ))}
+              <div className="clean-modal-chips-row" role="tablist" aria-label="Filter subtes latihan" data-testid="latihan-subtest-filter">
+                {availableSubtests.map(sub => {
+                  const count = subtestCounts[sub] ?? 0;
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      role="tab"
+                      aria-selected={subtestFilter === sub}
+                      className={`clean-util-chip ${subtestFilter === sub ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        setSubtestFilter(sub);
+                        setActiveGroupIdx(0);
+                      }}
+                    >
+                      {sub === 'ALL'
+                        ? `Semua Jenis (${count})`
+                        : `${sub.replace(/_/g, ' ')} (${count})`}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

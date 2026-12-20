@@ -4,6 +4,8 @@ import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
 import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
 import { FR_RECALL_CPNS_2025_BANK } from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
+import { PPPK_KEPMEN_2027_BANK } from './pppkKepmen2027Bank';
+import { SKD_CPNS_KEPMEN674_ALL } from './skdCpnsKepmen674Bank';
 import {
   shuffleTrialQuestions,
   TRIAL_QUESTIONS_BY_TRACK
@@ -491,10 +493,12 @@ export const ADMIN_DUAL_MODE_QUESTIONS: Question[] = (() => {
     });
   };
 
-  // Prioritaskan bank Recall/FR 2024–2026 & Prediksi 2027 terbaru, lalu Uji Coba, Riset, & 150 Bank Utama
+  // Prioritaskan bank Recall/FR 2024–2026 & Prediksi 2027 terbaru, lalu bank Kepmen 674/2026 & PPPK 2027, Uji Coba, Riset, & 150 Bank Utama
   add(FR_RECALL_EXPANSION_2027);
   add(FR_RECALL_CPNS_2025_BANK);
   add(FR_PREDIKSI_2027_BANK);
+  add(SKD_CPNS_KEPMEN674_ALL);
+  add(PPPK_KEPMEN_2027_BANK);
   add(TRIAL_QUESTIONS_BY_TRACK.CPNS_UMUM);
   add(TRIAL_QUESTIONS_BY_TRACK.PPPK_GURU);
   add(TRIAL_QUESTIONS_BY_TRACK.PPPK_NAKES);

@@ -515,7 +515,11 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
 
     const cleanStem = sanitizePdfText(q.stem, 2400) || '(Teks soal tidak tersedia)';
     const stemLines = doc.splitTextToSize(cleanStem, contentWidth - 4);
-    const visualMm = q.visual ? measureVisualHeightMm(q.visual) : 0;
+    const visualMm = q.visual
+      ? measureVisualHeightMm(q.visual)
+      : q.imageUrl
+        ? 11
+        : 0;
     const estHeight =
       22 + stemLines.length * 4.8 + visualMm + safeOptions.length * 5.4 + 24;
     ensureSpace(Math.min(estHeight, 78));
@@ -557,6 +561,23 @@ export function createPracticePdfDocument(opts: PracticePdfOptions): {
     if (q.visual) {
       ensureSpace(visualMm + 6);
       cursorY = drawFiguralVisualOnPdf(doc, q.visual, marginX + 2, cursorY);
+    } else if (q.imageUrl) {
+      ensureSpace(13);
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(marginX, cursorY, contentWidth, 9, 1.5, 1.5, 'FD');
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8.2);
+      doc.setTextColor(51, 65, 85);
+      doc.text(
+        sanitizePdfText(
+          `[Diagram Figural interaktif tersedia di aplikasi: ${q.imageAlt || q.code}]`,
+          160
+        ),
+        marginX + 3,
+        cursorY + 5.8
+      );
+      cursorY += 12;
     }
 
     // Options A - D/E (with inline visual tile when option is figural)

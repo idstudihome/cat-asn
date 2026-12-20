@@ -3,6 +3,11 @@ import { CAT_2025_2026_2027_DEEP_BANK } from './cat2025_2026_2027Bank';
 import { FR_PREDIKSI_2027_BANK } from './frPrediksi2027Bank';
 import { getHighProbability2027FromFr2025 } from './frRecallCpns2025Bank';
 import { FR_RECALL_EXPANSION_2027 } from './frRecallExpansion2027';
+import { PPPK_KEPMEN_2027_BANK } from './pppkKepmen2027Bank';
+import {
+  SKD_CPNS_KEPMEN674_PAKET_A,
+  SKD_CPNS_KEPMEN674_PAKET_B
+} from './skdCpnsKepmen674Bank';
 import {
   buildOfficialPppk145Questions,
   normalizeQuestionToBknScale
@@ -1701,6 +1706,32 @@ export const PACKAGES_2027: Package[] = [
     passing_grade_note: 'PG Umum: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 | Cumlaude ≥ 311 (TIU ≥ 85) | Disabilitas/Papua ≥ 286 (TIU ≥ 60)'
   },
   {
+    id: 'skd-cpns-paket-a',
+    title: 'Tryout SKD CPNS · KepmenPANRB 674 Paket A (110 Soal)',
+    mode: 'exam',
+    duration: 6000,
+    count: 110,
+    official_format: true,
+    exam_track: 'CPNS',
+    badge: 'BARU · KEPMENPANRB 674 · PAKET A',
+    premium_highlight: '30 TWK + 35 TIU (6 Figural Bergambar) + 45 TKP · Timer 100 Menit Resmi CAT BKN',
+    description: 'Tryout SKD CPNS Paket A berstandar KepmenPANRB 674 lengkap dengan soal Figural bergambar (analogi, matriks 3x3, dan serial pola) serta pemetaan skor otomatis.',
+    passing_grade_note: 'PG Umum: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 | Cumlaude ≥ 311 (TIU ≥ 85) | Disabilitas/Papua ≥ 286 (TIU ≥ 60)'
+  },
+  {
+    id: 'skd-cpns-paket-b',
+    title: 'Tryout SKD CPNS · KepmenPANRB 674 Paket B (110 Soal)',
+    mode: 'exam',
+    duration: 6000,
+    count: 110,
+    official_format: true,
+    exam_track: 'CPNS',
+    badge: 'BARU · KEPMENPANRB 674 · PAKET B',
+    premium_highlight: '30 TWK + 35 TIU (6 Figural Bergambar) + 45 TKP · Variasi HOTS Paket B',
+    description: 'Tryout SKD CPNS Paket B dengan set soal HOTS terpisah (tanpa pengulangan Paket A), lengkap dengan 6 soal Figural bergambar dan evaluasi ambang batas.',
+    passing_grade_note: 'PG Umum: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 | Cumlaude ≥ 311 (TIU ≥ 85) | Disabilitas/Papua ≥ 286 (TIU ≥ 60)'
+  },
+  {
     id: 'pppk-resmi-145',
     title: 'Tryout PPPK CAT BKN · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
@@ -1716,7 +1747,7 @@ export const PACKAGES_2027: Package[] = [
   },
   {
     id: 'pppk-guru-2027',
-    title: 'Tryout CAT BKN PPPK Guru · 145 Soal (2 Blok: 120m + 10m)',
+    title: 'Tryout CAT BKN PPPK Guru Paket 1 · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
     duration: 7200,
     count: 145,
@@ -1726,12 +1757,27 @@ export const PACKAGES_2027: Package[] = [
     pppk_teknis_mode: 'GURU_SJT_1_5',
     badge: 'FORMAT BKN GURU · 145 SOAL · MAKS 670',
     premium_highlight: '90 SJT Pedagogik Guru (1–5) + 25 Manajerial + 20 Sosiokultural (120m) → 10 Wawancara Terkunci (10m)',
-    description: 'Tryout penuh 145 soal Seleksi Kompetensi PPPK Guru sesuai standar CAT BKN 2025–2027 dengan soal Recall, FR, dan Prediksi Deep Learning, TaRL, PDBK & PPKSP.',
+    description: 'Tryout penuh 145 soal Seleksi Kompetensi PPPK Guru Paket 1 sesuai standar CAT BKN 2025–2027 dengan soal Recall, FR, dan Prediksi Deep Learning, TaRL, PDBK & PPKSP.',
+    passing_grade_note: 'Skor Maks 670 · SJT Guru (1–5) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
+  },
+  {
+    id: 'pppk-guru-paket-2',
+    title: 'Tryout CAT BKN PPPK Guru Paket 2 · 145 Soal (2 Blok: 120m + 10m)',
+    mode: 'exam',
+    duration: 7200,
+    count: 145,
+    official_format: true,
+    exam_track: 'PPPK_KE_ASN',
+    supports_two_stage_blocks: true,
+    pppk_teknis_mode: 'GURU_SJT_1_5',
+    badge: 'BARU · GURU PAKET 2 · 145 SOAL',
+    premium_highlight: '90 SJT Guru + 25 Manajerial + 20 Sosiokultural + 10 Wawancara Terkunci (Bank Terbaru 2027)',
+    description: 'Tryout penuh PPPK Guru Paket 2 dengan susunan kasus pedagogik berbeda serta bank Manajerial, Sosial Kultural, dan Wawancara terbaru 2027.',
     passing_grade_note: 'Skor Maks 670 · SJT Guru (1–5) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
   },
   {
     id: 'pppk-nakes-2027',
-    title: 'Tryout CAT BKN PPPK Tenaga Kesehatan · 145 Soal (2 Blok: 120m + 10m)',
+    title: 'Tryout CAT BKN PPPK Tenaga Kesehatan Paket 1 · 145 Soal (2 Blok: 120m + 10m)',
     mode: 'exam',
     duration: 7200,
     count: 145,
@@ -1741,7 +1787,22 @@ export const PACKAGES_2027: Package[] = [
     pppk_teknis_mode: 'BINARY_5_0',
     badge: 'FORMAT BKN NAKES · 145 SOAL · MAKS 670',
     premium_highlight: '90 Teknis Klinis/Kesmas (+5/0) + 25 Manajerial + 20 Sosiokultural (120m) → 10 Wawancara Terkunci (10m)',
-    description: 'Tryout penuh 145 soal Seleksi Kompetensi PPPK Tenaga Kesehatan sesuai standar CAT BKN 2025–2027 mencakup UU 17/2023, 6 SKP, Triase, BHD, ILP 5 Klaster & SATUSEHAT.',
+    description: 'Tryout penuh 145 soal Seleksi Kompetensi PPPK Tenaga Kesehatan Paket 1 sesuai standar CAT BKN 2025–2027 mencakup UU 17/2023, 6 SKP, Triase, BHD, ILP 5 Klaster & SATUSEHAT.',
+    passing_grade_note: 'Skor Maks 670 · Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
+  },
+  {
+    id: 'pppk-nakes-paket-2',
+    title: 'Tryout CAT BKN PPPK Tenaga Kesehatan Paket 2 · 145 Soal (2 Blok: 120m + 10m)',
+    mode: 'exam',
+    duration: 7200,
+    count: 145,
+    official_format: true,
+    exam_track: 'PPPK',
+    supports_two_stage_blocks: true,
+    pppk_teknis_mode: 'BINARY_5_0',
+    badge: 'BARU · NAKES PAKET 2 · 145 SOAL',
+    premium_highlight: '90 Teknis Faskes (+5/0) + 25 Manajerial + 20 Sosiokultural + 10 Wawancara Terkunci (Bank Terbaru 2027)',
+    description: 'Tryout penuh PPPK Tenaga Kesehatan Paket 2 dengan variasi kasus klinis darurat serta bank Manajerial, Sosial Kultural, dan Wawancara terbaru 2027.',
     passing_grade_note: 'Skor Maks 670 · Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan (Ranking Terbaik)'
   },
   {
@@ -1874,15 +1935,31 @@ const CURATED_DOMAIN_POOL: Question[] = [
   ...CAT_2025_2026_2027_DEEP_BANK
 ];
 
+function getPppkCompetencyForTrack(
+  track: 'PPPK_GURU' | 'PPPK_NAKES' | 'PPPK_NONGURU_TEKNIS',
+  reverseOrder = false
+): Question[] {
+  const list = PPPK_KEPMEN_2027_BANK.filter(
+    q => q.testTrack === track || q.source_type === 'PPPK_KOMPETENSI_UMUM'
+  );
+  return reverseOrder ? [...list].reverse() : list;
+}
+
 export function getQuestionsForPackage2027(
   packageId: string,
   options?: { pppkTeknisMode?: PppkTeknisScoringMode }
 ): Question[] {
   const defaultTeknisMode: PppkTeknisScoringMode =
     options?.pppkTeknisMode ||
-    (packageId === 'pppk-guru-2027' ? 'GURU_SJT_1_5' : 'BINARY_5_0');
+    (packageId === 'pppk-guru-2027' || packageId === 'pppk-guru-paket-2'
+      ? 'GURU_SJT_1_5'
+      : 'BINARY_5_0');
 
   switch (packageId) {
+    case 'skd-cpns-paket-a':
+      return SKD_CPNS_KEPMEN674_PAKET_A;
+    case 'skd-cpns-paket-b':
+      return SKD_CPNS_KEPMEN674_PAKET_B;
     case 'twk-30':
       return SKD_CPNS_2027_QUESTIONS.slice(0, 30);
     case 'tiu-35':
@@ -1895,7 +1972,8 @@ export function getQuestionsForPackage2027(
       return buildOfficialPppk145Questions(
         PPPK_2027_QUESTIONS,
         SKD_CPNS_2027_QUESTIONS,
-        defaultTeknisMode
+        defaultTeknisMode,
+        getPppkCompetencyForTrack('PPPK_NONGURU_TEKNIS')
       );
     case 'pppk-kompetensi-25':
       return orderPppkWithWawancaraLast(
@@ -1907,23 +1985,54 @@ export function getQuestionsForPackage2027(
         PPPK_2027_QUESTIONS,
         SKD_CPNS_2027_QUESTIONS,
         defaultTeknisMode,
-        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_GURU'),
+        [
+          ...CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_GURU'),
+          ...getPppkCompetencyForTrack('PPPK_GURU', false)
+        ],
         'GURU145'
+      );
+    case 'pppk-guru-paket-2':
+      return buildOfficialPppk145Questions(
+        PPPK_2027_QUESTIONS,
+        SKD_CPNS_2027_QUESTIONS,
+        defaultTeknisMode,
+        [
+          ...CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_GURU').reverse(),
+          ...getPppkCompetencyForTrack('PPPK_GURU', true)
+        ],
+        'GURU2-145'
       );
     case 'pppk-nakes-2027':
       return buildOfficialPppk145Questions(
         PPPK_2027_QUESTIONS,
         SKD_CPNS_2027_QUESTIONS,
         defaultTeknisMode,
-        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NAKES'),
+        [
+          ...CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NAKES'),
+          ...getPppkCompetencyForTrack('PPPK_NAKES', false)
+        ],
         'NAKES145'
+      );
+    case 'pppk-nakes-paket-2':
+      return buildOfficialPppk145Questions(
+        PPPK_2027_QUESTIONS,
+        SKD_CPNS_2027_QUESTIONS,
+        defaultTeknisMode,
+        [
+          ...CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NAKES').reverse(),
+          ...getPppkCompetencyForTrack('PPPK_NAKES', true)
+        ],
+        'NAKES2-145'
       );
     case 'teknis-lainnya-2027':
       return buildOfficialPppk145Questions(
         PPPK_2027_QUESTIONS,
         SKD_CPNS_2027_QUESTIONS,
         defaultTeknisMode,
-        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NONGURU_TEKNIS'),
+        [
+          ...CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NONGURU_TEKNIS').reverse(),
+          ...getPppkCompetencyForTrack('PPPK_NONGURU_TEKNIS', true)
+        ],
         'TEKNIS145'
       );
     case 'pppk-ke-pns-2027':
@@ -1941,7 +2050,10 @@ export function getQuestionsForPackage2027(
         PPPK_2027_QUESTIONS,
         SKD_CPNS_2027_QUESTIONS,
         defaultTeknisMode,
-        CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NONGURU_TEKNIS'),
+        [
+          ...CURATED_DOMAIN_POOL.filter(q => q.testTrack === 'PPPK_NONGURU_TEKNIS'),
+          ...getPppkCompetencyForTrack('PPPK_NONGURU_TEKNIS', false)
+        ],
         'NONGURU145'
       );
     case 'simulasi-110':
