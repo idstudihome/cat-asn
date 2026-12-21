@@ -324,6 +324,7 @@ export type OrderRecord2027 = {
   status: 'pending' | 'approved' | 'rejected';
   loginCode: string;
   createdAt: string;
+  approvedAt?: string | null;
 };
 
 export type ManagedUser2027 = {
@@ -332,8 +333,10 @@ export type ManagedUser2027 = {
   email: string;
   whatsapp: string;
   role: 'participant' | 'admin';
+  authProvider?: 'google' | 'email';
   packageId: string;
   packageTitle: string;
+  ownedPackageIds?: string[];
   loginCode: string;
   enabled: boolean;
   approvedAt: string;

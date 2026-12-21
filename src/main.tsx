@@ -15,6 +15,37 @@ createRoot(document.getElementById('root')!).render(
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     try {
+      const host = window.location.hostname || '';
+      const isPreviewHost =
+        import.meta.env.DEV ||
+        /(^|\.)(ais-dev-|ais-pre-).*\.run\.app$/i.test(host) ||
+        window.location.search.includes('__aistudio_auth_token');
+
+      if (isPreviewHost) {
+        // Avoid double-fetching assets or intercepting authenticated preview URLs
+        navigator.serviceWorker
+          .getRegistrations()
+          .then(regs => {
+            regs.forEach(reg => {
+              void reg.unregister().catch(() => {});
+            });
+          })
+          .catch(() => {});
+        if ('caches' in window) {
+          caches
+            .keys()
+            .then(keys => {
+              keys
+                .filter(k => k.startsWith('cat-'))
+                .forEach(k => {
+                  void caches.delete(k).catch(() => {});
+                });
+            })
+            .catch(() => {});
+        }
+        return;
+      }
+
       // Purge legacy cat-shell-* caches that previously caused offline screen traps
       if ('caches' in window) {
         caches
@@ -29,12 +60,8 @@ if ('serviceWorker' in navigator) {
           .catch(() => {});
       }
 
-      // Register Cloudflare-safe Network-First Service Worker on secure origins & localhost
-      const isSecureOrigin =
-        window.location.protocol === 'https:' ||
-        window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1';
-      if (isSecureOrigin) {
+      // Register Cloudflare-safe Network-First Service Worker on production HTTPS origins
+      if (window.location.protocol === 'https:') {
         navigator.serviceWorker
           .register('/sw.js', { scope: '/', updateViaCache: 'none' })
           .then(reg => {

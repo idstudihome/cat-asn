@@ -37,6 +37,7 @@ import {
 import {
   api,
   clearActiveSessionToken,
+  setActiveSessionToken,
   supabase,
   configured,
   isAuthRequiredError,
@@ -45,7 +46,8 @@ import {
   isSessionRevokedOtherDeviceError,
   writer,
   safeRandomUUID,
-  signInWithServerGuard,
+  signInWithGoogleOAuth,
+  type DeviceSessionStatus,
   type ServerProfile
 } from './api';
 import {
@@ -78,6 +80,7 @@ import BackToTopButton from './components/BackToTopButton';
 import HomeFaqSection from './components/HomeFaqSection';
 import ExamDetailPrepareView from './components/ExamDetailPrepareView';
 import MemberHomeDashboard from './components/MemberHomeDashboard';
+import PendingApprovalCard from './components/PendingApprovalCard';
 import { expandVerifiedPackageIdsWithLegacy } from './engine/packageCatalog';
 import {
   ALL_2027_QUESTIONS,
@@ -480,62 +483,138 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  const isPendingApproval =
+    Boolean(session && profile && !profile.enabled && profile.role === 'participant');
+
+  async function applyVerifiedProfile(
+    p: ServerProfile,
+    activeSession: typeof session,
+    deviceStatus?: DeviceSessionStatus | null
+  ) {
+    setProfile(p);
+    setError('');
+    if (
+      deviceStatus &&
+      !deviceStatus.unlimited &&
+      deviceStatus.switched
+    ) {
+      const prevDev =
+        deviceStatus.previous_device_label || 'perangkat sebelumnya';
+      const rem = deviceStatus.remaining_switches ?? 0;
+      const lim = deviceStatus.switch_limit ?? 3;
+      setConfirmNotice(
+        `Akun masuk dari perangkat baru (sesi di ${prevDev} otomatis keluar). Sisa kuota pindah 30 hari: ${rem}/${lim}x.`
+      );
+    }
+    if (p.enabled) {
+      if (p.role !== 'participant') {
+        setPage('admin');
+      } else if (activeSession) {
+        setActiveUser({
+          id: activeSession.user.id,
+          name:
+            p.full_name ||
+            (activeSession.user.user_metadata?.full_name as string) ||
+            p.email ||
+            activeSession.user.email ||
+            'Peserta ASN',
+          email: p.email || activeSession.user.email || '',
+          whatsapp: p.whatsapp || '',
+          role: 'participant',
+          authProvider: p.auth_provider === 'email' ? 'email' : 'google',
+          packageId: p.package_id || '',
+          packageTitle: p.package_title || '',
+          ownedPackageIds: p.verified_package_ids || [],
+          loginCode: '',
+          enabled: true,
+          approvedAt: p.approved_at || new Date().toISOString()
+        });
+      }
+      await loadDashboard();
+    } else {
+      // Pastikan akses paket berbayar terkunci penuh selama menunggu persetujuan Admin
+      setActiveUser(null);
+      setPendingPackage(null);
+    }
+  }
+
+  async function refreshCurrentServerProfile(bindDevice = false) {
+    const accessToken = session?.access_token;
+    if (!session || !accessToken) return;
+    if (bindDevice) {
+      try {
+        const res = await api<{
+          profile: ServerProfile;
+          session_token?: string;
+          device_status?: DeviceSessionStatus | null;
+        }>('oauth_complete_login', {}, { accessToken });
+        if (res.session_token) {
+          setActiveSessionToken(res.session_token);
+        }
+        await applyVerifiedProfile(res.profile, session, res.device_status);
+        return;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNKNOWN_ACTION/i.test(msg)) {
+          throw err;
+        }
+      }
+    }
+    const p = await api<ServerProfile>('profile', {}, { accessToken });
+    await applyVerifiedProfile(p, session);
+  }
+
   useEffect(() => {
     let live = true;
     const accessToken = session?.access_token;
     if (session && accessToken) {
-      api<ServerProfile>('profile', {}, { accessToken })
-        .then(async p => {
-          if (!live) return;
-          setProfile(p);
-          setError('');
-          if (p.enabled) {
-            if (p.role !== 'participant') {
-              setPage('admin');
-            } else {
-              setActiveUser({
-                id: session.user.id,
-                name:
-                  p.full_name ||
-                  (session.user.user_metadata?.full_name as string) ||
-                  p.email ||
-                  session.user.email ||
-                  'Peserta ASN',
-                email: p.email || session.user.email || '',
-                whatsapp: p.whatsapp || '',
-                role: 'participant',
-                packageId: p.package_id || '',
-                packageTitle: p.package_title || '',
-                loginCode: '',
-                enabled: true,
-                approvedAt: p.approved_at || new Date().toISOString()
-              });
+      const bindOnLogin = true;
+      (async () => {
+        if (bindOnLogin) {
+          try {
+            const res = await api<{
+              profile: ServerProfile;
+              session_token?: string;
+              device_status?: DeviceSessionStatus | null;
+            }>('oauth_complete_login', {}, { accessToken });
+            if (!live) return;
+            if (res.session_token) {
+              setActiveSessionToken(res.session_token);
             }
-            await loadDashboard();
-          }
-        })
-        .catch(async e => {
-          if (!live) return;
-          if (isAuthRequiredError(e) || isSessionRevokedOtherDeviceError(e)) {
-            clearActiveSessionToken();
-            setProfile(null);
-            setSession(null);
-            setActiveUser(null);
-            setLocalRole(null);
-            if (supabase) {
-              try {
-                await supabase.auth.signOut({ scope: 'local' });
-              } catch {
-                // Abaikan bila token lokal sudah kedaluwarsa
-              }
+            await applyVerifiedProfile(res.profile, session, res.device_status);
+            return;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : '';
+            if (!/UNKNOWN_ACTION/i.test(msg)) {
+              throw err;
             }
           }
-          setError(
-            e instanceof Error
-              ? e.message
-              : 'Sesi login berakhir. Silakan masuk kembali.'
-          );
-        });
+        }
+        const p = await api<ServerProfile>('profile', {}, { accessToken });
+        if (!live) return;
+        await applyVerifiedProfile(p, session);
+      })().catch(async e => {
+        if (!live) return;
+        if (isAuthRequiredError(e) || isSessionRevokedOtherDeviceError(e)) {
+          clearActiveSessionToken();
+          setProfile(null);
+          setSession(null);
+          setActiveUser(null);
+          setLocalRole(null);
+          if (supabase) {
+            try {
+              await supabase.auth.signOut({ scope: 'local' });
+            } catch {
+              // Abaikan bila token lokal sudah kedaluwarsa
+            }
+          }
+        }
+        setError(
+          e instanceof Error
+            ? e.message
+            : 'Sesi login berakhir. Silakan masuk kembali.'
+        );
+      });
     } else if (!session) {
       setProfile(null);
     }
@@ -2274,10 +2353,38 @@ export default function App() {
             </button>
           </div>
         )}
-        {!isExamFullscreen && session && profile && !profile.enabled && (
-          <div className="notice warning">
-            Akun Anda sedang menunggu aktivasi pengelola. Sambil menunggu, Anda tetap bisa mencoba latihan diagnostik 10 soal.
-          </div>
+        {!isExamFullscreen && isPendingApproval && page !== 'demo' && (
+          <PendingApprovalCard
+            email={profile?.email || session?.user.email || ''}
+            fullName={
+              profile?.full_name ||
+              (session?.user.user_metadata?.full_name as string) ||
+              ''
+            }
+            orders={profile?.pending_orders || []}
+            whatsappAdmin={
+              publicContent.whatsappAdmin || promo.whatsappNumber || ''
+            }
+            busy={busy}
+            onRefresh={() => {
+              void run(() => refreshCurrentServerProfile(true));
+            }}
+            onOrderPackage={() => openQrisForPackage(salesPackages[0]?.id)}
+            onTryDemo={() => go('demo')}
+            onSignOut={() => {
+              void (async () => {
+                clearActiveSessionToken();
+                if (supabase) {
+                  await supabase.auth.signOut().catch(() => {});
+                }
+                setProfile(null);
+                setSession(null);
+                setActiveUser(null);
+                setLocalRole(null);
+                setPage('home');
+              })();
+            }}
+          />
         )}
 
         <main
@@ -2285,6 +2392,7 @@ export default function App() {
           ref={mainContentRef}
           className="content"
           inert={sidebar && !desktop ? true : undefined}
+          hidden={Boolean(!isExamFullscreen && isPendingApproval && page !== 'demo')}
         >
           {page === 'home' && (
             <>
@@ -3540,7 +3648,7 @@ export default function App() {
             </button>
 
             <div className="unified-login-head unified-login-head-brand">
-              {authMode === 'login' && !selectedLocalPkg ? (
+              {!selectedLocalPkg ? (
                 <>
                   <h2 id="login-title" className="sr-only">
                     Masuk
@@ -3558,9 +3666,7 @@ export default function App() {
                   </span>
                   <div className="unified-login-head-copy">
                     <h2 id="login-title">
-                      {authMode === 'recover'
-                        ? 'Lupa Kode Masuk'
-                        : `Buka Paket: ${selectedLocalPkg?.title || ''}`}
+                      {`Buka Paket: ${selectedLocalPkg.title}`}
                     </h2>
                   </div>
                 </>
@@ -3576,393 +3682,92 @@ export default function App() {
                 <div>
                   <strong>Status Layanan Pemeliharaan Sistem</strong>
                   <p>
-                    Koneksi server autentikasi sedang dalam pemeliharaan
-                    terjadwal (Fail-Closed). Anda tetap dapat menggunakan fitur
-                    Uji Coba 10 Soal Diagnostik tanpa login.
+                    Koneksi masuk Google sedang dalam pemeliharaan terjadwal.
+                    Anda tetap dapat menggunakan fitur Uji Coba 10 Soal
+                    Diagnostik tanpa login.
                   </p>
                 </div>
               </div>
             )}
 
-            <form
-              className="secure-login-form"
-              onSubmit={e => {
-                e.preventDefault();
-                setError('');
+            <div className="google-only-auth-body">
+              <p className="google-only-auth-lead">
+                Masuk atau daftar cepat hanya menggunakan akun Gmail Anda.
+                Setelah masuk, akses paket berbayar akan aktif setelah disetujui
+                Admin.
+              </p>
 
-                // Fail-closed in production when Supabase is not configured
-                if (prodMode && (!configured || !supabase)) {
-                  setError(
-                    'Layanan autentikasi sedang dalam pemeliharaan sistem. Silakan gunakan fitur Uji Coba 10 Soal Diagnostik atau coba beberapa saat lagi.'
-                  );
-                  return;
-                }
-
-                // 0. Proteksi Anti-Brute Force / Rate Limiting Sisi Klien
-                const nowMs = Date.now();
-                if (loginLockedUntil > nowMs) {
-                  const waitSec = Math.ceil((loginLockedUntil - nowMs) / 1000);
-                  setError(
-                    `Terlalu banyak percobaan gagal. Demi keamanan akun, tunggu ${waitSec} detik lagi.`
-                  );
-                  return;
-                }
-
-                const cleanIdentifier = email.trim();
-                const cleanCode = password.trim();
-
-                if (!isValidLoginIdentifier(cleanIdentifier)) {
-                  setError(
-                    'Wajib masuk menggunakan Email atau Nomor HP/WA yang terdaftar beserta Kode Masuk yang sudah diaktivasi Admin.'
-                  );
-                  return;
-                }
-                if (cleanCode.length < 6) {
-                  setError(
-                    'Masukkan Kode Masuk yang sudah diaktivasi oleh Admin.'
-                  );
-                  return;
-                }
-
-                if (!prodMode) {
-                  // 1. Cek autentikasi wajib Email/No. HP + Kode Masuk yang sudah diaktivasi Admin
-                  const matchedLocal = authenticateLocalUser(
-                    cleanIdentifier,
-                    cleanCode
-                  );
-                  if (matchedLocal) {
-                    setFailedLoginCount(0);
-                    setLoginLockedUntil(0);
-                    setLocalRole(matchedLocal.role);
-                    setActiveUser(matchedLocal);
-                    setParticipant(getParticipantProfile());
-                    setLogin(false);
-                    setPassword('');
-                    setShowPassword(false);
-                    if (matchedLocal.role === 'admin') {
-                      setPage('admin');
-                    } else if (selectedLocalPkg) {
-                      setPendingPackage(selectedLocalPkg);
-                    } else {
-                      setPage('home');
-                    }
-                    return;
-                  }
-
-                  // 2. Cek apakah order sudah masuk namun belum disetujui/diaktivasi Admin
-                  if (isPendingApprovalUser(cleanIdentifier)) {
+              <button
+                type="button"
+                autoFocus
+                className="google-oauth-btn"
+                data-testid="google-oauth-login-btn"
+                disabled={busy || (prodMode && (!configured || !supabase))}
+                onClick={() => {
+                  setError('');
+                  setAuthMessage('');
+                  if (prodMode && (!configured || !supabase)) {
                     setError(
-                      'Akun Anda belum diaktivasi Admin. Pastikan bukti pembayaran sudah dikirim via WhatsApp untuk mendapatkan kode masuk.'
+                      'Layanan masuk Google sedang dalam pemeliharaan sistem. Silakan gunakan fitur Uji Coba 10 Soal Diagnostik atau coba beberapa saat lagi.'
                     );
                     return;
                   }
-
-                  // 3. Jika tidak cocok di lokal dan Supabase tidak dikonfigurasi (atau akun sandbox @siapasn.local), catat percobaan & beri pesan aman
-                  const isLocalSandboxAccount = /@siapasn\.local$/i.test(cleanIdentifier);
-                  if (!configured || !supabase || isLocalSandboxAccount) {
-                    const nextFail = failedLoginCount + 1;
-                    setFailedLoginCount(nextFail);
-                    if (nextFail >= 5) {
-                      setLoginLockedUntil(Date.now() + 15000);
-                      setError(
-                        '5x percobaan kode tidak sesuai. Akses dikunci sementara selama 15 detik demi keamanan.'
-                      );
-                    } else {
-                      setError(
-                        'Email/No. HP atau Kode Masuk belum sesuai, atau akun belum diaktivasi Admin.'
-                      );
+                  if (!configured || !supabase) {
+                    setError(
+                      'Login Google belum terhubung di lingkungan ini. Ikuti panduan pengaturan Google OAuth & Supabase untuk mengaktifkannya.'
+                    );
+                    return;
+                  }
+                  const inIframe = (() => {
+                    try {
+                      return window.self !== window.top;
+                    } catch {
+                      return true;
                     }
-                    return;
-                  }
-                }
-
-                run(async () => {
-                  if (!supabase) {
-                    throw new Error(
-                      'Layanan autentikasi sedang dalam pemeliharaan sistem.'
-                    );
-                  }
-                  if (location.pathname === '/reset-password' && session) {
-                    const { error: e } = await supabase.auth.updateUser({
-                      password: cleanCode
-                    });
-                    if (e) throw e;
-                    setAuthMessage(
-                      'Password diperbarui. Anda dapat kembali masuk.'
+                  })();
+                  if (inIframe) {
+                    setError(
+                      'Browser memblokir halaman masuk Google di dalam pratinjau tersemat (iframe). Silakan buka aplikasi langsung di tab browser baru atau pada domain utama HTTPS Anda.'
                     );
                     return;
                   }
-                  if (authMode === 'recover') {
-                    return;
-                  }
-                  const { accessToken, deviceStatus } =
-                    await signInWithServerGuard(cleanIdentifier, cleanCode);
-                  const latestSession = (await supabase.auth.getSession()).data.session;
-                  if (latestSession) {
-                    setSession(latestSession);
-                  }
-                  const verifiedProfile = await api<ServerProfile>(
-                    'profile',
-                    {},
-                    { accessToken }
-                  );
-                  setProfile(verifiedProfile);
-                  if (verifiedProfile.enabled && verifiedProfile.role === 'participant') {
-                    setActiveUser({
-                      id: latestSession?.user?.id || 'srv-member',
-                      name:
-                        verifiedProfile.full_name ||
-                        verifiedProfile.email ||
-                        cleanIdentifier,
-                      email: verifiedProfile.email || cleanIdentifier,
-                      whatsapp: verifiedProfile.whatsapp || '',
-                      role: 'participant',
-                      packageId: verifiedProfile.package_id || '',
-                      packageTitle: verifiedProfile.package_title || '',
-                      loginCode: '',
-                      enabled: true,
-                      approvedAt:
-                        verifiedProfile.approved_at || new Date().toISOString()
-                    });
-                  }
-                  setFailedLoginCount(0);
-                  setLoginLockedUntil(0);
-                  setLogin(false);
-                  setPassword('');
-                  setShowPassword(false);
-                  if (
-                    deviceStatus &&
-                    !deviceStatus.unlimited &&
-                    deviceStatus.switched
-                  ) {
-                    const prevDev =
-                      deviceStatus.previous_device_label || 'perangkat sebelumnya';
-                    const rem = deviceStatus.remaining_switches ?? 0;
-                    const lim = deviceStatus.switch_limit ?? 3;
-                    setConfirmNotice(
-                      `Akun masuk dari perangkat baru (sesi di ${prevDev} otomatis keluar). Sisa kuota pindah 30 hari: ${rem}/${lim}x.`
-                    );
-                  }
-                  if (verifiedProfile.enabled) {
-                    if (verifiedProfile.role !== 'participant') {
-                      setPage('admin');
-                    } else if (selectedLocalPkg) {
-                      setPendingPackage(selectedLocalPkg);
-                    } else {
-                      setPage('home');
-                    }
-                  }
-                });
-              }}
-            >
-              {authMode === 'login' ? (
-                <>
-                  <div className="secure-input-group">
-                    <label
-                      htmlFor="login-identifier-input"
-                      className="secure-input-label"
-                    >
-                      Email / Nomor WA
-                    </label>
-                    <div className="secure-input-box">
-                      <User size={16} className="secure-input-icon" />
-                      <input
-                        id="login-identifier-input"
-                        autoFocus
-                        type="text"
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder="nama@email.com atau 0812xxxxxxxx"
-                        required
-                        disabled={prodMode && !configured}
-                        value={email}
-                        onChange={e => setEmail(e.target.value)}
-                      />
-                    </div>
-                  </div>
+                  void run(async () => {
+                    await signInWithGoogleOAuth();
+                  });
+                }}
+              >
+                <span className="google-oauth-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24">
+                    <path
+                      fill="#4285F4"
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                    />
+                  </svg>
+                </span>
+                <span>
+                  {busy
+                    ? 'Menghubungkan ke Google…'
+                    : 'Lanjutkan dengan Google'}
+                </span>
+              </button>
 
-                  <div className="secure-input-group">
-                    <div className="secure-label-row">
-                      <label
-                        htmlFor="login-code-input"
-                        className="secure-input-label"
-                      >
-                        Kode / Password
-                      </label>
-                      <button
-                        type="button"
-                        className="clean-forgot-code-btn"
-                        aria-label="Lupa kode / password?"
-                        onClick={() => {
-                          const typed = email.trim();
-                          if (/^(\+?62|08)\d{6,}$/.test(typed.replace(/[\s-]/g, '')) && !recoverWa) {
-                            setRecoverWa(typed);
-                          }
-                          setAuthMode('recover');
-                          setAuthMessage('');
-                          setError('');
-                        }}
-                      >
-                        Lupa kode?
-                      </button>
-                    </div>
-                    <div className="secure-input-box">
-                      <KeyRound size={16} className="secure-input-icon" />
-                      <input
-                        id="login-code-input"
-                        type={showPassword ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        spellCheck={false}
-                        placeholder="Masukkan kode masuk Anda"
-                        required
-                        minLength={6}
-                        disabled={prodMode && !configured}
-                        value={password}
-                        onChange={e => setPassword(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="secure-eye-toggle"
-                        aria-label={
-                          showPassword
-                            ? 'Sembunyikan kode masuk'
-                            : 'Tampilkan kode masuk'
-                        }
-                        onClick={() => setShowPassword(prev => !prev)}
-                      >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn wide secure-submit-btn"
-                    disabled={
-                      busy ||
-                      (prodMode && !configured) ||
-                      (!configured && (!email.trim() || !password.trim()))
-                    }
-                  >
-                    <Lock size={15} />
-                    <span>
-                      {busy
-                        ? 'Memverifikasi Akses…'
-                        : location.pathname === '/reset-password' && session
-                          ? 'Simpan password'
-                          : 'Masuk ke ruang belajar'}
-                    </span>
-                  </button>
-                </>
-              ) : (
-                (() => {
-                  const rawAdminWa = (
-                    import.meta.env.VITE_ADMIN_WHATSAPP ||
-                    publicContent.whatsappAdmin ||
-                    promo.whatsappNumber ||
-                    '6285111581115'
-                  ).replace(/\D/g, '');
-                  const normalizedAdminWa = rawAdminWa.startsWith('0')
-                    ? `62${rawAdminWa.slice(1)}`
-                    : rawAdminWa || '6285111581115';
-                  const cleanName = recoverName.trim();
-                  const cleanWa = recoverWa.trim();
-                  const canOpenWa =
-                    cleanName.length >= 2 &&
-                    cleanWa.replace(/\D/g, '').length >= 8;
-                  const waMessage = [
-                    'Halo Admin CAT Siap ASN,',
-                    'Saya lupa kode masuk akun saya. Mohon bantuan pengecekan / kirim ulang kode:',
-                    `Nama: ${cleanName}`,
-                    `No. WA: ${cleanWa}`
-                  ].join('\n');
-                  const waHref = `https://wa.me/${normalizedAdminWa}?text=${encodeURIComponent(waMessage)}`;
-
-                  return (
-                    <>
-                      <div className="secure-input-group">
-                        <label
-                          htmlFor="recover-name-input"
-                          className="secure-input-label"
-                        >
-                          Nama Lengkap
-                        </label>
-                        <div className="secure-input-box">
-                          <User size={16} className="secure-input-icon" />
-                          <input
-                            id="recover-name-input"
-                            autoFocus
-                            type="text"
-                            autoComplete="name"
-                            placeholder="Nama sesuai pendaftaran"
-                            value={recoverName}
-                            onChange={e => setRecoverName(e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="secure-input-group">
-                        <label
-                          htmlFor="recover-wa-input"
-                          className="secure-input-label"
-                        >
-                          Nomor WhatsApp Terdaftar
-                        </label>
-                        <div className="secure-input-box">
-                          <Phone size={16} className="secure-input-icon" />
-                          <input
-                            id="recover-wa-input"
-                            type="tel"
-                            autoComplete="tel"
-                            placeholder="0812xxxxxxxx"
-                            value={recoverWa}
-                            onChange={e => setRecoverWa(e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      {canOpenWa ? (
-                        <a
-                          href={waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn wide secure-submit-btn recover-wa-btn"
-                          data-testid="forgot-code-wa-link"
-                        >
-                          <MessageCircle size={16} />
-                          <span>Hubungi Admin via WhatsApp</span>
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn wide secure-submit-btn"
-                          disabled
-                          data-testid="forgot-code-wa-disabled"
-                        >
-                          <MessageCircle size={16} />
-                          <span>Isi Nama &amp; No. WA untuk Chat Admin</span>
-                        </button>
-                      )}
-
-                      <div className="recover-back-row">
-                        <button
-                          type="button"
-                          className="clean-forgot-code-btn"
-                          aria-label="Kembali ke login"
-                          onClick={() => {
-                            setAuthMode('login');
-                            setAuthMessage('');
-                            setError('');
-                          }}
-                        >
-                          ← Kembali ke form masuk
-                        </button>
-                      </div>
-                    </>
-                  );
-                })()
-              )}
-            </form>
+              <p className="google-only-auth-hint">
+                Satu tombol untuk <strong>Daftar &amp; Masuk</strong> dengan
+                Gmail resmi.
+              </p>
+            </div>
 
             {authMessage && <p role="status">{authMessage}</p>}
             {error && (
@@ -3980,7 +3785,7 @@ export default function App() {
                         ? `62${raw.slice(1)}`
                         : raw || '6285111581115';
                     })()}?text=${encodeURIComponent(
-                      `Halo Admin CAT Siap ASN,\nKuota pindah perangkat (3x/30 hari) pada akun saya (${email.trim() || '-'}) sudah habis. Mohon bantuan Reset Perangkat agar saya bisa masuk kembali.`
+                      `Halo Admin CAT Siap ASN,\nKuota pindah perangkat (3x/30 hari) pada akun Google saya (${session?.user.email || '-'}) sudah habis. Mohon bantuan Reset Perangkat agar saya bisa masuk kembali.`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -3996,7 +3801,7 @@ export default function App() {
 
             {/* Kotak Penawaran & Tombol Dapatkan Paket di dalam Modal Login */}
             <div className="login-buy-callout clean-login-buy">
-              <small className="login-buy-kicker">Belum punya Kode Masuk?</small>
+              <small className="login-buy-kicker">Belum memilih paket belajar?</small>
               <button
                 type="button"
                 className="btn gold shimmer-btn login-vip-cta-btn"
@@ -4026,6 +3831,12 @@ export default function App() {
           promo={promo}
           salesPackages={salesPackages}
           initialPackageId={qrisInitialPackageId}
+          initialBuyerName={
+            profile?.full_name ||
+            (session?.user.user_metadata?.full_name as string) ||
+            ''
+          }
+          initialBuyerEmail={profile?.email || session?.user.email || ''}
           onClose={() => setShowQris(false)}
           onOpenLogin={() => {
             setShowQris(false);

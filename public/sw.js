@@ -6,7 +6,7 @@
 // 3. NEVER cache or intercept Supabase/API/auth/cross-origin requests.
 // 4. Preserve /favicon.ico, manifest, and hashed /assets/* with clean legacy cache purge.
 
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const SHELL_CACHE = `cat-app-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `cat-app-assets-${CACHE_VERSION}`;
 const STATIC_CACHE = `cat-app-static-${CACHE_VERSION}`;
@@ -60,6 +60,8 @@ self.addEventListener('activate', event => {
 
 function isBypassedUrl(url) {
   if (url.origin !== self.location.origin) return true;
+  if (url.searchParams.has('__aistudio_auth_token')) return true;
+  if (/(^|\.)(ais-dev-|ais-pre-).*\.run\.app$/i.test(url.hostname)) return true;
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/functions/') ||

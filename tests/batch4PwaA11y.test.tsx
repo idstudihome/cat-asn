@@ -120,9 +120,9 @@ describe('Batch 4 — PWA Manifest, Icons, Cloudflare-Safe SW & WCAG 2.2 AA', ()
     expect(headers).toContain('Cache-Control: no-cache');
 
     const html = readFileSync('index.html', 'utf8');
-    expect(html).toContain('href="/apple-touch-icon.png"');
-    expect(html).toContain('href="/favicon.ico"');
-    expect(html).toContain('href="/manifest.webmanifest"');
+    expect(html).toMatch(/href="\/apple-touch-icon\.png(\?v=[^"]+)?"/);
+    expect(html).toMatch(/href="\/favicon\.ico(\?v=[^"]+)?"/);
+    expect(html).toMatch(/href="\/manifest\.webmanifest(\?v=[^"]+)?"/);
     expect(html).toContain('name="apple-mobile-web-app-capable"');
     expect(html).toContain('name="mobile-web-app-capable"');
   });

@@ -71,6 +71,7 @@ import {
 } from './data/memberPracticeBanks';
 import {
   approveOrder,
+  buildCustomerGoogleApprovalWaUrl,
   buildCustomerWhatsAppApprovalUrl,
   createOrder,
   DEFAULT_PROMO_CONFIG_2027,
@@ -83,6 +84,7 @@ import {
   getDeletedAdminQuestionCodes,
   getLocalHistory,
   getManagedUsers,
+  toggleManagedUserEnabled,
   getOrders,
   getPromoConfig,
   getPublicContent,
@@ -1037,6 +1039,15 @@ export default function Admin({
       const key = (u.email || '').trim().toLowerCase();
       if (key && !userByEmail.has(key)) userByEmail.set(key, u);
     });
+    const approvedPkgIdsByEmail = new Map<string, Set<string>>();
+    orders.forEach(o => {
+      if (o.status !== 'approved') return;
+      const key = (o.buyerEmail || '').trim().toLowerCase();
+      if (!key) return;
+      const set = approvedPkgIdsByEmail.get(key) || new Set<string>();
+      if (o.packageId) set.add(o.packageId);
+      approvedPkgIdsByEmail.set(key, set);
+    });
     const matchedUserIds = new Set<string>();
     const combined: {
       rowKey: string;
@@ -1046,6 +1057,7 @@ export default function Admin({
       email: string;
       whatsapp: string;
       packageTitle: string;
+      ownedPackageCount: number;
       amount: number | null;
       status: 'pending' | 'approved' | 'rejected' | 'active' | 'disabled' | 'admin';
       loginCode: string;
@@ -1055,6 +1067,29 @@ export default function Admin({
       const emailKey = (ord.buyerEmail || '').trim().toLowerCase();
       const matchedUser = emailKey ? userByEmail.get(emailKey) || null : null;
       if (matchedUser) matchedUserIds.add(matchedUser.id);
+      const ownedSet = new Set<string>([
+        ...(matchedUser?.ownedPackageIds || []),
+        ...Array.from(approvedPkgIdsByEmail.get(emailKey) || [])
+      ]);
+      // Jika order sudah disetujui tetapi Admin menonaktifkan akun secara manual,
+      // tampilkan status 'disabled' secara akurat agar Admin tidak terkecoh.
+      const resolvedStatus:
+        | 'pending'
+        | 'approved'
+        | 'rejected'
+        | 'active'
+        | 'disabled'
+        | 'admin' =
+        ord.status === 'pending'
+          ? 'pending'
+          : ord.status === 'rejected'
+            ? 'rejected'
+            : matchedUser?.role === 'admin'
+              ? 'admin'
+              : matchedUser && !matchedUser.enabled
+                ? 'disabled'
+                : 'approved';
+
       combined.push({
         rowKey: `ord-${ord.id}`,
         order: ord,
@@ -1063,19 +1098,21 @@ export default function Admin({
         email: ord.buyerEmail || matchedUser?.email || '—',
         whatsapp: ord.buyerWhatsapp || matchedUser?.whatsapp || '',
         packageTitle: ord.packageTitle || matchedUser?.packageTitle || '—',
+        ownedPackageCount: ownedSet.size,
         amount: ord.amount,
-        status:
-          ord.status === 'pending'
-            ? 'pending'
-            : ord.status === 'rejected'
-              ? 'rejected'
-              : 'approved',
+        status: resolvedStatus,
         loginCode: ord.loginCode || matchedUser?.loginCode || ''
       });
     });
 
     managedUsers.forEach(u => {
       if (matchedUserIds.has(u.id)) return;
+      const emailKey = (u.email || '').trim().toLowerCase();
+      const ownedSet = new Set<string>([
+        ...(u.ownedPackageIds || []),
+        ...(u.packageId && u.enabled ? [u.packageId] : []),
+        ...Array.from(approvedPkgIdsByEmail.get(emailKey) || [])
+      ]);
       combined.push({
         rowKey: `usr-${u.id}`,
         order: null,
@@ -1084,6 +1121,7 @@ export default function Admin({
         email: u.email,
         whatsapp: u.whatsapp || '',
         packageTitle: u.packageTitle,
+        ownedPackageCount: ownedSet.size,
         amount: null,
         status:
           u.role === 'admin' ? 'admin' : u.enabled ? 'active' : 'disabled',
@@ -1200,10 +1238,12 @@ export default function Admin({
           buyerEmail: res.order.buyerEmail,
           buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
           packageTitle: res.order.packageTitle,
-          loginCode: res.order.loginCode
+          loginCode: res.order.loginCode || ''
         });
         setNote(
-          `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI di server. Kode Masuk 8 Angka: ${res.order.loginCode}`
+          res.order.loginCode
+            ? `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI di server. Kode Masuk: ${res.order.loginCode}`
+            : `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Peserta dapat langsung masuk via tombol Google menggunakan Gmail tersebut.`
         );
       });
       return;
@@ -1219,17 +1259,24 @@ export default function Admin({
       loginCode: res.order.loginCode
     });
     setNote(
-      `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Kode Masuk 8 Angka otomatis dibuat: ${res.order.loginCode}`
+      `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Akses paket telah aktif.`
     );
   }
 
   function handleRejectOrder(orderId: string) {
     if (useRemoteAdminApi) {
       void task(async () => {
-        await api('admin_reject_order', { order_id: orderId });
+        const res = await api<{ ok?: boolean; kept_active?: boolean }>(
+          'admin_reject_order',
+          { order_id: orderId }
+        );
         await syncOrdersAndUsers(true);
         setLastApprovedCode(null);
-        setNote(`Order #${orderId} telah DITOLAK & akses peserta dinonaktifkan.`);
+        setNote(
+          res?.kept_active
+            ? `Order #${orderId} DITOLAK. Paket lain yang sudah disetujui tetap aktif untuk peserta ini.`
+            : `Order #${orderId} telah DITOLAK & akses peserta dinonaktifkan.`
+        );
       });
       return;
     }
@@ -1237,7 +1284,11 @@ export default function Admin({
     setOrders(res.orders);
     setManagedUsers(res.users);
     setLastApprovedCode(null);
-    setNote(`Order #${orderId} telah DITOLAK.`);
+    setNote(
+      res.keptActive
+        ? `Order #${orderId} DITOLAK. Paket lain yang sudah disetujui tetap aktif untuk peserta ini.`
+        : `Order #${orderId} telah DITOLAK & akses peserta dinonaktifkan.`
+    );
   }
 
   function handleCreateManualOrder(e: React.FormEvent) {
@@ -1264,13 +1315,15 @@ export default function Admin({
           buyerEmail: res.order.buyerEmail,
           buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
           packageTitle: res.order.packageTitle,
-          loginCode: res.order.loginCode
+          loginCode: res.order.loginCode || ''
         });
         setManualBuyerName('');
         setManualBuyerEmail('');
         setManualBuyerWhatsapp('');
         setNote(
-          `Peserta ${res.order.buyerName} ditambahkan & diaktifkan di server dengan Kode Masuk 8 Angka: ${res.order.loginCode}`
+          res.order.loginCode
+            ? `Peserta ${res.order.buyerName} ditambahkan & diaktifkan di server dengan Kode Masuk: ${res.order.loginCode}`
+            : `Peserta ${res.order.buyerName} (${res.order.buyerEmail}) ditambahkan & diaktifkan di server. Peserta dapat masuk langsung via tombol Google.`
         );
       });
       return;
@@ -2013,7 +2066,15 @@ export default function Admin({
             >
               <div className="generated-code-info">
                 <span className="eyebrow">
-                  <KeyRound size={14} /> KODE MASUK 8 ANGKA BERHASIL DIBUAT
+                  {lastApprovedCode.loginCode ? (
+                    <>
+                      <KeyRound size={14} /> AKUN &amp; KODE MASUK AKTIF
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 size={14} /> AKSES GMAIL DISETUJUI
+                    </>
+                  )}
                 </span>
                 <h3>
                   Akun {lastApprovedCode.buyerName} ({lastApprovedCode.buyerEmail}
@@ -2025,31 +2086,46 @@ export default function Admin({
                 </p>
               </div>
               <div className="generated-code-actions-wrap">
-                <div className="generated-code-box">
-                  <code data-testid="auto-generated-code">
-                    {lastApprovedCode.loginCode}
-                  </code>
-                  <button
-                    type="button"
-                    className="btn gold small"
-                    onClick={() =>
-                      handleCopyLoginCode(lastApprovedCode.loginCode)
-                    }
-                  >
-                    <Copy size={14} />{' '}
-                    {copiedCode === lastApprovedCode.loginCode
-                      ? 'Tersalin!'
-                      : 'Salin Kode'}
-                  </button>
-                </div>
+                {lastApprovedCode.loginCode ? (
+                  <div className="generated-code-box">
+                    <code data-testid="auto-generated-code">
+                      {lastApprovedCode.loginCode}
+                    </code>
+                    <button
+                      type="button"
+                      className="btn gold small"
+                      onClick={() =>
+                        handleCopyLoginCode(lastApprovedCode.loginCode)
+                      }
+                    >
+                      <Copy size={14} />{' '}
+                      {copiedCode === lastApprovedCode.loginCode
+                        ? 'Tersalin!'
+                        : 'Salin Kode'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="generated-code-box">
+                    <span data-testid="auto-generated-code">Login via Google</span>
+                  </div>
+                )}
                 <a
-                  href={buildCustomerWhatsAppApprovalUrl({
-                    customerName: lastApprovedCode.buyerName,
-                    customerEmail: lastApprovedCode.buyerEmail,
-                    customerWhatsapp: lastApprovedCode.buyerWhatsapp,
-                    packageTitle: lastApprovedCode.packageTitle,
-                    loginCode: lastApprovedCode.loginCode
-                  })}
+                  href={
+                    lastApprovedCode.loginCode
+                      ? buildCustomerWhatsAppApprovalUrl({
+                          customerName: lastApprovedCode.buyerName,
+                          customerEmail: lastApprovedCode.buyerEmail,
+                          customerWhatsapp: lastApprovedCode.buyerWhatsapp,
+                          packageTitle: lastApprovedCode.packageTitle,
+                          loginCode: lastApprovedCode.loginCode
+                        })
+                      : buildCustomerGoogleApprovalWaUrl({
+                          customerName: lastApprovedCode.buyerName,
+                          customerEmail: lastApprovedCode.buyerEmail,
+                          customerWhatsapp: lastApprovedCode.buyerWhatsapp,
+                          packageTitle: lastApprovedCode.packageTitle
+                        })
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn wa-confirm-btn small"
@@ -2243,7 +2319,15 @@ export default function Admin({
                           </td>
                           <td data-label="Paket">
                             <div className="admin-u-package">
-                              <span>{row.packageTitle}</span>
+                              <span>
+                                {row.packageTitle}
+                                {row.ownedPackageCount > 1 && (
+                                  <small className="admin-u-pkg-count">
+                                    {' '}
+                                    (+{row.ownedPackageCount - 1} paket lain)
+                                  </small>
+                                )}
+                              </span>
                               {row.amount !== null && (
                                 <strong className="tabular-num">
                                   {formatRupiah(row.amount)}
@@ -2278,7 +2362,7 @@ export default function Admin({
                                 className="admin-code-placeholder"
                                 data-testid="user-login-code"
                               >
-                                Hash Aman
+                                Google / Gmail
                               </span>
                             ) : (
                               <span className="admin-code-placeholder">—</span>
@@ -2354,18 +2438,26 @@ export default function Admin({
                                   </button>
                                 ))}
 
-                              {row.loginCode &&
-                                (row.status === 'approved' ||
-                                  row.status === 'active' ||
-                                  row.status === 'admin') && (
+                              {(row.status === 'approved' ||
+                                row.status === 'active' ||
+                                row.status === 'admin') && (
                                   <a
-                                    href={buildCustomerWhatsAppApprovalUrl({
-                                      customerName: row.name,
-                                      customerEmail: row.email,
-                                      customerWhatsapp: row.whatsapp || '081234567890',
-                                      packageTitle: row.packageTitle,
-                                      loginCode: row.loginCode
-                                    })}
+                                    href={
+                                      row.loginCode
+                                        ? buildCustomerWhatsAppApprovalUrl({
+                                            customerName: row.name,
+                                            customerEmail: row.email,
+                                            customerWhatsapp: row.whatsapp || '081234567890',
+                                            packageTitle: row.packageTitle,
+                                            loginCode: row.loginCode
+                                          })
+                                        : buildCustomerGoogleApprovalWaUrl({
+                                            customerName: row.name,
+                                            customerEmail: row.email,
+                                            customerWhatsapp: row.whatsapp || '081234567890',
+                                            packageTitle: row.packageTitle
+                                          })
+                                    }
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="btn wa-confirm-btn small admin-wa-btn"
@@ -2468,12 +2560,12 @@ export default function Admin({
                                         });
                                         return;
                                       }
-                                      const next = managedUsers.map(item =>
-                                        item.id === u.id
-                                          ? { ...item, enabled: !item.enabled }
-                                          : item
+                                      setManagedUsers(
+                                        toggleManagedUserEnabled(u.id, !u.enabled)
                                       );
-                                      setManagedUsers(saveManagedUsers(next));
+                                      setNote(
+                                        `Status akun ${u.name} diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
+                                      );
                                     }}
                                   >
                                     {u.enabled ? 'Nonaktif' : 'Aktifkan'}

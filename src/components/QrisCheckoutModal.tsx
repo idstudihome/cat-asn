@@ -26,6 +26,8 @@ type QrisCheckoutModalProps = {
   promo: PromoConfig2027;
   salesPackages: SalesPackage2027[];
   initialPackageId?: string;
+  initialBuyerName?: string;
+  initialBuyerEmail?: string;
   singlePackageMode?: boolean;
   onClose: () => void;
   onOpenLogin: () => void;
@@ -48,6 +50,8 @@ export default function QrisCheckoutModal({
   promo,
   salesPackages,
   initialPackageId,
+  initialBuyerName = '',
+  initialBuyerEmail = '',
   singlePackageMode = true,
   onClose,
   onOpenLogin,
@@ -61,8 +65,8 @@ export default function QrisCheckoutModal({
       salesPackages[0]?.id ||
       'paket-pppk-guru-bidang'
   );
-  const [buyerName, setBuyerName] = useState('');
-  const [buyerEmail, setBuyerEmail] = useState('');
+  const [buyerName, setBuyerName] = useState(initialBuyerName);
+  const [buyerEmail, setBuyerEmail] = useState(initialBuyerEmail);
   const [buyerWhatsapp, setBuyerWhatsapp] = useState('');
   const [formError, setFormError] = useState('');
   const [copied, setCopied] = useState(false);

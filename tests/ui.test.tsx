@@ -3,6 +3,7 @@ import { afterEach, describe, it, expect } from 'vitest';
 import React from 'react';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import App from '../src/App';
+import { authenticateLocalUser } from '../src/engine/localCatStorage';
 
 afterEach(() => {
   cleanup();
@@ -168,7 +169,7 @@ describe('Kerapian UI dan aksesibilitas', () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
-  it('modal login bersih hanya berisi email/WA, kode masuk, promo, dan lupa kode, serta terkunci saat kosong', () => {
+  it('modal login bersih hanya berisi tombol Google (Daftar & Masuk) dan promo, tanpa input password/kode', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
     expect(screen.queryByText(/Koneksi belum dikonfigurasi/)).toBeNull();
@@ -181,26 +182,14 @@ describe('Kerapian UI dan aksesibilitas', () => {
         /Data sesi terproteksi dan tidak memerlukan kredensial akun SSCASN BKN Anda\./
       )
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Lupa kode / password?' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /Dapatkan Promo!/ }).length).toBeGreaterThan(0);
-    const submit = screen.getByRole('button', { name: /Masuk ke ruang belajar/ }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
 
-    // Klik Lupa kode? -> wajib menampilkan input Nama & No. WA + tautan WA Admin
-    fireEvent.click(screen.getByRole('button', { name: 'Lupa kode / password?' }));
-    expect(screen.getByTestId('forgot-code-wa-disabled')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Nama Lengkap'), {
-      target: { value: 'Rina Kusuma' }
-    });
-    fireEvent.change(screen.getByLabelText('Nomor WhatsApp Terdaftar'), {
-      target: { value: '081234567890' }
-    });
-    const waLink = screen.getByTestId('forgot-code-wa-link') as HTMLAnchorElement;
-    expect(waLink.href).toMatch(/^https:\/\/wa\.me\/62\d+\?text=/);
-    const decoded = decodeURIComponent(waLink.href);
-    expect(decoded).toContain('Nama: Rina Kusuma');
-    expect(decoded).toContain('No. WA: 081234567890');
-    expect(waLink.getAttribute('rel')).toBe('noopener noreferrer');
+    // Hanya tombol Google (tidak ada input Email/WA, password/kode, atau tombol lupa kode)
+    expect(screen.getByTestId('google-oauth-login-btn')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Lanjutkan dengan Google/ })).toBeTruthy();
+    expect(document.querySelector('#login-identifier-input')).toBeNull();
+    expect(document.querySelector('#login-code-input')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Lupa kode / password?' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Dapatkan Promo!/ }).length).toBeGreaterThan(0);
   });
 });
 
@@ -299,11 +288,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(lockedCards.length).toBeGreaterThan(0);
     expect(lockedCards[0].textContent).toContain('Bedah penalaran konstitusi & jebakan opsi');
 
-    // Klik tombol Masuk untuk membuka modal Login (pastikan kolom login kosong), lalu klik tombol Dapatkan Promo! di dalam dialog
+    // Klik tombol Masuk untuk membuka modal Login (hanya tombol Google), lalu klik tombol Dapatkan Promo! di dalam dialog
     fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
     const loginDialog = screen.getByRole('dialog');
-    expect((screen.getByLabelText(/Email \/ Nomor WA/i) as HTMLInputElement).value).toBe('');
-    expect((screen.getByLabelText(/^Kode \/ Password$/i) as HTMLInputElement).value).toBe('');
+    expect(within(loginDialog).getByTestId('google-oauth-login-btn')).toBeTruthy();
     const loginPromoBox = loginDialog.querySelector('.clean-login-buy');
     expect(loginPromoBox?.textContent || '').not.toMatch(/Rp\s*\d/);
     const buyInLoginBtn = Array.from(loginDialog.querySelectorAll('button')).find(btn =>
@@ -330,15 +318,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(confirmAdminWa.href).toMatch(/^https:\/\/wa\.me\/62\d+\?text=/);
     expect(decodeURIComponent(confirmAdminWa.href)).toContain('SKD CPNS 2026/2027');
 
-    // Klik "Sudah Punya Kode" lalu masuk wajib menggunakan Email/No. HP & Kode yang sudah diaktivasi Admin
-    fireEvent.click(screen.getByRole('button', { name: /^Sudah Punya Kode$/ }));
-    fireEvent.change(screen.getByLabelText(/Email \/ Nomor WA/i), {
-      target: { value: 'rina.guru@siapasn.local' }
-    });
-    fireEvent.change(screen.getByLabelText(/^Kode \/ Password$/i), {
-      target: { value: 'DEV-GURU-01' }
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Masuk ke ruang belajar/ }));
+    // Simulasikan sesi member terverifikasi (fixture dev-only) setelah login Google disetujui Admin
+    cleanup();
+    expect(authenticateLocalUser('rina.guru@siapasn.local', 'DEV-GURU-01')).toBeTruthy();
+    render(<App />);
     expect(screen.getAllByText('150 Butir').length).toBeGreaterThan(0);
 
     // Pastikan navigasi member hanya 4 menu: Beranda, Latihan, Tryout, Akun
@@ -451,15 +434,15 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(notice).toBeTruthy();
     expect(notice.textContent).toContain('Mohon tunggu konfirmasi admin ya.');
 
-    // Buka kembali popup paket lalu klik "Sudah Punya Kode" untuk menuju 1 Pop-up Login Minimalis
+    // Buka kembali popup paket lalu klik "Sudah Punya Kode" untuk membuka modal Google-only login
     fireEvent.click(document.getElementById('pkg-card-pkg-04')!.querySelector('.pkg6-btn-overlay-primary') as HTMLButtonElement);
     fireEvent.click(screen.getByRole('button', { name: /^Sudah Punya Kode$/ }));
-    // Login Admin sandbox (dev-only fixture) menggunakan kolom login yang sama
-    const loginIdentifier = screen.getByLabelText(/Email \/ Nomor WA/i);
-    const loginCode = screen.getByLabelText(/^Kode \/ Password$/i);
-    fireEvent.change(loginIdentifier, { target: { value: 'admin.demo@siapasn.local' } });
-    fireEvent.change(loginCode, { target: { value: 'DEV-ADMIN-2027' } });
-    fireEvent.click(screen.getByRole('button', { name: /Masuk ke ruang belajar/ }));
+    expect(screen.getByTestId('google-oauth-login-btn')).toBeTruthy();
+
+    // Simulasikan sesi Admin sandbox (dev-only fixture) untuk menguji persetujuan order
+    cleanup();
+    expect(authenticateLocalUser('admin.demo@siapasn.local', 'DEV-ADMIN-2027')).toBeTruthy();
+    render(<App />);
 
     // Tunggu lazy component Admin selesai dimuat, lalu verifikasi tabel Riwayat Order & Kode Masuk setiap user
     const approveBtns = await screen.findAllByRole('button', { name: /Setujui/ });
@@ -525,15 +508,12 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(testiCard.querySelector('.ugc-author-person')?.textContent).toBe('Rina Marlina, S.Pd.');
     expect(testiCard.querySelector('.ugc-author-profession')?.textContent).toContain('PPPK Guru SD');
 
-    // Verifikasi popup login bersih, modern, profesional, dan aman dengan tombol tampilkan/sembunyikan kode
+    // Verifikasi popup login bersih, modern, profesional dengan tombol Google-only
     fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
     expect(document.querySelector('.clean-secure-login-modal')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Masuk' })).toBeTruthy();
-    const pwdInput = screen.getByLabelText(/^Kode \/ Password$/i) as HTMLInputElement;
-    expect(pwdInput.type).toBe('password');
-    const toggleEyeBtn = screen.getByRole('button', { name: /Tampilkan kode masuk/i });
-    fireEvent.click(toggleEyeBtn);
-    expect(pwdInput.type).toBe('text');
+    expect(screen.getByTestId('google-oauth-login-btn')).toBeTruthy();
+    expect(document.querySelector('#login-code-input')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Tutup login' }));
 
     const faqSection = screen.getByTestId('home-faq-section');
@@ -584,11 +564,11 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
       expect(screen.queryByText(/Admin Utama \(ADMIN-2027\)/)).toBeNull();
       expect(screen.queryByRole('button', { name: 'Buka Panel Admin' })).toBeNull();
 
-      // Tombol submit terkunci (fail-closed)
-      const submit = screen.getByRole('button', {
-        name: /Masuk ke ruang belajar/
-      }) as HTMLButtonElement;
-      expect(submit.disabled).toBe(true);
+      // Tombol Google terkunci (fail-closed)
+      const googleBtn = screen.getByTestId(
+        'google-oauth-login-btn'
+      ) as HTMLButtonElement;
+      expect(googleBtn.disabled).toBe(true);
     } finally {
       setProdModeForTesting(null);
     }
@@ -611,15 +591,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     fireEvent.click(screen.getByRole('button', { name: /^Pembayaran/ }));
     fireEvent.click(screen.getByTestId('whatsapp-confirm-link'));
 
-    // 2. Login sebagai Admin -> wajib langsung masuk Dashboard Pengelola (tanpa menu Latihan/Tryout peserta)
-    fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
-    fireEvent.change(screen.getByLabelText(/Email \/ Nomor WA/i), {
-      target: { value: 'admin.demo@siapasn.local' }
-    });
-    fireEvent.change(screen.getByLabelText(/^Kode \/ Password$/i), {
-      target: { value: 'DEV-ADMIN-2027' }
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Masuk ke ruang belajar/ }));
+    // 2. Sesi Admin (dev-only fixture) -> wajib langsung masuk Dashboard Pengelola (tanpa menu Latihan/Tryout peserta)
+    cleanup();
+    expect(authenticateLocalUser('admin.demo@siapasn.local', 'DEV-ADMIN-2027')).toBeTruthy();
+    render(<App />);
 
     expect(await screen.findByText(/Dashboard Pengelola/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Tryout$/ })).toBeNull();
@@ -632,18 +607,13 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     const generatedCode = screen.getByTestId('auto-generated-code').textContent?.trim() || '';
     expect(generatedCode).toMatch(/^\d{8}$/);
 
-    // 3. Keluar dari Dashboard Admin lalu login sebagai Peserta terverifikasi
+    // 3. Keluar dari Dashboard Admin lalu simulasikan sesi Peserta terverifikasi (dev-only fixture)
     const logoutBtn = screen.getAllByRole('button', { name: /Keluar/i })[0];
     fireEvent.click(logoutBtn);
 
-    fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
-    fireEvent.change(screen.getByLabelText(/Email \/ Nomor WA/i), {
-      target: { value: 'dewi.sartika@peserta.id' }
-    });
-    fireEvent.change(screen.getByLabelText(/^Kode \/ Password$/i), {
-      target: { value: generatedCode }
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Masuk ke ruang belajar/ }));
+    cleanup();
+    expect(authenticateLocalUser('dewi.sartika@peserta.id', generatedCode)).toBeTruthy();
+    render(<App />);
 
     // 4. Dashboard Pengguna HANYA menampilkan produk yang sudah diorder & diverifikasi Admin (PPPK Teknis & Operasional)
     expect(await screen.findByText(/Produk Terverifikasi Admin/i)).toBeTruthy();

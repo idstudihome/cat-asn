@@ -49,21 +49,17 @@ function isValidEmail(val: string): boolean {
 async function ensureSupabaseParticipantAuth(
   // deno-lint-ignore no-explicit-any
   adminClient: any,
-  params: { email: string; password: string; fullName: string }
-): Promise<string | null> {
+  params: { email: string; password?: string; fullName: string }
+): Promise<{ userId: string; authProvider: 'google' | 'email'; isExisting: boolean } | null> {
   const cleanEmail = params.email.trim().toLowerCase();
-  const { data: created, error: createErr } =
-    await adminClient.auth.admin.createUser({
-      email: cleanEmail,
-      password: params.password,
-      email_confirm: true,
-      user_metadata: { full_name: params.fullName }
-    });
-  if (!createErr && created?.user?.id) {
-    return created.user.id as string;
-  }
 
-  let existingId: string | null = null;
+  // Cari dulu apakah pengguna sudah terdaftar (misalnya sudah login via Google OAuth)
+  let existingUser: {
+    id: string;
+    email?: string;
+    app_metadata?: { provider?: string; providers?: string[] };
+  } | null = null;
+
   for (let page = 1; page <= 10; page += 1) {
     const { data: listed, error: listErr } =
       await adminClient.auth.admin.listUsers({ page, perPage: 200 });
@@ -73,20 +69,54 @@ async function ensureSupabaseParticipantAuth(
         (u.email || '').toLowerCase() === cleanEmail
     );
     if (match) {
-      existingId = match.id;
+      existingUser = match;
       break;
     }
     if (listed.users.length < 200) break;
   }
 
-  if (existingId) {
-    await adminClient.auth.admin.updateUserById(existingId, {
-      password: params.password,
+  if (existingUser) {
+    const providers = Array.isArray(existingUser.app_metadata?.providers)
+      ? existingUser.app_metadata.providers
+      : [];
+    const isGoogle =
+      existingUser.app_metadata?.provider === 'google' ||
+      providers.includes('google');
+
+    // JANGAN menimpa password / identitas pengguna yang login via Google OAuth!
+    if (!isGoogle && params.password) {
+      await adminClient.auth.admin.updateUserById(existingUser.id, {
+        password: params.password,
+        email_confirm: true,
+        user_metadata: { full_name: params.fullName }
+      });
+    }
+    return {
+      userId: existingUser.id,
+      authProvider: isGoogle ? 'google' : 'email',
+      isExisting: true
+    };
+  }
+
+  // Jika belum pernah login Google, buat akun Auth terkonfirmasi
+  // (ketika pengguna nanti login dengan Gmail yang sama, Supabase akan menautkan identitasnya).
+  const initialPassword =
+    params.password || `${crypto.randomUUID()}-${crypto.randomUUID()}`;
+  const { data: created, error: createErr } =
+    await adminClient.auth.admin.createUser({
+      email: cleanEmail,
+      password: initialPassword,
       email_confirm: true,
       user_metadata: { full_name: params.fullName }
     });
-    return existingId;
+  if (!createErr && created?.user?.id) {
+    return {
+      userId: created.user.id as string,
+      authProvider: 'google',
+      isExisting: false
+    };
   }
+
   return null;
 }
 
@@ -286,6 +316,18 @@ Deno.serve(async (req: Request) => {
         return reply({ error: 'INVALID_REQUEST' }, 422);
       }
 
+      // Opsional: bila pembeli sudah login dengan Google, tautkan user_id terverifikasi ke order
+      let verifiedBuyerUserId: string | null = null;
+      const optAuth = req.headers.get('Authorization')?.replace(/^Bearer /, '');
+      if (optAuth && optAuth.split('.').length === 3) {
+        try {
+          const { data: buyerAuth } = await client.auth.getUser(optAuth);
+          verifiedBuyerUserId = buyerAuth?.user?.id ?? null;
+        } catch {
+          verifiedBuyerUserId = null;
+        }
+      }
+
       const orderId = `ORD-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
 
       const { data: orderData, error: orderErr } = await client.rpc(
@@ -300,7 +342,8 @@ Deno.serve(async (req: Request) => {
             buyerWhatsapp,
             packageId,
             packageTitle,
-            amount
+            amount,
+            user_id: verifiedBuyerUserId
           }
         }
       );
@@ -534,32 +577,112 @@ Deno.serve(async (req: Request) => {
       req,
       body.data as Record<string, unknown>
     );
-    const { error: devCheckErr } = await client.rpc('cat_api', {
-      p_actor: user.id,
-      p_action: 'check_device_session',
-      p_data: {
-        device_id: deviceCtx.deviceId,
-        session_token: deviceCtx.sessionToken
-      }
-    });
-    if (devCheckErr) {
-      const mapped = mapRpcError(devCheckErr.message);
-      if (mapped.code === 'SESSION_REVOKED_OTHER_DEVICE') {
-        return reply(
+
+    // 4.0 Penyelesaian login Google OAuth (mendaftarkan perangkat & mengembalikan profil terverifikasi)
+    if (body.action === 'oauth_complete_login') {
+      const effectiveDeviceId =
+        deviceCtx.deviceId || `web-${crypto.randomUUID().slice(0, 16)}`;
+      const loginSessionToken = crypto.randomUUID();
+
+      // Pastikan baris profil ada dulu (enabled = false untuk user baru)
+      const { data: profileData, error: profErr } = await client.rpc(
+        'cat_orders_rpc',
+        {
+          p_actor: user.id,
+          p_action: 'get_verified_profile',
+          p_data: {}
+        }
+      );
+      if (profErr || !profileData) {
+        const { data: basicProfile, error: basicErr } = await client.rpc(
+          'cat_api',
           {
-            error: 'SESSION_REVOKED_OTHER_DEVICE',
-            message:
-              'Sesi Anda dihentikan karena akun ini baru saja masuk dari perangkat lain.'
-          },
-          401
+            p_actor: user.id,
+            p_action: 'profile',
+            p_data: {}
+          }
         );
+        if (basicErr) return reply({ error: 'SERVER_ERROR' }, 500);
+        return reply({
+          data: {
+            profile: basicProfile,
+            session_token: loginSessionToken,
+            device_status: null
+          }
+        });
       }
-      if (mapped.code !== 'UNKNOWN_ACTION') {
-        return reply({ error: mapped.code }, mapped.status);
+
+      const profObj = profileData as { enabled?: boolean; role?: string };
+      let deviceData: unknown = null;
+
+      // Kunci perangkat tunggal hanya diikat saat akun aktif / admin
+      if (profObj.enabled || profObj.role === 'owner' || profObj.role === 'admin') {
+        const { data: devRes, error: devErr } = await client.rpc('cat_api', {
+          p_actor: user.id,
+          p_action: 'register_device_login',
+          p_data: {
+            device_id: effectiveDeviceId,
+            device_label: deviceCtx.deviceLabel,
+            session_token: loginSessionToken
+          }
+        });
+        if (devErr) {
+          const mapped = mapRpcError(devErr.message);
+          if (mapped.code === 'DEVICE_LIMIT_REACHED') {
+            return reply(
+              {
+                error: 'DEVICE_LIMIT_REACHED',
+                message:
+                  'Kuota pindah perangkat (3x dalam 30 hari) untuk akun ini sudah habis. Silakan hubungi Admin melalui WhatsApp untuk reset perangkat.'
+              },
+              403
+            );
+          }
+          if (mapped.code !== 'UNKNOWN_ACTION') {
+            return reply({ error: mapped.code }, mapped.status);
+          }
+        }
+        deviceData = devRes ?? null;
+      }
+
+      return reply({
+        data: {
+          profile: profileData,
+          session_token: loginSessionToken,
+          device_status: deviceData
+        }
+      });
+    }
+
+    // Cek sesi perangkat tunggal untuk seluruh aksi terproteksi selain pembacaan profil
+    if (body.action !== 'profile') {
+      const { error: devCheckErr } = await client.rpc('cat_api', {
+        p_actor: user.id,
+        p_action: 'check_device_session',
+        p_data: {
+          device_id: deviceCtx.deviceId,
+          session_token: deviceCtx.sessionToken
+        }
+      });
+      if (devCheckErr) {
+        const mapped = mapRpcError(devCheckErr.message);
+        if (mapped.code === 'SESSION_REVOKED_OTHER_DEVICE') {
+          return reply(
+            {
+              error: 'SESSION_REVOKED_OTHER_DEVICE',
+              message:
+                'Sesi Anda dihentikan karena akun ini baru saja masuk dari perangkat lain.'
+            },
+            401
+          );
+        }
+        if (mapped.code !== 'UNKNOWN_ACTION') {
+          return reply({ error: mapped.code }, mapped.status);
+        }
       }
     }
 
-    // 4A. Enhanced profile returning verified_package_ids + package info
+    // 4A. Enhanced profile returning verified_package_ids + pending_orders + package info
     if (body.action === 'profile') {
       const { data: verifiedProfile, error: vpErr } = await client.rpc(
         'cat_orders_rpc',
@@ -622,19 +745,20 @@ Deno.serve(async (req: Request) => {
         buyer_name: string;
         login_code?: string;
       };
-      const code =
-        typeof row.login_code === 'string' && /^\d{8}$/.test(row.login_code)
-          ? row.login_code
-          : generateSecure8DigitCode();
-
-      const authUserId = await ensureSupabaseParticipantAuth(client, {
+      const requireLegacyCode = Boolean(body.data.generate_legacy_code);
+      const authRes = await ensureSupabaseParticipantAuth(client, {
         email: row.buyer_email,
-        password: code,
+        password: requireLegacyCode ? generateSecure8DigitCode() : undefined,
         fullName: row.buyer_name
       });
-      if (!authUserId) {
+      if (!authRes) {
         return reply({ error: 'SERVER_ERROR' }, 500);
       }
+
+      const code =
+        authRes.authProvider === 'google' || !requireLegacyCode
+          ? ''
+          : generateSecure8DigitCode();
 
       const { data: finalized, error: finErr } = await client.rpc(
         'cat_orders_rpc',
@@ -643,8 +767,9 @@ Deno.serve(async (req: Request) => {
           p_action: 'admin_finalize_approve_order',
           p_data: {
             order_id: orderId,
-            user_id: authUserId,
-            login_code: code
+            user_id: authRes.userId,
+            login_code: code,
+            auth_provider: authRes.authProvider
           }
         }
       );
@@ -709,15 +834,13 @@ Deno.serve(async (req: Request) => {
         return reply({ error: mapped.code }, mapped.status);
       }
 
-      const code = generateSecure8DigitCode();
       const orderId = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
-      const authUserId = await ensureSupabaseParticipantAuth(client, {
+      const authRes = await ensureSupabaseParticipantAuth(client, {
         email: buyerEmail,
-        password: code,
         fullName: buyerName
       });
-      if (!authUserId) return reply({ error: 'SERVER_ERROR' }, 500);
+      if (!authRes) return reply({ error: 'SERVER_ERROR' }, 500);
 
       const { data: created, error: createErr } = await client.rpc(
         'cat_orders_rpc',
@@ -726,14 +849,15 @@ Deno.serve(async (req: Request) => {
           p_action: 'admin_finalize_create_member',
           p_data: {
             order_id: orderId,
-            user_id: authUserId,
+            user_id: authRes.userId,
             buyerName,
             buyerEmail,
             buyerWhatsapp,
             packageId,
             packageTitle,
             amount,
-            login_code: code
+            login_code: '',
+            auth_provider: authRes.authProvider
           }
         }
       );

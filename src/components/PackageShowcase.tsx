@@ -27,6 +27,15 @@ export const PROMO_COUNTDOWN_SECONDS = 4 * 3600 + 21 * 60 + 54; // 04:21:54 (157
 const PROMO_DEADLINE_STORAGE_KEY = 'cat_promo_countdown_deadline_v2';
 const CLONE_EDGE_COUNT = 3;
 
+export function getCircularOffset(index: number, activeIndex: number, total: number): number {
+  if (total <= 0) return 0;
+  let offset = index - activeIndex;
+  const half = Math.floor(total / 2);
+  if (offset > half) offset -= total;
+  if (offset < -half) offset += total;
+  return offset;
+}
+
 export function formatPromoCountdown(totalSeconds: number): string {
   const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
   const hrs = Math.floor(safe / 3600);
@@ -136,6 +145,9 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
   const isProgrammaticScrollRef = useRef(false);
   const reducedMotionRef = useRef(false);
   const currentSlotRef = useRef(CLONE_EDGE_COUNT);
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+  const touchSwipedRef = useRef(false);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [detailPkg, setDetailPkg] = useState<SalesPackage2027 | null>(null);
@@ -274,11 +286,19 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
     [getScrollLeftForSlot]
   );
 
-  // Subtle horizontal Deck Scale effect based on distance from track center
+  // Subtle horizontal Deck Scale effect on desktop/tablet only (mobile uses 3D stacked CSS depth)
   const applyDeckScaleEffect = useCallback(() => {
     const container = gridRef.current;
     if (!container || reducedMotionRef.current) return;
     const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+    if (isMobile) {
+      slideRefs.current.forEach(slideEl => {
+        if (!slideEl) return;
+        slideEl.style.removeProperty('--deck-scale');
+        slideEl.style.removeProperty('--deck-opacity');
+      });
+      return;
+    }
     const center = container.scrollLeft + container.clientWidth / 2;
     const halfSpan = Math.max(1, container.clientWidth / 2);
 
@@ -286,17 +306,10 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
       if (!slideEl) return;
       const slideCenter = slideEl.offsetLeft + slideEl.offsetWidth / 2;
       const normDist = Math.min(1.4, Math.abs(slideCenter - center) / halfSpan);
-      if (isMobile) {
-        const scale = Math.max(0.9, 1 - normDist * 0.085);
-        const opacity = Math.max(0.68, 1 - normDist * 0.28);
-        slideEl.style.setProperty('--deck-scale', scale.toFixed(3));
-        slideEl.style.setProperty('--deck-opacity', opacity.toFixed(3));
-      } else {
-        const scale = Math.max(0.945, 1 - Math.max(0, normDist - 0.35) * 0.058);
-        const opacity = Math.max(0.84, 1 - Math.max(0, normDist - 0.45) * 0.16);
-        slideEl.style.setProperty('--deck-scale', scale.toFixed(3));
-        slideEl.style.setProperty('--deck-opacity', opacity.toFixed(3));
-      }
+      const scale = Math.max(0.945, 1 - Math.max(0, normDist - 0.35) * 0.058);
+      const opacity = Math.max(0.84, 1 - Math.max(0, normDist - 0.45) * 0.16);
+      slideEl.style.setProperty('--deck-scale', scale.toFixed(3));
+      slideEl.style.setProperty('--deck-opacity', opacity.toFixed(3));
     });
   }, []);
 
@@ -431,9 +444,10 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
     smoothMoveToSlot(cloneCount + idx, idx);
   }, [highlightedPkgId, packages, cloneCount, smoothMoveToSlot]);
 
-  // Handle manual swipe/scroll syncing + invisible wrap when resting in clone zone
+  // Handle manual swipe/scroll syncing + invisible wrap when resting in clone zone (non-mobile)
   const handleCarouselScroll = useCallback(() => {
-    if (isJumpingRef.current) return;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+    if (isMobile || isJumpingRef.current) return;
     if (rafScrollRef.current !== null) cancelAnimationFrame(rafScrollRef.current);
     rafScrollRef.current = requestAnimationFrame(() => {
       applyDeckScaleEffect();
@@ -464,6 +478,15 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
   const handlePrev = useCallback(() => {
     const total = packages.length;
     if (total === 0) return;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+    if (isMobile) {
+      setActiveIndex(prev => {
+        const next = (prev - 1 + total) % total;
+        currentSlotRef.current = cloneCount + next;
+        return next;
+      });
+      return;
+    }
     let curSlot = getClosestSlot();
     if (curSlot < cloneCount) {
       const container = gridRef.current;
@@ -486,6 +509,15 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
   const handleNext = useCallback(() => {
     const total = packages.length;
     if (total === 0) return;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+    if (isMobile) {
+      setActiveIndex(prev => {
+        const next = (prev + 1) % total;
+        currentSlotRef.current = cloneCount + next;
+        return next;
+      });
+      return;
+    }
     let curSlot = getClosestSlot();
     if (curSlot >= cloneCount + total) {
       const container = gridRef.current;
@@ -508,10 +540,47 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
 
   const handleDotClick = useCallback(
     (realIdx: number) => {
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+      if (isMobile) {
+        currentSlotRef.current = cloneCount + realIdx;
+        setActiveIndex(realIdx);
+        return;
+      }
       smoothMoveToSlot(cloneCount + realIdx, realIdx);
     },
     [cloneCount, smoothMoveToSlot]
   );
+
+  // Mobile touch swipe gestures for 3D Stacked Depth Blur Carousel (never blocks vertical scroll)
+  const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (typeof window === 'undefined' || window.innerWidth > 768) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartXRef.current = touch.clientX;
+    touchStartYRef.current = touch.clientY;
+    touchSwipedRef.current = false;
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null || touchStartYRef.current === null || touchSwipedRef.current) {
+      return;
+    }
+    const touch = e.touches[0];
+    if (!touch) return;
+    const dx = touch.clientX - touchStartXRef.current;
+    const dy = touch.clientY - touchStartYRef.current;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 42) {
+      touchSwipedRef.current = true;
+      if (dx < 0) handleNext();
+      else handlePrev();
+    }
+  }, [handleNext, handlePrev]);
+
+  const handleTouchEnd = useCallback(() => {
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+    touchSwipedRef.current = false;
+  }, []);
 
   // Desktop proximity border glow & gentle 3D tilt (max ±3.5°)
   const handlePointerMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
@@ -602,6 +671,10 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
           onMouseMove={handlePointerMove}
           onMouseLeave={handlePointerLeave}
           onScroll={handleCarouselScroll}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
         >
           {slides.map((entry, slotIdx) => {
             const { pkg: sp, realIndex, isClone, key } = entry;
@@ -609,6 +682,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
             const badgeMeta = getBadgeMeta(sp);
             const BadgeIcon = badgeMeta.Icon;
             const isActiveSlide = realIndex === activeIndex;
+            const stackOffset = isClone ? 3 : getCircularOffset(realIndex, activeIndex, packages.length);
             const isHighlighted = !isClone && highlightedPkgId === sp.id;
             const savePct = calcSavePercent(sp.originalPrice, sp.discountPrice);
             const demoTrack = sp.demoTrackId || sp.bankTrackId || 'CPNS_UMUM';
@@ -627,6 +701,16 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                 }}
                 aria-hidden={isClone ? true : undefined}
                 data-clone={isClone ? 'true' : undefined}
+                data-stack-offset={isClone ? undefined : String(stackOffset)}
+                onClick={
+                  !isClone && stackOffset !== 0
+                    ? () => {
+                        if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+                          handleDotClick(realIndex);
+                        }
+                      }
+                    : undefined
+                }
                 className={`pkg6-card-perspective${isActiveSlide ? ' is-slide-active' : ' is-slide-side'}`}
               >
                 <article

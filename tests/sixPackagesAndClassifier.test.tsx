@@ -22,7 +22,8 @@ import {
 import { ADMIN_DUAL_MODE_QUESTIONS } from '../src/data/dualModeBanks';
 import PackageShowcase, {
   PROMO_COUNTDOWN_SECONDS,
-  formatPromoCountdown
+  formatPromoCountdown,
+  getCircularOffset
 } from '../src/components/PackageShowcase';
 import BrandLogoMark from '../src/components/BrandLogoMark';
 import type { Question } from '../src/types';
@@ -281,6 +282,15 @@ describe('6-Package Catalog (PKG-01..PKG-06), Smart Classifier & Upgraded XLS/XL
     const timerText = screen.getByTestId('pkg-promo-timer-pkg-01').textContent || '';
     expect(timerText).toMatch(/04:21:5[34]/);
     expect(timerText).not.toMatch(/Rp\s*\d/);
+
+    // Symmetric circular offset math for 6-package 3D stacked depth blur carousel
+    expect([0, 1, 2, 3, 4, 5].map(i => getCircularOffset(i, 0, 6))).toEqual([0, 1, 2, 3, -2, -1]);
+    expect([0, 1, 2, 3, 4, 5].map(i => getCircularOffset(i, 5, 6))).toEqual([1, 2, -3, -2, -1, 0]);
+    expect(document.getElementById('pkg-card-pkg-02')?.parentElement?.getAttribute('data-stack-offset')).toBe('0');
+    expect(document.getElementById('pkg-card-pkg-01')?.parentElement?.getAttribute('data-stack-offset')).toBe('-1');
+    expect(document.getElementById('pkg-card-pkg-06')?.parentElement?.getAttribute('data-stack-offset')).toBe('-2');
+    expect(document.getElementById('pkg-card-pkg-03')?.parentElement?.getAttribute('data-stack-offset')).toBe('1');
+    expect(document.getElementById('pkg-card-pkg-04')?.parentElement?.getAttribute('data-stack-offset')).toBe('2');
 
     // Continuous rolling carousel arrows wrap smoothly 1 -> 0 -> 5 -> 0
     const prevBtn = screen.getByTestId('pkg-carousel-prev');

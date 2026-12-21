@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "CAT Siap ASN 2027 — Simulasi CAT BKN CPNS & PPPK",
-  "short_name": "Siap ASN",
+  "name": "CAT — Cetak ASN Terbaik",
+  "short_name": "CAT ASN",
   "description": "Simulasi mandiri CAT BKN CPNS dan PPPK 2027 sesuai formasi dengan timer presisi, ambang batas otomatis, dan pembahasan ringkas.",
   "lang": "id",
   "dir": "ltr",
@@ -10,7 +10,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#eef2fa",
-  "theme_color": "#0a193d",
+  "theme_color": "#0F294A",
   "categories": ["education", "productivity"],
   "icons": [
     {

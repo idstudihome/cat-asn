@@ -427,6 +427,22 @@ export function buildCustomerWhatsAppApprovalUrl(params: {
   return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
 }
 
+export function buildCustomerGoogleApprovalWaUrl(params: {
+  customerName: string;
+  customerEmail: string;
+  customerWhatsapp: string;
+  packageTitle: string;
+}): string {
+  const targetPhone =
+    normalizeWhatsappPhone(params.customerWhatsapp) || '6281234567890';
+  const message =
+    `Halo ${params.customerName}, pembayaran Anda untuk *${params.packageTitle}* telah *DISETUJUI* oleh Admin CAT Siap ASN.\n\n` +
+    `Akun Gmail Anda (*${params.customerEmail}*) kini sudah *AKTIF*.\n` +
+    `Silakan buka website CAT Siap ASN lalu klik tombol *Lanjutkan dengan Google* menggunakan Gmail tersebut untuk langsung mengakses paket Anda.\n\n` +
+    `Selamat belajar dan semoga sukses lulus ASN 2027!`;
+  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
+}
+
 export function migrateState(raw: unknown): LocalCatState {
   if (!raw || typeof raw !== 'object') {
     return structuredClone(DEFAULT_STATE);
@@ -824,19 +840,41 @@ export function createOrder(input: {
     input.buyerEmail.trim().toLowerCase() || 'peserta@siapasn.id';
   const cleanWa = (input.buyerWhatsapp || '081234567890').trim();
 
-  const record: OrderRecord2027 = {
-    id,
-    buyerName: cleanName,
-    buyerEmail: cleanEmail,
-    buyerWhatsapp: cleanWa,
-    packageId: input.packageId,
-    packageTitle: input.packageTitle,
-    amount: input.amount,
-    status: 'pending',
-    loginCode: '',
-    createdAt: new Date().toISOString()
-  };
-  state.orders = [record, ...state.orders];
+  // Deduplikasi order pending identik (email + paket sama) agar tidak menumpuk di Admin
+  const existingPendingIdx = state.orders.findIndex(
+    o =>
+      o.status === 'pending' &&
+      o.buyerEmail.toLowerCase() === cleanEmail &&
+      o.packageId === input.packageId
+  );
+
+  let record: OrderRecord2027;
+  if (existingPendingIdx >= 0) {
+    record = {
+      ...state.orders[existingPendingIdx],
+      buyerName: cleanName,
+      buyerWhatsapp: cleanWa,
+      packageTitle: input.packageTitle,
+      amount: input.amount
+    };
+    state.orders = state.orders.map((o, i) =>
+      i === existingPendingIdx ? record : o
+    );
+  } else {
+    record = {
+      id,
+      buyerName: cleanName,
+      buyerEmail: cleanEmail,
+      buyerWhatsapp: cleanWa,
+      packageId: input.packageId,
+      packageTitle: input.packageTitle,
+      amount: input.amount,
+      status: 'pending',
+      loginCode: '',
+      createdAt: new Date().toISOString()
+    };
+    state.orders = [record, ...state.orders];
+  }
 
   // Daftarkan pengguna dalam status belum aktif (enabled: false) sampai Admin klik Setujui
   const existingIdx = state.managedUsers.findIndex(
@@ -850,8 +888,10 @@ export function createOrder(input: {
         email: cleanEmail,
         whatsapp: cleanWa,
         role: 'participant',
+        authProvider: 'google',
         packageId: input.packageId,
         packageTitle: input.packageTitle,
+        ownedPackageIds: [],
         loginCode: '',
         enabled: false,
         approvedAt: ''
@@ -879,47 +919,75 @@ export function approveOrder(orderId: string): {
     /^\d{8}$/.test(target.loginCode)
       ? target.loginCode
       : generateEightDigitLoginCode();
+  const approvedAt = new Date().toISOString();
 
   const updatedOrder: OrderRecord2027 = {
     ...target,
     status: 'approved',
-    loginCode: code
+    loginCode: code,
+    approvedAt: target.approvedAt || approvedAt
   };
 
   state.orders = state.orders.map(o => (o.id === orderId ? updatedOrder : o));
 
+  // Akumulasi seluruh paket yang telah disetujui untuk email pembeli ini
+  const emailLower = target.buyerEmail.toLowerCase();
+  const allApprovedPackageIds = Array.from(
+    new Set(
+      state.orders
+        .filter(
+          o =>
+            o.status === 'approved' &&
+            o.buyerEmail.toLowerCase() === emailLower &&
+            Boolean(o.packageId)
+        )
+        .map(o => o.packageId)
+    )
+  );
+
   const existingUserIdx = state.managedUsers.findIndex(
-    u => u.email.toLowerCase() === target.buyerEmail.toLowerCase()
+    u => u.email.toLowerCase() === emailLower
   );
 
   let savedUser: ManagedUser2027;
   if (existingUserIdx >= 0) {
+    const prev = state.managedUsers[existingUserIdx];
+    const mergedOwned = Array.from(
+      new Set([
+        ...(prev.ownedPackageIds || []),
+        ...(prev.packageId && prev.enabled ? [prev.packageId] : []),
+        ...allApprovedPackageIds
+      ])
+    );
     savedUser = {
-      ...state.managedUsers[existingUserIdx],
-      name: target.buyerName,
-      whatsapp:
-        target.buyerWhatsapp ||
-        state.managedUsers[existingUserIdx].whatsapp ||
-        '081234567890',
+      ...prev,
+      name: target.buyerName || prev.name,
+      whatsapp: target.buyerWhatsapp || prev.whatsapp || '081234567890',
+      // Jaga agar role admin tidak pernah turun menjadi participant
+      role: prev.role === 'admin' ? 'admin' : 'participant',
+      authProvider: prev.authProvider || 'google',
       packageId: target.packageId,
       packageTitle: target.packageTitle,
+      ownedPackageIds: mergedOwned,
       loginCode: code,
       enabled: true,
-      approvedAt: new Date().toISOString()
+      approvedAt: prev.approvedAt || approvedAt
     };
     state.managedUsers[existingUserIdx] = savedUser;
   } else {
     savedUser = {
       id: `usr-${Date.now()}`,
       name: target.buyerName,
-      email: target.buyerEmail.toLowerCase(),
+      email: emailLower,
       whatsapp: target.buyerWhatsapp || '081234567890',
       role: 'participant',
+      authProvider: 'google',
       packageId: target.packageId,
       packageTitle: target.packageTitle,
+      ownedPackageIds: allApprovedPackageIds,
       loginCode: code,
       enabled: true,
-      approvedAt: new Date().toISOString()
+      approvedAt
     };
     state.managedUsers = [savedUser, ...state.managedUsers];
   }
@@ -936,6 +1004,7 @@ export function approveOrder(orderId: string): {
 export function rejectOrder(orderId: string): {
   orders: OrderRecord2027[];
   users: ManagedUser2027[];
+  keptActive: boolean;
 } {
   const state = loadLocalCatState();
   const target = state.orders.find(o => o.id === orderId);
@@ -945,13 +1014,74 @@ export function rejectOrder(orderId: string): {
   state.orders = state.orders.map(o =>
     o.id === orderId ? { ...o, status: 'rejected', loginCode: '' } : o
   );
+
+  const emailLower = target.buyerEmail.toLowerCase();
+  const remainingApproved = state.orders
+    .filter(
+      o =>
+        o.id !== orderId &&
+        o.status === 'approved' &&
+        o.buyerEmail.toLowerCase() === emailLower
+    )
+    .sort((a, b) =>
+      (b.approvedAt || b.createdAt).localeCompare(a.approvedAt || a.createdAt)
+    );
+  const keptActive = remainingApproved.length > 0;
+  const remainingPkgIds = Array.from(
+    new Set(remainingApproved.map(o => o.packageId).filter(Boolean))
+  );
+
+  state.managedUsers = state.managedUsers.map(u => {
+    if (u.email.toLowerCase() !== emailLower || u.role === 'admin') {
+      return u;
+    }
+    if (keptActive) {
+      const latest = remainingApproved[0];
+      return {
+        ...u,
+        enabled: true,
+        packageId: latest.packageId,
+        packageTitle: latest.packageTitle,
+        ownedPackageIds: remainingPkgIds,
+        loginCode: latest.loginCode || u.loginCode
+      };
+    }
+    return {
+      ...u,
+      enabled: false,
+      ownedPackageIds: [],
+      loginCode: ''
+    };
+  });
+
+  saveLocalCatState(state);
+  return { orders: state.orders, users: state.managedUsers, keptActive };
+}
+
+export function toggleManagedUserEnabled(
+  userId: string,
+  enabled: boolean
+): ManagedUser2027[] {
+  const state = loadLocalCatState();
+  const target = state.managedUsers.find(u => u.id === userId);
+  if (!target) {
+    throw new Error('Data pengguna tidak ditemukan.');
+  }
+  if (target.role === 'admin') {
+    throw new Error('Akun Administrator tidak dapat dinonaktifkan.');
+  }
   state.managedUsers = state.managedUsers.map(u =>
-    u.email.toLowerCase() === target.buyerEmail.toLowerCase() && u.role !== 'admin'
-      ? { ...u, enabled: false }
-      : u
+    u.id === userId ? { ...u, enabled } : u
   );
   saveLocalCatState(state);
-  return { orders: state.orders, users: state.managedUsers };
+  return state.managedUsers;
+}
+
+export function getLocalOrdersByEmail(emailInput: string): OrderRecord2027[] {
+  const clean = (emailInput || '').trim().toLowerCase();
+  if (!clean) return [];
+  const state = loadLocalCatState();
+  return state.orders.filter(o => o.buyerEmail.toLowerCase() === clean);
 }
 
 export function getManagedUsers(): ManagedUser2027[] {

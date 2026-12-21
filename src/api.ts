@@ -456,17 +456,30 @@ export async function checkServerLoginGuard(
   }
 }
 
+export type ServerUserOrderSummary = {
+  id: string;
+  package_id: string;
+  package_title: string;
+  amount: number;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+  approved_at?: string | null;
+};
+
 export type ServerProfile = {
   role: string;
   enabled: boolean;
   full_name?: string;
   email?: string;
   whatsapp?: string;
+  auth_provider?: 'google' | 'email' | string;
+  email_verified?: boolean;
   package_id?: string;
   package_title?: string;
   login_code?: string;
   approved_at?: string | null;
   verified_package_ids?: string[];
+  pending_orders?: ServerUserOrderSummary[];
   active_device_label?: string;
   device_switch_count?: number;
   device_switch_limit?: number | null;
@@ -474,6 +487,32 @@ export type ServerProfile = {
   device_window_reset_at?: string | null;
   device_unlimited?: boolean;
 };
+
+export async function signInWithGoogleOAuth(): Promise<void> {
+  if (!supabase || !configured || !key) {
+    throw new Error('Layanan masuk Google sedang dalam pemeliharaan sistem.');
+  }
+  const redirectTo =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}`
+      : undefined;
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: 'select_account',
+        access_type: 'online'
+      }
+    }
+  });
+  if (error) {
+    throw new Error(
+      'Gagal membuka halaman masuk Google. Pastikan koneksi stabil dan coba kembali.'
+    );
+  }
+}
 
 export async function signInWithServerGuard(
   identifier: string,
@@ -591,11 +630,22 @@ export async function submitPublicOrderToServer(payload: {
 }): Promise<boolean> {
   if (!configured || !key) return false;
   try {
+    let authHeader = `Bearer ${key}`;
+    if (supabase) {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.access_token) {
+          authHeader = `Bearer ${data.session.access_token}`;
+        }
+      } catch {
+        // Tetap kirim sebagai anon jika sesi tidak tersedia
+      }
+    }
     const res = await fetchCatApi(
       {
         'Content-Type': 'application/json',
         apikey: key,
-        Authorization: `Bearer ${key}`
+        Authorization: authHeader
       },
       {
         action: 'public_order',
