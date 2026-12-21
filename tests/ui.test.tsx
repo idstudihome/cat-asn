@@ -21,14 +21,14 @@ describe('Learner walkthrough', () => {
     expect(screen.queryByText(/Bukan aplikasi resmi BKN/)).toBeNull();
     expect(screen.getByRole('button', { name: /Akun Saya/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Portal Akun & Kode Login/ })).toBeNull();
-    expect(document.querySelectorAll('.sales-package-card.pkg-modern-card').length).toBe(4);
-    expect(document.querySelectorAll('.wc-pkg-banner').length).toBe(4);
+    expect(document.querySelectorAll('.pkg6-card').length).toBe(6);
+    expect(document.querySelectorAll('.pkg6-card-top').length).toBe(6);
     expect(document.querySelector('.step-card-4.soft-yellow-card')).toBeNull();
 
     // Klik tombol tunggal di Hero -> menyorot kartu paket yang sesuai testimoni
     fireEvent.click(screen.getByTestId('hero-package-cta'));
     expect(
-      document.getElementById('pkg-card-paket-pppk-guru-bidang')?.classList.contains('is-hero-focused')
+      document.getElementById('pkg-card-pkg-02')?.classList.contains('is-hero-focused')
     ).toBe(true);
 
     // Buka menu Modul (Kisi-kisi 2027): "Pilih langkah belajar Anda" sudah dibersihkan dan judul direktori diperbarui
@@ -43,15 +43,19 @@ describe('Learner walkthrough', () => {
   it('checks an answer on randomized 2025-2027 Uji Coba questions, shows explanation, and locks radio choices', () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Uji Coba/ })[0]);
-    // Harus memilih jenis tes terlebih dahulu sebelum soal tampil
-    expect(screen.queryByRole('button', { name: /Periksa jawaban/ })).toBeNull();
+    // Harus memilih bidang terlebih dahulu sebelum soal tampil
+    expect(screen.queryByRole('button', { name: /Simpan & Lanjut/ })).toBeNull();
+    expect(screen.getByTestId('trial-track-btn-UKOM_NAKES')).toBeTruthy();
+    expect(screen.getByTestId('trial-track-btn-KEDINASAN')).toBeTruthy();
     fireEvent.click(screen.getByTestId('trial-track-btn-CPNS_UMUM'));
-    const check = screen.getByRole('button', { name: /Periksa jawaban/ }) as HTMLButtonElement;
-    expect(check.disabled).toBe(true);
+    const saveNext = screen.getByRole('button', { name: /Simpan & Lanjut/ }) as HTMLButtonElement;
+    expect(saveNext.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Lewati' })).toBeTruthy();
+    expect(screen.queryByText(/Ragu-ragu/i)).toBeNull();
     const radios = screen.getAllByRole('radio') as HTMLInputElement[];
     expect(radios.length).toBe(5);
     fireEvent.click(radios[0]);
-    fireEvent.click(check);
+    fireEvent.click(saveNext);
     expect(screen.getByText(/Jawaban telah diperiksa/)).toBeTruthy();
     expect(screen.getByTestId('exam-explanation-box')).toBeTruthy();
     expect((screen.getAllByRole('radio')[0] as HTMLInputElement).disabled).toBe(true);
@@ -61,17 +65,17 @@ describe('Learner walkthrough', () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Uji Coba/ })[0]);
     fireEvent.click(screen.getByTestId('trial-track-btn-CPNS_UMUM'));
+    expect(screen.getByTestId('demo-subtest-dropdown')).toBeTruthy();
     let foundGraduatedWeights = false;
     for (let i = 0; i < 10; i++) {
       fireEvent.click(screen.getAllByRole('radio')[0]);
-      fireEvent.click(screen.getByRole('button', { name: /Periksa jawaban/ }));
+      const saveNext = screen.getByRole('button', { name: /Simpan & Lanjut/ });
+      fireEvent.click(saveNext);
       if (screen.queryByText(/Lihat bobot dan alasan setiap pilihan|Alasan tiap pilihan/)) {
         foundGraduatedWeights = true;
         break;
       }
-      const nextBtn = screen.queryByRole('button', { name: /Soal berikutnya/ });
-      if (!nextBtn) break;
-      fireEvent.click(nextBtn);
+      fireEvent.click(screen.getByRole('button', { name: /Simpan & Lanjut/ }));
     }
     expect(foundGraduatedWeights).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /Pilih paket belajar/ }));
@@ -201,49 +205,54 @@ describe('Kerapian UI dan aksesibilitas', () => {
 });
 
 describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', () => {
-  it('menampilkan pilihan 4 jalur Uji Coba terlebih dahulu sebelum soal, bersih dari teks template, dan membuka soal sesuai jenis tes yang dipilih', () => {
+  it('menampilkan pilihan 6 bidang Uji Coba sesuai paket, bersih dari Ragu-ragu, dan membuka soal sesuai pilihan', () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Uji Coba/ })[0]);
-    // Tahap 1: tampil pemilih jenis tes dulu, soal belum langsung muncul
+    // Tahap 1: tampil pemilih bidang dulu, soal belum langsung muncul
     expect(screen.getByTestId('trial-track-selector')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Periksa jawaban/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Simpan & Lanjut/ })).toBeNull();
     expect(screen.queryByText(/UJI COBA GRATIS · 4 JENIS TES/)).toBeNull();
     expect(screen.queryByText('6 Soal CAT 2025')).toBeNull();
     expect(screen.queryByText('4 Soal Terbaru CAT 2027')).toBeNull();
 
-    // Verifikasi kartu Uji Coba memakai tema navy + tombol mulai amber
+    // Verifikasi 6 kartu Uji Coba memakai tema navy + tombol mulai amber
     expect(
       screen
         .getByTestId('trial-track-btn-CPNS_UMUM')
         .classList.contains('trial-picker-card-navy')
     ).toBe(true);
+    expect(screen.getByTestId('trial-track-btn-UKOM_NAKES')).toBeTruthy();
+    expect(screen.getByTestId('trial-track-btn-KEDINASAN')).toBeTruthy();
 
     // Pilih CPNS Umum -> masuk ke soal
     fireEvent.click(screen.getByTestId('trial-track-btn-CPNS_UMUM'));
     expect(screen.queryByText('1 / 10')).toBeNull();
+    expect(screen.queryByText(/Ragu-ragu/i)).toBeNull();
+    expect(screen.getByTestId('demo-subtest-dropdown')).toBeTruthy();
     expect(screen.getByTestId('demo-promo-card')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /Dapatkan Promo!/ }).length).toBeGreaterThan(0);
 
-    // Tombol Daftar Soal hanya bertuliskan "Daftar Soal" dan status ada di dalam drawer
-    const daftarBtn = screen.getByRole('button', { name: 'Daftar Soal' });
+    // Tombol Daftar Soal berada di bar atas dan membuka drawer tanpa Ragu-ragu
+    const daftarBtn = screen.getByTestId('trial-top-daftar-btn');
     expect(daftarBtn.textContent?.trim()).toBe('Daftar Soal');
     fireEvent.click(daftarBtn);
     expect(screen.getByTestId('demo-drawer-status-summary')).toBeTruthy();
+    expect(screen.queryByText(/Ragu-ragu/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Tutup daftar soal' }));
 
-    // Kembali pilih jenis tes -> pilih CPNS - PPPK Guru
+    // Kembali pilih bidang -> pilih CPNS - PPPK Guru
     fireEvent.click(screen.getByTestId('trial-change-track-btn'));
     fireEvent.click(screen.getByTestId('trial-track-btn-PPPK_GURU'));
     expect(screen.getByText('CPNS - PPPK Guru')).toBeTruthy();
     expect(screen.getAllByRole('radio').length).toBe(5);
 
-    // Kembali pilih jenis tes -> pilih CPNS - PPPK Nakes
+    // Kembali pilih bidang -> pilih CPNS - PPPK Nakes
     fireEvent.click(screen.getByTestId('trial-change-track-btn'));
     fireEvent.click(screen.getByTestId('trial-track-btn-PPPK_NAKES'));
     expect(screen.getByText('CPNS - PPPK Nakes')).toBeTruthy();
     expect(screen.getAllByRole('radio').length).toBe(5);
 
-    // Kembali pilih jenis tes -> pilih PPPK Non-Guru & Teknis
+    // Kembali pilih bidang -> pilih PPPK Non-Guru & Teknis
     fireEvent.click(screen.getByTestId('trial-change-track-btn'));
     fireEvent.click(screen.getByTestId('trial-track-btn-PPPK_NONGURU_TEKNIS'));
     expect(screen.getByText('PPPK Non-Guru & Teknis')).toBeTruthy();
@@ -255,15 +264,15 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     // Verifikasi hero testimoni Raydiant (1 CTA paket, tanpa navigasi) & harga paket Rp139.000
     expect(screen.getByTestId('hero-testimonial-carousel')).toBeTruthy();
     expect(screen.getByTestId('hero-package-cta')).toBeTruthy();
-    expect(screen.getByText('Rp139.000')).toBeTruthy();
+    expect(screen.getAllByText('Rp59.000').length).toBeGreaterThan(0);
     expect(screen.queryByText(/RISET LOWONGAN FORMASI TERBANYAK/)).toBeNull();
     expect(screen.queryByText(/ALUR BELAJAR TERSTRUKTUR · SISTEM CAT BKN 2027/)).toBeNull();
 
     // Di tampilan publik, keterangan jumlah bank soal ("150 Butir") disembunyikan
     expect(screen.queryByText('150 Butir')).toBeNull();
-    expect(screen.getAllByText('Informasi Formasi & Fasilitas').length).toBe(4);
-    expect(document.querySelectorAll('.wc-pkg-banner .wc-pkg-save-badge').length).toBe(4);
-    expect(document.querySelectorAll('.pro-pkg-details .pro-pkg-features').length).toBe(4);
+    expect(document.querySelectorAll('.pkg6-card').length).toBe(6);
+    expect(document.querySelectorAll('.pkg6-glass-overlay').length).toBe(6);
+    expect(document.querySelectorAll('.pkg6-mobile-actions').length).toBe(6);
 
     // Buka halaman Kisi-kisi 2027 di publik melalui menu Modul
     fireEvent.click(screen.getAllByRole('button', { name: /Kisi-kisi 2027|Modul/ })[0]);
@@ -295,8 +304,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     const loginDialog = screen.getByRole('dialog');
     expect((screen.getByLabelText(/Email \/ Nomor WA/i) as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText(/^Kode \/ Password$/i) as HTMLInputElement).value).toBe('');
+    const loginPromoBox = loginDialog.querySelector('.clean-login-buy');
+    expect(loginPromoBox?.textContent || '').not.toMatch(/Rp\s*\d/);
     const buyInLoginBtn = Array.from(loginDialog.querySelectorAll('button')).find(btn =>
-      /Dapatkan Promo!/.test(btn.textContent || '')
+      /Dapatkan Promo Terbatas!/.test(btn.textContent || '')
     ) as HTMLButtonElement;
     expect(buyInLoginBtn).toBeTruthy();
     fireEvent.click(buyInLoginBtn);
@@ -309,7 +320,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect((within(qrisDialog).getByLabelText('Nama Lengkap Peserta') as HTMLInputElement).value).toBe('');
     expect((within(qrisDialog).getByLabelText('Email Aktif Pemesan') as HTMLInputElement).value).toBe('');
     expect((within(qrisDialog).getByLabelText('Nomor WhatsApp Peserta') as HTMLInputElement).value).toBe('');
-    expect(within(qrisDialog).getAllByText(/Rp149\.000/).length).toBeGreaterThan(0);
+    expect(within(qrisDialog).getAllByText(/Rp49\.000|Rp69\.000/).length).toBeGreaterThan(0);
 
     // Tombol "Konfirmasi Admin" adalah tautan tab baru ke WA sesuai paket yang dipilih (bukan bypass VIP)
     const confirmAdminWa = screen.getByTestId('qris-confirm-admin-wa-link') as HTMLAnchorElement;
@@ -317,7 +328,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(confirmAdminWa.getAttribute('target')).toBe('_blank');
     expect(confirmAdminWa.getAttribute('rel')).toBe('noopener noreferrer');
     expect(confirmAdminWa.href).toMatch(/^https:\/\/wa\.me\/62\d+\?text=/);
-    expect(decodeURIComponent(confirmAdminWa.href)).toContain('Paket PPPK Guru & Bidang Lainnya');
+    expect(decodeURIComponent(confirmAdminWa.href)).toContain('SKD CPNS 2026/2027');
 
     // Klik "Sudah Punya Kode" lalu masuk wajib menggunakan Email/No. HP & Kode yang sudah diaktivasi Admin
     fireEvent.click(screen.getByRole('button', { name: /^Sudah Punya Kode$/ }));
@@ -387,23 +398,25 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
 
   it('menampilkan popup khusus hanya paket yang dipilih saat tombol DAPATKAN ditekan, pesan WA format baru, notice "Mohon tunggu konfirmasi admin ya." dengan auto-close Step 2, dan persetujuan Admin', async () => {
     render(<App />);
-    // Pastikan paket utama sesuai bidang tampil di halaman publik
-    expect(screen.getAllByText('Paket PPPK Guru & Bidang Lainnya').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Paket Non-Guru').length).toBeGreaterThan(0);
+    // Pastikan 6 paket bersih tampil di halaman publik
+    expect(screen.getAllByText('Lengkap Guru').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('PPPK Teknis & Operasional').length).toBeGreaterThan(0);
 
-    // Klik Dapatkan Promo! Paket Non-Guru -> membuka popup yang HANYA berisi Paket Non-Guru
-    fireEvent.click(screen.getByRole('button', { name: /Dapatkan Promo! Paket Non-Guru/i }));
+    // Klik Pilih & Aktifkan Paket pada kartu PKG-04 -> membuka popup yang HANYA berisi PPPK Teknis & Operasional
+    const pkg04Card = document.getElementById('pkg-card-pkg-04')!;
+    const pkg04BuyBtn = pkg04Card.querySelector('.pkg6-btn-overlay-primary') as HTMLButtonElement;
+    fireEvent.click(pkg04BuyBtn);
     expect(screen.queryByText(/LANGKAH 1/i)).toBeNull();
     const pkgTabs = document.querySelectorAll('.qris-pkg-tab');
     expect(pkgTabs.length).toBe(1);
-    expect(pkgTabs[0].textContent).toContain('Paket Non-Guru');
+    expect(pkgTabs[0].textContent).toContain('PPPK Teknis & Operasional');
 
-    // Pastikan tombol Konfirmasi Admin pada Paket Non-Guru mengarah ke WA khusus Paket Non-Guru & Rp139.000
+    // Pastikan tombol Konfirmasi Admin pada PPPK Teknis & Operasional mengarah ke WA khusus & Rp59.000
     const nonGuruAdminWa = screen.getByTestId('qris-confirm-admin-wa-link') as HTMLAnchorElement;
     expect(nonGuruAdminWa.getAttribute('target')).toBe('_blank');
     const decodedAdminWa = decodeURIComponent(nonGuruAdminWa.href);
-    expect(decodedAdminWa).toContain('Paket Non-Guru');
-    expect(decodedAdminWa).toContain('Rp139.000');
+    expect(decodedAdminWa).toContain('PPPK Teknis & Operasional');
+    expect(decodedAdminWa).toContain('Rp59.000');
 
     // Step 1: Isi Nama Lengkap, Email, dan Nomor WhatsApp lalu klik tombol "Pembayaran"
     const nameInput = screen.getByLabelText('Nama Lengkap Peserta') as HTMLInputElement;
@@ -427,7 +440,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(waLink.href).toContain('https://wa.me/6285111581115?text=');
     const decodedUrl = decodeURIComponent(waLink.href);
     expect(decodedUrl).toContain(
-      'Halo Admin, saya sudah melakukan pembayaran. Produk: Paket Non-Guru Nama: Andi Pratama Email Login: andi.pratama@peserta.id No. WhatsApp: 081299887766 Berikut saya lampirkan bukti pembayaran:'
+      'Halo Admin, saya sudah melakukan pembayaran. Produk: PPPK Teknis & Operasional Nama: Andi Pratama Email Login: andi.pratama@peserta.id No. WhatsApp: 081299887766 Berikut saya lampirkan bukti pembayaran:'
     );
     expect(decodedUrl).toContain('Terima kasih.');
 
@@ -439,7 +452,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(notice.textContent).toContain('Mohon tunggu konfirmasi admin ya.');
 
     // Buka kembali popup paket lalu klik "Sudah Punya Kode" untuk menuju 1 Pop-up Login Minimalis
-    fireEvent.click(screen.getByRole('button', { name: /Dapatkan Promo! Paket Non-Guru/i }));
+    fireEvent.click(document.getElementById('pkg-card-pkg-04')!.querySelector('.pkg6-btn-overlay-primary') as HTMLButtonElement);
     fireEvent.click(screen.getByRole('button', { name: /^Sudah Punya Kode$/ }));
     // Login Admin sandbox (dev-only fixture) menggunakan kolom login yang sama
     const loginIdentifier = screen.getByLabelText(/Email \/ Nomor WA/i);
@@ -480,21 +493,20 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(topbarRightHamburger).toBeTruthy();
     expect(document.querySelector('.topbar-left .mobile-menu')).toBeNull();
 
-    // Verifikasi kartu paket bersih tanpa "Formasi Terkait", tanpa kata "Resmi", tanpa teks 145 soal · 130 menit · SJT Guru 1–5, dan punya fasilitas update berkala + akses selamanya
+    // Verifikasi 6 kartu paket modern bersih dengan tombol desktop overlay & mobile direct touch
     expect(screen.queryByText(/KUOTA #1 · WAJIB CAT · ~410\.000\+ LOWONGAN/)).toBeNull();
     expect(screen.queryByText('Formasi Terkait')).toBeNull();
     expect(screen.queryByText(/145 soal · 130 menit · SJT Guru 1–5/i)).toBeNull();
-    expect(document.querySelectorAll('.pro-pkg-specs').length).toBe(0);
-    expect(screen.getAllByText(/Update soal FR & prediksi terbaru secara berkala/i).length).toBe(4);
-    expect(screen.getAllByText(/Akses selamanya cukup sekali bayar/i).length).toBe(4);
-    expect(document.querySelectorAll('.pkg-vacancy-chip').length).toBe(0);
-    const pkgBuyBtns = document.querySelectorAll('.pkg-buy-action-btn');
-    expect(pkgBuyBtns.length).toBe(4);
-    pkgBuyBtns.forEach(btn => {
-      expect(btn.textContent?.trim()).toBe('Dapatkan Promo!');
+    expect(document.querySelectorAll('.pkg6-card').length).toBe(6);
+    const overlayBuyBtns = document.querySelectorAll('.pkg6-btn-overlay-primary');
+    expect(overlayBuyBtns.length).toBe(6);
+    overlayBuyBtns.forEach(btn => {
+      expect(btn.textContent?.trim()).toBe('Pilih & Aktifkan Paket');
     });
-    document.querySelectorAll('.sales-package-card').forEach(card => {
-      expect(card.textContent).not.toMatch(/resmi/i);
+    const mobileBuyBtns = document.querySelectorAll('.pkg6-btn-buy-mobile');
+    expect(mobileBuyBtns.length).toBe(6);
+    mobileBuyBtns.forEach(btn => {
+      expect(btn.textContent?.trim()).toBe('Beli Paket Ini');
     });
 
     const testiCard = screen.getByTestId('active-testimonial-card');
@@ -536,10 +548,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     const footer = screen.getByTestId('single-line-footer');
     expect(footer).toBeTruthy();
     expect(footer.classList.contains('navy-framed-footer')).toBe(true);
-    expect(footer.textContent).toContain('CAT SIAP ASN');
-    expect(footer.textContent).toContain(
-      'Latihan dan Tryout terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.'
-    );
+    expect(footer.textContent).toContain('Cetak');
+    expect(footer.textContent).toContain('ASN');
+    expect(footer.textContent).toContain('Terba');
+    expect(footer.querySelector('.abw-variant-footer')).toBeTruthy();
 
     // Masuk ke Uji Coba, pilih jalur tes, dan pastikan kolom promo + testimoni balon kata tampil bersama
     fireEvent.click(screen.getAllByRole('button', { name: /Uji Coba/ })[0]);
@@ -585,8 +597,8 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
   it('memisahkan Dashboard Admin (semua fitur kelola) dan Dashboard Pengguna (hanya produk terverifikasi admin) dengan alur order realtime', async () => {
     render(<App />);
 
-    // 1. Pengunjung order Paket Non-Guru
-    fireEvent.click(screen.getByRole('button', { name: /Dapatkan Promo! Paket Non-Guru/i }));
+    // 1. Pengunjung order PPPK Teknis & Operasional (PKG-04)
+    fireEvent.click(document.getElementById('pkg-card-pkg-04')!.querySelector('.pkg6-btn-overlay-primary') as HTMLButtonElement);
     fireEvent.change(screen.getByLabelText('Nama Lengkap Peserta'), {
       target: { value: 'Dewi Sartika' }
     });
@@ -633,14 +645,14 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     });
     fireEvent.click(screen.getByRole('button', { name: /Masuk ke ruang belajar/ }));
 
-    // 4. Dashboard Pengguna HANYA menampilkan produk yang sudah diorder & diverifikasi Admin (Paket Non-Guru)
+    // 4. Dashboard Pengguna HANYA menampilkan produk yang sudah diorder & diverifikasi Admin (PPPK Teknis & Operasional)
     expect(await screen.findByText(/Produk Terverifikasi Admin/i)).toBeTruthy();
-    expect(screen.getAllByText(/Paket Non-Guru/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PPPK Teknis & Operasional/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Dashboard Pengelola/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /Dashboard Admin/i })).toBeNull();
     // Tidak boleh menampilkan modul paket lain yang tidak dibeli
-    expect(screen.queryByText(/Paket PPPK Guru/i)).toBeNull();
-    expect(screen.queryByText(/Paket PPPK-PNS Tenaga Kesehatan/i)).toBeNull();
+    expect(screen.queryByText(/Lengkap Guru/i)).toBeNull();
+    expect(screen.queryByText(/Lengkap Nakes/i)).toBeNull();
   });
 });
 

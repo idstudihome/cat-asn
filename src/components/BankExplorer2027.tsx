@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -100,8 +100,113 @@ export default function BankExplorer2027({
     });
   }, [trackFilter, subFilter, query]);
 
+  // Safe SEO & GEO structured data (public metadata only — never exposes locked VIP stems or answer keys)
+  const seoIndexPayload = useMemo(() => {
+    const topicSet = new Set<string>();
+    const regSet = new Set<string>();
+    const trackCounts: Record<string, number> = {};
+
+    for (const q of ALL_2027_QUESTIONS) {
+      if (q.topic) topicSet.add(q.topic);
+      if (q.regulationRef) regSet.add(q.regulationRef);
+      const trackKey = `${q.examTrack || 'CPNS'} - ${q.subTrack || q.category}`;
+      trackCounts[trackKey] = (trackCounts[trackKey] || 0) + 1;
+    }
+
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : '';
+
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${origin}/#modul-bank-soal`,
+          name: 'Modul & Bank Soal CAT BKN 2026/2027 — CAT Cetak ASN Terbaik',
+          description: `Katalog terkurasi ${ALL_2027_QUESTIONS.length} soal latihan & simulasi CAT BKN meliputi TWK, TIU, TKP, PPPK Guru, Nakes, Teknis & Operasional, UKOM Nakes CBT, dan Sekolah Kedinasan lengkap dengan acuan regulasi resmi.`,
+          inLanguage: 'id-ID',
+          about: Array.from(topicSet).slice(0, 60).map(topic => ({
+            '@type': 'Thing',
+            name: topic
+          })),
+          keywords: [
+            'CAT BKN 2026',
+            'CAT BKN 2027',
+            'SKD CPNS TWK TIU TKP',
+            'PPPK Guru SJT',
+            'PPPK Tenaga Kesehatan',
+            'PPPK Teknis Operasional',
+            'UKOM Nakes CBT',
+            'Sekolah Kedinasan',
+            ...Array.from(regSet).slice(0, 20)
+          ].join(', '),
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: Object.keys(trackCounts).length,
+            itemListElement: Object.entries(trackCounts).map(([label, count], idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              name: `${label} (${count} soal)`
+            }))
+          }
+        },
+        {
+          '@type': 'ItemList',
+          name: 'Kisi-Kisi & Ambang Batas Resmi CAT BKN 2026/2027',
+          numberOfItems: BLUEPRINT_2027.length,
+          itemListElement: BLUEPRINT_2027.map((bp, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            item: {
+              '@type': 'Course',
+              name: bp.title,
+              description: `${bp.track} — Ambang batas ${bp.passingGrade} / ${bp.maxScore}. ${bp.legalBasis || ''}`.trim(),
+              provider: {
+                '@type': 'Organization',
+                name: 'CAT — Cetak ASN Terbaik'
+              }
+            }
+          }))
+        }
+      ]
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const scriptId = 'cat-modul-seo-jsonld';
+    let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
+    const createdHere = !scriptEl;
+    if (!scriptEl) {
+      scriptEl = document.createElement('script');
+      scriptEl.id = scriptId;
+      scriptEl.type = 'application/ld+json';
+      document.head.appendChild(scriptEl);
+    }
+    scriptEl.textContent = JSON.stringify(seoIndexPayload);
+    return () => {
+      if (createdHere && scriptEl?.parentNode) {
+        scriptEl.parentNode.removeChild(scriptEl);
+      }
+    };
+  }, [seoIndexPayload]);
+
   return (
-    <div className="explorer-2027 modul-page-shell">
+    <div
+      className="explorer-2027 modul-page-shell"
+      itemScope
+      itemType="https://schema.org/CollectionPage"
+    >
+      <meta
+        itemProp="name"
+        content="Modul & Bank Soal CAT BKN 2026/2027 — CAT Cetak ASN Terbaik"
+      />
+      <meta
+        itemProp="description"
+        content={`Bank ${ALL_2027_QUESTIONS.length} soal CAT BKN CPNS, PPPK Guru, Nakes, Teknis, UKOM Nakes, dan Sekolah Kedinasan lengkap dengan acuan regulasi resmi.`}
+      />
       {/* Header Modul Bersih & Profesional */}
       <header className="modul-hero-banner">
         <div className="modul-hero-copy">
@@ -335,37 +440,54 @@ export default function BankExplorer2027({
                     key={item.code}
                     className="explorer-item locked-question-card compact-locked-card"
                     data-testid="locked-question-card"
+                    data-seo-code={item.code}
+                    data-seo-track={item.examTrack || 'CPNS'}
+                    data-seo-topic={item.topic}
+                    itemScope
+                    itemType="https://schema.org/LearningResource"
                   >
-                    <div className="compact-locked-row">
-                      <div className="compact-locked-main">
-                        <div className="compact-locked-labels">
-                          <span className="explorer-code">{item.code}</span>
-                          <span className="locked-track-tag">
-                            {item.examTrack || 'CPNS'} ·{' '}
-                            {item.subTrack || item.category}
-                          </span>
-                          <span className="locked-topic-tag">{item.topic}</span>
-                          {item.regulationRef && (
-                            <span className="locked-reg-tag">
-                              {item.regulationRef}
-                            </span>
-                          )}
-                        </div>
-                        <p className="locked-curiosity-text">
-                          <Lock size={12} aria-hidden="true" />
-                          <span>{getLockedCuriosityCopy(item)}</span>
-                        </p>
-                      </div>
+                    <meta itemProp="identifier" content={item.code} />
+                    <meta
+                      itemProp="educationalLevel"
+                      content={`${item.examTrack || 'CPNS'} · ${item.subTrack || item.category}`}
+                    />
+                    <meta itemProp="about" content={item.topic} />
+                    <meta itemProp="isAccessibleForFree" content="false" />
+                    {item.regulationRef && (
+                      <meta itemProp="citation" content={item.regulationRef} />
+                    )}
 
-                      <div className="compact-locked-actions">
-                        <button
-                          type="button"
-                          className="btn small gold compact-lock-cta"
-                          onClick={onOpenQris}
-                        >
-                          <Lock size={13} strokeWidth={1.75} /> Buka VIP
-                        </button>
+                    <div className="compact-locked-top">
+                      <span className="explorer-code tabular-num">{item.code}</span>
+                      <span className="locked-track-tag">
+                        {item.examTrack || 'CPNS'} ·{' '}
+                        {item.subTrack || item.category}
+                      </span>
+                      <span className="locked-topic-tag" itemProp="name">
+                        {item.topic}
+                      </span>
+                    </div>
+
+                    {item.regulationRef && (
+                      <div className="compact-locked-reg">
+                        <span className="locked-reg-tag">{item.regulationRef}</span>
                       </div>
+                    )}
+
+                    <div className="compact-locked-bottom">
+                      <p className="locked-curiosity-text" itemProp="description">
+                        <Lock size={12} aria-hidden="true" />
+                        <span>{getLockedCuriosityCopy(item)}</span>
+                      </p>
+
+                      <button
+                        type="button"
+                        className="btn small gold compact-lock-cta"
+                        onClick={onOpenQris}
+                      >
+                        <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                        <span>Buka VIP</span>
+                      </button>
                     </div>
                   </article>
                 );
@@ -377,38 +499,41 @@ export default function BankExplorer2027({
                   open={idx === 0}
                   className="explorer-item"
                 >
-                  <summary>
-                    <span className="explorer-code tabular-num">{item.code}</span>
-                    <div>
-                      <div className="explorer-meta-row explorer-meta-clean">
-                        <strong>
+                  <summary className="explorer-summary">
+                    <div className="explorer-summary-head">
+                      <div className="explorer-summary-id-group">
+                        <span className="explorer-code tabular-num">{item.code}</span>
+                        <strong className="explorer-track-strong">
                           {item.examTrack || 'CPNS'} ·{' '}
                           {item.subTrack || item.category}
                         </strong>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.topic}</span>
-                        {item.regulationRef && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="explorer-reg-quiet">
-                              {item.regulationRef}
-                            </span>
-                          </>
-                        )}
-                        {!isPremiumUser && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="explorer-free-sample-tag">
-                              Sampel Soal #{idx + 1}
-                            </span>
-                          </>
-                        )}
                       </div>
-                      <p className="explorer-stem">{item.stem}</p>
+                      <span className="explorer-key-readout tabular-num">
+                        Kunci {best?.id} (+5)
+                      </span>
                     </div>
-                    <span className="explorer-key-readout tabular-num">
-                      Kunci {best?.id} (+5)
-                    </span>
+
+                    <div className="explorer-meta-row explorer-meta-clean explorer-meta-desc">
+                      <span>{item.topic}</span>
+                      {item.regulationRef && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="explorer-reg-quiet">
+                            {item.regulationRef}
+                          </span>
+                        </>
+                      )}
+                      {!isPremiumUser && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="explorer-free-sample-tag">
+                            Sampel Soal #{idx + 1}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <p className="explorer-stem">{item.stem}</p>
                   </summary>
 
                   <div className="review-body">
@@ -424,15 +549,28 @@ export default function BankExplorer2027({
                       </figure>
                     )}
                     {item.visual && <FiguralDiagram visual={item.visual} />}
-                    <div className="options">
+                    <div className="options explorer-options-grid">
                       {item.options.map(o => (
                         <div
                           key={o.id}
-                          className={`option locked ${
+                          className={`option locked explorer-opt-card ${
                             o.score === 5 ? 'selected' : ''
                           }`}
                         >
-                          <span className="option-letter">{o.id}</span>
+                          <div className="explorer-opt-top-row">
+                            <span className="option-letter">{o.id}</span>
+                            <span
+                              className={`pill explorer-opt-weight ${
+                                o.score === 5
+                                  ? 'pg-pass'
+                                  : (o.score || 0) >= 3
+                                    ? ''
+                                    : 'pg-fail'
+                              }`}
+                            >
+                              Bobot {o.score ?? 0}/5
+                            </span>
+                          </div>
                           <div className="explorer-opt-content">
                             <span>{o.text}</span>
                             {o.reason && (
@@ -441,17 +579,6 @@ export default function BankExplorer2027({
                               </small>
                             )}
                           </div>
-                          <span
-                            className={`pill ${
-                              o.score === 5
-                                ? 'pg-pass'
-                                : (o.score || 0) >= 3
-                                  ? ''
-                                  : 'pg-fail'
-                            }`}
-                          >
-                            Bobot {o.score ?? 0}/5
-                          </span>
                         </div>
                       ))}
                     </div>

@@ -2442,7 +2442,7 @@
       }
     ],
     "explanation": "Komunikasi proaktif, pengendalian situasi, dan aktivasi prosedur kontingensi resmi menjaga kepastian layanan publik saat krisis teknis.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Pelayanan gangguan sistem = Jujur jelaskan kendala + Tertibkan antrean + Aktifkan SOP cadangan manual agar layanan warga tetap jalan.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2484,7 +2484,7 @@
       }
     ],
     "explanation": "Pemberdayaan rekan kerja (coaching) membangun kapasitas jangka panjang tim tanpa menimbulkan ketergantungan.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Rekan kesulitan aplikasi baru saat tugasmu kelar = Bimbing langsung bagian yang macet sampai ia mandiri, bukan sekadar mengerjakan gantinya.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2526,7 +2526,7 @@
       }
     ],
     "explanation": "Integritas profesional memadukan keteguhan pada kebenaran data (akuntabilitas) dengan solusi konstruktif untuk memperbaiki kinerja riil.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Atasan suruh naikkan angka laporan (mark-up) = Tolak santun berbasis bukti & risiko audit + Sajikan data riil disertai rencana percepatan.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2568,7 +2568,7 @@
       }
     ],
     "explanation": "De-eskalasi emosi melalui active listening diikuti penyelesaian masalah konkret merupakan standar tertinggi pelayanan publik.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Warga komplain nada tinggi = Dengarkan aktif dengan tenang → Validasi pokok masalah → Beri solusi pasti sesuai standar layanan.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2610,7 +2610,7 @@
       }
     ],
     "explanation": "Insiden data pribadi wajib ditangani melalui pelaporan insiden resmi (incident response) dalam batas waktu ketat agar mitigasi hukum dan teknis dapat berjalan.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Salah kirim email berisi NIK (bocor data) = Lapor segera ke TI/PPID → Jalankan mitigasi resmi → Catat kronologi (jangan sembunyikan!).",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2652,7 +2652,7 @@
       }
     ],
     "explanation": "Pendampingan kelompok rentan harus memadukan empati pelayanan dengan perlindungan privasi dan otonomi data pemohon.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Lansia bingung layar sentuh mandiri = Dampingi sabar langkah demi langkah, jaga privasi sandi, pastikan persetujuan akhir oleh warga sendiri.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2694,7 +2694,7 @@
       }
     ],
     "explanation": "Pengambilan keputusan kolaboratif berbasis bukti (evidence-based consensus) menjaga objektivitas sekaligus kohesi tim.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Debat tajam 2 kelompok soal metode data = Buat matriks kriteria objektif (akurasi, waktu, regulasi) → Uji bukti → Putuskan bersama.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2736,7 +2736,7 @@
       }
     ],
     "explanation": "Manajemen prioritas yang proaktif dan komunikatif mencegah kegagalan mutu maupun keterlambatan tersembunyi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Dua tugas strategis tenggat berhimpitan = Petakan dampak & urgensi → Konfirmasi skala prioritas ke pimpinan → Sepakati jadwal realistis.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2778,7 +2778,7 @@
       }
     ],
     "explanation": "Inovasi birokrasi (Nilai Adaptif) harus berjalan seiring dengan tata kelola keamanan informasi dan uji coba terukur.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Ide otomasi skrip open-source = Cek keamanan & regulasi dulu → Ajukan proposal uji coba terbatas (sandbox) → Minta persetujuan pimpinan.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2820,7 +2820,7 @@
       }
     ],
     "explanation": "Imparsialitas layanan menuntut ketegasan menolak nepotisme yang dibarengi komunikasi santun dan edukasi jalur resmi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Sahabat lama minta potong antrean = Tolak ramah tegas tanpa pengecualian + Bantu cek kelengkapan berkas supaya prosesnya tetap lancar.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2862,7 +2862,7 @@
       }
     ],
     "explanation": "Koreksi proaktif dan perbaikan sistemik kendali mutu mencegah pengambilan keputusan yang keliru oleh pimpinan.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Baru sadar salah formula setelah laporan terkirim = Segera lapor + lampirkan dampak + kirim revisi resmi + perketat checklist verifikasi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2904,7 +2904,7 @@
       }
     ],
     "explanation": "Sikap adaptif ditunjukkan melalui pembelajaran aktif mandiri (hands-on learning) dengan tetap menjaga keamanan kredensial pribadi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Belum mahir platform TTE/kolaborasi baru = Pelajari modul bertahap → Simulasi di akun latihan → Tanya kendala spesifik ke tim pendamping.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2946,7 +2946,7 @@
       }
     ],
     "explanation": "Kepemimpinan kolaboratif dan inklusif mampu membuka ruang psikologis yang aman agar setiap talenta dapat berkontribusi optimal.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Rekan introvert tapi ahli statistik = Ajak bicara santun & beri ruang nyaman di sesi data tanpa memaksa atau membuatnya terpojok.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -2988,7 +2988,7 @@
       }
     ],
     "explanation": "Setiap pemberian dari pihak yang memiliki konflik kepentingan (vendor saat evaluasi) wajib ditolak dan dilaporkan secara resmi ke UPG/KPK.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Parsel dari peserta pengadaan dikirim ke rumah = Tolak tegas + laporkan ke UPG / GOL KPK sesuai prosedur dan tenggat resmi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3030,7 +3030,7 @@
       }
     ],
     "explanation": "Sinergi lintas budaya (Nilai Harmonis & Kolaboratif) dibangun melalui kesepakatan norma kerja bersama dan penghargaan atas kompetensi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Tim lintas provinsi & budaya = Sepakati norma kerja inklusif + komunikasi kedinasan jelas + bagi peran adil berdasar kompetensi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3072,7 +3072,7 @@
       }
     ],
     "explanation": "Manajemen jejaring kerja memecahkan hambatan lintas silo melalui pemetaan masalah bersama dan komitmen tindak lanjut yang terukur.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Proyek macet di 2 bidang hulu = Petakan titik bottleneck secara objektif → Rapat koordinasi lintas bidang → Sepakati PIC & tenggat.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3114,7 +3114,7 @@
       }
     ],
     "explanation": "Prinsip No Wrong Door Policy dalam pelayanan publik menuntut petugas memberikan rujukan yang akurat, jelas, dan membantu.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Warga salah alamat instansi = Pastikan dulu unit yang tepat → Jelaskan alur & berkas awal yang diperlukan → Arahkan ke kanal resmi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3156,7 +3156,7 @@
       }
     ],
     "explanation": "Sebagai perekat bangsa dan garda anti-radikalisme/intoleransi, ASN wajib bersikap tegas namun terukur dalam menjaga ruang kerja bebas diskriminasi SARA.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Ujaran stereotip/SARA di grup kerja = Jangan ikut sebarkan → Ingatkan santun soal perekat bangsa → Lapor ke saluran pembinaan resmi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3198,7 +3198,7 @@
       }
     ],
     "explanation": "Kedaulatan dan kerahasiaan data pribadi warga negara tidak boleh dikorbankan demi jalan pintas menggunakan layanan pihak ketiga tanpa otorisasi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Sistem gangguan, rekan usul upload data warga ke web gratis = Tolak tegas (melanggar UU PDP & siber) → Pakai prosedur lokal resmi yang disetujui.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3240,7 +3240,7 @@
       }
     ],
     "explanation": "Continuous improvement berbasis pengukuran proses (business process reengineering) meningkatkan efisiensi birokrasi secara sah dan terukur.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Catat manual berulang di 3 buku (buang waktu) = Ukur duplikasi waktu → Rancang 1 basis data terpadu → Uji bersama tim atas izin atasan.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3282,7 +3282,7 @@
       }
     ],
     "explanation": "Dalam nilai Kompeten (pengembangan diri dan orang lain), umpan balik harus spesifik, menjaga martabat (empat mata), dan berorientasi pembinaan.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "CPNS baru sering salah tata naskah dinas = Beri feedback empat mata yang spesifik → Dampingi pedoman → Review perbaikan draf berikutnya.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3324,7 +3324,7 @@
       }
     ],
     "explanation": "Transparansi metadata (memisahkan angka terverifikasi vs angka sementara) menjaga akurasi pengambilan keputusan pimpinan di bawah tekanan waktu.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Diminta data dalam 1 jam padahal 20% belum tervalidasi = Sajikan 80% data valid + catat jelas metadata status 20% + beri jadwal pembaruan.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3366,7 +3366,7 @@
       }
     ],
     "explanation": "Akomodasi yang layak (reasonable accommodation) bagi penyandang disabilitas adalah kewajiban hukum (UU No. 8 Tahun 2016) dan wujud birokrasi inklusif.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Rapat di lantai 2 tapi narasumber berkursi roda = Segera pindah ke lantai dasar aksesibel / siapkan akomodasi layak tanpa membebani peserta.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3408,7 +3408,7 @@
       }
     ],
     "explanation": "Prinsip non-repudiation (nir-sangkal) dan keamanan akses melarang keras berbagi kredensial/password akun kedinasan dalam kondisi apa pun.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Rekan minta password akun pribadi saat dinas luar = Tolak santun (keamanan informasi) → Aktifkan delegasi resmi (Plh.) di sistem.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3450,7 +3450,7 @@
       }
     ],
     "explanation": "Service recovery (pemulihan layanan) yang efektif membutuhkan kepastian informasi, tanggung jawab kolektif (tidak saling lempar salah), dan tindak lanjut terpantau.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Berkas lewat jadwal selesai = Cek posisi riil berkas → Minta maaf & jelaskan transparan → Beri kepastian jadwal baru + pemantauan aktif.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3492,7 +3492,7 @@
       }
     ],
     "explanation": "Dalam hukum administrasi negara, asas legalitas (kepatuhan pada regulasi tertulis yang sah) berada di atas perintah lisan yang menyimpang.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Instruksi lisan bertentangan dengan PMK/SOP = Klarifikasi santun tunjukkan pasal tertulis → Mohon arahan patuh hukum → Dokumentasikan.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3534,7 +3534,7 @@
       }
     ],
     "explanation": "Kerendahan hati intelektual dan orientasi pada kualitas hasil bersama adalah kunci kolaborasi tim berkinerja tinggi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Konsep rekan yunior didukung data lapangan lebih kuat = Uji objektif kedua konsep → Apresiasi ide rekan → Dukung opsi/gabungan terbaik.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3576,7 +3576,7 @@
       }
     ],
     "explanation": "Kolaborasi lintas tim dalam satu organisasi harus proaktif sekaligus menghormati jalur koordinasi dan akuntabilitas tugas.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Tim sendiri kelar, tim sebelah kewalahan = Tawarkan bantuan teknis lewat koordinasi pimpinan kedua tim tanpa mengabaikan tugas inti sendiri.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3618,7 +3618,7 @@
       }
     ],
     "explanation": "Kewaspadaan terhadap rekayasa sosial (phishing) disertai pelaporan ke CSIRT melindungi bukan hanya akun pribadi, tetapi seluruh jaringan instansi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Email darurat minta password & OTP (phishing) = Jangan klik tautan/isi data → Cek ke kanal resmi TI → Laporkan email phishing segera.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3660,7 +3660,7 @@
       }
     ],
     "explanation": "Evaluasi pelayanan publik harus berpusat pada pengguna (user-centric evaluation) untuk menemukan hambatan akses maupun kegunaan.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Layanan daring baru dipakai <15% = Survei kebutuhan & analisis hambatan akses/UX → Rancang & uji perbaikan layanan secara terukur.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3702,7 +3702,7 @@
       }
     ],
     "explanation": "Prinsip nondiskriminasi SARA adalah harga mati dalam kebijakan publik; kriteria seleksi wajib objektif dan konstitusional.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Usulan batasi kuota beasiswa berdasarkan etnis = Tolak tegas berargumen konstitusi → Kembalikan seleksi ke parameter objektif & merit.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3744,7 +3744,7 @@
       }
     ],
     "explanation": "Problem-solving efektif memadukan upaya mandiri yang terstruktur dengan konsultasi spesifik tepat waktu.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Buntu pada rumus baru setelah baca pedoman 2x = Rumuskan titik macet spesifik → Uji sampel data kecil aman → Konsultasi terarah ke mentor.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3786,7 +3786,7 @@
       }
     ],
     "explanation": "Lingkungan kerja yang harmonis dan sehat menuntut empati, penghormatan privasi, dan penguatan melalui mekanisme perlindungan resmi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Rekan curhat mengalami perundungan verbal = Dengarkan empati tanpa menghakimi → Jaga kerahasiaan → Arahkan ke kanal pendampingan resmi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3828,7 +3828,7 @@
       }
     ],
     "explanation": "Rekonsiliasi data lintas unit wajib menelusuri metadata (definisi, periode, sumber primer), bukan menebak atau memanipulasi angka.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Angka perencanaan vs keuangan beda 12% = Cocokkan definisi operasional, tanggal cutoff, & dokumen sumber bareng pemilik data sebelum rekonsiliasi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3870,7 +3870,7 @@
       }
     ],
     "explanation": "Kepemimpinan kolaboratif menghargai kontribusi kolektif (credit sharing) dan mendorong replikasi pengetahuan (knowledge sharing).",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Tim menang penghargaan inovasi = Paparkan bukti dampak objektif → Akui proporsional kontribusi semua anggota/unit → Bagikan pembelajaran.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3912,7 +3912,7 @@
       }
     ],
     "explanation": "Pelayanan publik ramah disabilitas berfokus pada penyediaan akses komunikasi dua arah yang menghormati kemandirian pemohon.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Melayani warga Tuli tanpa juru bahasa = Sambut ramah → Tanyakan media nyaman (tulisan jelas/visual/JBI daring) → Layani tuntas setara.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3954,7 +3954,7 @@
       }
     ],
     "explanation": "Integritas menuntut kejujuran administratif bahkan ketika kesalahan sistem menguntungkan diri sendiri secara finansial.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Sistem salah catat hadir penuh saat sebenarnya izin = Jujur laporkan ke kepegawaian + lampirkan surat izin agar data & tukin akurat.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -3996,7 +3996,7 @@
       }
     ],
     "explanation": "Budaya inovasi yang sehat (evidence-based policy) berani mengevaluasi dan mengoreksi desain yang kurang efektif secara jujur.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Pilot fitur buatan sendiri malah memperlambat petugas = Evaluasi data hambatan bareng pengguna → Sederhanakan desain atau hentikan secara objektif.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -4038,7 +4038,7 @@
       }
     ],
     "explanation": "Koordinasi proaktif berfokus pada pemecahan hambatan bersama dengan tetap menjaga keabsahan sumber data.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Mitra telat kirim data lampiran di hari H = Hubungi PIC mitra, petakan kendala spesifik → Bantu solusi teknis → Sepakati tenggat realistis.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -4080,7 +4080,7 @@
       }
     ],
     "explanation": "Dalam AI Governance pemerintahan 2027, dokumen berklasifikasi rahasia/terbatas dan data pribadi dilarang dimasukkan ke prompt LLM publik karena risiko kebocoran data.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Mau ringkas laporan rahasia pakai AI publik = Cek klasifikasi dokumen! Dilarang unggah data rahasia/pribadi ke AI publik — pakai alat resmi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -4122,7 +4122,7 @@
       }
     ],
     "explanation": "Setiap paraf/tanda tangan pejabat verifikator membawa konsekuensi pertanggungjawaban hukum dan keuangan yang tidak dapat dialihkan atas dasar rasa sungkan.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Didesak paraf berkas anggaran tebal jam pulang = Jangan paraf buta! Cek fokus elemen substansial tanggung jawab verifikasi Anda dulu.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -4164,7 +4164,7 @@
       }
     ],
     "explanation": "Kepastian persyaratan (standardisasi layanan) adalah hak dasar warga dan indikator utama kualitas reformasi birokrasi.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Syarat beda antara loket pagi & siang = Cek regulasi Standar Pelayanan terbaru → Pastikan info benar ke warga → Selaraskan pedoman seluruh petugas.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -4206,7 +4206,7 @@
       }
     ],
     "explanation": "Tata kelola serah terima tugas (business continuity) memastikan pelayanan publik tidak pernah terhenti karena ketidakhadiran individu.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Sebelum cuti 5 hari saat 3 berkas lintas unit berjalan = Tulis handover note lengkap (status, rujukan, PIC pengganti) disepakati bersama.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -4248,7 +4248,7 @@
       }
     ],
     "explanation": "Kepemimpinan yang harmonis menghormati hak konstitusional beribadah setiap pegawai sekaligus menjaga keterlibatan seluruh anggota tim.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Rapat bentrok jam ibadah wajib anggota = Atur penyesuaian jadwal atau jeda ibadah proporsional — hak ibadah & target rapat sama-sama terpenuhi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   },
@@ -4290,7 +4290,7 @@
       }
     ],
     "explanation": "Prinsip akuntabilitas keuangan negara menuntut kesesuaian mutlak antara bukti pengeluaran riil, fisik barang, dan dokumen pertanggungjawaban.",
-    "tip": "Dalam TKP HOTS 2027, pilih tindakan yang menyelesaikan akar masalah secara sistemik, patuh regulasi/SOP, kolaboratif, dan berintegritas.",
+    "tip": "Kuitansi lebih besar dari bukti transfer & barang riil = Verifikasi silang bukti fisik → Tahan proses kuitansi tak valid → Lapor lewat kanal resmi.",
     "source_type": "original_2027_hots",
     "review_status": "verified_blueprint_2027"
   }

@@ -26,6 +26,7 @@ import {
   getSalesPackages
 } from '../engine/localCatStorage';
 import { shuffleQuestionOptionsFairly } from '../engine/questionQuality';
+import { resolvePackageIdWithLegacy } from '../engine/packageCatalog';
 
 /**
  * Mapping resmi antara SalesPackage2027 yang diorder user dengan TrialTrackId bank soal.
@@ -39,19 +40,28 @@ export function mapSalesPackageToTrack(
   }
   if (packageId) {
     try {
-      const saved = getSalesPackages().find(p => p.id === packageId);
+      const resolvedId = resolvePackageIdWithLegacy(packageId);
+      const saved = getSalesPackages().find(
+        p => p.id === packageId || p.id === resolvedId
+      );
       if (saved?.bankTrackId) return saved.bankTrackId;
     } catch {
       // Fallback safely in non-storage environments
     }
   }
   switch (packageId) {
+    case 'pkg-02':
     case 'paket-pppk-guru-bidang':
       return 'PPPK_GURU';
+    case 'pkg-03':
+    case 'pkg-05':
     case 'paket-pppk-nakes':
       return 'PPPK_NAKES';
+    case 'pkg-04':
     case 'paket-non-guru':
       return 'PPPK_NONGURU_TEKNIS';
+    case 'pkg-01':
+    case 'pkg-06':
     case 'paket-cpns-teknis':
       return 'CPNS_UMUM';
     default:

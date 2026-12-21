@@ -34,6 +34,12 @@ import {
 } from 'lucide-react';
 import { AdminMemberResultModal } from './components/AdminMemberResultModal';
 import {
+  AdminQuestionOrganizer,
+  type PackageFilterValue
+} from './components/AdminQuestionOrganizer';
+import { AdminXlsImportModal } from './components/AdminXlsImportModal';
+import { classifyQuestionSmart } from './utils/questionClassifier';
+import {
   type AdminReportRawRow,
   formatReportDateTime,
   groupReportsByMember,
@@ -756,6 +762,9 @@ export default function Admin({
     ExamEdition | 'ALL'
   >('ALL');
   const [bankSubtestFilter, setBankSubtestFilter] = useState<string>('ALL');
+  const [bankPackageFilter, setBankPackageFilter] =
+    useState<PackageFilterValue>('ALL');
+  const [showSmartImportModal, setShowSmartImportModal] = useState(false);
   const [bulkPasteOpen, setBulkPasteOpen] = useState(false);
   const [bulkPasteText, setBulkPasteText] = useState('');
   const [bulkTargetTrack, setBulkTargetTrack] = useState<TrialTrackId>('CPNS_UMUM');
@@ -814,9 +823,24 @@ export default function Admin({
       if (bankEditionFilter !== 'ALL' && ed !== bankEditionFilter) return false;
       if (bankSubtestFilter !== 'ALL' && sub !== bankSubtestFilter)
         return false;
+      if (bankPackageFilter !== 'ALL') {
+        const smartRes = classifyQuestionSmart(r.payload);
+        const pkgCode = r.payload.packageCode || smartRes.packageCode;
+        const pkgCodes =
+          r.payload.packageCodes && r.payload.packageCodes.length > 0
+            ? r.payload.packageCodes
+            : smartRes.packageCodes;
+        const matchesPkg =
+          bankPackageFilter === 'UNMAPPED'
+            ? pkgCode === 'UNMAPPED'
+            : pkgCode === bankPackageFilter ||
+              pkgCodes.includes(bankPackageFilter);
+        if (!matchesPkg) return false;
+      }
       if (!q) return true;
       return (
         r.code.toLowerCase().includes(q) ||
+        (r.payload.canonicalCode || '').toLowerCase().includes(q) ||
         r.payload.category.toLowerCase().includes(q) ||
         sub.toLowerCase().includes(q) ||
         r.payload.topic.toLowerCase().includes(q) ||
@@ -830,7 +854,8 @@ export default function Admin({
     bankTrackFilter,
     bankPoolFilter,
     bankEditionFilter,
-    bankSubtestFilter
+    bankSubtestFilter,
+    bankPackageFilter
   ]);
 
   const activeTrackPoolCounts = useMemo(() => {
@@ -3496,6 +3521,33 @@ export default function Admin({
             </div>
           )}
 
+          {/* 0. FILTER 6 PAKET + RAPIKAN BANK SOAL (DRY-RUN & APPLY) + SMART IMPORT XLS/XLSX */}
+          <AdminQuestionOrganizer
+            questions={rows.map(r => r.payload)}
+            activePackageFilter={bankPackageFilter}
+            onChangePackageFilter={val => {
+              setBankPackageFilter(val);
+              if (val !== 'ALL') {
+                setBankTrackFilter('ALL');
+              }
+              setQuestionPage(1);
+            }}
+            onOpenSmartImport={() => setShowSmartImportModal(true)}
+            onApplyOrganization={async organized => {
+              const byCode = new Map(organized.map(q => [q.code, q]));
+              setRows(prev =>
+                prev.map(row => {
+                  const updated = byCode.get(row.code);
+                  return updated ? { ...row, payload: updated } : row;
+                })
+              );
+              upsertBulkCustomAdminQuestions(organized);
+              setNote(
+                `Berhasil merapikan ${organized.length} soal ke 6 paket (PKG-01..PKG-06) tanpa mengubah kode soal asli.`
+              );
+            }}
+          />
+
           {/* 1. PILIH BIDANG / JENIS TES (4 JALUR SPESIFIK + SEMUA) */}
           <div
             className="admin-bank-track-grid"
@@ -4846,6 +4898,18 @@ export default function Admin({
         member={selectedMemberReport}
         onClose={() => setSelectedMemberReport(null)}
       />
+      {showSmartImportModal && (
+        <AdminXlsImportModal
+          existingQuestions={rows.map(r => r.payload)}
+          onClose={() => setShowSmartImportModal(false)}
+          onConfirmImport={async questionsToCommit => {
+            await persistQuestionsBatch(questionsToCommit);
+            setNote(
+              `${questionsToCommit.length} soal dari Excel berhasil diimpor dengan validasi anti-duplikat.`
+            );
+          }}
+        />
+      )}
       </div>
     </div>
   );

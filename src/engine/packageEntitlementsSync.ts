@@ -33,6 +33,12 @@ const VALID_TRACKS = new Set<TrialTrackId>([
 const VALID_ID_RE = /^[a-z0-9][a-z0-9_-]{1,79}$/;
 
 export const CORE_DEFAULT_SALES_PACKAGE_IDS = new Set<string>([
+  'pkg-01',
+  'pkg-02',
+  'pkg-03',
+  'pkg-04',
+  'pkg-05',
+  'pkg-06',
   'paket-pppk-guru-bidang',
   'paket-pppk-nakes',
   'paket-non-guru',
@@ -55,7 +61,12 @@ export function isValidPackageSlug(id: string): boolean {
   return VALID_ID_RE.test((id || '').trim().toLowerCase());
 }
 
-function toTrackType(track: TrialTrackId): SalesPackage2027['trackType'] {
+function toTrackType(
+  track: TrialTrackId,
+  pkgId?: string
+): SalesPackage2027['trackType'] {
+  if (pkgId === 'pkg-05') return 'ukom_nakes';
+  if (pkgId === 'pkg-06') return 'kedinasan';
   if (track === 'PPPK_GURU') return 'pppk_guru_bidang';
   if (track === 'PPPK_NAKES') return 'pppk_nakes';
   if (track === 'PPPK_NONGURU_TEKNIS') return 'non_guru';
@@ -147,7 +158,7 @@ export function mergeServerPackageConfigs(
         : 'CPNS_UMUM';
       merged.push({
         id: key,
-        trackType: toTrackType(track),
+        trackType: toTrackType(track, key),
         badge: srv.badge || 'Paket Kustom',
         title: srv.title || key,
         subtitle: 'Paket formasi kustom yang dikonfigurasi melalui Dashboard Admin.',

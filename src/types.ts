@@ -77,6 +77,16 @@ export type TrialTrackId =
 
 export type ExamEdition = '2025' | '2026' | '2027';
 
+export type PackageCode =
+  | 'PKG-01'
+  | 'PKG-02'
+  | 'PKG-03'
+  | 'PKG-04'
+  | 'PKG-05'
+  | 'PKG-06';
+
+export type PackageCodeOrUnmapped = PackageCode | 'UNMAPPED';
+
 export type Question = {
   code: string;
   category: 'TWK' | 'TIU' | 'TKP';
@@ -85,6 +95,10 @@ export type Question = {
   testTrack?: TrialTrackId;
   examEdition?: ExamEdition;
   questionPool?: 'practice' | 'tryout' | 'both';
+  packageCode?: PackageCodeOrUnmapped;
+  packageCodes?: PackageCode[];
+  canonicalCode?: string;
+  stemHash?: string;
   topic: string;
   regulationRef?: string;
   difficulty?: 'Standar' | 'Sedang' | 'HOTS';
@@ -258,25 +272,32 @@ export type PromoConfig2027 = {
 
 export type SalesPackage2027 = {
   id: string;
+  packageCode?: PackageCode;
   trackType:
     | 'pppk_guru_bidang'
     | 'pppk_nakes'
     | 'non_guru'
-    | 'cpns_teknis';
+    | 'cpns_teknis'
+    | 'ukom_nakes'
+    | 'kedinasan';
   badge: string;
   title: string;
   subtitle: string;
+  cardSummary?: string;
   targetFields: string;
   originalPrice: number;
   discountPrice: number;
+  promoPrice?: number;
   qrisImageUrl: string;
   features: string[];
+  folderSubtracks?: string[];
   examPackageIds: string[];
   passingGradeSummary?: string;
   bestStrategy?: string;
   formationResearch2027?: string;
   questionCountLabel?: string;
   bankTrackId?: TrialTrackId;
+  demoTrackId?: TrialTrackId;
   regulationLabel?: string;
 };
 

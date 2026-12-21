@@ -49,30 +49,33 @@ describe('Isolasi Paket, Hak Akses Bidang & Regulasi CAT 2027', () => {
 
   it('DEFAULT_SALES_PACKAGES_2027 memisahkan modul CPNS dan PPPK secara ketat tanpa bocor lintas bidang', () => {
     const byId = new Map(DEFAULT_SALES_PACKAGES_2027.map(p => [p.id, p]));
-    const cpns = byId.get('paket-cpns-teknis');
-    const guru = byId.get('paket-pppk-guru-bidang');
-    const nakes = byId.get('paket-pppk-nakes');
-    const nonGuru = byId.get('paket-non-guru');
+    const cpns = byId.get('pkg-01');
+    const guru = byId.get('pkg-02');
+    const nakes = byId.get('pkg-03');
+    const nonGuru = byId.get('pkg-04');
+    const ukom = byId.get('pkg-05');
+    const kedinasan = byId.get('pkg-06');
 
     expect(cpns?.bankTrackId).toBe('CPNS_UMUM');
     expect(guru?.bankTrackId).toBe('PPPK_GURU');
     expect(nakes?.bankTrackId).toBe('PPPK_NAKES');
     expect(nonGuru?.bankTrackId).toBe('PPPK_NONGURU_TEKNIS');
+    expect(ukom?.bankTrackId).toBe('PPPK_NAKES');
+    expect(kedinasan?.bankTrackId).toBe('CPNS_UMUM');
 
-    // CPNS tidak boleh memuat modul PPPK
-    for (const mid of cpns?.examPackageIds || []) {
-      expect(PPPK_ONLY_MODULE_IDS.has(mid)).toBe(false);
+    // CPNS & Kedinasan tidak boleh memuat modul PPPK
+    for (const pkg of [cpns, kedinasan]) {
+      for (const mid of pkg?.examPackageIds || []) {
+        expect(PPPK_ONLY_MODULE_IDS.has(mid)).toBe(false);
+      }
     }
 
-    // Semua paket PPPK tidak boleh memuat modul SKD CPNS
-    for (const pkg of [guru, nakes, nonGuru]) {
+    // Semua paket PPPK & UKOM Nakes tidak boleh memuat modul SKD CPNS
+    for (const pkg of [guru, nakes, nonGuru, ukom]) {
       expect(pkg).toBeDefined();
       for (const mid of pkg?.examPackageIds || []) {
         expect(CPNS_ONLY_MODULE_IDS.has(mid)).toBe(false);
       }
-      // Tidak boleh ada duplikasi modul generik lintas bidang
-      expect(pkg?.examPackageIds || []).not.toContain('pppk-resmi-145');
-      expect(pkg?.examPackageIds || []).not.toContain('pppk-kompetensi-25');
     }
 
     // Modul inti masing-masing bidang wajib ada di paketnya sendiri
@@ -83,6 +86,8 @@ describe('Isolasi Paket, Hak Akses Bidang & Regulasi CAT 2027', () => {
     expect(nonGuru?.examPackageIds).toContain('non-guru-ke-asn-2027');
     expect(nonGuru?.examPackageIds).toContain('teknis-lainnya-2027');
     expect(cpns?.examPackageIds).toContain('simulasi-110');
+    expect(ukom?.examPackageIds).toContain('skb-nakes-perawat-2027');
+    expect(kedinasan?.examPackageIds).toContain('skd-cpns-paket-a');
   });
 
   it('getOrderedSimulationPackages menolak fallback bocor saat paket kosong atau undefined', () => {
@@ -130,13 +135,14 @@ describe('Isolasi Paket, Hak Akses Bidang & Regulasi CAT 2027', () => {
       nakesDefaultPool.map(q => q.code)
     );
 
-    // Pastikan persistensi saveSalesPackages mempertahankan bankTrackId
+    // Pastikan persistensi saveSalesPackages mempertahankan bankTrackId (termasuk resolusi legacy ID)
     const savedList = getSalesPackages().map(p =>
-      p.id === 'paket-non-guru'
+      p.id === 'pkg-04'
         ? { ...p, bankTrackId: 'CPNS_UMUM' as const }
         : p
     );
     saveSalesPackages(savedList);
+    expect(mapSalesPackageToTrack('pkg-04')).toBe('CPNS_UMUM');
     expect(mapSalesPackageToTrack('paket-non-guru')).toBe('CPNS_UMUM');
   });
 
@@ -159,18 +165,20 @@ describe('Isolasi Paket, Hak Akses Bidang & Regulasi CAT 2027', () => {
     }
   });
 
-  it('migrasi schema v11 ke v12 membersihkan examPackageIds lama yang bocor lintas bidang', () => {
+  it('migrasi schema v11 ke v18 mengupgrade katalog ke 6 paket bersih & membersihkan examPackageIds lama yang bocor lintas bidang', () => {
     const legacyPackages = DEFAULT_SALES_PACKAGES_2027.map(p => {
-      if (p.id === 'paket-pppk-guru-bidang') {
+      if (p.id === 'pkg-02') {
         return {
           ...p,
+          id: 'paket-pppk-guru-bidang',
           bankTrackId: undefined,
-          examPackageIds: ['pppk-guru-2027', 'tkp-45', 'pppk-resmi-145']
+          examPackageIds: ['pppk-guru-2027', 'tkp-45']
         };
       }
-      if (p.id === 'paket-non-guru') {
+      if (p.id === 'pkg-04') {
         return {
           ...p,
+          id: 'paket-non-guru',
           bankTrackId: undefined,
           examPackageIds: ['simulasi-110', 'tkp-45', 'non-guru-ke-asn-2027']
         };
@@ -187,12 +195,12 @@ describe('Isolasi Paket, Hak Akses Bidang & Regulasi CAT 2027', () => {
     );
 
     const migrated = getSalesPackages();
-    const migratedGuru = migrated.find(p => p.id === 'paket-pppk-guru-bidang');
-    const migratedNonGuru = migrated.find(p => p.id === 'paket-non-guru');
+    expect(migrated).toHaveLength(6);
+    const migratedGuru = migrated.find(p => p.id === 'pkg-02');
+    const migratedNonGuru = migrated.find(p => p.id === 'pkg-04');
 
     expect(migratedGuru?.bankTrackId).toBe('PPPK_GURU');
     expect(migratedGuru?.examPackageIds).not.toContain('tkp-45');
-    expect(migratedGuru?.examPackageIds).not.toContain('pppk-resmi-145');
 
     expect(migratedNonGuru?.bankTrackId).toBe('PPPK_NONGURU_TEKNIS');
     expect(migratedNonGuru?.examPackageIds).not.toContain('simulasi-110');

@@ -19,8 +19,8 @@ export const HERO_ALUMNI_STORIES: HeroAlumniStory[] = [
     initials: 'RM',
     quote:
       'Dulu saya sudah coba tiga bimbel dan aplikasi tryout lain, tapi soal pedagogiknya masih hafalan teori. Di Siap ASN kasus kelasnya persis layar BKN, trik bedah opsi bobot 5-nya yang bikin saya lolos peringkat 1 Guru PPPK.',
-    packageId: 'paket-pppk-guru-bidang',
-    ctaLabel: 'Lihat Paket PPPK Guru',
+    packageId: 'pkg-02',
+    ctaLabel: 'Lihat Lengkap Guru',
     uniformAlt: 'Potret Rina Marlina mengenakan seragam batik KORPRI ASN',
     imageSrc: '/images/testimoni-1.webp'
   },
@@ -30,8 +30,8 @@ export const HERO_ALUMNI_STORIES: HeroAlumniStory[] = [
     initials: 'AS',
     quote:
       'Saya sempat langganan platform lain yang isinya ribuan soal acak sampai bingung mulai dari mana. Pindah ke Siap ASN baru terasa terarah, rutin latihan 30 menit tiap malam sepulang kerja malah bikin skor teknis saya melonjak dan lolos.',
-    packageId: 'paket-non-guru',
-    ctaLabel: 'Lihat Paket Non-Guru',
+    packageId: 'pkg-04',
+    ctaLabel: 'Lihat PPPK Teknis',
     uniformAlt: 'Potret Agus Setiawan mengenakan seragam PDH khaki ASN',
     imageSrc: '/images/testimoni-2.webp'
   },
@@ -41,8 +41,8 @@ export const HERO_ALUMNI_STORIES: HeroAlumniStory[] = [
     initials: 'SR',
     quote:
       'Beda jauh sama website tryout biasa yang sering macet dan pembahasannya cuma kunci jawaban singkat. Di sini rumus cepat TIU-nya langsung ke inti, ritme 110 soal jadi kebiasa, alhamdulillah SKD saya tembus 458.',
-    packageId: 'paket-cpns-teknis',
-    ctaLabel: 'Lihat Paket CPNS Teknis',
+    packageId: 'pkg-01',
+    ctaLabel: 'Lihat SKD CPNS',
     uniformAlt: 'Potret Sari Rahmawati mengenakan kemeja putih tes CPNS',
     imageSrc: '/images/testimoni-3.webp'
   },
@@ -52,8 +52,8 @@ export const HERO_ALUMNI_STORIES: HeroAlumniStory[] = [
     initials: 'BS',
     quote:
       'Kebiasaan yang paling ngaruh buat saya: tiap selesai tryout langsung ulang soal yang ragu di pembahasan Siap ASN. Dibanding dua aplikasi lain yang pernah saya beli, timer dua tahap di sini paling bikin tenang pas hari H.',
-    packageId: 'paket-pppk-guru-bidang',
-    ctaLabel: 'Lihat Paket PPPK Guru',
+    packageId: 'pkg-02',
+    ctaLabel: 'Lihat Lengkap Guru',
     uniformAlt: 'Potret Budi Santoso mengenakan kemeja batik kerja guru',
     imageSrc: '/images/testimoni-4.webp'
   },
@@ -63,8 +63,8 @@ export const HERO_ALUMNI_STORIES: HeroAlumniStory[] = [
     initials: 'SN',
     quote:
       'Jadwal shift rumah sakit bikin susah ikut kelas live di platform lain. Enaknya di Siap ASN bisa nyicil latihan kasus triase dari HP sepulang jaga, soalnya langsung ke keselamatan pasien bukan teori panjang, akhirnya diangkat PPPK.',
-    packageId: 'paket-pppk-nakes',
-    ctaLabel: 'Lihat Paket Nakes',
+    packageId: 'pkg-03',
+    ctaLabel: 'Lihat Lengkap Nakes',
     uniformAlt: 'Potret Sari Nuraini mengenakan seragam putih tenaga kesehatan dan stetoskop',
     imageSrc: '/images/testimoni-5.webp'
   }

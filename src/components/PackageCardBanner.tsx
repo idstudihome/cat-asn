@@ -56,6 +56,24 @@ const TRACK_BANNER_SPECS: Record<SalesTrackType, TrackBannerSpec> = {
     bannerSrc: '/images/paket-cpns.webp',
     bannerAlt: 'Pelamar CPNS mengenakan kemeja putih dan dasi dengan laptop tryout SKD',
     initials: 'CP'
+  },
+  ukom_nakes: {
+    accentLine1: 'UKOM Nakes CBT',
+    accentLine2: 'Exit Exam STR',
+    whiteSubtitle: '180 Vignette · Pace 1m/Soal.',
+    subCaption: 'Ners · Perawat · Bidan · Apoteker',
+    bannerSrc: '/images/paket-nakes.webp',
+    bannerAlt: 'Simulasi CBT UKOM Tenaga Kesehatan untuk persiapan exit exam wajib STR',
+    initials: 'UK'
+  },
+  kedinasan: {
+    accentLine1: 'Sekolah Kedinasan',
+    accentLine2: 'SKD TKP 156',
+    whiteSubtitle: 'STAN, IPDN, STIS & Kemenhub.',
+    subCaption: '110 Soal SKD · PG 65 / 80 / 156',
+    bannerSrc: '/images/paket-cpns.webp',
+    bannerAlt: 'Persiapan SKD Sekolah Kedinasan 2027 dengan ambang batas TKP 156',
+    initials: 'KD'
   }
 };
 

@@ -1,5 +1,18 @@
 import Papa from 'papaparse';
-import type { ExamEdition, Question, TrialTrackId } from '../types';
+import * as XLSX from 'xlsx';
+import type {
+  ExamEdition,
+  PackageCode,
+  PackageCodeOrUnmapped,
+  Question,
+  TrialTrackId
+} from '../types';
+import { PACKAGE_CODE_META } from '../engine/packageCatalog';
+import {
+  buildNextCanonicalCode,
+  classifyQuestionSmart,
+  computeStemHash
+} from './questionClassifier';
 
 export type QuestionPoolKind = 'practice' | 'tryout' | 'both';
 
@@ -384,3 +397,367 @@ export function extractQuestionRecordsFromText(
   });
   return { kind: 'rows', rows: normalizedRows };
 }
+
+export interface ImportRowValidationError {
+  excelRow: number;
+  code: string;
+  reason: string;
+}
+
+export interface ImportPreviewItem {
+  excelRow: number;
+  status: 'new' | 'duplicate_stem' | 'update_code' | 'error';
+  question: Question | null;
+  targetPackage: PackageCodeOrUnmapped;
+  canonicalCode: string;
+  stemHash: string;
+  reason?: string;
+}
+
+export interface XlsImportDryRunPreview {
+  totalRows: number;
+  readyNewCount: number;
+  readyUpdateCount: number;
+  duplicateSkippedCount: number;
+  errorCount: number;
+  errors: ImportRowValidationError[];
+  items: ImportPreviewItem[];
+}
+
+export function parseSpreadsheetBufferToRows(
+  buffer: ArrayBuffer
+): Record<string, string>[] {
+  const bytes = new Uint8Array(buffer);
+  if (isXlsxZipBuffer(bytes) || isBinaryLegacyXlsBuffer(bytes)) {
+    const wb = XLSX.read(bytes, { type: 'array' });
+    const firstSheetName = wb.SheetNames[0];
+    if (!firstSheetName) {
+      throw new Error('File Excel tidak memiliki sheet yang dapat dibaca.');
+    }
+    const ws = wb.Sheets[firstSheetName];
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, {
+      header: 1,
+      defval: '',
+      blankrows: false
+    });
+    const strMatrix = matrix.map(row =>
+      Array.isArray(row) ? row.map(cell => String(cell ?? '').trim()) : []
+    );
+    return rowsMatrixToRecords(strMatrix);
+  }
+
+  const text = new TextDecoder('utf-8').decode(bytes);
+  const extracted = extractQuestionRecordsFromText(text);
+  if (extracted.kind === 'rows') {
+    return extracted.rows;
+  }
+  return extracted.items.map(q => {
+    const optMap: Record<string, string> = {};
+    (q.options || []).forEach(o => {
+      const k = o.id.toLowerCase();
+      optMap[`option_${k}`] = o.text || '';
+      optMap[`score_${k}`] = String(o.score ?? 0);
+    });
+    return {
+      code: q.code || '',
+      category: q.category || 'TWK',
+      sub_track: q.subTrack || q.category || 'TWK',
+      topic: q.topic || '',
+      regulation_ref: q.regulationRef || '',
+      stem: q.stem || '',
+      option_a: optMap.option_a || '',
+      score_a: optMap.score_a || '0',
+      option_b: optMap.option_b || '',
+      score_b: optMap.score_b || '0',
+      option_c: optMap.option_c || '',
+      score_c: optMap.score_c || '0',
+      option_d: optMap.option_d || '',
+      score_d: optMap.score_d || '0',
+      option_e: optMap.option_e || '',
+      score_e: optMap.score_e || '0',
+      explanation: q.explanation || '',
+      tip: q.tip || ''
+    };
+  });
+}
+
+function parseScoreInt(raw: string | undefined): number {
+  const cleaned = String(raw ?? '').trim().replace(',', '.');
+  if (!cleaned) return 0;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? Math.round(num) : 0;
+}
+
+function allowsEmptyOptionE(subTrack: string, category: string): boolean {
+  const hay = `${subTrack} ${category}`.toUpperCase();
+  return (
+    hay.includes('MANAJERIAL') ||
+    hay.includes('SOSIO') ||
+    hay.includes('SOSIAL') ||
+    hay.includes('WAWANCARA')
+  );
+}
+
+/**
+ * Validasi 18 kolom standar, rubrik skor, toleransi opsi E kosong untuk ManSosWaw,
+ * dan anti-duplikat berbasis `stem_hash` sebelum tombol Konfirmasi Import aktif.
+ */
+export function buildXlsImportDryRunPreview(
+  rawRows: Record<string, string>[],
+  options: {
+    targetMode: 'AUTO' | PackageCode;
+    existingQuestions: Question[];
+    updateIfSameCode?: boolean;
+    defaultEdition?: ExamEdition;
+    defaultPool?: QuestionPoolKind;
+  }
+): XlsImportDryRunPreview {
+  const existingCodes = new Set(
+    options.existingQuestions.map(q => q.code.trim().toUpperCase())
+  );
+  const existingStemHashes = new Set(
+    options.existingQuestions.map(q => q.stemHash || computeStemHash(q.stem))
+  );
+  const seenBatchHashes = new Set<string>();
+  const seenBatchCodes = new Set<string>();
+  const pkgCounters: Record<string, number> = {};
+
+  options.existingQuestions.forEach(q => {
+    const pk = q.packageCode || classifyQuestionSmart(q).packageCode;
+    pkgCounters[pk] = (pkgCounters[pk] || 0) + 1;
+  });
+
+  const errors: ImportRowValidationError[] = [];
+  const items: ImportPreviewItem[] = [];
+  let readyNewCount = 0;
+  let readyUpdateCount = 0;
+  let duplicateSkippedCount = 0;
+
+  rawRows.forEach((raw, idx) => {
+    const excelRow = idx + 2; // Row 1 = header
+    const norm: Record<string, string> = {};
+    Object.entries(raw).forEach(([k, v]) => {
+      norm[normalizeHeaderName(k)] = unescapeExcelLeadingQuote(String(v ?? ''));
+    });
+
+    const stem = (norm.stem || '').trim();
+    const rawCode = (norm.code || '').trim();
+    const rawCategory = (norm.category || 'TWK').trim().toUpperCase();
+    const subTrackRaw = (norm.sub_track || norm.subtrack || rawCategory)
+      .trim()
+      .toUpperCase();
+    const topic = (norm.topic || 'Bank Soal CAT').trim();
+    const regulationRef = (norm.regulation_ref || norm.regulationref || '').trim();
+    const explanation = (norm.explanation || '').trim();
+    const tip = (norm.tip || '').trim();
+
+    if (!stem) {
+      errors.push({
+        excelRow,
+        code: rawCode || `BARIS-${excelRow}`,
+        reason: 'Teks pertanyaan (stem) kosong.'
+      });
+      items.push({
+        excelRow,
+        status: 'error',
+        question: null,
+        targetPackage: 'UNMAPPED',
+        canonicalCode: '',
+        stemHash: '',
+        reason: 'Teks pertanyaan (stem) kosong.'
+      });
+      return;
+    }
+
+    const allowNoE = allowsEmptyOptionE(subTrackRaw, rawCategory);
+    const optLetters = ['A', 'B', 'C', 'D', 'E'] as const;
+    const rawOptions = optLetters
+      .map(id => {
+        const lower = id.toLowerCase();
+        return {
+          id,
+          text: (norm[`option_${lower}`] || '').trim(),
+          score: parseScoreInt(norm[`score_${lower}`])
+        };
+      })
+      .filter(opt => {
+        if (opt.id === 'E' && allowNoE && !opt.text) return false;
+        return Boolean(opt.text);
+      });
+
+    if (rawOptions.length < 4) {
+      const reason = allowNoE
+        ? 'Minimal 4 opsi jawaban (A–D) wajib terisi untuk Manajerial/Soskul/Wawancara.'
+        : 'Minimal 5 opsi jawaban (A–E) wajib terisi lengkap.';
+      errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+      items.push({
+        excelRow,
+        status: 'error',
+        question: null,
+        targetPackage: 'UNMAPPED',
+        canonicalCode: '',
+        stemHash: computeStemHash(stem),
+        reason
+      });
+      return;
+    }
+
+    const allZero = rawOptions.every(o => (o.score ?? 0) === 0);
+    if (allZero) {
+      const reason = 'Semua skor opsi bernilai 0. Minimal satu opsi harus memiliki skor > 0.';
+      errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+      items.push({
+        excelRow,
+        status: 'error',
+        question: null,
+        targetPackage: 'UNMAPPED',
+        canonicalCode: '',
+        stemHash: computeStemHash(stem),
+        reason
+      });
+      return;
+    }
+
+    const normalizedTexts = rawOptions.map(o =>
+      o.text.toLowerCase().replace(/\s+/g, ' ')
+    );
+    if (new Set(normalizedTexts).size !== normalizedTexts.length) {
+      const reason = 'Terdapat teks opsi jawaban yang ganda pada baris ini.';
+      errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+      items.push({
+        excelRow,
+        status: 'error',
+        question: null,
+        targetPackage: 'UNMAPPED',
+        canonicalCode: '',
+        stemHash: computeStemHash(stem),
+        reason
+      });
+      return;
+    }
+
+    const stemHash = computeStemHash(stem);
+    const smart =
+      options.targetMode === 'AUTO'
+        ? classifyQuestionSmart({
+            code: rawCode,
+            category: rawCategory,
+            subTrack: subTrackRaw,
+            topic,
+            stem,
+            regulationRef
+          })
+        : {
+            packageCode: options.targetMode,
+            packageCodes:
+              options.targetMode === 'PKG-01'
+                ? (['PKG-01', 'PKG-06'] as PackageCode[])
+                : [options.targetMode],
+            confidence: 'high' as const,
+            ruleMatched: `forced:${options.targetMode}`
+          };
+
+    const pkgCode = smart.packageCode;
+    const basePkgForCode: PackageCode =
+      pkgCode === 'UNMAPPED' ? 'PKG-01' : pkgCode;
+    const currentCount = pkgCounters[basePkgForCode] || 0;
+    pkgCounters[basePkgForCode] = currentCount + 1;
+    const canonicalCode =
+      pkgCode === 'UNMAPPED'
+        ? `UNMAPPED-${excelRow}`
+        : buildNextCanonicalCode(basePkgForCode, subTrackRaw, currentCount);
+
+    const safeCode = (rawCode || canonicalCode)
+      .replace(/[^A-Za-z0-9_-]/g, '-')
+      .slice(0, 40);
+    const codeUpper = safeCode.toUpperCase();
+    const isExistingCode = existingCodes.has(codeUpper);
+    const isDupStem =
+      existingStemHashes.has(stemHash) || seenBatchHashes.has(stemHash);
+
+    const metaTrack =
+      PACKAGE_CODE_META[basePkgForCode]?.bankTrackId || 'CPNS_UMUM';
+    const mappedCat: Question['category'] =
+      rawCategory === 'TIU' || rawCategory === 'TKP' ? rawCategory : 'TWK';
+
+    const question: Question = {
+      code: safeCode,
+      category: mappedCat,
+      subTrack: (subTrackRaw || mappedCat) as Question['subTrack'],
+      examTrack:
+        metaTrack === 'CPNS_UMUM'
+          ? 'CPNS'
+          : metaTrack === 'PPPK_NONGURU_TEKNIS'
+            ? 'NON_GURU_ASN'
+            : 'PPPK',
+      testTrack: metaTrack,
+      examEdition: options.defaultEdition || '2027',
+      questionPool: options.defaultPool || 'both',
+      packageCode: pkgCode,
+      packageCodes: smart.packageCodes,
+      canonicalCode,
+      stemHash,
+      topic,
+      regulationRef,
+      stem,
+      explanation,
+      tip,
+      options: rawOptions
+    };
+
+    if (isExistingCode && options.updateIfSameCode && !seenBatchCodes.has(codeUpper)) {
+      seenBatchCodes.add(codeUpper);
+      seenBatchHashes.add(stemHash);
+      readyUpdateCount += 1;
+      items.push({
+        excelRow,
+        status: 'update_code',
+        question,
+        targetPackage: pkgCode,
+        canonicalCode,
+        stemHash,
+        reason: 'Kode sama ditemukan — akan diperbarui.'
+      });
+      return;
+    }
+
+    if (isDupStem || (isExistingCode && !options.updateIfSameCode)) {
+      duplicateSkippedCount += 1;
+      items.push({
+        excelRow,
+        status: 'duplicate_stem',
+        question,
+        targetPackage: pkgCode,
+        canonicalCode,
+        stemHash,
+        reason: isExistingCode
+          ? 'Kode sudah ada di database (dilewati).'
+          : 'Teks soal duplikat terdeteksi via stem_hash (dilewati).'
+      });
+      return;
+    }
+
+    seenBatchCodes.add(codeUpper);
+    seenBatchHashes.add(stemHash);
+    readyNewCount += 1;
+    items.push({
+      excelRow,
+      status: 'new',
+      question,
+      targetPackage: pkgCode,
+      canonicalCode,
+      stemHash
+    });
+  });
+
+  return {
+    totalRows: rawRows.length,
+    readyNewCount,
+    readyUpdateCount,
+    duplicateSkippedCount,
+    errorCount: errors.length,
+    errors,
+    items
+  };
+}
+

@@ -186,7 +186,7 @@ describe('Database Bank Soal Tryout Kepmen 674 (220 SKD) & PPPK (62 Soal) + Mult
     expect(img.getAttribute('src')).toBe(sampleFigural.imageUrl);
     cleanup();
 
-    const cpnsSales = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === 'paket-cpns-teknis')!;
+    const cpnsSales = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === 'pkg-01')!;
     render(
       <MemberLatihanView
         orderedPackage={cpnsSales}

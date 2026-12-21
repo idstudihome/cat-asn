@@ -189,7 +189,7 @@ describe('Bank Soal 2027 Upgrade — FR Anti-Generic, Shuffled Tryout, Auto-Sync
   });
 
   it('auto-bookmarks the stopped question in untimed MemberLatihanView and restores directly to it on reopen', () => {
-    const pkg = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === 'paket-cpns-teknis')!;
+    const pkg = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === 'pkg-01')!;
     clearPracticeProgress(pkg.id);
 
     const firstRender = render(
@@ -394,7 +394,7 @@ describe('Bank Soal 2027 Upgrade — FR Anti-Generic, Shuffled Tryout, Auto-Sync
     ).toBe(true);
 
     // UI source filter buttons work in MemberLatihanView without crash
-    const pkg = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === 'paket-cpns-teknis')!;
+    const pkg = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === 'pkg-01')!;
     clearPracticeProgress(pkg.id);
     render(
       <MemberLatihanView

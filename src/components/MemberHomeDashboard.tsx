@@ -256,6 +256,27 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
             )}
           </div>
         </div>
+        {Array.isArray(activeSalesPkg?.folderSubtracks) &&
+          activeSalesPkg.folderSubtracks.length > 0 && (
+            <div
+              className="mhd-folder-strip"
+              aria-label="Folder sub-bidang aktif"
+            >
+              <span className="mhd-folder-strip-label">Folder Aktif:</span>
+              <div className="mhd-folder-strip-items">
+                {activeSalesPkg.folderSubtracks.map((folder, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className="mhd-folder-item"
+                    onClick={onGoTryout}
+                  >
+                    {folder}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
       </section>
 
       {/* 2. KETENTUAN TRYOUT */}

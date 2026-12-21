@@ -1,42 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CAT Siap ASN 2027">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#071226" />
-      <stop offset="55%" stop-color="#0d2149" />
-      <stop offset="100%" stop-color="#153573" />
-    </linearGradient>
-    <linearGradient id="goldRibbon" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#f59e0b" />
-      <stop offset="60%" stop-color="#fbbf24" />
-      <stop offset="100%" stop-color="#fef08a" />
-    </linearGradient>
-    <linearGradient id="whiteMark" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#e2e8f0" />
-    </linearGradient>
-  </defs>
-
-  <!-- Minimalist Deep Navy Canvas -->
-  <rect width="512" height="512" rx="118" fill="url(#bgGrad)" />
-  <rect x="14" y="14" width="484" height="484" rx="106" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="4" />
-
-  <!-- Architectural Geometric "A" Pillar + Precision Readiness Checkmark -->
-  <path
-    d="M126 364 L214 148 C221 131 236 122 254 122 C272 122 287 131 294 148 L322 216"
-    fill="none"
-    stroke="url(#whiteMark)"
-    stroke-width="42"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Luminous Gold Ascending Check-Stroke -->
-  <path
-    d="M196 294 L250 348 L388 188"
-    fill="none"
-    stroke="url(#goldRibbon)"
-    stroke-width="44"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none" role="img" aria-label="Logo CAT Cetak ASN Terbaik">
+  <rect x="6" y="6" width="244" height="244" rx="50" fill="#0F294A" stroke="#FFFFFF" stroke-width="12" />
+  <path d="M172.53 82.50A68 68 0 1 0 172.53 173.50L145.78 149.41A32 32 0 1 1 145.78 106.59Z" fill="#FFFFFF" />
+  <circle cx="176" cy="128" r="19" fill="#F59E0B" />
 </svg>

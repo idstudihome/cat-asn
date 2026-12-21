@@ -90,7 +90,7 @@ describe('Raydiant Hero Signature, Embossed Nav & Distinct Full-Bleed Package Ba
     expect(screen.getByTestId('hero-slide-1').getAttribute('data-active')).toBe('true');
 
     fireEvent.click(screen.getByTestId('hero-package-cta'));
-    expect(onSelectPackage).toHaveBeenCalledWith('paket-pppk-guru-bidang');
+    expect(onSelectPackage).toHaveBeenCalledWith('pkg-02');
 
     act(() => {
       vi.advanceTimersByTime(6500);
@@ -105,7 +105,7 @@ describe('Raydiant Hero Signature, Embossed Nav & Distinct Full-Bleed Package Ba
     expect(screen.getByTestId('hero-slide-2').getAttribute('data-active')).toBe('true');
 
     fireEvent.click(screen.getByTestId('hero-package-cta'));
-    expect(onSelectPackage).toHaveBeenLastCalledWith('paket-non-guru');
+    expect(onSelectPackage).toHaveBeenLastCalledWith('pkg-04');
   });
 
   it('renders distinct full-bleed product cover banners for all 4 tracks with zero "Resmi" text', () => {

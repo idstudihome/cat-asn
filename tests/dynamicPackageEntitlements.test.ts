@@ -48,14 +48,14 @@ describe('Dynamic Package Entitlements (Zero-Trust, 100% Admin-Managed)', () => 
 
     const payloads = buildPackageEntitlementPayloads(DEFAULT_SALES_PACKAGES_2027);
     expect(payloads.length).toBe(DEFAULT_SALES_PACKAGES_2027.length);
-    const guruPayload = payloads.find(p => p.id === 'paket-pppk-guru-bidang')!;
+    const guruPayload = payloads.find(p => p.id === 'pkg-02')!;
     expect(guruPayload.exam_package_ids).toContain('skb-cpns-guru-paket-a');
     expect(guruPayload.exam_package_ids).toContain('skb-cpns-guru-paket-b');
 
     const merged = mergeServerPackageConfigs(DEFAULT_SALES_PACKAGES_2027, [
       {
-        id: 'paket-pppk-nakes',
-        title: 'Paket PPPK-PNS Tenaga Kesehatan',
+        id: 'pkg-03',
+        title: 'Lengkap Nakes',
         bank_track_id: 'PPPK_NAKES',
         exam_package_ids: ['pppk-nakes-2027', 'modul-baru']
       },
@@ -69,7 +69,7 @@ describe('Dynamic Package Entitlements (Zero-Trust, 100% Admin-Managed)', () => 
         exam_package_ids: ['skb-cpns-guru-paket-a']
       }
     ]);
-    expect(merged.find(p => p.id === 'paket-pppk-nakes')?.examPackageIds).toContain(
+    expect(merged.find(p => p.id === 'pkg-03')?.examPackageIds).toContain(
       'modul-baru'
     );
     expect(merged.some(p => p.id === 'paket-custom-vip')).toBe(true);

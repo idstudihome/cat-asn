@@ -97,7 +97,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Yuk kita bedah santai! Di FR TWK Integritas 2025, pengecoh paling ampuh itu opsi yang kelihatan "baik hati" (misalnya dibagikan ke staf honorer atau diterima setelah lelang kelar). Padahal, saat ada kerabat ikut tender aktif, dua hal harus jalan bareng: tolak dan kembalikan dengan bukti serah terima yang jelas, lalu laporkan benturan kepentingan secara tertulis biar posisi Anda bersih secara etika maupun hukum.'
+      'Yuk kita bedah santai! Di FR TWK Integritas 2025, pengecoh paling ampuh itu opsi yang kelihatan "baik hati" (misalnya dibagikan ke staf honorer atau diterima setelah lelang kelar). Padahal, saat ada kerabat ikut tender aktif, dua hal harus jalan bareng: tolak dan kembalikan dengan bukti serah terima yang jelas, lalu laporkan benturan kepentingan secara tertulis biar posisi Anda bersih secara etika maupun hukum.',
+    tip:
+      'Rumus cepat Gratifikasi Tender: Tolak + Kembalikan (bukti serah terima) + Lapor tertulis benturan kepentingan. Coret opsi "dibagi ke staf" atau "ditunda setelah lelang".'
   },
   {
     code: 'UC-CPNS-25-02',
@@ -143,7 +145,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Tipe silogisme kayak gini langganan bikin terkecoh di TIU! Rumusnya gampang: Premis (1) bilang "Jika Lolos (P), maka Penuhi TKP (Q)". Karena Raka tidak memenuhi TKP (~Q), otomatis kesimpulan mutlaknya Raka pasti tidak lolos (~P). Nah, soal bimbingan intensif di premis (2) cuma menyebut "sebagian", jadi kita nggak boleh memvonis Raka ikut atau tidak—artinya Raka tetap mungkin ikut bimbingan.'
+      'Tipe silogisme kayak gini langganan bikin terkecoh di TIU! Rumusnya gampang: Premis (1) bilang "Jika Lolos (P), maka Penuhi TKP (Q)". Karena Raka tidak memenuhi TKP (~Q), otomatis kesimpulan mutlaknya Raka pasti tidak lolos (~P). Nah, soal bimbingan intensif di premis (2) cuma menyebut "sebagian", jadi kita nggak boleh memvonis Raka ikut atau tidak—artinya Raka tetap mungkin ikut bimbingan.',
+    tip:
+      'Trik 5 detik Modus Tollens: P → Q, diketahui ~Q, maka mutlak ~P. Jangan pernah memvonis premis "sebagian" — tetap buka kata "mungkin".'
   },
   {
     code: 'UC-CPNS-25-03',
@@ -189,7 +193,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Biar hitungnya cepat tanpa pusing, bagi jadi dua fase! Fase 1: 12 pegawai butuh 15 hari buat 720 berkas, berarti 1 orang kelarin 4 berkas/hari (720 ÷ 15 ÷ 12). Selama 5 hari awal, selesai 5 × 12 × 4 = 240 berkas, sisa 480 berkas. Fase 2: tim bertambah jadi 15 orang (output 15 × 4 = 60 berkas/hari). Sisa 480 ÷ 60 = 8 hari. Totalnya 5 + 8 = 13 hari, alias 2 hari lebih cepat! Waspadai jebakan 12 hari yang lupa menghitung 5 hari pertama.'
+      'Biar hitungnya cepat tanpa pusing, bagi jadi dua fase! Fase 1: 12 pegawai butuh 15 hari buat 720 berkas, berarti 1 orang kelarin 4 berkas/hari (720 ÷ 15 ÷ 12). Selama 5 hari awal, selesai 5 × 12 × 4 = 240 berkas, sisa 480 berkas. Fase 2: tim bertambah jadi 15 orang (output 15 × 4 = 60 berkas/hari). Sisa 480 ÷ 60 = 8 hari. Totalnya 5 + 8 = 13 hari, alias 2 hari lebih cepat! Waspadai jebakan 12 hari yang lupa menghitung 5 hari pertama.',
+    tip:
+      'Bagi 2 fase! Laju 1 orang = 720 ÷ 15 ÷ 12 = 4 berkas/hari. Fase 1 (5×12×4 = 240, sisa 480). Fase 2 (15×4 = 60/hari) → 480 ÷ 60 = 8 hari. Total 5+8 = 13 hari (2 hari lebih cepat).'
   },
   {
     code: 'UC-CPNS-25-04',
@@ -235,7 +241,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di TKP Pelayanan Publik, kunci poin 5 selalu kombinasi tiga hal: ramah + taat prosedur + langsung kasih solusi tuntas! Jangan pilih nekat meloloskan berkas tanpa syarat KTP (poin 1), dan jangan kaku nyuruh lansia balik besok (poin 2). Langkah paling jitu adalah bantu salin KTP pakai printer/scanner kantor supaya syarat tetap lengkap dan warga bisa pulang dengan tenang hari itu juga.'
+      'Di TKP Pelayanan Publik, kunci poin 5 selalu kombinasi tiga hal: ramah + taat prosedur + langsung kasih solusi tuntas! Jangan pilih nekat meloloskan berkas tanpa syarat KTP (poin 1), dan jangan kaku nyuruh lansia balik besok (poin 2). Langkah paling jitu adalah bantu salin KTP pakai printer/scanner kantor supaya syarat tetap lengkap dan warga bisa pulang dengan tenang hari itu juga.',
+    tip:
+      'Rumus TKP Lansia/Rentan = Ramah + Taat Syarat + Bantu Tuntas hari itu juga. Coret opsi meloloskan tanpa KTP (poin 1) & opsi nyuruh pulang besok (poin 2).'
   },
   {
     code: 'UC-CPNS-26-01',
@@ -281,7 +289,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Soal TWK Bela Negara 2026 makin sering mengangkat isu video manipulasi AI dan hoaks medsos. Pengecohnya biasanya ada dua kutub: terlalu galak (langsung mengancam polisi) atau terlalu pasif (kabur dari grup). Sikap ASN yang mantap itu tenang tapi sigap: verifikasi dulu di kanal resmi instansi, luruskan dengan data yang santun ke warga, lalu laporkan konten hoaksnya lewat saluran resmi.'
+      'Soal TWK Bela Negara 2026 makin sering mengangkat isu video manipulasi AI dan hoaks medsos. Pengecohnya biasanya ada dua kutub: terlalu galak (langsung mengancam polisi) atau terlalu pasif (kabur dari grup). Sikap ASN yang mantap itu tenang tapi sigap: verifikasi dulu di kanal resmi instansi, luruskan dengan data yang santun ke warga, lalu laporkan konten hoaksnya lewat saluran resmi.',
+    tip:
+      'Hoaks AI/Medsos = Verifikasi resmi → Klarifikasi santun berbasis data → Lapor kanal aduan. Hindari dua ekstrem: diam/keluar grup atau marah mengancam polisi.'
   },
   {
     code: 'UC-CPNS-26-02',
@@ -327,7 +337,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Cara paling cepat mengerjakan analitis urutan kayak gini adalah langsung gambar 5 kotak: [1] [2] [3] [4] [5]. Masukkan syarat paling pasti dulu: R di sesi 2 → [1] [R] [3] [4] [5]. Sekarang cari tempat buat pola S _ T (ada 1 bidang di tengah): kemungkinannya cuma (1 & 3) atau (3 & 5). Coba cek (3 & 5): sisa kotaknya cuma 1 dan 4, padahal P–Q wajib dempet! Jadi (3 & 5) gugur. Otomatis S=1 dan T=3, sisa kotak 4 dan 5 diisi P–Q. Urutan sah satu-satunya: S – R – T – P – Q. Jadi sesi 5 mutlak milik Q!'
+      'Cara paling cepat mengerjakan analitis urutan kayak gini adalah langsung gambar 5 kotak: [1] [2] [3] [4] [5]. Masukkan syarat paling pasti dulu: R di sesi 2 → [1] [R] [3] [4] [5]. Sekarang cari tempat buat pola S _ T (ada 1 bidang di tengah): kemungkinannya cuma (1 & 3) atau (3 & 5). Coba cek (3 & 5): sisa kotaknya cuma 1 dan 4, padahal P–Q wajib dempet! Jadi (3 & 5) gugur. Otomatis S=1 dan T=3, sisa kotak 4 dan 5 diisi P–Q. Urutan sah satu-satunya: S – R – T – P – Q. Jadi sesi 5 mutlak milik Q!',
+    tip:
+      'Gambar 5 kotak dulu: [_][R][_][_][_]. Pola S _ T cuma cocok di (1,3) atau (3,5). Cek (3,5): sisa (1,4) tak dempet untuk P-Q! Jadi mutlak S-R-T-P-Q → sesi 5 milik Q.'
   },
   {
     code: 'UC-CPNS-26-03',
@@ -373,7 +385,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di subtes TKP Anti-Radikalisme, prinsip utamanya adalah: JANGAN cuek (pembiaran = poin 1), dan JANGAN main hakim sendiri dengan ribut di grup! Poin 5 selalu menggabungkan dua langkah elegan: pendekatan persuasif secara personal untuk mengingatkan komitmen sumpah ASN, dibarengi koordinasi dengan atasan/pejabat pembina agar penanganan berjalan objektif dan tepat sasaran.'
+      'Di subtes TKP Anti-Radikalisme, prinsip utamanya adalah: JANGAN cuek (pembiaran = poin 1), dan JANGAN main hakim sendiri dengan ribut di grup! Poin 5 selalu menggabungkan dua langkah elegan: pendekatan persuasif secara personal untuk mengingatkan komitmen sumpah ASN, dibarengi koordinasi dengan atasan/pejabat pembina agar penanganan berjalan objektif dan tepat sasaran.',
+    tip:
+      'Anti-Radikalisme = Ingatkan personal secara persuasif (sumpah ASN) + Koordinasikan pembinaan lewat atasan resmi. Jangan diam & jangan debat panas di grup.'
   },
   {
     code: 'UC-CPNS-27-01',
@@ -419,7 +433,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Prediksi TWK 2027 banyak menghubungkan kepatuhan konstitusi dengan UU Pelindungan Data Pribadi (UU 27/2022) dan layanan digital pemerintahan! Jebakannya adalah opsi "dikirim tapi dikasih password" atau "cuma nama dan alamat aja"—padahal keduanya tetap melanggar privasi warga. Solusi terbaiknya: tolak pengiriman lewat chat pribadi, lalu arahkan lewat jalur interoperabilitas resmi atas izin pejabat berwenang.'
+      'Prediksi TWK 2027 banyak menghubungkan kepatuhan konstitusi dengan UU Pelindungan Data Pribadi (UU 27/2022) dan layanan digital pemerintahan! Jebakannya adalah opsi "dikirim tapi dikasih password" atau "cuma nama dan alamat aja"—padahal keduanya tetap melanggar privasi warga. Solusi terbaiknya: tolak pengiriman lewat chat pribadi, lalu arahkan lewat jalur interoperabilitas resmi atas izin pejabat berwenang.',
+    tip:
+      'UU PDP: NIK, nama, alamat, dan rekening semua data pribadi! Coret opsi "dikasih password" atau "kirim sebagian via chat". Arahkan wajib lewat interoperabilitas resmi.'
   },
   {
     code: 'UC-CPNS-27-02',
@@ -465,7 +481,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Prediksi TKP TIK 2027 menguji cara ASN bersikap cerdas terhadap AI! Kuncinya bukan anti-AI (menolak total = poin 2) dan bukan pula pasrah telan mentah-mentah hasil AI (poin 1). ASN berdaya saing tinggi menerapkan prinsip human-in-the-loop: verifikasi & perbaiki angkanya sesuai sumber resmi, plus usulkan checklist validasi supaya seluruh tim punya standar kontrol mutu yang rapi.'
+      'Prediksi TKP TIK 2027 menguji cara ASN bersikap cerdas terhadap AI! Kuncinya bukan anti-AI (menolak total = poin 2) dan bukan pula pasrah telan mentah-mentah hasil AI (poin 1). ASN berdaya saing tinggi menerapkan prinsip human-in-the-loop: verifikasi & perbaiki angkanya sesuai sumber resmi, plus usulkan checklist validasi supaya seluruh tim punya standar kontrol mutu yang rapi.',
+    tip:
+      'Prinsip Human-in-the-Loop AI: Jangan anti-AI, jangan telan mentah. Verifikasi ke sumber resmi (BPS), koreksi angka, lalu buat checklist validasi tim.'
   },
   {
     code: 'UC-CPNS-27-03',
@@ -511,7 +529,9 @@ const CPNS_UMUM_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di TKP Jejaring Kerja, saat ada mitra yang belum mau bergabung, jangan langsung "adu domba" lewat surat teguran atau ditinggal jalan sendiri! Poin tertingginya selalu lewat pendekatan kolaboratif yang bikin mitra merasa didengar: ajak dialog teknis untuk memetakan kekhawatiran mereka, tunjukkan manfaat barengnya, lalu tawarkan migrasi bertahap yang nggak bikin mereka kewalahan.'
+      'Di TKP Jejaring Kerja, saat ada mitra yang belum mau bergabung, jangan langsung "adu domba" lewat surat teguran atau ditinggal jalan sendiri! Poin tertingginya selalu lewat pendekatan kolaboratif yang bikin mitra merasa didengar: ajak dialog teknis untuk memetakan kekhawatiran mereka, tunjukkan manfaat barengnya, lalu tawarkan migrasi bertahap yang nggak bikin mereka kewalahan.',
+    tip:
+      'Jejaring Kerja saat mitra resisten: Ajak dialog teknis dulu + tunjukkan manfaat bersama + tawarkan migrasi bertahap. Hindari langsung surat teguran atau tinggalkan mitra.'
   }
 ];
 
@@ -565,7 +585,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di SJT PPPK Guru 2025, diferensiasi belajar itu tema wajib! Kunci poin 5-nya simpel: jangan pukul rata satu metode buat semua, tapi juga jangan korbankan satu kelompok demi kelompok lain. Rancang tugas berjenjang sesuai hasil asesmen awal—kelompok dasar dapat pendampingan langsung dari guru, kelompok sedang latihan terbimbing, dan kelompok mahir dapat tantangan pengayaan biar sama-sama tumbuh.'
+      'Di SJT PPPK Guru 2025, diferensiasi belajar itu tema wajib! Kunci poin 5-nya simpel: jangan pukul rata satu metode buat semua, tapi juga jangan korbankan satu kelompok demi kelompok lain. Rancang tugas berjenjang sesuai hasil asesmen awal—kelompok dasar dapat pendampingan langsung dari guru, kelompok sedang latihan terbimbing, dan kelompok mahir dapat tantangan pengayaan biar sama-sama tumbuh.',
+    tip:
+      'Kata kunci Berdiferensiasi: "berjenjang sesuai kesiapan". Dampingi intensif kelompok dasar + latihan terbimbing sedang + proyek pengayaan mahir — jangan pukul rata.'
   },
   {
     code: 'UC-GURU-25-02',
@@ -611,7 +633,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Soal mati lampu atau internet putus saat pakai media TIK ini sering banget keluar di FR SJT Guru! Ingat prinsip utamanya: teknologi itu cuma alat bantu, bukan tujuan utama. Opsi yang nyuruh siswa pakai kuota pribadi itu kurang inklusif (poin 3), apalagi nunda materi (poin 1). Guru profesional selalu siap dengan Plan B luring (misalnya kartu jawaban atau diskusi terstruktur) biar target belajar hari itu tetap jalan seru.'
+      'Soal mati lampu atau internet putus saat pakai media TIK ini sering banget keluar di FR SJT Guru! Ingat prinsip utamanya: teknologi itu cuma alat bantu, bukan tujuan utama. Opsi yang nyuruh siswa pakai kuota pribadi itu kurang inklusif (poin 3), apalagi nunda materi (poin 1). Guru profesional selalu siap dengan Plan B luring (misalnya kartu jawaban atau diskusi terstruktur) biar target belajar hari itu tetap jalan seru.',
+    tip:
+      'Listrik/internet padam = selalu pakai Plan B luring (kartu jawaban/diskusi) dengan tujuan belajar sama. Teknologi cuma alat; coreti opsi "pakai kuota pribadi siswa".'
   },
   {
     code: 'UC-GURU-25-03',
@@ -657,7 +681,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Biar nggak pernah ketukar antara formatif dan sumatif, pegang satu kata kunci aja: Formatif = untuk MEMPERBAIKI proses belajar saat masih berjalan (jadi umpan baliknya deskriptif dan nggak wajib masuk angka rapor). Sedangkan Sumatif = untuk MENGUKUR hasil akhir setelah materi selesai. Di soal ini gurunya kasih umpan balik di tengah bab buat nyetel ulang metode mengajar—jelas banget itu asesmen formatif (assessment for learning)!'
+      'Biar nggak pernah ketukar antara formatif dan sumatif, pegang satu kata kunci aja: Formatif = untuk MEMPERBAIKI proses belajar saat masih berjalan (jadi umpan baliknya deskriptif dan nggak wajib masuk angka rapor). Sedangkan Sumatif = untuk MENGUKUR hasil akhir setelah materi selesai. Di soal ini gurunya kasih umpan balik di tengah bab buat nyetel ulang metode mengajar—jelas banget itu asesmen formatif (assessment for learning)!',
+    tip:
+      'Hafal 2 kata: Formatif = PERBAIKI proses saat bab berjalan (tanpa nilai rapor). Sumatif = UKUR hasil akhir bab/semester.'
   },
   {
     code: 'UC-GURU-25-04',
@@ -703,7 +729,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Dalam penanganan perundungan (PPKSP), jangan pernah menyuruh korban "berubah biar nggak diejek"—itu jebakan poin terendah! Pendekatan poin 5 selalu menyentuh tiga sisi sekaligus: lindungi dan pulihkan rasa percaya diri korban, bina pelaku secara empatik bareng guru BK/TPPK, lalu perkuat budaya saling menghargai lewat kesepakatan kelas.'
+      'Dalam penanganan perundungan (PPKSP), jangan pernah menyuruh korban "berubah biar nggak diejek"—itu jebakan poin terendah! Pendekatan poin 5 selalu menyentuh tiga sisi sekaligus: lindungi dan pulihkan rasa percaya diri korban, bina pelaku secara empatik bareng guru BK/TPPK, lalu perkuat budaya saling menghargai lewat kesepakatan kelas.',
+    tip:
+      'Rumus PPKSP 3 sisi: Pulihkan korban + Bina pelaku empatik bareng BK + Buat kesepakatan kelas. Coret opsi "suruh korban jangan sensitif" (victim blaming = poin 1).'
   },
   {
     code: 'UC-GURU-26-01',
@@ -749,7 +777,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Kalau ketemu orang tua yang komplain di grup WhatsApp, ingat aturan emas komunikasi guru: JANGAN balas debat atau buka aib nilai anak di depan grup (poin 1)! Jawab singkat dan hangat di grup bahwa Anda menghargai masukannya, lalu ajak ngobrol pribadi sambil bawa rubrik penilaian yang transparan plus rencana perbaikan buat anaknya. Adem, profesional, dan menjaga privasi siswa!'
+      'Kalau ketemu orang tua yang komplain di grup WhatsApp, ingat aturan emas komunikasi guru: JANGAN balas debat atau buka aib nilai anak di depan grup (poin 1)! Jawab singkat dan hangat di grup bahwa Anda menghargai masukannya, lalu ajak ngobrol pribadi sambil bawa rubrik penilaian yang transparan plus rencana perbaikan buat anaknya. Adem, profesional, dan menjaga privasi siswa!',
+    tip:
+      'Ortu komplain emosional di grup = Jawab tenang singkat di grup → Pindahkan ke chat/pertemuan pribadi → Tunjukkan rubrik objektif + rencana perbaikan anak.'
   },
   {
     code: 'UC-GURU-26-02',
@@ -795,7 +825,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Keren banget nih soalnya! Ada dua jebakan yang sering bikin bingung: cuma memuji tanpa meluruskan konsep (bahaya miskonsepsi!), atau memuji lalu guru langsung kasih jawaban jadinya (poin 4, sudah oke tapi kurang melatih nalar). Poin 5 pakai teknik scaffolding: apresiasi keberanian dan prosesnya dulu, lalu pancing pakai pertanyaan pemantik supaya si siswa sendiri yang sadar "Oh iya, satuannya harusnya mililiter!"—rasa percaya diri naik, konsepnya nempel kuat.'
+      'Keren banget nih soalnya! Ada dua jebakan yang sering bikin bingung: cuma memuji tanpa meluruskan konsep (bahaya miskonsepsi!), atau memuji lalu guru langsung kasih jawaban jadinya (poin 4, sudah oke tapi kurang melatih nalar). Poin 5 pakai teknik scaffolding: apresiasi keberanian dan prosesnya dulu, lalu pancing pakai pertanyaan pemantik supaya si siswa sendiri yang sadar "Oh iya, satuannya harusnya mililiter!"—rasa percaya diri naik, konsepnya nempel kuat.',
+    tip:
+      'Trik Scaffolding: Puji keberanian/prosesnya → Pancing dengan pertanyaan pemantik biar siswa menemukan sendiri kesalahannya (lebih unggul dari guru langsung menyuapi jawaban).'
   },
   {
     code: 'UC-GURU-26-03',
@@ -841,7 +873,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di Wawancara PPPK, integritas itu harga mati! Jangan pernah "kasih dispensasi sekali aja" (poin 1) atau kasih tugas spesial cuma buat anak komite (poin 4, kurang adil). Jawaban poin 5 selalu tegas di prinsip tapi hangat di cara bicara: tolak manipulasi nilai dengan bukti asesmen, lalu tawarkan jalur remedial resmi yang terbuka adil bagi semua siswa sesuai aturan sekolah.'
+      'Di Wawancara PPPK, integritas itu harga mati! Jangan pernah "kasih dispensasi sekali aja" (poin 1) atau kasih tugas spesial cuma buat anak komite (poin 4, kurang adil). Jawaban poin 5 selalu tegas di prinsip tapi hangat di cara bicara: tolak manipulasi nilai dengan bukti asesmen, lalu tawarkan jalur remedial resmi yang terbuka adil bagi semua siswa sesuai aturan sekolah.',
+    tip:
+      'Integritas Nilai Rapor: Tolak ubah nilai secara santun pakai bukti asesmen → Beri jalur remedial resmi yang ADIL untuk semua siswa, bukan cuma anak pengurus komite.'
   },
   {
     code: 'UC-GURU-27-01',
@@ -887,7 +921,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Topik Pembelajaran Mendalam (Deep Learning) dengan 3 pilar Mindful–Meaningful–Joyful lagi naik daun banget di kisi-kisi guru 2026–2027! Jangan terkecoh sama opsi yang cuma "seru-seruan" (lomba hafalan atau nonton animasi) karena Deep Learning bukan sekadar bikin kelas ramai. Ketiga pilarnya ketemu pas siswa diajak memecahkan masalah nyata di sekitar mereka (bermakna), sadar tujuan dan merefleksikan prosesnya (berkesadaran), dalam suasana kolaborasi yang positif (menggembirakan).'
+      'Topik Pembelajaran Mendalam (Deep Learning) dengan 3 pilar Mindful–Meaningful–Joyful lagi naik daun banget di kisi-kisi guru 2026–2027! Jangan terkecoh sama opsi yang cuma "seru-seruan" (lomba hafalan atau nonton animasi) karena Deep Learning bukan sekadar bikin kelas ramai. Ketiga pilarnya ketemu pas siswa diajak memecahkan masalah nyata di sekitar mereka (bermakna), sadar tujuan dan merefleksikan prosesnya (berkesadaran), dalam suasana kolaborasi yang positif (menggembirakan).',
+    tip:
+      'Deep Learning = 3 kata: Berkesadaran (refleksi) + Bermakna (masalah nyata) + Menggembirakan (kolaborasi & umpan balik positif).'
   },
   {
     code: 'UC-GURU-27-02',
@@ -933,7 +969,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Prediksi SJT Guru 2027 pasti menyinggung AI di tugas sekolah! Perhatikan jebakannya: menyuruh "tulis ulang pakai tulisan tangan" (poin 4) belum tentu bikin siswa paham—mereka bisa aja nyalin teks AI ke kertas. Yang paling mantap (poin 5): ajak dialog personal soal kejujuran akademik, ajari batas etis pakai AI (buat brainstorming, bukan copy-paste), lalu minta revisi yang bisa mereka pertanggungjawabkan argumennya.'
+      'Prediksi SJT Guru 2027 pasti menyinggung AI di tugas sekolah! Perhatikan jebakannya: menyuruh "tulis ulang pakai tulisan tangan" (poin 4) belum tentu bikin siswa paham—mereka bisa aja nyalin teks AI ke kertas. Yang paling mantap (poin 5): ajak dialog personal soal kejujuran akademik, ajari batas etis pakai AI (buat brainstorming, bukan copy-paste), lalu minta revisi yang bisa mereka pertanggungjawabkan argumennya.',
+    tip:
+      'Siswa copy-paste AI: Jangan langsung nilai nol/permalukan. Ajak dialog reflektif kejujuran akademik → Latih AI sebagai teman diskusi → Minta revisi argumen sendiri.'
   },
   {
     code: 'UC-GURU-27-03',
@@ -979,7 +1017,9 @@ const PPPK_GURU_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di kompetensi Manajerial Guru, ciri jawaban poin 5 itu proaktif, kolaboratif, dan realistis! Karena rekan guru sedang padat administrasi, mengusulkan sesi berbagi praktik baik yang singkat, fokus ke masalah numerasi dari rapor pendidikan, dan waktunya fleksibel jauh lebih berdampak dibanding sekadar melempar PDF panjang ke grup atau jalan sendiri-sendiri.'
+      'Di kompetensi Manajerial Guru, ciri jawaban poin 5 itu proaktif, kolaboratif, dan realistis! Karena rekan guru sedang padat administrasi, mengusulkan sesi berbagi praktik baik yang singkat, fokus ke masalah numerasi dari rapor pendidikan, dan waktunya fleksibel jauh lebih berdampak dibanding sekadar melempar PDF panjang ke grup atau jalan sendiri-sendiri.',
+    tip:
+      'Kombel Guru efektif: Usulkan sesi singkat, fokus 1 topik (numerasi), jadwal fleksibel, kolaboratif bareng rekan & kepsek — hindari forum wajib panjang yang membebani.'
   }
 ];
 
@@ -1033,7 +1073,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'SKP 1 (Ketepatan Identifikasi Pasien) itu soal wajib di hampir semua sesi FR PPPK Nakes! Dua hal yang HARAM dipakai jadi identitas: nomor kamar dan nomor tempat tidur. Cara yang benar selalu pakai minimal 2 identitas sah (misalnya nama lengkap + tanggal lahir atau nomor RM) dengan pertanyaan terbuka ("Boleh sebutkan nama lengkap dan tanggal lahir Bapak/Ibu?") lalu cocokkan langsung ke gelang identitas dan daftar obat.'
+      'SKP 1 (Ketepatan Identifikasi Pasien) itu soal wajib di hampir semua sesi FR PPPK Nakes! Dua hal yang HARAM dipakai jadi identitas: nomor kamar dan nomor tempat tidur. Cara yang benar selalu pakai minimal 2 identitas sah (misalnya nama lengkap + tanggal lahir atau nomor RM) dengan pertanyaan terbuka ("Boleh sebutkan nama lengkap dan tanggal lahir Bapak/Ibu?") lalu cocokkan langsung ke gelang identitas dan daftar obat.',
+    tip:
+      'SKP 1 Identifikasi Pasien = minimal 2 identitas AKTIF (minta pasien sebut Nama Lengkap + Tanggal Lahir) + cocokkan gelang & RM. Jangan pernah pakai nomor kamar!'
   },
   {
     code: 'UC-NAKES-25-02',
@@ -1079,7 +1121,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Ingat singkatan sakti SKP 2: TBaK = Tulis, Baca ulang (read-back), Konfirmasi! Waktu terima instruksi obat lewat telepon, jangan buru-buru langsung suntik tanpa dibaca ulang, dan jangan juga nunggu dokter datang besok kalau pasien lagi gawat. Tulis dulu lengkap (obat, dosis, rute), bacakan ulang ke dokter (eja huruf kalau obatnya LASA/mirip bunyi), lalu pastikan dokter tanda tangan konfirmasi maksimal 1×24 jam.'
+      'Ingat singkatan sakti SKP 2: TBaK = Tulis, Baca ulang (read-back), Konfirmasi! Waktu terima instruksi obat lewat telepon, jangan buru-buru langsung suntik tanpa dibaca ulang, dan jangan juga nunggu dokter datang besok kalau pasien lagi gawat. Tulis dulu lengkap (obat, dosis, rute), bacakan ulang ke dokter (eja huruf kalau obatnya LASA/mirip bunyi), lalu pastikan dokter tanda tangan konfirmasi maksimal 1×24 jam.',
+    tip:
+      'Instruksi telepon dokter (verbal order) wajib TBaK: Tulis lengkap → Baca ulang (Read-back) → Konfirmasi tanda tangan dokter maksimal 1×24 jam.'
   },
   {
     code: 'UC-NAKES-25-03',
@@ -1125,7 +1169,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di soal triase IGD, prinsip utamanya selalu ABCDE: Airway (jalan napas) dan Breathing (pernapasan) yang terancam nyawa adalah nomor satu! Pasien dengan suara napas stridor + bibir membiru (sianosis) menandakan sumbatan jalan napas akut yang butuh tindakan detik itu juga (kategori Merah). Hati-hati jebakan pasien korban massal yang sudah tidak bernapas dan tanpa nadi meski jalan napas dibuka—pada sistem triase START saat korban banyak sekaligus, kategori itu masuk Hitam agar sumber daya menyelamatkan yang paling tinggi peluang hidupnya.'
+      'Di soal triase IGD, prinsip utamanya selalu ABCDE: Airway (jalan napas) dan Breathing (pernapasan) yang terancam nyawa adalah nomor satu! Pasien dengan suara napas stridor + bibir membiru (sianosis) menandakan sumbatan jalan napas akut yang butuh tindakan detik itu juga (kategori Merah). Hati-hati jebakan pasien korban massal yang sudah tidak bernapas dan tanpa nadi meski jalan napas dibuka—pada sistem triase START saat korban banyak sekaligus, kategori itu masuk Hitam agar sumber daya menyelamatkan yang paling tinggi peluang hidupnya.',
+    tip:
+      'Prioritas IGD = ABC (Airway → Breathing → Circulation). Stridor + sianosis = ancaman sumbatan jalan napas (Merah/Gawat Darurat tertinggi) → tangani nomor 1!'
   },
   {
     code: 'UC-NAKES-25-04',
@@ -1171,7 +1217,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di Sosiokultural Nakes, kalau berhadapan dengan mitos atau tradisi warga, kunci poin 5 adalah empati + kolaborasi tokoh lokal! Jangan pernah mematahkan kepercayaan warga dengan nada menyalahkan atau mengancam (poin 1), dan jangan pula kasih brosur penuh istilah medis yang bikin warga tambah bingung. Ajak tokoh adat dan kader posyandu sebagai jembatan, dengarkan ketakutan mereka soal demam, lalu jelaskan cara mengatasinya dengan bahasa sehari-hari.'
+      'Di Sosiokultural Nakes, kalau berhadapan dengan mitos atau tradisi warga, kunci poin 5 adalah empati + kolaborasi tokoh lokal! Jangan pernah mematahkan kepercayaan warga dengan nada menyalahkan atau mengancam (poin 1), dan jangan pula kasih brosur penuh istilah medis yang bikin warga tambah bingung. Ajak tokoh adat dan kader posyandu sebagai jembatan, dengarkan ketakutan mereka soal demam, lalu jelaskan cara mengatasinya dengan bahasa sehari-hari.',
+    tip:
+      'Mitos kesehatan adat = Gandeng tokoh adat/kader → Dengarkan empati → Edukasi sederhana manfaat & penanganan demam ringan. Jangan memaksa atau meremehkan budaya.'
   },
   {
     code: 'UC-NAKES-26-01',
@@ -1217,7 +1265,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Ini jebakan klasik PPI di FR PPPK Nakes! Banyak peserta mengira kalau cuma pegang tiang infus atau benerin selimut tanpa menyentuh kulit pasien, nggak perlu cuci tangan. Padahal itu persis Momen ke-5 WHO: "Setelah menyentuh lingkungan sekitar pasien"! Kuman di permukaan tiang infus atau rel tempat tidur bisa ikut pindah ke meja perawat dan memicu infeksi layanan kesehatan (HAIs). Jadi tetap wajib hand hygiene ya!'
+      'Ini jebakan klasik PPI di FR PPPK Nakes! Banyak peserta mengira kalau cuma pegang tiang infus atau benerin selimut tanpa menyentuh kulit pasien, nggak perlu cuci tangan. Padahal itu persis Momen ke-5 WHO: "Setelah menyentuh lingkungan sekitar pasien"! Kuman di permukaan tiang infus atau rel tempat tidur bisa ikut pindah ke meja perawat dan memicu infeksi layanan kesehatan (HAIs). Jadi tetap wajib hand hygiene ya!',
+    tip:
+      'Five Moments cuci tangan: #1 Sebelum pasien, #2 Sebelum aseptik, #3 Sesudah cairan tubuh, #4 Sesudah pasien, #5 Sesudah menyentuh LINGKUNGAN pasien (tiang infus/selimut)!'
   },
   {
     code: 'UC-NAKES-26-02',
@@ -1263,7 +1313,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di SKP 3 (Keamanan Obat yang Perlu Diwaspadai / High-Alert), KCl konsentrat itu contoh paling legendaris! Ingat tiga kunci amannya: simpan di tempat terkunci/terbatas dengan stiker High-Alert mencolok (jangan disejajarkan dengan NaCl biasa), wajib diencerkan (dilarang keras bolus IV langsung!), dan lakukan independent double-check oleh dua petugas sebelum diberikan ke pasien.'
+      'Di SKP 3 (Keamanan Obat yang Perlu Diwaspadai / High-Alert), KCl konsentrat itu contoh paling legendaris! Ingat tiga kunci amannya: simpan di tempat terkunci/terbatas dengan stiker High-Alert mencolok (jangan disejajarkan dengan NaCl biasa), wajib diencerkan (dilarang keras bolus IV langsung!), dan lakukan independent double-check oleh dua petugas sebelum diberikan ke pasien.',
+    tip:
+      'SKP 3 High-Alert (KCl pekat): Simpan terbatas + Stiker High-Alert + Encerkan sesuai protokol + Pengecekan ganda independen (double-check 2 petugas).'
   },
   {
     code: 'UC-NAKES-26-03',
@@ -1309,7 +1361,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di Wawancara Nakes, rahasia medis pasien adalah prinsip mutlak sesuai UU Kesehatan 17/2023! Biarpun yang nanya sahabat dekat atau alasannya tulus mau bantu, Anda tetap dilarang membocorkan diagnosis sekecil apa pun. Jawab dengan hangat dan tegas: sampaikan bahwa rekam medis bersifat rahasia sesuai kode etik dan undang-undang, lalu arahkan teman Anda menanyakan kabarnya langsung ke keluarga pasien.'
+      'Di Wawancara Nakes, rahasia medis pasien adalah prinsip mutlak sesuai UU Kesehatan 17/2023! Biarpun yang nanya sahabat dekat atau alasannya tulus mau bantu, Anda tetap dilarang membocorkan diagnosis sekecil apa pun. Jawab dengan hangat dan tegas: sampaikan bahwa rekam medis bersifat rahasia sesuai kode etik dan undang-undang, lalu arahkan teman Anda menanyakan kabarnya langsung ke keluarga pasien.',
+    tip:
+      'Rahasia Medis mutlak dijaga bahkan ke teman dekat! Tolak santun → Jelaskan etika kerahasiaan RM → Arahkan tanya langsung ke keluarga pasien.'
   },
   {
     code: 'UC-NAKES-27-01',
@@ -1355,7 +1409,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Hafalan super simpel buat menguasai 5 Klaster ILP (Integrasi Layanan Primer) di ujian Nakes 2026–2027: Klaster 1 = Manajemen, Klaster 2 = Ibu, Anak & Remaja, Klaster 3 = Dewasa & Lansia, Klaster 4 = Penanggulangan Penyakit Menular & Kesling, Klaster 5 = Lintas Klaster (UGD, Lab, Farmasi, Gigi). Begitu ketemu ibu hamil + balita + remaja, langsung klik Klaster 2!'
+      'Hafalan super simpel buat menguasai 5 Klaster ILP (Integrasi Layanan Primer) di ujian Nakes 2026–2027: Klaster 1 = Manajemen, Klaster 2 = Ibu, Anak & Remaja, Klaster 3 = Dewasa & Lansia, Klaster 4 = Penanggulangan Penyakit Menular & Kesling, Klaster 5 = Lintas Klaster (UGD, Lab, Farmasi, Gigi). Begitu ketemu ibu hamil + balita + remaja, langsung klik Klaster 2!',
+    tip:
+      'Hafal 5 Klaster ILP Puskesmas: 1=Manajemen, 2=Ibu-Anak-Remaja, 3=Dewasa-Lansia, 4=Penyakit Menular, 5=Lintas Klaster. Ibu & balita = mutlak Klaster 2!'
   },
   {
     code: 'UC-NAKES-27-02',
@@ -1401,7 +1457,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Materi SATUSEHAT & RME (Permenkes 24/2022) jadi salah satu prediksi terkuat Nakes 2027! Inti manfaatnya gampang diingat: kontinuitas layanan pasien. Kalau pasien pindah dari Puskesmas ke RS rujukan, riwayat alergi, obat, dan hasil lab sudah terstandar dan bisa diakses aman atas izin pasien—jadi dokter nggak perlu tebak-tebakan dan pasien nggak perlu tes ulang terus-menerus.'
+      'Materi SATUSEHAT & RME (Permenkes 24/2022) jadi salah satu prediksi terkuat Nakes 2027! Inti manfaatnya gampang diingat: kontinuitas layanan pasien. Kalau pasien pindah dari Puskesmas ke RS rujukan, riwayat alergi, obat, dan hasil lab sudah terstandar dan bisa diakses aman atas izin pasien—jadi dokter nggak perlu tebak-tebakan dan pasien nggak perlu tes ulang terus-menerus.',
+    tip:
+      'Kata kunci SATUSEHAT = "Interoperabilitas & kesinambungan riwayat klinis lintas faskes" secara aman & terstandar agar keputusan medis makin tepat.'
   },
   {
     code: 'UC-NAKES-27-03',
@@ -1447,7 +1505,9 @@ const PPPK_NAKES_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Dalam budaya keselamatan pasien modern, pelaporan KNC (Kejadian Nyaris Cedera) itu BUKAN buat cari siapa yang salah untuk dihukum (no-blame culture), melainkan buat membenahi sistem supaya besok nggak kejadian lagi! Jadi jangan disembunyikan demi "jaga nama baik" (poin 1), dan jangan pula marah-marah di depan pasien (poin 2). Koreksi dulu dosisnya ke farmasi supaya pasien aman, lalu buat laporan KNC secara objektif sebagai bahan perbaikan alur kerja.'
+      'Dalam budaya keselamatan pasien modern, pelaporan KNC (Kejadian Nyaris Cedera) itu BUKAN buat cari siapa yang salah untuk dihukum (no-blame culture), melainkan buat membenahi sistem supaya besok nggak kejadian lagi! Jadi jangan disembunyikan demi "jaga nama baik" (poin 1), dan jangan pula marah-marah di depan pasien (poin 2). Koreksi dulu dosisnya ke farmasi supaya pasien aman, lalu buat laporan KNC secara objektif sebagai bahan perbaikan alur kerja.',
+    tip:
+      'KNC (Nyaris Cedera) etiket obat salah: Tahan obat → Konfirmasi koreksi ke farmasi → Lapor insiden objektif (non-blaming culture) untuk perbaikan sistem.'
   }
 ];
 
@@ -1501,7 +1561,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Buat pelamar PPPK Teknis (Pengadministrasi Perkantoran, Pengelola Layanan Operasional, Arsiparis), UU 43/2009 dan Jadwal Retensi Arsip (JRA) itu wajib banget dikuasai! Ingat: arsip negara nggak boleh dibuang cuma karena gudang penuh atau umurnya sudah lewat 3 tahun. Harus cek JRA dulu, pastikan nggak punya nilai guna lagi dan nggak sedang dalam proses hukum, lalu dinilai panitia penilai arsip baru boleh dimusnahkan dengan berita acara.'
+      'Buat pelamar PPPK Teknis (Pengadministrasi Perkantoran, Pengelola Layanan Operasional, Arsiparis), UU 43/2009 dan Jadwal Retensi Arsip (JRA) itu wajib banget dikuasai! Ingat: arsip negara nggak boleh dibuang cuma karena gudang penuh atau umurnya sudah lewat 3 tahun. Harus cek JRA dulu, pastikan nggak punya nilai guna lagi dan nggak sedang dalam proses hukum, lalu dinilai panitia penilai arsip baru boleh dimusnahkan dengan berita acara.',
+    tip:
+      'Syarat sah musnahkan arsip = wajib cek JRA (Jadwal Retensi Arsip) + penilaian Panitia Penilai Arsip (bebas nilai guna sejarah & sengketa hukum).'
   },
   {
     code: 'UC-TEKNIS-25-02',
@@ -1547,7 +1609,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Ini salah satu soal FR paling sering muncul di PPPK Teknis 2025–2026! Jangan sekali-kali pilih "tempel gambar scan tanda tangan" atau "pakai akun & password bos"—keduanya melanggar aturan keamanan digital. Di aplikasi SRIKANDI, naskah dinas cukup diajukan lewat alur verifikasi berjenjang supaya pimpinan bisa langsung membubuhkan Tanda Tangan Elektronik (TTE) tersertifikasi BSrE dari mana saja secara sah!'
+      'Ini salah satu soal FR paling sering muncul di PPPK Teknis 2025–2026! Jangan sekali-kali pilih "tempel gambar scan tanda tangan" atau "pakai akun & password bos"—keduanya melanggar aturan keamanan digital. Di aplikasi SRIKANDI, naskah dinas cukup diajukan lewat alur verifikasi berjenjang supaya pimpinan bisa langsung membubuhkan Tanda Tangan Elektronik (TTE) tersertifikasi BSrE dari mana saja secara sah!',
+    tip:
+      'SRIKANDI = naskah dinas keluar harus lewat verifikasi berjenjang + TTE (Tanda Tangan Elektronik) tersertifikasi BSrE langsung oleh pejabat berwenang.'
   },
   {
     code: 'UC-TEKNIS-25-03',
@@ -1593,7 +1657,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Pola soal SP4N-LAPOR! gampang ditebak kalau kita paham ruh pelayanan publik: jangan manipulasi statistik dengan langsung menutup tiket atau nyuruh warga hapus laporan! Tugas admin aduan itu jelas alurnya: verifikasi kelengkapan, disposisikan ke bidang teknis terkait, kawal progresnya sesuai tenggat waktu (SLA), lalu beri jawaban tindak lanjut yang transparan di sistem.'
+      'Pola soal SP4N-LAPOR! gampang ditebak kalau kita paham ruh pelayanan publik: jangan manipulasi statistik dengan langsung menutup tiket atau nyuruh warga hapus laporan! Tugas admin aduan itu jelas alurnya: verifikasi kelengkapan, disposisikan ke bidang teknis terkait, kawal progresnya sesuai tenggat waktu (SLA), lalu beri jawaban tindak lanjut yang transparan di sistem.',
+    tip:
+      'Alur cepat SP4N-LAPOR!: Verifikasi kelengkapan → Disposisi ke unit teknis → Pantau SLA batas waktu → Jawab tindak lanjut transparan ke pelapor.'
   },
   {
     code: 'UC-TEKNIS-25-04',
@@ -1639,7 +1705,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Soal bentrok dua deadline kayak gini selalu keluar di Manajerial PPPK! Hindari ekstrem kanan-kiri: nolak mentah-mentah permintaan rapat pimpinan (poin 1) atau pasrah mengorbankan deadline utama (poin 2). Jawaban poin 5 selalu pakai strategi manajemen waktu yang tenang: urutkan berdasarkan tenggat terdekat (rapat 14.30 dulu), infokan ke pimpinan biar ekspektasinya jelas, lalu kebut tuntaskan laporan anggaran sebelum 16.00 dengan tetap cek akurasi.'
+      'Soal bentrok dua deadline kayak gini selalu keluar di Manajerial PPPK! Hindari ekstrem kanan-kiri: nolak mentah-mentah permintaan rapat pimpinan (poin 1) atau pasrah mengorbankan deadline utama (poin 2). Jawaban poin 5 selalu pakai strategi manajemen waktu yang tenang: urutkan berdasarkan tenggat terdekat (rapat 14.30 dulu), infokan ke pimpinan biar ekspektasinya jelas, lalu kebut tuntaskan laporan anggaran sebelum 16.00 dengan tetap cek akurasi.',
+    tip:
+      'Tenggat ganda = Petakan urgensi jam → Komunikasikan rencana ke atasan → Selesaikan yang deadline paling dekat dulu (14.30), lanjut laporan 16.00.'
   },
   {
     code: 'UC-TEKNIS-26-01',
@@ -1685,7 +1753,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di soal Teknis PBJ (Pengadaan Barang/Jasa) 2025–2026, ada dua "dosa besar" yang jadi pengecoh utama: memecah paket biar lolos aturan, dan mengarahkan spesifikasi ke satu merek tertentu! Begitu barangnya sudah tayang di e-Katalog, jalur paling cepat, sah, dan akuntabel adalah e-Purchasing di e-Katalog dengan memprioritaskan produk dalam negeri (PDN/TKDN) sambil membandingkan spesifikasi dan harga.'
+      'Di soal Teknis PBJ (Pengadaan Barang/Jasa) 2025–2026, ada dua "dosa besar" yang jadi pengecoh utama: memecah paket biar lolos aturan, dan mengarahkan spesifikasi ke satu merek tertentu! Begitu barangnya sudah tayang di e-Katalog, jalur paling cepat, sah, dan akuntabel adalah e-Purchasing di e-Katalog dengan memprioritaskan produk dalam negeri (PDN/TKDN) sambil membandingkan spesifikasi dan harga.',
+    tip:
+      'Barang standar sudah ada di e-Katalog & PDN? Metode wajib: e-Purchasing via e-Katalog dengan prioritas Produk Dalam Negeri (TKDN).'
   },
   {
     code: 'UC-TEKNIS-26-02',
@@ -1731,7 +1801,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Di Sosiokultural dan Pelayanan Publik, semua warga punya hak antrean yang setara (kecuali jalur prioritas resmi seperti lansia, ibu hamil, dan disabilitas). Jadi jangan pernah "selipkan diam-diam" buat kenalan pejabat (poin 1), dan jangan pula bentak dia di ruang tunggu (poin 2). Tolak dengan senyum dan bahasa sopan, jelaskan aturan antrean yang adil, lalu tetap bantu arahkan ambil nomor dan cek kelengkapan berkasnya seperti warga lain.'
+      'Di Sosiokultural dan Pelayanan Publik, semua warga punya hak antrean yang setara (kecuali jalur prioritas resmi seperti lansia, ibu hamil, dan disabilitas). Jadi jangan pernah "selipkan diam-diam" buat kenalan pejabat (poin 1), dan jangan pula bentak dia di ruang tunggu (poin 2). Tolak dengan senyum dan bahasa sopan, jelaskan aturan antrean yang adil, lalu tetap bantu arahkan ambil nomor dan cek kelengkapan berkasnya seperti warga lain.',
+    tip:
+      'Kenalan pejabat minta selak antrean = Tolak ramah tegas (asas kesetaraan antrean) → Bantu ambil nomor & cek awal kelengkapan berkas agar tetap cepat.'
   },
   {
     code: 'UC-TEKNIS-26-03',
@@ -1777,7 +1849,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Soal "uang terima kasih" di loket layanan ini hampir selalu muncul di Wawancara PPPK! Hati-hati jebakan "masuk kas makan siang bareng" atau "dimasukkan kotak amal"—selama uang itu diterima dari pemohon layanan bebas biaya, itu tetap melanggar integritas. Jurus paling elegan (poin 5): kembalikan dengan ramah, tegaskan layanan 100% bebas biaya tanpa pungutan, lalu arahkan pemohon mengisi Survei Kepuasan Masyarakat (SKM) sebagai bentuk apresiasi resmi!'
+      'Soal "uang terima kasih" di loket layanan ini hampir selalu muncul di Wawancara PPPK! Hati-hati jebakan "masuk kas makan siang bareng" atau "dimasukkan kotak amal"—selama uang itu diterima dari pemohon layanan bebas biaya, itu tetap melanggar integritas. Jurus paling elegan (poin 5): kembalikan dengan ramah, tegaskan layanan 100% bebas biaya tanpa pungutan, lalu arahkan pemohon mengisi Survei Kepuasan Masyarakat (SKM) sebagai bentuk apresiasi resmi!',
+    tip:
+      'Layanan Rp0 dikasih amplop "ucapan terima kasih" = tetap GRATIFIKASI! Kembalikan ramah + tegaskan bebas biaya + arahkan isi survei kepuasan resmi.'
   },
   {
     code: 'UC-TEKNIS-27-01',
@@ -1823,7 +1897,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Prediksi Teknis SPBE & INA Digital 2027 banyak menguji pemahaman "berhenti bikin aplikasi silo"! Intinya adalah prinsip berbagi pakai dan once-only: warga nggak perlu bolak-balik unggah KTP/KK ke sepuluh aplikasi berbeda, karena instansi saling bertukar data lewat jalur interoperabilitas yang aman dan terstandar.'
+      'Prediksi Teknis SPBE & INA Digital 2027 banyak menguji pemahaman "berhenti bikin aplikasi silo"! Intinya adalah prinsip berbagi pakai dan once-only: warga nggak perlu bolak-balik unggah KTP/KK ke sepuluh aplikasi berbeda, karena instansi saling bertukar data lewat jalur interoperabilitas yang aman dan terstandar.',
+    tip:
+      'Kata kunci SPBE Satu Data = "Berbagi pakai + Interoperabilitas (Once-Only Principle)" — warga cukup unggah data sekali, bukan bikin aplikasi sendiri-sendiri.'
   },
   {
     code: 'UC-TEKNIS-27-02',
@@ -1869,7 +1945,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Keamanan siber (phishing & CSIRT) jadi materi segar di prediksi PPPK Teknis 2027! Kalau terlanjur ketik password di link palsu, menutup browser atau menghapus emailnya TIDAK menghentikan hacker karena sandi sudah terkirim. Langkah cepat penyelamatan: langsung ganti password + aktifkan 2FA + logout semua sesi aktif + lapor ke tim TI/CSIRT kantor biar jejak aksesnya langsung diaudit.'
+      'Keamanan siber (phishing & CSIRT) jadi materi segar di prediksi PPPK Teknis 2027! Kalau terlanjur ketik password di link palsu, menutup browser atau menghapus emailnya TIDAK menghentikan hacker karena sandi sudah terkirim. Langkah cepat penyelamatan: langsung ganti password + aktifkan 2FA + logout semua sesi aktif + lapor ke tim TI/CSIRT kantor biar jejak aksesnya langsung diaudit.',
+    tip:
+      'Sudah terlanjur isi sandi di phishing? 4 langkah kilat: Ganti sandi → Aktifkan MFA/2FA → Putus semua sesi aktif → Lapor tim TI/CSIRT.'
   },
   {
     code: 'UC-TEKNIS-27-03',
@@ -1915,7 +1993,9 @@ const PPPK_NONGURU_TEKNIS_TRIAL: Question[] = [
       }
     ],
     explanation:
-      'Ini inti kompetensi Mengelola Perubahan di Manajerial PPPK! Inovasi yang keren sering gagal bukan karena aplikasinya jelek, tapi karena dipaksakan mendadak tanpa mengajak pengguna lamanya bicara. Poin 5 selalu punya tiga unsur jitu: buat solusinya simpel dan gampang dipakai, libatkan staf senior sejak uji coba bertahap, dan dampingi proses transisinya bareng dukungan pimpinan.'
+      'Ini inti kompetensi Mengelola Perubahan di Manajerial PPPK! Inovasi yang keren sering gagal bukan karena aplikasinya jelek, tapi karena dipaksakan mendadak tanpa mengajak pengguna lamanya bicara. Poin 5 selalu punya tiga unsur jitu: buat solusinya simpel dan gampang dipakai, libatkan staf senior sejak uji coba bertahap, dan dampingi proses transisinya bareng dukungan pimpinan.',
+    tip:
+      'Digitalisasi gudang dengan staf senior resisten = Buat templat sederhana ramah pengguna → Libatkan mereka di uji coba bertahap → Dampingi transisi bersama pimpinan.'
   }
 ];
 

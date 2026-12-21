@@ -43,12 +43,17 @@ import type {
   TrialTrackId
 } from '../types';
 
+import {
+  resolvePackageIdWithLegacy,
+  SIX_SALES_PACKAGES_2027
+} from './packageCatalog';
+
 const CUSTOM_BANK_STORAGE_KEY = 'cat_siap_asn_custom_bank_v1';
 const QUESTIONS_SYNC_CHANNEL = 'cat_siap_asn_questions_sync';
 const QUESTIONS_UPDATED_EVENT = 'cat-questions-updated';
 
 const STORAGE_KEY = 'cat_siap_asn_2027_v1';
-const SCHEMA_VERSION = 17;
+const SCHEMA_VERSION = 18;
 
 export const ADMIN_WHATSAPP_NUMBER =
   (import.meta.env.VITE_ADMIN_WHATSAPP || '6285111581115').replace(
@@ -96,159 +101,8 @@ export const DEFAULT_PROMO_CONFIG_2027: PromoConfig2027 = {
   quotaRemaining: 9
 };
 
-export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] = [
-  {
-    id: 'paket-pppk-guru-bidang',
-    trackType: 'pppk_guru_bidang',
-    badge: 'PPPK Guru',
-    title: 'Paket PPPK Guru & Bidang Lainnya',
-    subtitle:
-      'Khusus Guru Kelas, Guru Mapel & Pendidik. Latihan soal kasus mengajar di kelas & tes CAT BKN.',
-    targetFields:
-      'Guru SD / SMP / SMA / SMK · Guru Kelas & Mata Pelajaran · Guru Honorer & Lulusan PPG · Pengawas & Tenaga Kependidikan',
-    originalPrice: 499000,
-    discountPrice: 149000,
-    qrisImageUrl: '',
-    questionCountLabel: 'Tryout CAT BKN Guru + Studi Kasus Kelas + Manajerial & Wawancara',
-    passingGradeSummary:
-      'Format 145 Soal (Maks 670): SJT Guru (1–5) · Manajerial-Sosiokultural & Wawancara (1–4) · Evaluasi Pemeringkatan.',
-    bestStrategy:
-      'Pilih jawaban yang paling mengutamakan keselamatan dan kebutuhan belajar murid serta kerja sama antar guru.',
-    formationResearch2027:
-      'Lowongan Daerah Terbanyak (~410.000+ kursi): Wajib tes CAT BKN di sekolah negeri seluruh Pemda & Kemendikdasmen untuk menggantikan ratusan ribu guru pensiun 2027.',
-    features: [
-      'Tryout PPPK 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
-      'Studi kasus kelas & pedagogik SJT Guru bobot 1–5',
-      'Latihan Manajerial, Sosiokultural & Wawancara skala 1–4',
-      'Pembahasan ringkas & evaluasi pemeringkatan otomatis',
-      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
-      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
-    ],
-    bankTrackId: 'PPPK_GURU',
-    regulationLabel:
-      'Seleksi Kompetensi PPPK Guru · 145 Soal (120m+10m) · SJT 1–5',
-    examPackageIds: [
-      'pppk-guru-2027',
-      'pppk-guru-paket-2',
-      'pppk-guru-paket-b-2027',
-      'skb-cpns-guru-paket-a',
-      'skb-cpns-guru-paket-b',
-      'pppk-ke-pns-2027'
-    ]
-  },
-  {
-    id: 'paket-pppk-nakes',
-    trackType: 'pppk_nakes',
-    badge: 'PPPK & PNS Nakes',
-    title: 'Paket PPPK-PNS Tenaga Kesehatan',
-    subtitle:
-      'Khusus Perawat, Bidan, Dokter & Nakes. Fokus tindakan medis, keselamatan pasien & CAT BKN.',
-    targetFields:
-      'Perawat · Bidan · Dokter Umum/Gigi · Apoteker & Asisten Apoteker · Analis Lab · Penyuluh Kesehatan · Rekam Medis & Sanitarian',
-    originalPrice: 499000,
-    discountPrice: 149000,
-    qrisImageUrl: '',
-    questionCountLabel: 'Tryout CAT BKN Nakes + Kasus Pasien + Manajerial & Wawancara',
-    passingGradeSummary:
-      'Format 145 Soal (Maks 670): Teknis Medis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan.',
-    bestStrategy:
-      'Utamakan langkah penyelamatan nyawa (triase darurat), 6 sasaran keselamatan pasien, dan aturan UU Kesehatan terbaru.',
-    formationResearch2027:
-      'Lowongan Faskes Terbanyak (~265.000+ kursi): Wajib tes CAT BKN untuk pemerataan Puskesmas, RSUD Kabupaten/Kota, dan RS Kemenkes di seluruh Indonesia.',
-    features: [
-      'Tryout PPPK 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
-      'Kasus klinis, triase darurat & keselamatan pasien',
-      'Latihan Manajerial, Sosiokultural & Wawancara faskes skala 1–4',
-      'Pembahasan langkah klinis & evaluasi pemeringkatan otomatis',
-      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
-      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
-    ],
-    bankTrackId: 'PPPK_NAKES',
-    regulationLabel:
-      'Seleksi Kompetensi PPPK Tenaga Kesehatan · 145 Soal (120m+10m) · Teknis +5/0',
-    examPackageIds: [
-      'pppk-nakes-2027',
-      'pppk-nakes-paket-2',
-      'skb-nakes-perawat-2027',
-      'skb-nakes-bidan-2027',
-      'skb-nakes-radiografer-2027',
-      'pppk-nakes-mansoswaw-2027',
-      'pppk-ke-pns-2027'
-    ]
-  },
-  {
-    id: 'paket-non-guru',
-    trackType: 'non_guru',
-    badge: 'PPPK Non-Guru',
-    title: 'Paket Non-Guru',
-    subtitle:
-      'Khusus Lulusan SMA/SMK, D3 & S1 Semua Jurusan. Formasi Administrasi, Operasional & Layanan.',
-    targetFields:
-      'Operator Layanan Operasional (SMA/SMK) · Pengelola Layanan (D3) · Penata Layanan Operasional (S1 Semua Jurusan) · Staf Administrasi Kantor · Penjaga Tahanan & Satpol PP',
-    originalPrice: 499000,
-    discountPrice: 139000,
-    qrisImageUrl: '',
-    questionCountLabel: 'Tryout CAT BKN PPPK Non-Guru & Teknis + Administrasi Kantor',
-    passingGradeSummary:
-      'Format 145 Soal (Maks 670): Teknis (+5/0) · ManSos & Wawancara (1–4) · Evaluasi Pemeringkatan.',
-    bestStrategy:
-      'Pahami cara melayani warga dengan cepat tanpa pungli, surat-menyurat elektronik (SRIKANDI), dan kerapian arsip kantor.',
-    formationResearch2027:
-      'Lowongan Semua Jurusan Terbesar (~480.000+ kursi): Wajib tes CAT BKN untuk lulusan SMA/D3/S1 di kantor Pemda, Kementerian, Kemenkumham, Kejaksaan, dan Bawaslu.',
-    features: [
-      'Tryout PPPK Non-Guru 145 Soal (120m Kompetensi + 10m Wawancara Terkunci)',
-      'Tryout PPPK Teknis & Fungsional 145 Soal sesuai bidang operasional',
-      'Pelayanan publik, tata naskah dinas, BMN & kearsipan',
-      'Pembahasan ringkas & evaluasi pemeringkatan otomatis',
-      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
-      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
-    ],
-    bankTrackId: 'PPPK_NONGURU_TEKNIS',
-    regulationLabel:
-      'Seleksi Kompetensi PPPK Non-Guru & Teknis · 145 Soal (120m+10m) · Teknis +5/0',
-    examPackageIds: ['non-guru-ke-asn-2027', 'teknis-lainnya-2027']
-  },
-  {
-    id: 'paket-cpns-teknis',
-    trackType: 'cpns_teknis',
-    badge: 'CPNS & Teknis',
-    title: 'Paket CPNS & Bidang Teknis Lainnya',
-    subtitle:
-      'Khusus Pelamar Umum & Fresh Graduate (S1/D4/D3). Fokus SKD (TWK, TIU, TKP) & SKB Teknis.',
-    targetFields:
-      'Auditor (BPK/BPKP/Inspektorat) · Pranata Komputer & IT · Analis Kebijakan & Hukum · Pengawas Keuangan & Pajak · Arsiparis & Perencana Instansi Pusat/Daerah',
-    originalPrice: 499000,
-    discountPrice: 149000,
-    qrisImageUrl: '',
-    questionCountLabel: 'Tryout Penuh SKD 110 Soal + SKB Teknis + Fokus TWK/TIU/TKP',
-    passingGradeSummary:
-      'Wajib Lulus 3 Subtes SKD: TWK min. 65 · TIU min. 80 · TKP min. 166 (Total min. 311, Skor Aman ≥ 435/550).',
-    bestStrategy:
-      'Kejar poin tinggi di TKP (45 soal) dan TIU hitung cepat 30 detik, lalu kuasai studi kasus teknis sesuai jabatan.',
-    formationResearch2027:
-      'Lowongan CPNS Reguler Terbanyak (~320.000+ kursi): 100% kelulusan ditentukan skor murni layar CAT BKN (SKD 40% + SKB CAT 60%) di Kementerian Pusat, IKN & Pemda.',
-    features: [
-      'Tryout penuh SKD CAT BKN (110 soal · 100 menit)',
-      'Latihan hitung cepat TIU, penalaran TWK & pemetaan skor TKP',
-      'Materi SKB CAT Auditor, Pranata Komputer, Analis & Arsiparis',
-      'Pembahasan terstruktur & analisis pemeringkatan ambang batas',
-      'Update soal FR & prediksi terbaru secara berkala mengikuti pola CAT BKN',
-      'Akses selamanya cukup sekali bayar — bebas ulang latihan kapan saja tanpa biaya bulanan'
-    ],
-    bankTrackId: 'CPNS_UMUM',
-    regulationLabel:
-      'SKD CPNS Umum · 110 Soal (100m) · PG TWK 65 / TIU 80 / TKP 166',
-    examPackageIds: [
-      'simulasi-110',
-      'skd-cpns-paket-a',
-      'skd-cpns-paket-b',
-      'twk-30',
-      'tiu-35',
-      'tkp-45',
-      'latihan-100'
-    ]
-  }
-];
+export const DEFAULT_SALES_PACKAGES_2027: SalesPackage2027[] =
+  SIX_SALES_PACKAGES_2027;
 
 export const DEFAULT_PUBLIC_CONTENT_2027: PublicContent2027 = {
   pageEyebrow: 'PERSIAPAN TERKALIBRASI SSCASN 2027 · CPNS & PPPK-PNS',
@@ -606,29 +460,44 @@ export function migrateState(raw: unknown): LocalCatState {
 
   let salesPackages: SalesPackage2027[];
   const isOlderSchema = (obj.schemaVersion ?? 0) < SCHEMA_VERSION;
-  if (Array.isArray(obj.salesPackages) && obj.salesPackages.length >= 4) {
+  if (isOlderSchema) {
+    // Migrasi aman v18: selalu tampilkan tepat 6 paket bersih (PKG-01..PKG-06) tanpa menghapus order/akses lama
+    const savedByNewId = new Map<string, SalesPackage2027>();
+    if (Array.isArray(obj.salesPackages)) {
+      obj.salesPackages.forEach(sp => {
+        const mappedId = resolvePackageIdWithLegacy(sp.id);
+        if (mappedId && !savedByNewId.has(mappedId)) {
+          savedByNewId.set(mappedId, sp);
+        }
+      });
+    }
+    salesPackages = DEFAULT_SALES_PACKAGES_2027.map(def => {
+      const saved = savedByNewId.get(def.id);
+      return {
+        ...structuredClone(def),
+        qrisImageUrl: saved?.qrisImageUrl || def.qrisImageUrl
+      };
+    });
+  } else if (Array.isArray(obj.salesPackages) && obj.salesPackages.length >= 6) {
     salesPackages = obj.salesPackages.map((sp, idx) => {
+      const mappedId = resolvePackageIdWithLegacy(sp.id);
       const fallback =
-        DEFAULT_SALES_PACKAGES_2027.find(d => d.id === sp.id) ||
+        DEFAULT_SALES_PACKAGES_2027.find(d => d.id === mappedId) ||
         DEFAULT_SALES_PACKAGES_2027[idx] ||
         DEFAULT_SALES_PACKAGES_2027[0];
       return {
         ...fallback,
         ...sp,
-        badge: isOlderSchema ? fallback.badge : sp.badge || fallback.badge,
-        subtitle: isOlderSchema ? fallback.subtitle : sp.subtitle || fallback.subtitle,
-        targetFields: isOlderSchema
-          ? fallback.targetFields
-          : sp.targetFields || fallback.targetFields,
-        passingGradeSummary: isOlderSchema
-          ? fallback.passingGradeSummary
-          : sp.passingGradeSummary || fallback.passingGradeSummary,
-        bestStrategy: isOlderSchema
-          ? fallback.bestStrategy
-          : sp.bestStrategy || fallback.bestStrategy,
-        formationResearch2027: isOlderSchema
-          ? fallback.formationResearch2027
-          : sp.formationResearch2027 || fallback.formationResearch2027,
+        packageCode: sp.packageCode || fallback.packageCode,
+        promoPrice:
+          Number.isFinite(Number(sp.promoPrice)) && Number(sp.promoPrice) > 0
+            ? Number(sp.promoPrice)
+            : fallback.promoPrice,
+        cardSummary: sp.cardSummary || fallback.cardSummary,
+        folderSubtracks:
+          Array.isArray(sp.folderSubtracks) && sp.folderSubtracks.length > 0
+            ? sp.folderSubtracks
+            : fallback.folderSubtracks,
         originalPrice:
           Number.isFinite(Number(sp.originalPrice)) && Number(sp.originalPrice) > 0
             ? Number(sp.originalPrice)
@@ -637,42 +506,14 @@ export function migrateState(raw: unknown): LocalCatState {
           Number.isFinite(Number(sp.discountPrice)) && Number(sp.discountPrice) > 0
             ? Number(sp.discountPrice)
             : fallback.discountPrice,
-        questionCountLabel: isOlderSchema
-          ? fallback.questionCountLabel
-          : sp.questionCountLabel || fallback.questionCountLabel,
-        bankTrackId: isOlderSchema
-          ? fallback.bankTrackId
-          : sp.bankTrackId || fallback.bankTrackId,
-        regulationLabel: isOlderSchema
-          ? fallback.regulationLabel
-          : sp.regulationLabel || fallback.regulationLabel,
         examPackageIds:
-          isOlderSchema || !Array.isArray(sp.examPackageIds) || sp.examPackageIds.length === 0
-            ? fallback.examPackageIds
-            : sp.examPackageIds,
+          Array.isArray(sp.examPackageIds) && sp.examPackageIds.length > 0
+            ? sp.examPackageIds
+            : fallback.examPackageIds,
         features:
-          isOlderSchema || !Array.isArray(sp.features)
-            ? fallback.features
-            : sp.features
-      };
-    });
-  } else if (Array.isArray(obj.salesPackages) && obj.salesPackages.length > 0) {
-    const byId = new Map(obj.salesPackages.map(p => [p.id, p]));
-    salesPackages = DEFAULT_SALES_PACKAGES_2027.map(def => {
-      const saved = byId.get(def.id);
-      if (!saved) return structuredClone(def);
-      return {
-        ...def,
-        ...saved,
-        passingGradeSummary:
-          saved.passingGradeSummary || def.passingGradeSummary,
-        bestStrategy: saved.bestStrategy || def.bestStrategy,
-        formationResearch2027:
-          saved.formationResearch2027 || def.formationResearch2027,
-        examPackageIds:
-          Array.isArray(saved.examPackageIds) && saved.examPackageIds.length >= 4
-            ? saved.examPackageIds
-            : def.examPackageIds
+          Array.isArray(sp.features) && sp.features.length > 0
+            ? sp.features
+            : fallback.features
       };
     });
   } else {

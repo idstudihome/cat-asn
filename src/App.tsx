@@ -17,6 +17,7 @@ import {
   HelpCircle,
   KeyRound,
   LayoutDashboard,
+  LayoutGrid,
   ListChecks,
   Lock,
   LogOut,
@@ -69,12 +70,15 @@ import MemberLatihanView from './components/MemberLatihanView';
 import MemberSimulasiView from './components/MemberSimulasiView';
 import MemberAccountView from './components/MemberAccountView';
 import HeroTestimonialCarousel from './components/HeroTestimonialCarousel';
-import PackageCardBanner from './components/PackageCardBanner';
+import PackageShowcase from './components/PackageShowcase';
+import BrandLogoMark from './components/BrandLogoMark';
+import AnimatedBrandWordmark from './components/AnimatedBrandWordmark';
 import PWAInstallButton from './components/PWAInstallButton';
 import BackToTopButton from './components/BackToTopButton';
 import HomeFaqSection from './components/HomeFaqSection';
 import ExamDetailPrepareView from './components/ExamDetailPrepareView';
 import MemberHomeDashboard from './components/MemberHomeDashboard';
+import { expandVerifiedPackageIdsWithLegacy } from './engine/packageCatalog';
 import {
   ALL_2027_QUESTIONS,
   PACKAGES_2027
@@ -242,6 +246,7 @@ export default function App() {
     () => !!window.matchMedia?.('(min-width:1024px)')?.matches
   );
   const [demoTrack, setDemoTrack] = useState<TrialTrackId>('CPNS_UMUM');
+  const [demoSelectedLabel, setDemoSelectedLabel] = useState<string>('');
   const [demoQuestions, setDemoQuestions] = useState<Question[]>(() =>
     shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK.CPNS_UMUM)
   );
@@ -1794,8 +1799,11 @@ export default function App() {
     return Array.from(idSet);
   })();
 
+  const expandedVerifiedMemberIds =
+    expandVerifiedPackageIdsWithLegacy(verifiedMemberPackageIds);
+
   const verifiedSalesPackages: SalesPackage2027[] = salesPackages.filter(sp =>
-    verifiedMemberPackageIds.includes(sp.id)
+    expandedVerifiedMemberIds.includes(sp.id)
   );
 
   const activeMemberSalesPkg: SalesPackage2027 | null =
@@ -1820,12 +1828,10 @@ export default function App() {
   const activeDemoQuestions = demoQuestions;
   const activeDemoTrackMeta =
     TRIAL_TRACKS.find(t => t.id === demoTrack) || TRIAL_TRACKS[0];
+  const activeDemoTitle = demoSelectedLabel || activeDemoTrackMeta.label;
   const currentDemoQ = activeDemoQuestions[demoIndex] || activeDemoQuestions[0];
   const demoAnsweredCount = activeDemoQuestions.filter(
     item => demoScores[item.code] !== undefined
-  ).length;
-  const demoFlaggedCount = activeDemoQuestions.filter(
-    item => !!demoFlags[item.code]
   ).length;
   const demoAccumulatedScore = activeDemoQuestions.reduce(
     (sum, item) => sum + (demoScores[item.code] ?? 0),
@@ -1833,8 +1839,9 @@ export default function App() {
   );
   const demoMaxPossible = demoAnsweredCount * 5;
 
-  function selectDemoTrack(nextTrack: TrialTrackId) {
+  function selectDemoTrack(nextTrack: TrialTrackId, customLabel?: string) {
     setDemoTrack(nextTrack);
+    setDemoSelectedLabel(customLabel || '');
     setDemoQuestions(shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK[nextTrack]));
     setDemoStarted(true);
     setDemoIndex(0);
@@ -1890,17 +1897,10 @@ export default function App() {
         <div className="sidebar-head">
           <a href="/" className="brand">
             <span className="brand-icon brand-icon-svg-wrap">
-              <img
-                src="/icon.svg?v=2027d"
-                alt=""
-                aria-hidden="true"
-                className="brand-mark-img"
-                width={32}
-                height={32}
-              />
+              <BrandLogoMark size={32} className="brand-mark-img" />
             </span>
             <span>
-              CAT<span className="brand-sub">SIAP ASN</span>
+              CAT<span className="brand-sub">Cetak ASN Terbaik</span>
             </span>
           </a>
           <button
@@ -2078,7 +2078,7 @@ export default function App() {
 
       <div className="main">
         {!isExamFullscreen && (
-        <header className="topbar">
+        <header className={isAdminUser ? 'topbar topbar-admin' : 'topbar'}>
           <div className="topbar-left">
             <a
               href="/"
@@ -2089,23 +2089,16 @@ export default function App() {
               }}
             >
               <span className="brand-icon small-brand-icon brand-icon-svg-wrap">
-                <img
-                  src="/icon.svg?v=2027d"
-                  alt=""
-                  aria-hidden="true"
-                  className="brand-mark-img"
-                  width={26}
-                  height={26}
-                />
+                <BrandLogoMark size={28} className="brand-mark-img" />
               </span>
               <span className="header-brand-text">
-                <strong>CAT SIAP ASN</strong>
+                <strong>CAT</strong>
                 <small>
                   {isAdminUser
                     ? 'Panel Pengelola · Admin'
                     : isPremiumUser
                       ? activeUser?.name || participant.fullName
-                      : 'Persiapan SSCASN 2027'}
+                      : 'Cetak ASN Terbaik'}
                 </small>
               </span>
             </a>
@@ -2315,134 +2308,30 @@ export default function App() {
                 />
               ) : (
                 <>
+                  <div
+                    className="mobile-home-brand-banner"
+                    data-testid="mobile-home-brand-banner"
+                  >
+                    <AnimatedBrandWordmark
+                      variant="hero"
+                      tone="dark"
+                      iconSize={34}
+                    />
+                  </div>
+
                   <HeroTestimonialCarousel
                     onSelectPackage={handleFocusPackageFromHero}
                   />
 
-                  <section className="pro-packages-section" aria-label="Pilihan paket belajar">
-                  <div className="pro-section-head">
-                    <div>
-                      <h2>Pilih Paket Sesuai Bidang Formasi</h2>
-                      <p className="pro-section-sub">
-                        Empat jalur utama CPNS dan PPPK dengan soal terpisah per formasi.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div
-                    className="sales-packages-two-grid pro-packages-grid"
-                    data-testid="sales-packages-grid"
-                  >
-                    {salesPackages.map(sp => {
-                      const pkgSavePct = calculateDiscountPercent(
-                        sp.originalPrice,
-                        sp.discountPrice
-                      );
-                      const trackClass =
-                        sp.trackType === 'pppk_guru_bidang'
-                          ? 'guru-track'
-                          : sp.trackType === 'pppk_nakes'
-                            ? 'nakes-track'
-                            : sp.trackType === 'cpns_teknis'
-                              ? 'cpns-track'
-                              : 'nonguru-track';
-                      const isHighlighted = highlightedPkgId === sp.id;
-                      return (
-                        <article
-                          key={sp.id}
-                          id={`pkg-card-${sp.id}`}
-                          data-package-id={sp.id}
-                          className={`sales-package-card pkg-modern-card pro-pkg-card wc-pkg-card ${trackClass}${isHighlighted ? ' is-hero-focused' : ''}`}
-                        >
-                          <PackageCardBanner
-                            trackType={sp.trackType}
-                            title={sp.title}
-                            savePct={pkgSavePct}
-                            pkgId={sp.id}
-                          />
-
-                          <div className="wc-pkg-body">
-                            <div className="pro-pkg-title-block">
-                              <h3>{sp.title}</h3>
-                              <p className="pro-pkg-subtitle">{sp.subtitle}</p>
-                            </div>
-
-                            <details className="pkg-formation-collapse pro-pkg-details">
-                              <summary className="pkg-formation-summary pro-pkg-summary">
-                                <span>Informasi Formasi &amp; Fasilitas</span>
-                                <ChevronDown size={16} strokeWidth={1.9} aria-hidden="true" />
-                              </summary>
-                              <div className="pkg-formation-body pro-pkg-details-body">
-                                <div className="pkg-details-features-block">
-                                  <strong className="pkg-details-block-heading">Fasilitas Paket:</strong>
-                                  <ul className="pro-pkg-features pro-pkg-features-inside">
-                                    {sp.features.map((feat, idx) => (
-                                      <li key={idx}>
-                                        <CheckCircle2
-                                          size={15}
-                                          strokeWidth={2}
-                                          className="pro-pkg-check"
-                                          aria-hidden="true"
-                                        />
-                                        <span>{feat}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                                <div className="pkg-details-insights-block">
-                                  <div className="pkg-insight-row">
-                                    <strong>Formasi:</strong>
-                                    <span>{sp.targetFields}</span>
-                                  </div>
-                                  {sp.passingGradeSummary && (
-                                    <div className="pkg-insight-row">
-                                      <strong>Ambang Batas:</strong>
-                                      <span>{sp.passingGradeSummary}</span>
-                                    </div>
-                                  )}
-                                  {sp.bestStrategy && (
-                                    <div className="pkg-insight-row">
-                                      <strong>Fokus Penilaian:</strong>
-                                      <span>{sp.bestStrategy}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </details>
-
-                            <div className="pro-pkg-footer">
-                              <div className="pro-pkg-price">
-                                <div className="pro-pkg-price-meta">
-                                  <span>Sekali Bayar</span>
-                                  <del className="tabular-num">
-                                    {formatRupiah(sp.originalPrice)}
-                                  </del>
-                                </div>
-                                <strong className="pro-pkg-price-now tabular-num">
-                                  {formatRupiah(sp.discountPrice)}
-                                </strong>
-                              </div>
-                              <button
-                                type="button"
-                                className="btn pro-pkg-buy-btn wc-pkg-buy-btn pkg-buy-action-btn"
-                                aria-label={`Dapatkan Promo! ${sp.title}`}
-                                title={`Dapatkan Promo! ${sp.title}`}
-                                onClick={() => openQrisForPackage(sp.id)}
-                              >
-                                <ShoppingBag
-                                  size={16}
-                                  strokeWidth={2}
-                                  aria-hidden="true"
-                                />
-                                <span>Dapatkan Promo!</span>
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </section>
+                  <PackageShowcase
+                    packages={salesPackages}
+                    highlightedPkgId={highlightedPkgId}
+                    onBuyPackage={pkgId => openQrisForPackage(pkgId)}
+                    onTryFreeDemo={trackId => {
+                      go('demo');
+                      selectDemoTrack(trackId);
+                    }}
+                  />
                 </>
               )}
 
@@ -2487,29 +2376,69 @@ export default function App() {
                   data-testid="trial-track-selector"
                 >
                   <div className="trial-picker-head">
-                    <h1>Pilih Jenis Tes Uji Coba</h1>
-                    <p>
-                      Pilih jalur formasi di bawah ini untuk mulai mengerjakan soal sesuai bidang tes Anda.
-                    </p>
+                    <h1>Uji Coba Sesuai Bidang</h1>
                   </div>
                   <div
-                    className="trial-picker-grid"
+                    className="trial-picker-grid trial-picker-grid-6"
                     role="list"
-                    aria-label="Daftar jenis tes uji coba"
+                    aria-label="Daftar bidang uji coba"
                   >
-                    {TRIAL_TRACKS.map(track => (
+                    {[
+                      {
+                        testId: 'CPNS_UMUM',
+                        trackId: 'CPNS_UMUM' as TrialTrackId,
+                        label: 'SKD CPNS 2026/2027',
+                        subtitle: 'TWK, TIU figural, dan TKP format CAT BKN.',
+                        subtestsLabel: 'TWK · TIU · TKP'
+                      },
+                      {
+                        testId: 'PPPK_GURU',
+                        trackId: 'PPPK_GURU' as TrialTrackId,
+                        label: 'CPNS - PPPK Guru',
+                        subtitle: 'SJT pedagogik, manajerial, sosiokultural & wawancara.',
+                        subtestsLabel: 'SJT Guru · ManSos · Wawancara'
+                      },
+                      {
+                        testId: 'PPPK_NAKES',
+                        trackId: 'PPPK_NAKES' as TrialTrackId,
+                        label: 'CPNS - PPPK Nakes',
+                        subtitle: 'Teknis klinis, keselamatan pasien, manajerial & wawancara.',
+                        subtestsLabel: 'Teknis Klinis · ManSos · Wawancara'
+                      },
+                      {
+                        testId: 'PPPK_NONGURU_TEKNIS',
+                        trackId: 'PPPK_NONGURU_TEKNIS' as TrialTrackId,
+                        label: 'PPPK Non-Guru & Teknis',
+                        subtitle: 'Layanan operasional, administrasi, manajerial & wawancara.',
+                        subtestsLabel: 'Teknis · ManSos · Wawancara'
+                      },
+                      {
+                        testId: 'UKOM_NAKES',
+                        trackId: 'PPPK_NAKES' as TrialTrackId,
+                        label: 'UKOM Nakes CBT',
+                        subtitle: 'Vignette klinis dan keselamatan pasien berbasis kasus.',
+                        subtestsLabel: 'Vignette · Klinis · Keselamatan'
+                      },
+                      {
+                        testId: 'KEDINASAN',
+                        trackId: 'CPNS_UMUM' as TrialTrackId,
+                        label: 'Sekolah Kedinasan 2027',
+                        subtitle: 'Simulasi TWK, TIU cepat, dan target TKP 156.',
+                        subtestsLabel: 'TWK · TIU · TKP 156'
+                      }
+                    ].map(card => (
                       <button
-                        key={track.id}
+                        key={card.testId}
                         type="button"
-                        data-testid={`trial-track-btn-${track.id}`}
+                        data-testid={`trial-track-btn-${card.testId}`}
                         className="trial-picker-card trial-picker-card-navy"
-                        onClick={() => selectDemoTrack(track.id)}
+                        onClick={() => selectDemoTrack(card.trackId, card.label)}
                       >
                         <div className="trial-picker-card-body">
-                          <strong>{track.label}</strong>
-                          <p>{track.subtitle}</p>
+                          <strong>{card.label}</strong>
+                          <p>{card.subtitle}</p>
                           <span className="trial-picker-subtests">
-                            {track.subtestsLabel}
+                            {card.subtestsLabel}
                           </span>
                         </div>
                         <span className="trial-picker-cta trial-picker-cta-amber">
@@ -2529,10 +2458,10 @@ export default function App() {
                       onClick={() => setDemoStarted(false)}
                     >
                       <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-                      <span>Ganti Jenis Tes</span>
+                      <span>Ganti Bidang</span>
                     </button>
                     <div className="trial-active-title">
-                      <strong>{activeDemoTrackMeta.label}</strong>
+                      <strong>{activeDemoTitle}</strong>
                     </div>
                   </div>
 
@@ -2610,6 +2539,17 @@ export default function App() {
 
                   <button
                     type="button"
+                    className="trial-top-daftar-btn"
+                    aria-label="Daftar Soal"
+                    data-testid="trial-top-daftar-btn"
+                    onClick={() => setDemoDrawerOpen(true)}
+                  >
+                    <LayoutGrid size={15} strokeWidth={2.1} aria-hidden="true" />
+                    <span>Daftar Soal</span>
+                  </button>
+
+                  <button
+                    type="button"
                     className="exam-header-finish-btn"
                     onClick={() => setDemoConfirmFinish(true)}
                   >
@@ -2671,17 +2611,6 @@ export default function App() {
                       <span className="cat-counter-label">Belum Dijawab:</span>
                       <b>{activeDemoQuestions.length - demoAnsweredCount}</b>
                     </span>
-                    <span className="cat-counter yellow tabular-num">
-                      <i>
-                        <HelpCircle
-                          size={11}
-                          strokeWidth={2.25}
-                          aria-hidden="true"
-                        />
-                      </i>
-                      <span className="cat-counter-label">Ragu-ragu:</span>
-                      <b>{demoFlaggedCount}</b>
-                    </span>
                   </div>
 
                   <button
@@ -2706,7 +2635,7 @@ export default function App() {
                     <div className="diagnostic-scorecard-head">
                       <div>
                         <strong>
-                          Rekapitulasi Skor Uji Coba · {activeDemoTrackMeta.label}
+                          Rekapitulasi Skor Uji Coba · {activeDemoTitle}
                         </strong>
                         <p className="tabular-num">
                           Terjawab {demoAnsweredCount} dari{' '}
@@ -2795,49 +2724,51 @@ export default function App() {
                   </div>
                 )}
 
-                <div
-                  className="demo-stepper cat-inline-stepper"
-                  role="navigation"
-                  aria-label="Navigasi cepat 10 soal uji coba"
-                >
-                  {activeDemoQuestions.map((item, idx) => {
-                    const answeredScore = demoScores[item.code];
-                    const isCurrent = idx === demoIndex;
-                    return (
-                      <button
-                        key={item.code}
-                        type="button"
-                        className={`demo-step-pill ${
-                          isCurrent ? 'current' : ''
-                        } ${answeredScore !== undefined ? 'done' : ''}`}
-                        onClick={() => {
-                          setDemoIndex(idx);
-                          setDemoChoice('');
-                          setDemoChecked(false);
-                        }}
-                      >
-                        <span className="step-num tabular-num">{idx + 1}</span>{' '}
-                        <span className="step-cat">
-                          {item.subTrack === 'PPPK_KE_ASN'
-                            ? 'PPPK→PNS'
+                <div className="trial-subtest-dropdown-row">
+                  <label htmlFor="demo-subtest-dropdown" className="trial-subtest-label">
+                    Rincian Jenis Soal
+                  </label>
+                  <select
+                    id="demo-subtest-dropdown"
+                    data-testid="demo-subtest-dropdown"
+                    className="trial-subtest-select tabular-num"
+                    value={demoIndex}
+                    onChange={e => {
+                      const nextIdx = Number(e.target.value);
+                      if (Number.isFinite(nextIdx) && nextIdx >= 0 && nextIdx < activeDemoQuestions.length) {
+                        setDemoIndex(nextIdx);
+                        setDemoChoice('');
+                        setDemoChecked(false);
+                      }
+                    }}
+                  >
+                    {(() => {
+                      const groups = new Map<string, Array<{ item: Question; idx: number }>>();
+                      activeDemoQuestions.forEach((item, idx) => {
+                        const rawCat =
+                          item.subTrack === 'PPPK_KE_ASN'
+                            ? 'PPPK ke PNS'
                             : item.subTrack === 'NON_GURU_ASN'
                               ? 'Non-Guru'
-                              : item.subTrack || item.category}
-                        </span>
-                        <span
-                          className={`step-edition-dot is-${
-                            item.examEdition || '2025'
-                          }`}
-                        >
-                          {item.examEdition === '2027'
-                            ? '27'
-                            : item.examEdition === '2026'
-                              ? '26'
-                              : '25'}
-                        </span>
-                      </button>
-                    );
-                  })}
+                              : item.subTrack || item.category || 'Umum';
+                        const list = groups.get(rawCat) || [];
+                        list.push({ item, idx });
+                        groups.set(rawCat, list);
+                      });
+                      return Array.from(groups.entries()).map(([cat, entries]) => (
+                        <optgroup key={cat} label={cat}>
+                          {entries.map(({ item, idx }) => {
+                            const doneMark = demoScores[item.code] !== undefined ? ' ✓' : '';
+                            return (
+                              <option key={item.code} value={idx}>
+                                Soal {idx + 1} · {cat} (CAT {item.examEdition || '2025'}){doneMark}
+                              </option>
+                            );
+                          })}
+                        </optgroup>
+                      ));
+                    })()}
+                  </select>
                 </div>
               </section>
 
@@ -2896,98 +2827,57 @@ export default function App() {
                             strokeWidth={1.75}
                             aria-hidden="true"
                           />{' '}
-                          Pilihan dipilih — Klik &ldquo;Periksa jawaban&rdquo;
-                          untuk melihat bedah pembahasan
+                          Pilihan dipilih — Klik &ldquo;Simpan &amp; Lanjut&rdquo;
+                          untuk menyimpan &amp; melihat pembahasan
                         </span>
                       ) : (
                         'Pilih salah satu opsi jawaban di atas'
                       )}
                     </div>
                     <span className="cat-shortcut-hint">
-                      Mode Latihan Diagnostik
+                      Uji Coba Interaktif
                     </span>
                   </div>
 
-                  {/* F. BOTTOM ACTION BAR (THUMB-ZONE) & TOMBOL RAGU-RAGU */}
-                  <div className="question-actions cat-action-bar exam-thumb-action-bar">
+                  {/* F. BOTTOM ACTION BAR: HANYA "LEWATI" & "SIMPAN & LANJUT" */}
+                  <div className="question-actions cat-action-bar exam-thumb-action-bar trial-two-btn-bar">
                     <button
                       type="button"
-                      className="btn secondary thumb-nav-btn"
-                      disabled={demoIndex === 0}
+                      className="btn secondary trial-btn-skip"
                       onClick={() => {
-                        setDemoIndex(Math.max(0, demoIndex - 1));
-                        setDemoChoice('');
-                        setDemoChecked(false);
-                      }}
-                    >
-                      <ChevronLeft size={16} strokeWidth={1.75} />{' '}
-                      <span>Sebelumnya</span>
-                    </button>
-
-                    <div className="thumb-center-actions">
-                      <button
-                        type="button"
-                        className={`btn amber thumb-flag-btn ${
-                          demoFlags[currentDemoQ.code] ? 'flagged-active' : ''
-                        }`}
-                        onClick={() =>
-                          setDemoFlags(prev => ({
-                            ...prev,
-                            [currentDemoQ.code]: !prev[currentDemoQ.code]
-                          }))
-                        }
-                      >
-                        <Flag size={15} strokeWidth={1.75} />{' '}
-                        <span>
-                          {demoFlags[currentDemoQ.code]
-                            ? 'Ditandai Ragu-ragu'
-                            : 'Ragu-ragu'}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn secondary thumb-drawer-trigger mobile-only-drawer-btn"
-                        aria-label="Daftar Soal"
-                        onClick={() => setDemoDrawerOpen(true)}
-                      >
-                        <span>Daftar Soal</span>
-                      </button>
-                    </div>
-
-                    {!demoChecked ? (
-                      <button
-                        type="button"
-                        className="btn thumb-primary-btn"
-                        disabled={!demoChoice}
-                        onClick={checkCurrentDemoAnswer}
-                      >
-                        <span>Periksa jawaban</span>{' '}
-                        <CheckCircle2 size={17} strokeWidth={1.75} />
-                      </button>
-                    ) : demoIndex < activeDemoQuestions.length - 1 ? (
-                      <button
-                        type="button"
-                        className="btn thumb-primary-btn"
-                        onClick={() => {
+                        if (demoIndex < activeDemoQuestions.length - 1) {
                           setDemoIndex(demoIndex + 1);
                           setDemoChoice('');
                           setDemoChecked(false);
-                        }}
-                      >
-                        <span>Soal berikutnya</span>{' '}
-                        <ChevronRight size={17} strokeWidth={1.75} />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn gold thumb-primary-btn"
-                        onClick={() => setDemoConfirmFinish(true)}
-                      >
-                        <span>Kumpulkan</span>{' '}
-                        <CheckCircle2 size={17} strokeWidth={1.75} />
-                      </button>
-                    )}
+                        } else {
+                          setDemoConfirmFinish(true);
+                        }
+                      }}
+                    >
+                      <span>Lewati</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn trial-btn-save-next"
+                      disabled={!demoChecked && !demoChoice}
+                      onClick={() => {
+                        if (!demoChecked) {
+                          checkCurrentDemoAnswer();
+                          return;
+                        }
+                        if (demoIndex < activeDemoQuestions.length - 1) {
+                          setDemoIndex(demoIndex + 1);
+                          setDemoChoice('');
+                          setDemoChecked(false);
+                        } else {
+                          setDemoConfirmFinish(true);
+                        }
+                      }}
+                    >
+                      <span>Simpan &amp; Lanjut</span>{' '}
+                      <ChevronRight size={17} strokeWidth={2} aria-hidden="true" />
+                    </button>
                   </div>
 
                   <div className="demo-card-subfooter">
@@ -3019,16 +2909,16 @@ export default function App() {
                   />
 
                   <div
-                    className="drawer-filter-tabs"
+                    className="drawer-filter-tabs drawer-filter-tabs-2"
                     role="tablist"
-                    aria-label="Filter daftar soal diagnostik"
+                    aria-label="Filter daftar soal uji coba"
                   >
                     <button
                       type="button"
                       role="tab"
-                      aria-selected={demoNavFilter === 'all'}
+                      aria-selected={demoNavFilter === 'all' || demoNavFilter === 'flagged'}
                       className={`filter-tab-btn tabular-num ${
-                        demoNavFilter === 'all' ? 'active' : ''
+                        demoNavFilter !== 'unanswered' ? 'active' : ''
                       }`}
                       onClick={() => setDemoNavFilter('all')}
                     >
@@ -3045,25 +2935,11 @@ export default function App() {
                     >
                       Belum ({activeDemoQuestions.length - demoAnsweredCount})
                     </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={demoNavFilter === 'flagged'}
-                      className={`filter-tab-btn tabular-num ${
-                        demoNavFilter === 'flagged' ? 'active' : ''
-                      }`}
-                      onClick={() => setDemoNavFilter('flagged')}
-                    >
-                      Ragu-ragu ({demoFlaggedCount})
-                    </button>
                   </div>
 
                   <div className="legend cat-legend compact-one-line-legend">
                     <span>
                       <i className="cat-box-green" /> Dijawab
-                    </span>
-                    <span>
-                      <i className="cat-box-yellow" /> Ragu
                     </span>
                     <span>
                       <i className="cat-box-empty" /> Belum
@@ -3076,25 +2952,20 @@ export default function App() {
                       .filter(({ item }) => {
                         if (demoNavFilter === 'unanswered')
                           return demoScores[item.code] === undefined;
-                        if (demoNavFilter === 'flagged')
-                          return !!demoFlags[item.code];
                         return true;
                       })
                       .map(({ item, idx }) => {
                         const isDone = demoScores[item.code] !== undefined;
-                        const isFlagged = !!demoFlags[item.code];
-                        const stateClass = isFlagged
-                          ? 'flagged cat-flagged'
-                          : isDone
-                            ? 'answered cat-answered'
-                            : 'cat-unanswered';
+                        const stateClass = isDone
+                          ? 'answered cat-answered'
+                          : 'cat-unanswered';
                         return (
                           <button
                             key={item.code}
                             type="button"
                             aria-label={`Nomor ${idx + 1}${
                               isDone ? ', sudah dijawab' : ', belum dijawab'
-                            }${isFlagged ? ', ragu-ragu' : ''}`}
+                            }`}
                             aria-current={
                               idx === demoIndex ? 'step' : undefined
                             }
@@ -3108,9 +2979,6 @@ export default function App() {
                             }}
                           >
                             <span className="num-label">{idx + 1}</span>
-                            {isFlagged && (
-                              <span className="flag-dot" aria-hidden="true" />
-                            )}
                           </button>
                         );
                       })}
@@ -3193,7 +3061,7 @@ export default function App() {
                     </div>
 
                     <div
-                      className="drawer-status-summary-grid tabular-num"
+                      className="drawer-status-summary-grid drawer-status-summary-grid-2 tabular-num"
                       data-testid="demo-drawer-status-summary"
                     >
                       <div className="drawer-status-tile is-answered">
@@ -3212,26 +3080,19 @@ export default function App() {
                           {activeDemoQuestions.length - demoAnsweredCount}
                         </strong>
                       </div>
-                      <div className="drawer-status-tile is-flagged">
-                        <i aria-hidden="true">
-                          <HelpCircle size={12} strokeWidth={2.4} />
-                        </i>
-                        <span className="drawer-status-label">Ragu-ragu</span>
-                        <strong>{demoFlaggedCount}</strong>
-                      </div>
                     </div>
 
                     <div
-                      className="drawer-filter-tabs"
+                      className="drawer-filter-tabs drawer-filter-tabs-2"
                       role="tablist"
                       aria-label="Filter soal di drawer"
                     >
                       <button
                         type="button"
                         role="tab"
-                        aria-selected={demoNavFilter === 'all'}
+                        aria-selected={demoNavFilter !== 'unanswered'}
                         className={`filter-tab-btn tabular-num ${
-                          demoNavFilter === 'all' ? 'active' : ''
+                          demoNavFilter !== 'unanswered' ? 'active' : ''
                         }`}
                         onClick={() => setDemoNavFilter('all')}
                       >
@@ -3248,25 +3109,11 @@ export default function App() {
                       >
                         Belum ({activeDemoQuestions.length - demoAnsweredCount})
                       </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={demoNavFilter === 'flagged'}
-                        className={`filter-tab-btn tabular-num ${
-                          demoNavFilter === 'flagged' ? 'active' : ''
-                        }`}
-                        onClick={() => setDemoNavFilter('flagged')}
-                      >
-                        Ragu-ragu ({demoFlaggedCount})
-                      </button>
                     </div>
 
                     <div className="legend cat-legend compact-one-line-legend">
                       <span>
                         <i className="cat-box-green" /> Dijawab
-                      </span>
-                      <span>
-                        <i className="cat-box-yellow" /> Ragu-ragu
                       </span>
                       <span>
                         <i className="cat-box-empty" /> Belum
@@ -3280,18 +3127,13 @@ export default function App() {
                           .filter(({ item }) => {
                             if (demoNavFilter === 'unanswered')
                               return demoScores[item.code] === undefined;
-                            if (demoNavFilter === 'flagged')
-                              return !!demoFlags[item.code];
                             return true;
                           })
                           .map(({ item, idx }) => {
                             const isDone = demoScores[item.code] !== undefined;
-                            const isFlagged = !!demoFlags[item.code];
-                            const stateClass = isFlagged
-                              ? 'flagged cat-flagged'
-                              : isDone
-                                ? 'answered cat-answered'
-                                : 'cat-unanswered';
+                            const stateClass = isDone
+                              ? 'answered cat-answered'
+                              : 'cat-unanswered';
                             return (
                               <button
                                 key={item.code}
@@ -3308,12 +3150,6 @@ export default function App() {
                                 }}
                               >
                                 <span className="num-label">{idx + 1}</span>
-                                {isFlagged && (
-                                  <span
-                                    className="flag-dot"
-                                    aria-hidden="true"
-                                  />
-                                )}
                               </button>
                             );
                           })}
@@ -3323,7 +3159,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* MODAL KONFIRMASI SELESAI UJI COBA DIAGNOSTIK 10 SOAL */}
+              {/* MODAL KONFIRMASI SELESAI UJI COBA */}
               {demoConfirmFinish && (
                 <div className="modal-overlay" role="presentation">
                   <section
@@ -3333,20 +3169,16 @@ export default function App() {
                     aria-labelledby="demo-finish-title"
                   >
                     <h2 id="demo-finish-title">
-                      Selesaikan Uji Coba {activeDemoTrackMeta.label}?
+                      Selesaikan Uji Coba {activeDemoTitle}?
                     </h2>
                     <p>
                       Ringkasan pengerjaan {activeDemoQuestions.length} soal uji
                       coba Anda sebelum melihat rekapitulasi skor akhir:
                     </p>
-                    <div className="finish-summary-grid tabular-num">
+                    <div className="finish-summary-grid finish-summary-grid-2 tabular-num">
                       <div className="finish-stat-chip is-answered">
                         <span>Sudah Dijawab</span>
                         <strong>{demoAnsweredCount}</strong>
-                      </div>
-                      <div className="finish-stat-chip is-flagged">
-                        <span>Masih Ragu-ragu</span>
-                        <strong>{demoFlaggedCount}</strong>
                       </div>
                       <div className="finish-stat-chip is-unanswered">
                         <span>Belum Dijawab</span>
@@ -3551,15 +3383,12 @@ export default function App() {
               className="single-line-footer navy-framed-footer"
               data-testid="single-line-footer"
             >
-              <div className="footer-navy-frame-inner">
-                <div className="footer-navy-brand-row">
-                  <span className="footer-navy-brand-title">CAT SIAP ASN</span>
-                  <span className="footer-navy-sep" aria-hidden="true">·</span>
-                  <span className="footer-navy-sub">Persiapan Seleksi CPNS &amp; PPPK</span>
-                </div>
-                <p className="footer-casual-slogan">
-                  Latihan dan Tryout terarah sesuai formasi dengan format CAT BKN dan tips pembahasan praktis.
-                </p>
+              <div className="footer-navy-frame-inner footer-logo-only-inner">
+                <AnimatedBrandWordmark
+                  variant="footer"
+                  tone="light"
+                  iconSize={30}
+                />
               </div>
             </footer>
           )}
@@ -3710,19 +3539,32 @@ export default function App() {
               <X />
             </button>
 
-            <div className="unified-login-head">
-              <span className="brand-icon secure-login-badge-icon">
-                <ShieldCheck size={22} />
-              </span>
-              <div className="unified-login-head-copy">
-                <h2 id="login-title">
-                  {authMode === 'recover'
-                    ? 'Lupa Kode Masuk'
-                    : selectedLocalPkg
-                      ? `Buka Paket: ${selectedLocalPkg.title}`
-                      : 'Masuk'}
-                </h2>
-              </div>
+            <div className="unified-login-head unified-login-head-brand">
+              {authMode === 'login' && !selectedLocalPkg ? (
+                <>
+                  <h2 id="login-title" className="sr-only">
+                    Masuk
+                  </h2>
+                  <AnimatedBrandWordmark
+                    variant="modal"
+                    tone="dark"
+                    iconSize={30}
+                  />
+                </>
+              ) : (
+                <>
+                  <span className="brand-icon secure-login-badge-icon">
+                    <ShieldCheck size={22} />
+                  </span>
+                  <div className="unified-login-head-copy">
+                    <h2 id="login-title">
+                      {authMode === 'recover'
+                        ? 'Lupa Kode Masuk'
+                        : `Buka Paket: ${selectedLocalPkg?.title || ''}`}
+                    </h2>
+                  </div>
+                </>
+              )}
             </div>
 
             {prodMode && !configured && (
@@ -4154,25 +3996,18 @@ export default function App() {
 
             {/* Kotak Penawaran & Tombol Dapatkan Paket di dalam Modal Login */}
             <div className="login-buy-callout clean-login-buy">
-              <div className="login-buy-price-row">
-                <div>
-                  <small>Belum punya Kode Masuk?</small>
-                  <div className="login-price-numbers">
-                    <del>{formatRupiah(promo.originalPrice)}</del>
-                    <strong>{formatRupiah(promo.discountPrice)}</strong>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn gold small shimmer-btn login-vip-cta-btn"
-                  onClick={() => {
-                    setLogin(false);
-                    openQrisForPackage(undefined);
-                  }}
-                >
-                  <QrCode size={15} /> Dapatkan Promo!
-                </button>
-              </div>
+              <small className="login-buy-kicker">Belum punya Kode Masuk?</small>
+              <button
+                type="button"
+                className="btn gold shimmer-btn login-vip-cta-btn"
+                onClick={() => {
+                  setLogin(false);
+                  openQrisForPackage(undefined);
+                }}
+              >
+                <QrCode size={16} aria-hidden="true" />
+                <span>Dapatkan Promo Terbatas!</span>
+              </button>
             </div>
 
             <div className="login-footer-bottom-bar">
