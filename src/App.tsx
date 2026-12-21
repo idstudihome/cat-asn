@@ -97,6 +97,7 @@ import {
   formatRupiah,
   getActiveManagedUser,
   getAttemptFlags,
+  getHeroSlides,
   getLocalAttempt,
   getLocalHistory,
   getLocalVipRole,
@@ -161,6 +162,7 @@ import type {
   Attempt,
   CpnsFormationCategory,
   ExamSyncStatus,
+  HeroSlideConfig,
   ManagedUser2027,
   Package,
   ParticipantProfile2027,
@@ -207,6 +209,9 @@ export default function App() {
   );
   const [publicContent, setPublicContent] = useState<PublicContent2027>(() =>
     getPublicContent()
+  );
+  const [heroSlides, setHeroSlides] = useState<HeroSlideConfig[]>(() =>
+    getHeroSlides()
   );
   const [testimonials, setTestimonials] = useState<Testimonial2027[]>(() =>
     getTestimonials()
@@ -2447,6 +2452,7 @@ export default function App() {
                   </div>
 
                   <HeroTestimonialCarousel
+                    slides={heroSlides}
                     onSelectPackage={handleFocusPackageFromHero}
                   />
 
@@ -3420,6 +3426,7 @@ export default function App() {
               onGoSimulasi={() => go('simulasi')}
               onGoAdmin={() => go('admin')}
               onLogout={signOutAll}
+              onTestimonialsUpdated={items => setTestimonials(items)}
             />
           )}
 
@@ -3496,6 +3503,7 @@ export default function App() {
                 onPromoUpdated={updated => setPromo(updated)}
                 onSalesPackagesUpdated={pkgs => setSalesPackages(pkgs)}
                 onPublicContentUpdated={content => setPublicContent(content)}
+                onHeroSlidesUpdated={nextSlides => setHeroSlides(nextSlides)}
                 onTestimonialsUpdated={items => {
                   setTestimonials(items);
                   setActiveTestiIdx(0);

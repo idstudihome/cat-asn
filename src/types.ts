@@ -355,4 +355,13 @@ export type Testimonial2027 = {
   text: string;
 };
 
-
+export type HeroSlideConfig = {
+  id: string;
+  signatureName: string;
+  initials: string;
+  quote: string;
+  packageId: string;
+  ctaLabel: string;
+  uniformAlt: string;
+  imageSrc: string;
+};

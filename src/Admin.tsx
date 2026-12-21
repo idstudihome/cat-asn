@@ -3,6 +3,8 @@ import {
   Archive,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   ClipboardPaste,
   Copy,
   CopyPlus,
@@ -74,6 +76,7 @@ import {
   buildCustomerGoogleApprovalWaUrl,
   buildCustomerWhatsAppApprovalUrl,
   createOrder,
+  DEFAULT_HERO_SLIDES_2027,
   DEFAULT_PROMO_CONFIG_2027,
   DEFAULT_PUBLIC_CONTENT_2027,
   DEFAULT_SALES_PACKAGES_2027,
@@ -82,6 +85,7 @@ import {
   formatRupiah,
   getCustomAdminQuestions,
   getDeletedAdminQuestionCodes,
+  getHeroSlides,
   getLocalHistory,
   getManagedUsers,
   toggleManagedUserEnabled,
@@ -93,6 +97,7 @@ import {
   regenerateUserLoginCode,
   rejectOrder,
   resetUserDeviceQuota,
+  saveHeroSlides,
   saveManagedUsers,
   savePromoConfig,
   savePublicContent,
@@ -118,8 +123,10 @@ import {
 } from './engine/packageEntitlementsSync';
 import type {
   ExamEdition,
+  HeroSlideConfig,
   ManagedUser2027,
   OrderRecord2027,
+  PackageCode,
   PromoConfig2027,
   PublicContent2027,
   Question,
@@ -293,15 +300,47 @@ function buildInitialAdminRows(): Row[] {
   return Array.from(byCode.values());
 }
 
+const TRACK_DEFAULT_PACKAGE_CODE: Record<TrialTrackId, PackageCode> = {
+  CPNS_UMUM: 'PKG-01',
+  PPPK_GURU: 'PKG-02',
+  PPPK_NAKES: 'PKG-03',
+  PPPK_NONGURU_TEKNIS: 'PKG-04'
+};
+
+const PACKAGE_CODE_TRACK_OPTIONS: Array<{
+  code: PackageCode;
+  label: string;
+  track: TrialTrackId;
+}> = [
+  { code: 'PKG-01', label: 'PKG-01 · SKD CPNS 2026/2027', track: 'CPNS_UMUM' },
+  { code: 'PKG-02', label: 'PKG-02 · Lengkap Guru', track: 'PPPK_GURU' },
+  { code: 'PKG-03', label: 'PKG-03 · Lengkap Nakes', track: 'PPPK_NAKES' },
+  { code: 'PKG-04', label: 'PKG-04 · PPPK Teknis & Operasional', track: 'PPPK_NONGURU_TEKNIS' },
+  { code: 'PKG-05', label: 'PKG-05 · UKOM Nakes CBT', track: 'PPPK_NAKES' },
+  { code: 'PKG-06', label: 'PKG-06 · Sekolah Kedinasan 2027', track: 'CPNS_UMUM' }
+];
+
+type AdminCategoryKey = 'orders' | 'questions' | 'sales' | 'hero' | 'testimonials';
+
+function getAdminTabCategory(tabId: string): AdminCategoryKey {
+  if (tabId === 'questions' || tabId === 'packages') return 'questions';
+  if (tabId === 'sales_packages') return 'sales';
+  if (tabId === 'public_cms') return 'hero';
+  if (tabId === 'testimonials') return 'testimonials';
+  return 'orders';
+}
+
 const fresh = (
   defaultTrack: TrialTrackId = 'CPNS_UMUM',
   defaultEdition: ExamEdition = '2027',
-  defaultPool: QuestionPoolType = 'practice'
+  defaultPool: QuestionPoolType = 'practice',
+  defaultPkgCode?: PackageCode
 ): Question => {
   const isCpns = defaultTrack === 'CPNS_UMUM';
   const defaultCategory: Question['category'] =
     defaultTrack === 'PPPK_GURU' ? 'TKP' : 'TWK';
   const defaultSubTrack: Question['subTrack'] = isCpns ? 'TWK' : 'TEKNIS';
+  const pkgCode = defaultPkgCode || TRACK_DEFAULT_PACKAGE_CODE[defaultTrack];
   return {
     code: buildAutoQuestionCode(defaultTrack, defaultPool, defaultEdition),
     category: defaultCategory,
@@ -315,6 +354,8 @@ const fresh = (
     testTrack: defaultTrack,
     examEdition: defaultEdition,
     questionPool: defaultPool,
+    packageCode: pkgCode,
+    packageCodes: [pkgCode],
     topic: '',
     regulationRef: `Kisi-kisi CAT BKN ${defaultEdition}`,
     stem: '',
@@ -340,6 +381,7 @@ export default function Admin({
   onPromoUpdated,
   onSalesPackagesUpdated,
   onPublicContentUpdated,
+  onHeroSlidesUpdated,
   onTestimonialsUpdated,
   onPreviewQris
 }: {
@@ -348,6 +390,7 @@ export default function Admin({
   onPromoUpdated?: (p: PromoConfig2027) => void;
   onSalesPackagesUpdated?: (pkgs: SalesPackage2027[]) => void;
   onPublicContentUpdated?: (content: PublicContent2027) => void;
+  onHeroSlidesUpdated?: (slides: HeroSlideConfig[]) => void;
   onTestimonialsUpdated?: (items: Testimonial2027[]) => void;
   onPreviewQris?: () => void;
 }) {
@@ -365,11 +408,29 @@ export default function Admin({
   const [publicContent, setPublicContent] = useState<PublicContent2027>(() =>
     getPublicContent()
   );
+  const [heroSlides, setHeroSlides] = useState<HeroSlideConfig[]>(() =>
+    getHeroSlides()
+  );
+  const [expandedHeroSlideId, setExpandedHeroSlideId] = useState<string | null>(
+    () => getHeroSlides()[0]?.id ?? null
+  );
+  const [savedHeroSlideId, setSavedHeroSlideId] = useState<string | null>(null);
+  const [savedSalesPkgId, setSavedSalesPkgId] = useState<string | null>(null);
   const [testimonials, setTestimonials] = useState<Testimonial2027[]>(() =>
     getTestimonials()
   );
   const [newTestiName, setNewTestiName] = useState('');
   const [newTestiText, setNewTestiText] = useState('');
+  const [showNewTestiForm, setShowNewTestiForm] = useState(false);
+  const [expandedSalesPkgId, setExpandedSalesPkgId] = useState<string | null>(null);
+  const [expandedTestiId, setExpandedTestiId] = useState<string | null>(
+    () => getTestimonials()[0]?.id ?? null
+  );
+  const [expandedNavGroups, setExpandedNavGroups] = useState<Record<string, boolean>>({
+    Operasional: true,
+    'Kurikulum CAT': true,
+    'Etalase Publik': true
+  });
   const [promoForm, setPromoForm] = useState<PromoConfig2027>(() =>
     getPromoConfig()
   );
@@ -398,7 +459,7 @@ export default function Admin({
   const [manualBuyerEmail, setManualBuyerEmail] = useState('');
   const [manualBuyerWhatsapp, setManualBuyerWhatsapp] = useState('');
   const [manualPackageId, setManualPackageId] = useState(
-    () => getSalesPackages()[0]?.id || 'paket-pppk-guru-bidang'
+    () => getSalesPackages()[0]?.id || 'pkg-01'
   );
 
   const [reports, setReports] = useState<AdminReportRawRow[]>(() =>
@@ -978,22 +1039,32 @@ export default function Admin({
       throw new Error('Impor 1–200 soal per batch.');
     }
 
-    const enriched = rawList.map(q =>
-      enrichQuestionMetadata({
+    const enriched = rawList.map(q => {
+      const targetTrack = q.testTrack || defaults.track;
+      const fallbackPkgCode = TRACK_DEFAULT_PACKAGE_CODE[targetTrack];
+      const resolvedCodes =
+        Array.isArray(q.packageCodes) && q.packageCodes.length > 0
+          ? q.packageCodes
+          : q.packageCode && q.packageCode !== 'UNMAPPED'
+            ? [q.packageCode]
+            : [fallbackPkgCode];
+      return enrichQuestionMetadata({
         ...q,
         code: (q.code || '').trim(),
-        testTrack: q.testTrack || defaults.track,
+        testTrack: targetTrack,
         examTrack:
           q.examTrack ||
-          (defaults.track === 'CPNS_UMUM'
+          (targetTrack === 'CPNS_UMUM'
             ? 'CPNS'
-            : defaults.track === 'PPPK_NONGURU_TEKNIS'
+            : targetTrack === 'PPPK_NONGURU_TEKNIS'
               ? 'NON_GURU_ASN'
               : 'PPPK'),
         examEdition: q.examEdition || defaults.edition,
-        questionPool: q.questionPool || defaults.pool
-      })
-    );
+        questionPool: q.questionPool || defaults.pool,
+        packageCode: resolvedCodes[0],
+        packageCodes: resolvedCodes
+      });
+    });
     enriched.forEach(validate);
     if (new Set(enriched.map(q => q.code.toUpperCase())).size !== enriched.length) {
       throw new Error('Kode soal duplikat di dalam batch.');
@@ -1399,6 +1470,41 @@ export default function Admin({
     );
   }
 
+  function handleSaveSingleSalesPackage(pkgId: string) {
+    const target = salesPackages.find(p => p.id === pkgId);
+    if (!target) return;
+    if (!target.title.trim()) {
+      onError('Judul paket tidak boleh kosong.');
+      return;
+    }
+    const existingStored = getSalesPackages();
+    const mergedList = existingStored.some(item => item.id === pkgId)
+      ? existingStored.map(item => (item.id === pkgId ? target : item))
+      : [...existingStored, target];
+    const savedPkgs = saveSalesPackages(mergedList);
+    setSalesPackages(prev =>
+      prev.map(item => {
+        const updated = savedPkgs.find(s => s.id === item.id);
+        return item.id === pkgId && updated ? updated : item;
+      })
+    );
+    onSalesPackagesUpdated?.(savedPkgs);
+    setSavedSalesPkgId(pkgId);
+    window.setTimeout(() => {
+      if (mountedRef.current) {
+        setSavedSalesPkgId(curr => (curr === pkgId ? null : curr));
+      }
+    }, 2400);
+    if (useRemoteAdminApi) {
+      void syncPackageEntitlementsToServer(
+        savedPkgs,
+        `Paket "${target.title}" berhasil disimpan & disinkronkan.`
+      );
+    } else {
+      setNote(`Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan.`);
+    }
+  }
+
   function handleCreateSalesPackage() {
     const cleanTitle = newSalesPkgDraft.title.trim();
     const cleanId = slugifySalesPackageId(newSalesPkgDraft.id || cleanTitle);
@@ -1522,13 +1628,44 @@ export default function Admin({
     e.preventDefault();
     const savedContent = savePublicContent(publicContent);
     const savedPromo = savePromoConfig(promoForm);
+    const savedSlides = saveHeroSlides(heroSlides);
     setPublicContent(savedContent);
     setPromoForm(savedPromo);
+    setHeroSlides(savedSlides);
     onPublicContentUpdated?.(savedContent);
     onPromoUpdated?.(savedPromo);
+    onHeroSlidesUpdated?.(savedSlides);
     setNote(
-      'Judul halaman, Hero Banner, serta seluruh konten publik berhasil diperbarui.'
+      'Seluruh slide Hero utama, nomor WhatsApp Admin, dan kuota promo berhasil diperbarui.'
     );
+  }
+
+  function handleSaveSingleHeroSlide(slideId: string) {
+    const target = heroSlides.find(s => s.id === slideId);
+    if (!target) return;
+    if (!target.signatureName.trim() || !target.quote.trim()) {
+      onError('Nama alumni dan kutipan cerita hero tidak boleh kosong.');
+      return;
+    }
+    const existingStored = getHeroSlides();
+    const mergedList = existingStored.some(s => s.id === slideId)
+      ? existingStored.map(s => (s.id === slideId ? target : s))
+      : [...existingStored, target];
+    const savedSlides = saveHeroSlides(mergedList);
+    setHeroSlides(prev =>
+      prev.map(item => {
+        const updated = savedSlides.find(s => s.id === item.id);
+        return item.id === slideId && updated ? updated : item;
+      })
+    );
+    onHeroSlidesUpdated?.(savedSlides);
+    setSavedHeroSlideId(slideId);
+    window.setTimeout(() => {
+      if (mountedRef.current) {
+        setSavedHeroSlideId(curr => (curr === slideId ? null : curr));
+      }
+    }, 2400);
+    setNote(`Slide Hero "${target.signatureName}" berhasil disimpan & langsung aktif di halaman depan.`);
   }
 
   useEffect(() => {
@@ -1664,6 +1801,12 @@ export default function Admin({
     setTab(nextTab);
     setPendingConfirm(null);
     setMobileMenuOpen(false);
+    const targetItem = adminMenuItems.find(item => item.id === nextTab);
+    if (targetItem) {
+      setExpandedNavGroups(prev =>
+        prev[targetItem.group] ? prev : { ...prev, [targetItem.group]: true }
+      );
+    }
     if (nextTab === 'orders') {
       void syncOrdersAndUsers(false);
     }
@@ -1836,42 +1979,64 @@ export default function Admin({
           role="tablist"
           aria-label="Menu fitur pengelola"
         >
-          {navGroups.map(groupName => (
-            <div className="admin-sidebar-group" key={groupName}>
-              <span className="admin-sidebar-group-label">{groupName}</span>
-              <div className="admin-sidebar-group-list">
-                {adminMenuItems
-                  .filter(item => item.group === groupName)
-                  .map(item => (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === item.id}
-                      aria-label={item.label}
-                      className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
-                      key={item.id}
-                      onClick={() => selectAdminTab(item.id)}
-                    >
-                      <span className="admin-nav-item-main">
-                        <span className="admin-nav-icon" aria-hidden="true">
-                          {item.icon}
+          {navGroups.map(groupName => {
+            const isExpanded = expandedNavGroups[groupName] !== false;
+            const groupItems = adminMenuItems.filter(
+              item => item.group === groupName
+            );
+            return (
+              <div className="admin-sidebar-group" key={groupName}>
+                <button
+                  type="button"
+                  className={`admin-sidebar-group-toggle${isExpanded ? ' is-open' : ''}`}
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setExpandedNavGroups(prev => ({
+                      ...prev,
+                      [groupName]: !isExpanded
+                    }))
+                  }
+                >
+                  <span className="admin-sidebar-group-label">{groupName}</span>
+                  <span className="admin-sidebar-group-chevron" aria-hidden="true">
+                    {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </span>
+                </button>
+                {isExpanded && (
+                  <div className="admin-sidebar-group-list">
+                    {groupItems.map(item => (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === item.id}
+                        aria-label={item.label}
+                        className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
+                        data-admin-cat={getAdminTabCategory(item.id)}
+                        key={item.id}
+                        onClick={() => selectAdminTab(item.id)}
+                      >
+                        <span className="admin-nav-item-main">
+                          <span className="admin-nav-icon" aria-hidden="true">
+                            {item.icon}
+                          </span>
+                          <span className="admin-nav-label">{item.shortTitle}</span>
                         </span>
-                        <span className="admin-nav-label">{item.shortTitle}</span>
-                      </span>
-                      {item.badge && (
-                        <span
-                          className={`admin-nav-count tabular-num ${
-                            item.highlightPending ? 'is-alert' : ''
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  ))}
+                        {item.badge && (
+                          <span
+                            className={`admin-nav-count tabular-num ${
+                              item.highlightPending ? 'is-alert' : ''
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         {useRemoteAdminApi && (
@@ -1953,6 +2118,35 @@ export default function Admin({
             )}
           </div>
         </header>
+
+        {/* Sub-Menu Kontekstual per Kelompok (Satu Klik Berpindah Sub-Fitur) */}
+        <nav
+          className="admin-subnav-bar"
+          aria-label={`Sub-menu ${activeMenuItem.group}`}
+          data-testid="admin-contextual-subnav"
+        >
+          <span className="admin-subnav-group-name">{activeMenuItem.group}</span>
+          <span className="admin-subnav-sep" aria-hidden="true">/</span>
+          <div className="admin-subnav-tabs">
+            {adminMenuItems
+              .filter(item => item.group === activeMenuItem.group)
+              .map(item => (
+                <button
+                  key={`sub-${item.id}`}
+                  type="button"
+                  className={`admin-subnav-btn${tab === item.id ? ' is-active' : ''}`}
+                  data-admin-cat={getAdminTabCategory(item.id)}
+                  aria-current={tab === item.id ? 'page' : undefined}
+                  onClick={() => selectAdminTab(item.id)}
+                >
+                  <span>{item.shortTitle}</span>
+                  {item.badge && (
+                    <span className="admin-subnav-count tabular-num">{item.badge}</span>
+                  )}
+                </button>
+              ))}
+          </div>
+        </nav>
 
         {/* Strip Metrik Ringkas 1-Elevasi (Tanpa Kartu Bertumpuk) */}
         <section
@@ -2590,16 +2784,23 @@ export default function Admin({
         <section className="question-card admin-section-card admin-pricing-card">
           <div className="admin-section-header-bar">
             <div>
-              <h2>Paket Formasi &amp; QRIS</h2>
+              <h2>
+                Paket Formasi &amp; QRIS{' '}
+                <span className="admin-cat-pill" data-admin-cat="sales">
+                  {salesPackages.length} Paket Publik
+                </span>
+              </h2>
               <p>
-                Tambah paket baru, atur hak akses modul tryout, harga promo, dan
-                gambar QRIS langsung dari sini tanpa menyentuh SQL Editor.
+                Tampil ringkas satu per satu. Klik <strong>Kelola</strong> untuk
+                membuka detail lalu klik <strong>Simpan Paket Ini</strong> agar
+                setiap produk langsung tersimpan &amp; sinkron dengan etalase publik.
               </p>
             </div>
             <div className="admin-toolbar" style={{ margin: 0 }}>
               <button
                 type="button"
-                className="btn small"
+                className="btn small admin-cat-btn"
+                data-admin-cat="sales"
                 onClick={() => setShowNewSalesPkgForm(prev => !prev)}
                 data-testid="toggle-new-sales-package"
               >
@@ -2802,19 +3003,51 @@ export default function Admin({
           )}
 
           <form onSubmit={handleSavePackagesAndPromo} className="package-form">
-            <div className="admin-packages-editor-grid">
-              {salesPackages.map((sp, idx) => (
-                <div className="admin-pkg-editor-box" key={sp.id}>
-                  <div className="admin-pkg-editor-head" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span className="pill dark">PAKET #{idx + 1}</span>
-                      <strong>{sp.title}</strong>
-                      <small style={{ opacity: 0.7 }}>({sp.id})</small>
-                    </div>
+            <div className="admin-accordion-list">
+              {salesPackages.map((sp, idx) => {
+                const isOpen = expandedSalesPkgId === sp.id;
+                return (
+                <div
+                  className={`admin-pkg-editor-box admin-accordion-card${isOpen ? ' is-open' : ''}`}
+                  key={sp.id}
+                  data-testid={`admin-sales-pkg-card-${sp.id}`}
+                >
+                  <div className="admin-accordion-head">
+                    <button
+                      type="button"
+                      className="admin-accordion-trigger"
+                      aria-expanded={isOpen}
+                      aria-controls={`admin-pkg-panel-${sp.id}`}
+                      data-testid={`admin-toggle-pkg-${sp.id}`}
+                      onClick={() =>
+                        setExpandedSalesPkgId(prev => (prev === sp.id ? null : sp.id))
+                      }
+                    >
+                      <span className="admin-accordion-index tabular-num">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="admin-accordion-summary">
+                        <strong>{sp.title}</strong>
+                        <span className="admin-accordion-meta">
+                          {sp.id} · {sp.badge}
+                        </span>
+                      </div>
+                      <span className="admin-accordion-price tabular-num">
+                        {formatRupiah(sp.discountPrice)}
+                      </span>
+                      <span className="admin-accordion-action-label">
+                        {isOpen ? 'Tutup' : 'Kelola'}
+                        <ChevronDown
+                          size={15}
+                          className={`admin-accordion-chevron${isOpen ? ' is-open' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </button>
                     {!CORE_DEFAULT_SALES_PACKAGE_IDS.has(sp.id) && (
                       pendingConfirm?.type === 'delete_sales_package' &&
                       pendingConfirm.id === sp.id ? (
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div className="admin-accordion-inline-delete">
                           <button
                             type="button"
                             className="btn danger small"
@@ -2835,7 +3068,7 @@ export default function Admin({
                       ) : (
                         <button
                           type="button"
-                          className="btn secondary small"
+                          className="admin-accordion-icon-delete"
                           aria-label={`Hapus paket ${sp.title}`}
                           onClick={() =>
                             setPendingConfirm({
@@ -2844,11 +3077,17 @@ export default function Admin({
                             })
                           }
                         >
-                          <Trash2 size={13} /> Hapus
+                          <Trash2 size={14} />
                         </button>
                       )
                     )}
                   </div>
+
+                  {isOpen && (
+                  <div
+                    id={`admin-pkg-panel-${sp.id}`}
+                    className="admin-accordion-body"
+                  >
 
                   <label>
                     Judul Paket
@@ -3252,8 +3491,36 @@ export default function Admin({
                       </button>
                     )}
                   </div>
+
+                  <div className="admin-single-save-bar">
+                    <span className="admin-single-save-hint">
+                      Perubahan pada <strong>{sp.title}</strong> bisa disimpan langsung
+                      tanpa mengubah paket lain.
+                    </span>
+                    <button
+                      type="button"
+                      className={`btn small admin-cat-btn${savedSalesPkgId === sp.id ? ' is-saved' : ''}`}
+                      data-admin-cat="sales"
+                      data-testid={`admin-save-pkg-${sp.id}`}
+                      disabled={savingEntitlements}
+                      onClick={() => handleSaveSingleSalesPackage(sp.id)}
+                    >
+                      {savedSalesPkgId === sp.id ? (
+                        <>
+                          <Check size={15} /> Tersimpan
+                        </>
+                      ) : (
+                        <>
+                          <Save size={15} /> Simpan Paket Ini
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="form-grid" style={{ marginTop: 12 }}>
@@ -3297,98 +3564,328 @@ export default function Admin({
         </section>
       )}
 
-      {/* TAB 3: EDIT HERO BANNER & SELURUH KONTEN PUBLIK */}
+      {/* TAB 3: EDIT HERO CAROUSEL UTAMA (5 SLIDE LIVE) & PENGATURAN PUBLIK */}
       {tab === 'public_cms' && (
-        <section className="question-card admin-section-card admin-pricing-card">
+        <section
+          className="question-card admin-section-card admin-pricing-card"
+          data-testid="admin-hero-slides-section"
+        >
           <div className="admin-section-header-bar">
             <div>
-              <h2>Konten Hero & Pengaturan Publik</h2>
+              <h2>
+                Hero Carousel Utama &amp; Publik{' '}
+                <span className="admin-cat-pill" data-admin-cat="hero">
+                  {heroSlides.length} Slide Aktif
+                </span>
+              </h2>
               <p>
-                Perbarui judul utama, deskripsi singkat, target skor, dan sisa
-                kuota promo di halaman depan.
+                Tersinkron langsung dengan Hero Carousel halaman depan (cerita
+                alumni, foto, kutipan, tombol CTA, dan paket tujuan). Klik satu
+                slide untuk mengedit dan menyimpan satu per satu.
               </p>
             </div>
             <button
               type="button"
               className="btn secondary small"
               onClick={() => {
-                const reset = savePublicContent(DEFAULT_PUBLIC_CONTENT_2027);
-                setPublicContent(reset);
-                onPublicContentUpdated?.(reset);
-                setNote('Konten publik dikembalikan ke default.');
+                const resetSlides = saveHeroSlides(DEFAULT_HERO_SLIDES_2027);
+                const resetContent = savePublicContent(DEFAULT_PUBLIC_CONTENT_2027);
+                setHeroSlides(resetSlides);
+                setPublicContent(resetContent);
+                setExpandedHeroSlideId(resetSlides[0]?.id ?? null);
+                onHeroSlidesUpdated?.(resetSlides);
+                onPublicContentUpdated?.(resetContent);
+                setNote('5 slide Hero utama dan pengaturan publik dikembalikan ke standar awal.');
               }}
             >
-              <RotateCcw size={14} /> Reset Default
+              <RotateCcw size={14} /> Reset 5 Slide Default
             </button>
           </div>
 
           <form onSubmit={handleSavePublicContent} className="package-form">
+            <div className="admin-accordion-list">
+              {heroSlides.map((slide, idx) => {
+                const isOpen = expandedHeroSlideId === slide.id;
+                const linkedPkg = salesPackages.find(p => p.id === slide.packageId);
+                return (
+                  <div
+                    key={slide.id}
+                    className={`admin-pkg-editor-box admin-accordion-card${isOpen ? ' is-open' : ''}`}
+                    data-testid={`admin-hero-slide-card-${idx + 1}`}
+                  >
+                    <div className="admin-accordion-head">
+                      <button
+                        type="button"
+                        className="admin-accordion-trigger"
+                        aria-expanded={isOpen}
+                        aria-controls={`admin-hero-panel-${slide.id}`}
+                        data-testid={`admin-toggle-hero-slide-${idx + 1}`}
+                        onClick={() =>
+                          setExpandedHeroSlideId(prev =>
+                            prev === slide.id ? null : slide.id
+                          )
+                        }
+                      >
+                        <span className="admin-accordion-index tabular-num">
+                          0{idx + 1}
+                        </span>
+                        <div className="admin-accordion-summary">
+                          <strong>{slide.signatureName || `Slide ${idx + 1}`}</strong>
+                          <span className="admin-accordion-meta admin-accordion-preview">
+                            {linkedPkg ? linkedPkg.title : slide.packageId} · {slide.quote}
+                          </span>
+                        </div>
+                        <span className="admin-accordion-action-label">
+                          {isOpen ? 'Tutup' : 'Edit'}
+                          <ChevronDown
+                            size={15}
+                            className={`admin-accordion-chevron${isOpen ? ' is-open' : ''}`}
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </button>
+                    </div>
 
-            <div className="form-grid">
-              <label>
-                Badge Promo Hero Banner
-                <input
-                  required
-                  aria-label="Badge Promo Hero Banner"
-                  value={publicContent.heroBadge}
-                  onChange={e =>
-                    setPublicContent({
-                      ...publicContent,
-                      heroBadge: e.target.value
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Target Skor Kartu Hero (Contoh: 458 / 550)
-                <input
-                  required
-                  aria-label="Target Skor Kartu Hero"
-                  value={publicContent.heroTargetScore}
-                  onChange={e =>
-                    setPublicContent({
-                      ...publicContent,
-                      heroTargetScore: e.target.value
-                    })
-                  }
-                />
-              </label>
+                    {isOpen && (
+                      <div
+                        id={`admin-hero-panel-${slide.id}`}
+                        className="admin-accordion-body"
+                      >
+                        <div className="admin-hero-preview-row">
+                          <img
+                            src={slide.imageSrc}
+                            alt={slide.uniformAlt || slide.signatureName}
+                            className="admin-hero-thumb"
+                            onError={e => {
+                              (e.currentTarget as HTMLImageElement).style.opacity = '0.25';
+                            }}
+                          />
+                          <div className="admin-hero-preview-meta">
+                            <strong>Slide {idx + 1} dari {heroSlides.length}</strong>
+                            <small>
+                              Tampil di Hero halaman depan lengkap dengan tanda tangan
+                              tulis tangan dan tombol menuju paket yang dipilih.
+                            </small>
+                          </div>
+                        </div>
+
+                        <div className="form-grid">
+                          <label>
+                            Nama Tanda Tangan Alumni
+                            <input
+                              required
+                              aria-label={`Nama Slide Hero ${idx + 1}`}
+                              data-testid={`admin-hero-name-${idx + 1}`}
+                              value={slide.signatureName}
+                              onChange={e =>
+                                setHeroSlides(prev =>
+                                  prev.map(item =>
+                                    item.id === slide.id
+                                      ? { ...item, signatureName: e.target.value }
+                                      : item
+                                  )
+                                )
+                              }
+                            />
+                          </label>
+                          <label>
+                            Inisial Cadangan (2–3 Huruf)
+                            <input
+                              maxLength={3}
+                              aria-label={`Inisial Slide Hero ${idx + 1}`}
+                              value={slide.initials}
+                              onChange={e =>
+                                setHeroSlides(prev =>
+                                  prev.map(item =>
+                                    item.id === slide.id
+                                      ? { ...item, initials: e.target.value.toUpperCase() }
+                                      : item
+                                  )
+                                )
+                              }
+                            />
+                          </label>
+                        </div>
+
+                        <label>
+                          Kutipan Utama Hero (Teks Besar)
+                          <textarea
+                            rows={3}
+                            required
+                            aria-label={`Kutipan Slide Hero ${idx + 1}`}
+                            data-testid={`admin-hero-quote-${idx + 1}`}
+                            value={slide.quote}
+                            onChange={e =>
+                              setHeroSlides(prev =>
+                                prev.map(item =>
+                                  item.id === slide.id
+                                    ? { ...item, quote: e.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                          />
+                        </label>
+
+                        <div className="form-grid">
+                          <label>
+                            Paket Tujuan Tombol CTA
+                            <select
+                              aria-label={`Paket Tujuan Slide Hero ${idx + 1}`}
+                              value={slide.packageId}
+                              onChange={e => {
+                                const nextPkgId = e.target.value;
+                                const pkgObj = salesPackages.find(p => p.id === nextPkgId);
+                                setHeroSlides(prev =>
+                                  prev.map(item =>
+                                    item.id === slide.id
+                                      ? {
+                                          ...item,
+                                          packageId: nextPkgId,
+                                          ctaLabel: pkgObj
+                                            ? `Lihat ${pkgObj.title.replace(/\s*2026\/2027|\s*CBT/gi, '').trim()}`
+                                            : item.ctaLabel
+                                        }
+                                      : item
+                                  )
+                                );
+                              }}
+                            >
+                              {salesPackages.map(pkgOpt => (
+                                <option key={pkgOpt.id} value={pkgOpt.id}>
+                                  {pkgOpt.packageCode ? `${pkgOpt.packageCode} · ` : ''}
+                                  {pkgOpt.title}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            Teks Tombol CTA Hero
+                            <input
+                              required
+                              aria-label={`Label CTA Slide Hero ${idx + 1}`}
+                              value={slide.ctaLabel}
+                              onChange={e =>
+                                setHeroSlides(prev =>
+                                  prev.map(item =>
+                                    item.id === slide.id
+                                      ? { ...item, ctaLabel: e.target.value }
+                                      : item
+                                  )
+                                )
+                              }
+                            />
+                          </label>
+                        </div>
+
+                        <div className="form-grid">
+                          <label>
+                            Path / URL Foto Potret (https atau /images/...)
+                            <input
+                              required
+                              aria-label={`URL Foto Slide Hero ${idx + 1}`}
+                              value={slide.imageSrc}
+                              onChange={e =>
+                                setHeroSlides(prev =>
+                                  prev.map(item =>
+                                    item.id === slide.id
+                                      ? { ...item, imageSrc: e.target.value }
+                                      : item
+                                  )
+                                )
+                              }
+                            />
+                          </label>
+                          <label>
+                            Deskripsi Alt Foto (Aksesibilitas &amp; SEO)
+                            <input
+                              required
+                              aria-label={`Alt Foto Slide Hero ${idx + 1}`}
+                              value={slide.uniformAlt}
+                              onChange={e =>
+                                setHeroSlides(prev =>
+                                  prev.map(item =>
+                                    item.id === slide.id
+                                      ? { ...item, uniformAlt: e.target.value }
+                                      : item
+                                  )
+                                )
+                              }
+                            />
+                          </label>
+                        </div>
+
+                        <div className="admin-single-save-bar">
+                          <span className="admin-single-save-hint">
+                            Simpan langsung slide ini agar tampil di Hero depan.
+                          </span>
+                          <button
+                            type="button"
+                            className={`btn small admin-cat-btn${savedHeroSlideId === slide.id ? ' is-saved' : ''}`}
+                            data-admin-cat="hero"
+                            data-testid={`admin-save-hero-slide-${idx + 1}`}
+                            onClick={() => handleSaveSingleHeroSlide(slide.id)}
+                          >
+                            {savedHeroSlideId === slide.id ? (
+                              <>
+                                <Check size={15} /> Tersimpan
+                              </>
+                            ) : (
+                              <>
+                                <Save size={15} /> Simpan Slide Ini
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
-            <label>
-              Judul Utama Hero Banner (H2)
-              <input
-                required
-                aria-label="Judul Utama Hero Banner"
-                value={publicContent.heroTitle}
-                onChange={e =>
-                  setPublicContent({
-                    ...publicContent,
-                    heroTitle: e.target.value
-                  })
-                }
-              />
-            </label>
-
-            <label>
-              Isi / Deskripsi Persuasif Hero Banner
-              <textarea
-                rows={3}
-                required
-                aria-label="Isi Hero Banner"
-                value={publicContent.heroDescription}
-                onChange={e =>
-                  setPublicContent({
-                    ...publicContent,
-                    heroDescription: e.target.value
-                  })
-                }
-              />
-            </label>
-
-            <div className="form-grid">
+            <div className="admin-public-meta-card">
+              <h3>Pengaturan Publik &amp; WhatsApp Admin</h3>
+              <div className="form-grid">
+                <label>
+                  Nomor WhatsApp Admin (628...)
+                  <input
+                    required
+                    aria-label="Nomor WhatsApp Admin"
+                    value={publicContent.whatsappAdmin}
+                    onChange={e => {
+                      const nextWa = e.target.value;
+                      setPublicContent({
+                        ...publicContent,
+                        whatsappAdmin: nextWa
+                      });
+                      setPromoForm({
+                        ...promoForm,
+                        whatsappNumber: nextWa
+                      });
+                    }}
+                  />
+                </label>
+                <label>
+                  Sisa Kuota Promo Hari Ini (Slot)
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={999}
+                    aria-label="Sisa Kuota Promo"
+                    value={promoForm.quotaRemaining}
+                    onChange={e =>
+                      setPromoForm({
+                        ...promoForm,
+                        quotaRemaining: Number(e.target.value)
+                      })
+                    }
+                  />
+                </label>
+              </div>
               <label>
-                Catatan Kaki Hero Banner
+                Catatan Kaki Publik / Info Promo
                 <input
                   required
                   aria-label="Catatan Kaki Hero Banner"
@@ -3401,28 +3898,15 @@ export default function Admin({
                   }
                 />
               </label>
-              <label>
-                Sisa Kuota Promo Hari Ini (Slot)
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  max={999}
-                  aria-label="Sisa Kuota Promo"
-                  value={promoForm.quotaRemaining}
-                  onChange={e =>
-                    setPromoForm({
-                      ...promoForm,
-                      quotaRemaining: Number(e.target.value)
-                    })
-                  }
-                />
-              </label>
             </div>
 
             <div className="admin-toolbar" style={{ marginTop: 10 }}>
-              <button type="submit" className="btn">
-                <Save size={16} /> Simpan Perubahan Hero Banner & Publik
+              <button
+                type="submit"
+                className="btn admin-cat-btn"
+                data-admin-cat="hero"
+              >
+                <Save size={16} /> Simpan Semua Slide Hero &amp; Publik
               </button>
             </div>
           </form>
@@ -3438,58 +3922,82 @@ export default function Admin({
           <div className="admin-section-header-bar">
             <div>
               <h2>Ulasan Peserta ({testimonials.length})</h2>
-              <p>Tambah, ubah, atau hapus testimoni yang tampil di beranda.</p>
+              <p>Kelola testimoni satu per satu. Ulasan baru dari menu Akun member muncul otomatis di paling atas.</p>
             </div>
-            <button
-              type="button"
-              className="btn secondary small"
-              onClick={() => {
-                const resetList = saveTestimonials(DEFAULT_TESTIMONIALS_2027);
-                setTestimonials(resetList);
-                onTestimonialsUpdated?.(resetList);
-                setNote('16 testimoni natural dikembalikan ke standar awal.');
-              }}
-            >
-              <RotateCcw size={14} /> Reset 16 Testimoni Default
-            </button>
+            <div className="admin-toolbar" style={{ margin: 0 }}>
+              <button
+                type="button"
+                className="btn small admin-cat-btn"
+                data-admin-cat="testimonials"
+                data-testid="admin-toggle-new-testi-btn"
+                onClick={() => setShowNewTestiForm(prev => !prev)}
+              >
+                {showNewTestiForm ? (
+                  <>
+                    <X size={14} /> Tutup Form
+                  </>
+                ) : (
+                  <>
+                    <Plus size={14} /> Tambah Testimoni
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                className="btn secondary small"
+                onClick={() => {
+                  const resetList = saveTestimonials(DEFAULT_TESTIMONIALS_2027);
+                  setTestimonials(resetList);
+                  setExpandedTestiId(resetList[0]?.id ?? null);
+                  onTestimonialsUpdated?.(resetList);
+                  setNote('16 testimoni natural dikembalikan ke standar awal.');
+                }}
+              >
+                <RotateCcw size={14} /> Reset Default
+              </button>
+            </div>
           </div>
 
-          <form
-            className="admin-quick-testi-form"
-            onSubmit={e => {
-              e.preventDefault();
-              if (!newTestiName.trim() || !newTestiText.trim()) return;
-              const nextItem: Testimonial2027 = {
-                id: `testi-${Date.now()}`,
-                name: newTestiName.trim(),
-                text: newTestiText.trim()
-              };
-              const updated = saveTestimonials([nextItem, ...testimonials]);
-              setTestimonials(updated);
-              onTestimonialsUpdated?.(updated);
-              setNewTestiName('');
-              setNewTestiText('');
-              setNote(`Testimoni dari ${nextItem.name} berhasil ditambahkan.`);
-            }}
-          >
-            <input
-              required
-              aria-label="Nama & Profesi Testimoni Baru"
-              placeholder="Nama & Profesi (misal: Rina Marlina, S.Pd. — PPPK Guru SD)"
-              value={newTestiName}
-              onChange={e => setNewTestiName(e.target.value)}
-            />
-            <input
-              required
-              aria-label="Isi Testimoni Baru"
-              placeholder="Isi testimoni singkat, padat, & natural..."
-              value={newTestiText}
-              onChange={e => setNewTestiText(e.target.value)}
-            />
-            <button type="submit" className="btn small">
-              <Plus size={15} /> Tambah Testimoni
-            </button>
-          </form>
+          {showNewTestiForm && (
+            <form
+              className="admin-quick-testi-form admin-collapsible-testi-form"
+              onSubmit={e => {
+                e.preventDefault();
+                if (!newTestiName.trim() || !newTestiText.trim()) return;
+                const nextItem: Testimonial2027 = {
+                  id: `testi-${Date.now()}`,
+                  name: newTestiName.trim(),
+                  text: newTestiText.trim()
+                };
+                const updated = saveTestimonials([nextItem, ...testimonials]);
+                setTestimonials(updated);
+                setExpandedTestiId(nextItem.id);
+                onTestimonialsUpdated?.(updated);
+                setNewTestiName('');
+                setNewTestiText('');
+                setShowNewTestiForm(false);
+                setNote(`Testimoni dari ${nextItem.name} berhasil ditambahkan.`);
+              }}
+            >
+              <input
+                required
+                aria-label="Nama & Profesi Testimoni Baru"
+                placeholder="Nama & Profesi (misal: Rina Marlina, S.Pd. — PPPK Guru SD)"
+                value={newTestiName}
+                onChange={e => setNewTestiName(e.target.value)}
+              />
+              <input
+                required
+                aria-label="Isi Testimoni Baru"
+                placeholder="Isi testimoni singkat, padat, & natural..."
+                value={newTestiText}
+                onChange={e => setNewTestiText(e.target.value)}
+              />
+              <button type="submit" className="btn small">
+                <Plus size={15} /> Simpan Ulasan
+              </button>
+            </form>
+          )}
 
           <form
             className="package-form"
@@ -3501,14 +4009,46 @@ export default function Admin({
               setNote('Seluruh daftar testimoni peserta berhasil disimpan.');
             }}
           >
-            <div className="admin-packages-editor-grid">
-              {testimonials.map((item, idx) => (
-                <div className="admin-pkg-editor-box" key={item.id}>
-                  <div className="admin-pkg-editor-head">
-                    <span className="pill dark">TESTIMONI #{idx + 1}</span>
+            <div className="admin-accordion-list">
+              {testimonials.map((item, idx) => {
+                const isOpen = expandedTestiId === item.id;
+                return (
+                <div
+                  className={`admin-pkg-editor-box admin-accordion-card${isOpen ? ' is-open' : ''}`}
+                  key={item.id}
+                >
+                  <div className="admin-accordion-head">
                     <button
                       type="button"
-                      className="btn secondary small"
+                      className="admin-accordion-trigger"
+                      aria-expanded={isOpen}
+                      aria-controls={`admin-testi-panel-${item.id}`}
+                      data-testid={`admin-toggle-testi-${idx}`}
+                      onClick={() =>
+                        setExpandedTestiId(prev => (prev === item.id ? null : item.id))
+                      }
+                    >
+                      <span className="admin-accordion-index tabular-num">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="admin-accordion-summary">
+                        <strong>{item.name}</strong>
+                        <span className="admin-accordion-meta admin-accordion-preview">
+                          {item.text}
+                        </span>
+                      </div>
+                      <span className="admin-accordion-action-label">
+                        {isOpen ? 'Tutup' : 'Edit'}
+                        <ChevronDown
+                          size={15}
+                          className={`admin-accordion-chevron${isOpen ? ' is-open' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-accordion-icon-delete"
                       aria-label={`Hapus Testimoni ${idx + 1}`}
                       disabled={testimonials.length <= 1}
                       onClick={() => {
@@ -3517,49 +4057,61 @@ export default function Admin({
                         );
                         const saved = saveTestimonials(filtered);
                         setTestimonials(saved);
+                        if (expandedTestiId === item.id) {
+                          setExpandedTestiId(saved[0]?.id ?? null);
+                        }
                         onTestimonialsUpdated?.(saved);
                         setNote(`Testimoni #${idx + 1} dihapus.`);
                       }}
                     >
-                      <XCircle size={13} /> Hapus
+                      <Trash2 size={14} />
                     </button>
                   </div>
-                  <label>
-                    Nama & Profesi Peserta
-                    <input
-                      required
-                      aria-label={`Nama Testimoni ${idx + 1}`}
-                      value={item.name}
-                      onChange={e =>
-                        setTestimonials(prev =>
-                          prev.map(t =>
-                            t.id === item.id ? { ...t, name: e.target.value } : t
-                          )
-                        )
-                      }
-                    />
-                  </label>
-                  <label>
-                    Isi Testimoni Singkat
-                    <textarea
-                      rows={2}
-                      required
-                      aria-label={`Isi Testimoni ${idx + 1}`}
-                      value={item.text}
-                      onChange={e =>
-                        setTestimonials(prev =>
-                          prev.map(t =>
-                            t.id === item.id ? { ...t, text: e.target.value } : t
-                          )
-                        )
-                      }
-                    />
-                  </label>
+
+                  {isOpen && (
+                    <div
+                      id={`admin-testi-panel-${item.id}`}
+                      className="admin-accordion-body"
+                    >
+                      <label>
+                        Nama &amp; Profesi Peserta
+                        <input
+                          required
+                          aria-label={`Nama Testimoni ${idx + 1}`}
+                          value={item.name}
+                          onChange={e =>
+                            setTestimonials(prev =>
+                              prev.map(t =>
+                                t.id === item.id ? { ...t, name: e.target.value } : t
+                              )
+                            )
+                          }
+                        />
+                      </label>
+                      <label>
+                        Isi Testimoni Singkat
+                        <textarea
+                          rows={3}
+                          required
+                          aria-label={`Isi Testimoni ${idx + 1}`}
+                          value={item.text}
+                          onChange={e =>
+                            setTestimonials(prev =>
+                              prev.map(t =>
+                                t.id === item.id ? { ...t, text: e.target.value } : t
+                              )
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="admin-toolbar" style={{ marginTop: 12 }}>
+            <div className="admin-toolbar" style={{ marginTop: 14 }}>
               <button type="submit" className="btn">
                 <Save size={16} /> Simpan Semua Testimoni
               </button>
@@ -3860,13 +4412,17 @@ export default function Admin({
             <div className="admin-questions-actions">
               <button
                 type="button"
-                className="btn small"
+                className="btn small admin-cat-btn"
+                data-admin-cat="questions"
                 onClick={() =>
                   setEdit(
                     fresh(
                       bankTrackFilter === 'ALL' ? 'CPNS_UMUM' : bankTrackFilter,
                       bankEditionFilter === 'ALL' ? '2027' : bankEditionFilter,
-                      bankPoolFilter === 'tryout' ? 'tryout' : 'practice'
+                      bankPoolFilter === 'tryout' ? 'tryout' : 'practice',
+                      bankPackageFilter !== 'ALL' && bankPackageFilter !== 'UNMAPPED'
+                        ? bankPackageFilter
+                        : undefined
                     )
                   )
                 }
@@ -4681,9 +5237,25 @@ export default function Admin({
               onSubmit={e => {
                 e.preventDefault();
                 task(async () => {
+                  const chosenTrack = classifyQuestionTrack(edit);
+                  const chosenPkgCode =
+                    edit.packageCode && edit.packageCode !== 'UNMAPPED'
+                      ? edit.packageCode
+                      : TRACK_DEFAULT_PACKAGE_CODE[chosenTrack];
                   const normalized: Question = enrichQuestionMetadata({
                     ...edit,
                     code: edit.code.trim().toUpperCase(),
+                    testTrack: chosenTrack,
+                    examTrack:
+                      chosenTrack === 'CPNS_UMUM'
+                        ? 'CPNS'
+                        : chosenTrack === 'PPPK_NONGURU_TEKNIS'
+                          ? 'NON_GURU_ASN'
+                          : 'PPPK',
+                    packageCode: chosenPkgCode,
+                    packageCodes: Array.from(
+                      new Set([chosenPkgCode, ...(edit.packageCodes || [])])
+                    ),
                     questionPool: getQuestionPool(edit)
                   });
                   validate(normalized);
@@ -4706,8 +5278,8 @@ export default function Admin({
                   setEdit(null);
                   setNote(
                     `Soal ${normalized.code} disimpan ke ${getTrackLabel(
-                      classifyQuestionTrack(normalized)
-                    )} (${getPoolDisplayLabel(getQuestionPool(normalized))}).`
+                      chosenTrack
+                    )} · ${chosenPkgCode} (${getPoolDisplayLabel(getQuestionPool(normalized))}).`
                   );
                 });
               }}
@@ -4748,15 +5320,30 @@ export default function Admin({
                     value={classifyQuestionTrack(edit)}
                     onChange={e => {
                       const testTrack = e.target.value as TrialTrackId;
+                      const mappedPkgCode = TRACK_DEFAULT_PACKAGE_CODE[testTrack];
+                      const isCpns = testTrack === 'CPNS_UMUM';
                       setEdit({
                         ...edit,
                         testTrack,
-                        examTrack:
-                          testTrack === 'CPNS_UMUM'
-                            ? 'CPNS'
-                            : testTrack === 'PPPK_NONGURU_TEKNIS'
-                              ? 'NON_GURU_ASN'
-                              : 'PPPK'
+                        examTrack: isCpns
+                          ? 'CPNS'
+                          : testTrack === 'PPPK_NONGURU_TEKNIS'
+                            ? 'NON_GURU_ASN'
+                            : 'PPPK',
+                        packageCode: mappedPkgCode,
+                        packageCodes: [mappedPkgCode],
+                        subTrack:
+                          isCpns &&
+                          edit.subTrack &&
+                          ['TEKNIS', 'MANAJERIAL', 'SOSIOKULTURAL', 'WAWANCARA'].includes(
+                            edit.subTrack
+                          )
+                            ? edit.category
+                            : !isCpns &&
+                                (!edit.subTrack ||
+                                  ['TWK', 'TIU', 'TKP'].includes(edit.subTrack))
+                              ? 'TEKNIS'
+                              : edit.subTrack
                       });
                     }}
                   >
@@ -4767,6 +5354,44 @@ export default function Admin({
                     ))}
                   </select>
                 </label>
+                <label>
+                  Paket Produk Tujuan (Etalase 6 Paket)
+                  <select
+                    data-testid="admin-edit-package-code"
+                    value={
+                      edit.packageCode && edit.packageCode !== 'UNMAPPED'
+                        ? edit.packageCode
+                        : TRACK_DEFAULT_PACKAGE_CODE[classifyQuestionTrack(edit)]
+                    }
+                    onChange={e => {
+                      const nextPkgCode = e.target.value as PackageCode;
+                      const pkgMeta = PACKAGE_CODE_TRACK_OPTIONS.find(
+                        opt => opt.code === nextPkgCode
+                      );
+                      const nextTrack = pkgMeta?.track || classifyQuestionTrack(edit);
+                      setEdit({
+                        ...edit,
+                        packageCode: nextPkgCode,
+                        packageCodes: [nextPkgCode],
+                        testTrack: nextTrack,
+                        examTrack:
+                          nextTrack === 'CPNS_UMUM'
+                            ? 'CPNS'
+                            : nextTrack === 'PPPK_NONGURU_TEKNIS'
+                              ? 'NON_GURU_ASN'
+                              : 'PPPK'
+                      });
+                    }}
+                  >
+                    {PACKAGE_CODE_TRACK_OPTIONS.map(opt => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="form-grid">
                 <label>
                   Edisi CAT
                   <select
@@ -4783,6 +5408,15 @@ export default function Admin({
                     <option value="2027">CAT 2027 (Kisi-kisi Terbaru)</option>
                   </select>
                 </label>
+                <div className="admin-edit-target-badge" data-admin-cat="questions">
+                  <span>Tersimpan tepat di:</span>
+                  <strong>
+                    {getTrackLabel(classifyQuestionTrack(edit))} ·{' '}
+                    {edit.packageCode && edit.packageCode !== 'UNMAPPED'
+                      ? edit.packageCode
+                      : TRACK_DEFAULT_PACKAGE_CODE[classifyQuestionTrack(edit)]}
+                  </strong>
+                </div>
               </div>
               <div className="form-grid">
                 <label>
@@ -4974,7 +5608,8 @@ export default function Admin({
                   Batal
                 </button>
                 <button
-                  className="btn"
+                  className="btn admin-cat-btn"
+                  data-admin-cat="questions"
                   disabled={busy}
                   data-testid="admin-edit-save-btn"
                 >
@@ -5003,6 +5638,57 @@ export default function Admin({
         />
       )}
       </div>
+
+      {/* Navigasi Bawah Mobile-First Admin (<= 1024px) */}
+      <nav
+        className="admin-mobile-bottom-nav"
+        aria-label="Navigasi cepat pengelola"
+        data-testid="admin-mobile-bottom-nav"
+      >
+        {[
+          { id: 'orders', label: 'Order', icon: <ShoppingBag size={18} />, badge: pendingOrdersCount > 0 ? pendingOrdersCount : 0 },
+          { id: 'questions', label: 'Soal', icon: <Database size={18} />, badge: 0 },
+          { id: 'sales_packages', label: 'Paket', icon: <Tag size={18} />, badge: 0 },
+          { id: 'public_cms', label: 'Hero', icon: <LayoutTemplate size={18} />, badge: 0 }
+        ].map(navItem => {
+          const isActive = tab === navItem.id;
+          return (
+            <button
+              key={`bnav-${navItem.id}`}
+              type="button"
+              className={`admin-bnav-btn${isActive ? ' is-active' : ''}`}
+              data-admin-cat={getAdminTabCategory(navItem.id)}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => selectAdminTab(navItem.id)}
+            >
+              <span className="admin-bnav-icon-wrap" aria-hidden="true">
+                {navItem.icon}
+                {navItem.badge > 0 && (
+                  <span className="admin-bnav-badge tabular-num">{navItem.badge}</span>
+                )}
+              </span>
+              <span className="admin-bnav-label">{navItem.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`admin-bnav-btn${mobileMenuOpen || ['reports', 'packages', 'testimonials'].includes(tab) ? ' is-active' : ''}`}
+          data-admin-cat={
+            ['reports', 'packages', 'testimonials'].includes(tab)
+              ? getAdminTabCategory(tab)
+              : 'orders'
+          }
+          aria-expanded={mobileMenuOpen}
+          aria-controls="admin-mobile-nav-drawer"
+          onClick={() => setMobileMenuOpen(prev => !prev)}
+        >
+          <span className="admin-bnav-icon-wrap" aria-hidden="true">
+            <Menu size={18} />
+          </span>
+          <span className="admin-bnav-label">Menu</span>
+        </button>
+      </nav>
     </div>
   );
 }

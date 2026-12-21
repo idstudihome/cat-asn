@@ -73,14 +73,18 @@ export const HERO_ALUMNI_STORIES: HeroAlumniStory[] = [
 export interface HeroTestimonialCarouselProps {
   onSelectPackage: (packageId: string) => void;
   autoRotateMs?: number;
+  slides?: HeroAlumniStory[];
 }
 
 const DEFAULT_ROTATE_MS = 6500;
 
 export const HeroTestimonialCarousel: React.FC<HeroTestimonialCarouselProps> = ({
   onSelectPackage,
-  autoRotateMs = DEFAULT_ROTATE_MS
+  autoRotateMs = DEFAULT_ROTATE_MS,
+  slides
 }) => {
+  const resolvedSlides =
+    Array.isArray(slides) && slides.length > 0 ? slides : HERO_ALUMNI_STORIES;
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -88,7 +92,11 @@ export const HeroTestimonialCarousel: React.FC<HeroTestimonialCarouselProps> = (
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
-  const total = HERO_ALUMNI_STORIES.length;
+  const total = resolvedSlides.length;
+
+  useEffect(() => {
+    setActiveIndex(prev => (prev >= total ? 0 : prev));
+  }, [total]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -163,7 +171,7 @@ export const HeroTestimonialCarousel: React.FC<HeroTestimonialCarouselProps> = (
     setFailedImages(prev => (prev[id] ? prev : { ...prev, [id]: true }));
   };
 
-  const activeStory = HERO_ALUMNI_STORIES[activeIndex];
+  const activeStory = resolvedSlides[activeIndex] || resolvedSlides[0];
 
   return (
     <section
@@ -207,7 +215,7 @@ export const HeroTestimonialCarousel: React.FC<HeroTestimonialCarouselProps> = (
 
       {/* Zero-CLS Stacked Slides */}
       <div className="hero-raydiant-stack" aria-live="polite">
-        {HERO_ALUMNI_STORIES.map((story, idx) => {
+        {resolvedSlides.map((story, idx) => {
           const isActive = idx === activeIndex;
           const imgBroken = Boolean(failedImages[story.id]);
 
@@ -338,7 +346,7 @@ export const HeroTestimonialCarousel: React.FC<HeroTestimonialCarouselProps> = (
           aria-label="Pilih slide testimoni alumni"
           data-testid="hero-dot-nav"
         >
-          {HERO_ALUMNI_STORIES.map((story, idx) => {
+          {resolvedSlides.map((story, idx) => {
             const isSelected = idx === activeIndex;
             return (
               <button

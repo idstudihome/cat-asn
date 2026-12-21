@@ -30,6 +30,7 @@ import {
 import type {
   Attempt,
   CpnsFormationCategory,
+  HeroSlideConfig,
   ManagedUser2027,
   OrderRecord2027,
   ParticipantProfile2027,
@@ -67,6 +68,7 @@ export type LocalCatState = {
   promoConfig: PromoConfig2027;
   salesPackages: SalesPackage2027[];
   publicContent: PublicContent2027;
+  heroSlides: HeroSlideConfig[];
   testimonials: Testimonial2027[];
   orders: OrderRecord2027[];
   managedUsers: ManagedUser2027[];
@@ -118,6 +120,77 @@ export const DEFAULT_PUBLIC_CONTENT_2027: PublicContent2027 = {
   heroTargetScore: '458 / 550',
   whatsappAdmin: ADMIN_WHATSAPP_NUMBER
 };
+
+export const DEFAULT_HERO_SLIDES_2027: HeroSlideConfig[] = [
+  {
+    id: 'alumni-1',
+    signatureName: 'Rina Marlina',
+    initials: 'RM',
+    quote:
+      'Dulu saya sudah coba tiga bimbel dan aplikasi tryout lain, tapi soal pedagogiknya masih hafalan teori. Di Siap ASN kasus kelasnya persis layar BKN, trik bedah opsi bobot 5-nya yang bikin saya lolos peringkat 1 Guru PPPK.',
+    packageId: 'pkg-02',
+    ctaLabel: 'Lihat Lengkap Guru',
+    uniformAlt: 'Potret Rina Marlina mengenakan seragam batik KORPRI ASN',
+    imageSrc: '/images/testimoni-1.webp'
+  },
+  {
+    id: 'alumni-2',
+    signatureName: 'Agus Setiawan',
+    initials: 'AS',
+    quote:
+      'Saya sempat langganan platform lain yang isinya ribuan soal acak sampai bingung mulai dari mana. Pindah ke Siap ASN baru terasa terarah, rutin latihan 30 menit tiap malam sepulang kerja malah bikin skor teknis saya melonjak dan lolos.',
+    packageId: 'pkg-04',
+    ctaLabel: 'Lihat PPPK Teknis',
+    uniformAlt: 'Potret Agus Setiawan mengenakan seragam PDH khaki ASN',
+    imageSrc: '/images/testimoni-2.webp'
+  },
+  {
+    id: 'alumni-3',
+    signatureName: 'Sari Rahmawati',
+    initials: 'SR',
+    quote:
+      'Beda jauh sama website tryout biasa yang sering macet dan pembahasannya cuma kunci jawaban singkat. Di sini rumus cepat TIU-nya langsung ke inti, ritme 110 soal jadi kebiasa, alhamdulillah SKD saya tembus 458.',
+    packageId: 'pkg-01',
+    ctaLabel: 'Lihat SKD CPNS',
+    uniformAlt: 'Potret Sari Rahmawati mengenakan kemeja putih tes CPNS',
+    imageSrc: '/images/testimoni-3.webp'
+  },
+  {
+    id: 'alumni-4',
+    signatureName: 'Budi Santoso',
+    initials: 'BS',
+    quote:
+      'Kebiasaan yang paling ngaruh buat saya: tiap selesai tryout langsung ulang soal yang ragu di pembahasan Siap ASN. Dibanding dua aplikasi lain yang pernah saya beli, timer dua tahap di sini paling bikin tenang pas hari H.',
+    packageId: 'pkg-02',
+    ctaLabel: 'Lihat Lengkap Guru',
+    uniformAlt: 'Potret Budi Santoso mengenakan kemeja batik kerja guru',
+    imageSrc: '/images/testimoni-4.webp'
+  },
+  {
+    id: 'alumni-5',
+    signatureName: 'Sari Nuraini',
+    initials: 'SN',
+    quote:
+      'Jadwal shift rumah sakit bikin susah ikut kelas live di platform lain. Enaknya di Siap ASN bisa nyicil latihan kasus triase dari HP sepulang jaga, soalnya langsung ke keselamatan pasien bukan teori panjang, akhirnya diangkat PPPK.',
+    packageId: 'pkg-03',
+    ctaLabel: 'Lihat Lengkap Nakes',
+    uniformAlt: 'Potret Sari Nuraini mengenakan seragam putih tenaga kesehatan dan stetoskop',
+    imageSrc: '/images/testimoni-5.webp'
+  }
+];
+
+function isSafeHeroImageUrl(raw: string): boolean {
+  const val = (raw || '').trim();
+  if (!val) return false;
+  if (val.startsWith('/') && !val.startsWith('//')) return true;
+  if (val.startsWith('data:image/')) return true;
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 // Dev-only sandbox accounts & sample orders — strictly tree-shaken out of production bundles (import.meta.env.DEV === false in prod build)
 export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = import.meta.env.DEV
@@ -315,6 +388,7 @@ const DEFAULT_STATE: LocalCatState = {
   promoConfig: DEFAULT_PROMO_CONFIG_2027,
   salesPackages: DEFAULT_SALES_PACKAGES_2027,
   publicContent: DEFAULT_PUBLIC_CONTENT_2027,
+  heroSlides: DEFAULT_HERO_SLIDES_2027,
   testimonials: DEFAULT_TESTIMONIALS_2027,
   orders: DEFAULT_ORDERS_2027,
   managedUsers: DEFAULT_MANAGED_USERS_2027,
@@ -495,15 +569,18 @@ export function migrateState(raw: unknown): LocalCatState {
       };
     });
   } else if (Array.isArray(obj.salesPackages) && obj.salesPackages.length >= 6) {
-    salesPackages = obj.salesPackages.map((sp, idx) => {
+    const byId = new Map<string, SalesPackage2027>();
+    obj.salesPackages.forEach((sp, idx) => {
       const mappedId = resolvePackageIdWithLegacy(sp.id);
+      if (!mappedId || byId.has(mappedId)) return;
       const fallback =
         DEFAULT_SALES_PACKAGES_2027.find(d => d.id === mappedId) ||
         DEFAULT_SALES_PACKAGES_2027[idx] ||
         DEFAULT_SALES_PACKAGES_2027[0];
-      return {
+      byId.set(mappedId, {
         ...fallback,
         ...sp,
+        id: mappedId,
         packageCode: sp.packageCode || fallback.packageCode,
         promoPrice:
           Number.isFinite(Number(sp.promoPrice)) && Number(sp.promoPrice) > 0
@@ -530,8 +607,15 @@ export function migrateState(raw: unknown): LocalCatState {
           Array.isArray(sp.features) && sp.features.length > 0
             ? sp.features
             : fallback.features
-      };
+      });
     });
+    const canonicalOrdered = DEFAULT_SALES_PACKAGES_2027.map(
+      def => byId.get(def.id) || structuredClone(def)
+    );
+    const customExtras = Array.from(byId.entries())
+      .filter(([id]) => !DEFAULT_SALES_PACKAGES_2027.some(def => def.id === id))
+      .map(([, val]) => val);
+    salesPackages = [...canonicalOrdered, ...customExtras];
   } else {
     salesPackages = structuredClone(DEFAULT_SALES_PACKAGES_2027);
   }
@@ -550,6 +634,43 @@ export function migrateState(raw: unknown): LocalCatState {
       : obj.publicContent?.heroFootnote ||
         DEFAULT_PUBLIC_CONTENT_2027.heroFootnote
   };
+
+  let heroSlides: HeroSlideConfig[];
+  if (Array.isArray(obj.heroSlides) && obj.heroSlides.length > 0) {
+    heroSlides = obj.heroSlides
+      .filter(s => s && typeof s === 'object' && typeof s.signatureName === 'string' && typeof s.quote === 'string')
+      .map((s, idx) => {
+        const fallback = DEFAULT_HERO_SLIDES_2027[idx] || DEFAULT_HERO_SLIDES_2027[0];
+        const cleanName = s.signatureName.trim() || fallback.signatureName;
+        const cleanImg = typeof s.imageSrc === 'string' && isSafeHeroImageUrl(s.imageSrc)
+          ? s.imageSrc.trim()
+          : fallback.imageSrc;
+        return {
+          id: typeof s.id === 'string' && s.id.trim() ? s.id.trim() : fallback.id,
+          signatureName: cleanName,
+          initials: (typeof s.initials === 'string' && s.initials.trim()
+            ? s.initials.trim()
+            : cleanName.split(/\s+/).map(p => p[0] || '').join('')
+          ).slice(0, 3).toUpperCase() || fallback.initials,
+          quote: s.quote.trim() || fallback.quote,
+          packageId: typeof s.packageId === 'string' && s.packageId.trim()
+            ? resolvePackageIdWithLegacy(s.packageId)
+            : fallback.packageId,
+          ctaLabel: typeof s.ctaLabel === 'string' && s.ctaLabel.trim()
+            ? s.ctaLabel.trim()
+            : fallback.ctaLabel,
+          uniformAlt: typeof s.uniformAlt === 'string' && s.uniformAlt.trim()
+            ? s.uniformAlt.trim()
+            : fallback.uniformAlt,
+          imageSrc: cleanImg
+        };
+      });
+    if (heroSlides.length === 0) {
+      heroSlides = structuredClone(DEFAULT_HERO_SLIDES_2027);
+    }
+  } else {
+    heroSlides = structuredClone(DEFAULT_HERO_SLIDES_2027);
+  }
 
   let testimonials: Testimonial2027[];
   if (Array.isArray(obj.testimonials) && obj.testimonials.length > 0) {
@@ -708,6 +829,7 @@ export function migrateState(raw: unknown): LocalCatState {
     promoConfig,
     salesPackages,
     publicContent,
+    heroSlides,
     testimonials,
     orders,
     managedUsers,
@@ -800,6 +922,42 @@ export function savePublicContent(
   state.publicContent = { ...state.publicContent, ...patch };
   saveLocalCatState(state);
   return state.publicContent;
+}
+
+export function getHeroSlides(): HeroSlideConfig[] {
+  return loadLocalCatState().heroSlides;
+}
+
+export function saveHeroSlides(slides: HeroSlideConfig[]): HeroSlideConfig[] {
+  const state = loadLocalCatState();
+  const cleaned = slides
+    .map((s, idx) => {
+      const fallback = DEFAULT_HERO_SLIDES_2027[idx] || DEFAULT_HERO_SLIDES_2027[0];
+      const signatureName = (s.signatureName || '').trim();
+      const quote = (s.quote || '').trim();
+      if (!signatureName || !quote) return null;
+      const autoInitials = signatureName
+        .split(/\s+/)
+        .map(w => w[0] || '')
+        .join('')
+        .slice(0, 3)
+        .toUpperCase();
+      return {
+        id: (s.id || `alumni-${idx + 1}`).trim(),
+        signatureName,
+        initials: ((s.initials || autoInitials).trim() || fallback.initials).slice(0, 3).toUpperCase(),
+        quote,
+        packageId: resolvePackageIdWithLegacy(s.packageId) || fallback.packageId,
+        ctaLabel: (s.ctaLabel || fallback.ctaLabel).trim(),
+        uniformAlt: (s.uniformAlt || `Potret ${signatureName}`).trim(),
+        imageSrc: isSafeHeroImageUrl(s.imageSrc) ? s.imageSrc.trim() : fallback.imageSrc
+      };
+    })
+    .filter((item): item is HeroSlideConfig => Boolean(item));
+  state.heroSlides =
+    cleaned.length > 0 ? cleaned : structuredClone(DEFAULT_HERO_SLIDES_2027);
+  saveLocalCatState(state);
+  return state.heroSlides;
 }
 
 export function getTestimonials(): Testimonial2027[] {
