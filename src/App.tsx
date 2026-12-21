@@ -67,7 +67,10 @@ import {
   type NavFilterTab
 } from './components/SscasnExamView';
 import BankExplorer2027 from './components/BankExplorer2027';
-import QrisCheckoutModal from './components/QrisCheckoutModal';
+import QrisCheckoutModal, {
+  PENDING_CHECKOUT_PKG_STORAGE_KEY,
+  type ConfirmOrderNoticeMeta
+} from './components/QrisCheckoutModal';
 import MemberLatihanView from './components/MemberLatihanView';
 import MemberSimulasiView from './components/MemberSimulasiView';
 import MemberAccountView from './components/MemberAccountView';
@@ -269,6 +272,24 @@ export default function App() {
     getSavedExamTextScale()
   );
   const [confirmNotice, setConfirmNotice] = useState('');
+  const [confirmNoticeMeta, setConfirmNoticeMeta] =
+    useState<ConfirmOrderNoticeMeta | null>(null);
+
+  useEffect(() => {
+    if (!confirmNotice) {
+      setConfirmNoticeMeta(null);
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setConfirmNotice('');
+        setConfirmNoticeMeta(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmNotice]);
+
   const [participant, setParticipant] = useState<ParticipantProfile2027>(() =>
     getParticipantProfile()
   );
@@ -535,6 +556,23 @@ export default function App() {
       // Pastikan akses paket berbayar terkunci penuh selama menunggu persetujuan Admin
       setActiveUser(null);
       setPendingPackage(null);
+    }
+    // Buka kembali popup order untuk paket yang dipilih sebelum redirect Google OAuth (tervalidasi)
+    try {
+      const pendingPkgId = sessionStorage.getItem(PENDING_CHECKOUT_PKG_STORAGE_KEY);
+      if (pendingPkgId) {
+        sessionStorage.removeItem(PENDING_CHECKOUT_PKG_STORAGE_KEY);
+        const validPkg = salesPackages.find(item => item.id === pendingPkgId);
+        const alreadyOwned =
+          p.enabled &&
+          (p.verified_package_ids || []).includes(pendingPkgId);
+        if (validPkg && !alreadyOwned && p.role === 'participant') {
+          setQrisInitialPackageId(validPkg.id);
+          setShowQris(true);
+        }
+      }
+    } catch {
+      // Abaikan bila sessionStorage dibatasi
     }
   }
 
@@ -2333,26 +2371,7 @@ export default function App() {
             </button>
           </div>
         )}
-        {!isExamFullscreen && confirmNotice && (
-          <div
-            className="notice modern-confirm-notice"
-            role="status"
-            data-testid="confirm-admin-notice"
-          >
-            <div className="modern-notice-content">
-              <span className="modern-notice-pulse" aria-hidden="true" />
-              <CheckCircle2 size={18} strokeWidth={1.75} />
-              <strong>{confirmNotice}</strong>
-            </div>
-            <button
-              className="icon"
-              aria-label="Tutup pemberitahuan"
-              onClick={() => setConfirmNotice('')}
-            >
-              <X size={16} strokeWidth={1.75} />
-            </button>
-          </div>
-        )}
+        {/* Modern Floating Callout Popup renders near root overlay below */}
         {!isExamFullscreen && isPendingApproval && page !== 'demo' && (
           <PendingApprovalCard
             email={profile?.email || session?.user.email || ''}
@@ -3837,14 +3856,131 @@ export default function App() {
             ''
           }
           initialBuyerEmail={profile?.email || session?.user.email || ''}
+          isGoogleAuthenticated={Boolean(session?.user.email)}
           onClose={() => setShowQris(false)}
+          onGoogleLogin={async () => {
+            await signInWithGoogleOAuth();
+          }}
           onOpenLogin={() => {
             setShowQris(false);
             openLoginModal();
           }}
-          onConfirmNotice={msg => setConfirmNotice(msg)}
+          onConfirmNotice={(msg, meta) => {
+            setConfirmNotice(msg);
+            setConfirmNoticeMeta(meta ?? null);
+          }}
         />
       )}
+
+      {/* MODERN CALLOUT POPUP: MENUNGGU KONFIRMASI ADMIN */}
+      {!isExamFullscreen && confirmNotice && (() => {
+        const isWaitingAdmin = /tunggu konfirmasi admin/i.test(confirmNotice);
+        const closeConfirmPopup = () => {
+          setConfirmNotice('');
+          setConfirmNoticeMeta(null);
+        };
+        return (
+          <div
+            className="modal-overlay callout-popup-overlay"
+            role="presentation"
+            onClick={closeConfirmPopup}
+          >
+            <section
+              className={`callout-popup-card${isWaitingAdmin ? ' is-waiting-admin' : ''}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="callout-popup-title"
+              data-testid="confirm-admin-notice"
+              onClick={e => e.stopPropagation()}
+            >
+              <span className="callout-popup-accent-bar" aria-hidden="true" />
+              <button
+                type="button"
+                className="icon callout-popup-close"
+                aria-label="Tutup pemberitahuan"
+                onClick={closeConfirmPopup}
+              >
+                <X size={18} strokeWidth={2} />
+              </button>
+
+              <div className="callout-popup-icon-wrap" aria-hidden="true">
+                <span className="callout-popup-ring" />
+                <div className="callout-popup-icon-core">
+                  {isWaitingAdmin ? (
+                    <Clock3 size={28} strokeWidth={2.2} />
+                  ) : (
+                    <CheckCircle2 size={28} strokeWidth={2.2} />
+                  )}
+                </div>
+              </div>
+
+              <span className="callout-popup-kicker">
+                {isWaitingAdmin ? 'Menunggu Verifikasi' : 'Pemberitahuan Sistem'}
+              </span>
+              <h3 id="callout-popup-title" className="callout-popup-title">
+                {confirmNotice}
+              </h3>
+
+              {isWaitingAdmin && (
+                <p className="callout-popup-desc">
+                  Bukti pembayaran Anda segera diperiksa oleh Admin. Setelah disetujui,
+                  paket langsung aktif otomatis di akun Gmail yang Anda gunakan.
+                </p>
+              )}
+
+              {confirmNoticeMeta && (
+                <div className="callout-popup-summary">
+                  <div className="callout-popup-summary-row">
+                    <span>Paket</span>
+                    <strong>{confirmNoticeMeta.packageTitle}</strong>
+                  </div>
+                  {confirmNoticeMeta.buyerName && (
+                    <div className="callout-popup-summary-row">
+                      <span>Nama</span>
+                      <strong>{confirmNoticeMeta.buyerName}</strong>
+                    </div>
+                  )}
+                  {confirmNoticeMeta.buyerEmail && (
+                    <div className="callout-popup-summary-row">
+                      <span>Gmail</span>
+                      <strong>{confirmNoticeMeta.buyerEmail}</strong>
+                    </div>
+                  )}
+                  {confirmNoticeMeta.amount > 0 && (
+                    <div className="callout-popup-summary-row is-total">
+                      <span>Nominal</span>
+                      <strong className="tabular-num">
+                        {formatRupiah(confirmNoticeMeta.amount)}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="callout-popup-actions">
+                <button
+                  type="button"
+                  className="btn callout-popup-primary-btn"
+                  data-testid="confirm-admin-notice-ok"
+                  onClick={closeConfirmPopup}
+                >
+                  Mengerti
+                </button>
+                {isWaitingAdmin && confirmNoticeMeta?.whatsappUrl && (
+                  <a
+                    href={confirmNoticeMeta.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn callout-popup-wa-btn"
+                  >
+                    <MessageCircle size={16} /> Kirim Ulang Bukti WA
+                  </a>
+                )}
+              </div>
+            </section>
+          </div>
+        );
+      })()}
 
       {pendingPackage && (
         <ExamDetailPrepareView

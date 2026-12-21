@@ -2,10 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  CheckCircle2,
   Copy,
+  Lock,
+  LogIn,
   MessageCircle,
-  QrCode,
   RefreshCw,
+  ShieldCheck,
   X
 } from 'lucide-react';
 import {
@@ -15,12 +19,27 @@ import {
   createOrder,
   formatRupiah
 } from '../engine/localCatStorage';
-import { configured, submitPublicOrderToServer } from '../api';
+import {
+  configured,
+  isProdMode,
+  submitPublicOrderToServer,
+  supabase
+} from '../api';
 import type {
   OrderRecord2027,
   PromoConfig2027,
   SalesPackage2027
 } from '../types';
+
+export const PENDING_CHECKOUT_PKG_STORAGE_KEY = 'cat_pending_checkout_pkg_v1';
+
+export type ConfirmOrderNoticeMeta = {
+  packageTitle: string;
+  buyerName: string;
+  buyerEmail: string;
+  amount: number;
+  whatsappUrl?: string;
+};
 
 type QrisCheckoutModalProps = {
   promo: PromoConfig2027;
@@ -28,11 +47,13 @@ type QrisCheckoutModalProps = {
   initialPackageId?: string;
   initialBuyerName?: string;
   initialBuyerEmail?: string;
+  isGoogleAuthenticated?: boolean;
   singlePackageMode?: boolean;
   onClose: () => void;
   onOpenLogin: () => void;
+  onGoogleLogin?: (packageId: string) => Promise<void> | void;
   onOrderCreated?: (order: OrderRecord2027) => void;
-  onConfirmNotice?: (message: string) => void;
+  onConfirmNotice?: (message: string, meta?: ConfirmOrderNoticeMeta) => void;
 };
 
 function isSafeImageSrc(url: string): boolean {
@@ -46,15 +67,40 @@ function isSafeImageSrc(url: string): boolean {
   );
 }
 
+function GoogleMarkIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      />
+    </svg>
+  );
+}
+
 export default function QrisCheckoutModal({
   promo,
   salesPackages,
   initialPackageId,
   initialBuyerName = '',
   initialBuyerEmail = '',
+  isGoogleAuthenticated = false,
   singlePackageMode = true,
   onClose,
   onOpenLogin,
+  onGoogleLogin,
   onOrderCreated,
   onConfirmNotice
 }: QrisCheckoutModalProps) {
@@ -68,6 +114,9 @@ export default function QrisCheckoutModal({
   const [buyerName, setBuyerName] = useState(initialBuyerName);
   const [buyerEmail, setBuyerEmail] = useState(initialBuyerEmail);
   const [buyerWhatsapp, setBuyerWhatsapp] = useState('');
+  const [identityConfirmed, setIdentityConfirmed] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState('');
   const [formError, setFormError] = useState('');
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -78,16 +127,50 @@ export default function QrisCheckoutModal({
   >('idle');
   const mountedRef = useRef(true);
   const copyTimerRef = useRef<number | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const prodMode = isProdMode();
+  const googleAuthLocked = isGoogleAuthenticated && Boolean(initialBuyerEmail.trim());
+  const googleUnavailableInProd = prodMode && (!configured || !supabase);
 
   useEffect(() => {
     mountedRef.current = true;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
     return () => {
       mountedRef.current = false;
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
     };
-  }, []);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (isGoogleAuthenticated) {
+      if (initialBuyerEmail.trim()) {
+        setBuyerEmail(initialBuyerEmail.trim());
+      }
+      if (initialBuyerName.trim() && !buyerName.trim()) {
+        setBuyerName(initialBuyerName.trim());
+      }
+    }
+  }, [isGoogleAuthenticated, initialBuyerEmail, initialBuyerName, buyerName]);
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [step]);
 
   const activePkg: SalesPackage2027 =
     salesPackages.find(p => p.id === selectedPkgId) ||
@@ -152,6 +235,59 @@ export default function QrisCheckoutModal({
     }, 2500);
   }
 
+  async function handleGoogleLoginForCheckout() {
+    setFormError('');
+    setGoogleNotice('');
+    if (googleUnavailableInProd) {
+      setGoogleNotice(
+        'Layanan masuk Google sedang dalam pemeliharaan. Silakan coba beberapa saat lagi atau konfirmasi melalui WhatsApp Admin.'
+      );
+      return;
+    }
+    if (!configured || !supabase) {
+      setGoogleNotice(
+        'Login Google belum terhubung di pratinjau ini. Silakan isi Nama, Email Gmail, dan WhatsApp Anda di bawah untuk melanjutkan pesanan.'
+      );
+      return;
+    }
+    const inIframe = (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
+    if (inIframe) {
+      setGoogleNotice(
+        'Browser memblokir jendela login Google di dalam pratinjau tersemat (iframe). Buka aplikasi di tab baru HTTPS untuk masuk Google.'
+      );
+      return;
+    }
+    try {
+      sessionStorage.setItem(PENDING_CHECKOUT_PKG_STORAGE_KEY, activePkg.id);
+    } catch {
+      // Abaikan jika sessionStorage dibatasi
+    }
+    setGoogleBusy(true);
+    try {
+      if (onGoogleLogin) {
+        await onGoogleLogin(activePkg.id);
+      }
+    } catch (err) {
+      if (mountedRef.current) {
+        setGoogleNotice(
+          err instanceof Error
+            ? err.message
+            : 'Gagal menghubungkan ke Google. Silakan coba lagi.'
+        );
+      }
+    } finally {
+      if (mountedRef.current) {
+        setGoogleBusy(false);
+      }
+    }
+  }
+
   async function syncOrderToServer(order: OrderRecord2027) {
     if (!configured) {
       if (mountedRef.current) setServerSyncState('synced');
@@ -174,7 +310,7 @@ export default function QrisCheckoutModal({
 
   function handleProceedToPaymentCanvas() {
     const cleanName = buyerName.trim();
-    const cleanEmail = buyerEmail.trim();
+    const cleanEmail = (googleAuthLocked ? initialBuyerEmail : buyerEmail).trim();
     const cleanWa = buyerWhatsapp.trim();
 
     if (cleanName.length < 2) {
@@ -182,11 +318,17 @@ export default function QrisCheckoutModal({
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setFormError('Masukkan alamat email aktif yang valid.');
+      setFormError('Masukkan alamat email Gmail aktif yang valid.');
       return;
     }
     if (cleanWa.replace(/\D/g, '').length < 9) {
       setFormError('Masukkan nomor WhatsApp aktif Anda.');
+      return;
+    }
+    if (!identityConfirmed) {
+      setFormError(
+        `Centang konfirmasi bahwa nama dan email sudah sesuai untuk paket ${activePkg.title}.`
+      );
       return;
     }
 
@@ -216,7 +358,15 @@ export default function QrisCheckoutModal({
   }
 
   function handleConfirmWhatsappClick() {
-    onConfirmNotice?.('Mohon tunggu konfirmasi admin ya.');
+    const finalName = submittedOrder?.buyerName || buyerName.trim();
+    const finalEmail = submittedOrder?.buyerEmail || buyerEmail.trim();
+    onConfirmNotice?.('Mohon tunggu konfirmasi admin ya.', {
+      packageTitle: submittedOrder?.packageTitle || activePkg.title,
+      buyerName: finalName,
+      buyerEmail: finalEmail,
+      amount: submittedOrder?.amount || activeDiscountPrice,
+      whatsappUrl: waUrl
+    });
     onClose();
   }
 
@@ -246,184 +396,281 @@ export default function QrisCheckoutModal({
 
   return (
     <div
-      className="modal-overlay"
+      className="modal-overlay qris-modal-overlay"
       role="presentation"
       onClick={onClose}
     >
       <section
-        className="modal qris-modal qris-clean-popup"
+        className="modal qris-modal qris-clean-popup qris-exec-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="qris-modal-title"
         onClick={e => e.stopPropagation()}
       >
-        <button
-          type="button"
-          className="icon close"
-          aria-label="Tutup popup pembayaran QRIS"
-          onClick={onClose}
-        >
-          <X />
-        </button>
-
-        {step === 1 ? (
-          <div className="qris-clean-step1 qris-modern-step1">
-            <div className="qris-compact-head-bar">
-              <h2 id="qris-modal-title">
-                {visiblePackages.length > 1 ? 'Pilih Paket & Data Pemesan' : 'Order Paket'}
-              </h2>
-            </div>
-
-            <div
-              className={`qris-package-switcher ${
-                visiblePackages.length === 1 ? 'single-selected-pkg' : ''
-              }`}
-              role="group"
-              aria-label="Paket yang dipilih"
-            >
-              {visiblePackages.map(pkg => {
-                const isSelected = pkg.id === activePkg.id;
-                return (
-                  <button
-                    key={pkg.id}
-                    type="button"
-                    className={`qris-pkg-tab ${isSelected ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedPkgId(pkg.id);
-                      setImgFailed(false);
-                    }}
-                  >
-                    <div className="qris-pkg-tab-top">
-                      <strong>{pkg.title}</strong>
-                      <span className="qris-pkg-tab-price tabular-num">
-                        {formatRupiah(pkg.discountPrice)}
-                      </span>
-                    </div>
-                    <small>{pkg.subtitle}</small>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="qris-buyer-form qris-modern-form">
-              <label className="qris-modern-field">
-                <span>Nama Lengkap</span>
-                <input
-                  type="text"
-                  autoComplete="off"
-                  aria-label="Nama Lengkap Peserta"
-                  placeholder="Tulis nama lengkap Anda"
-                  value={buyerName}
-                  onChange={e => {
-                    setBuyerName(e.target.value);
-                    if (formError) setFormError('');
-                  }}
-                />
-              </label>
-              <div className="qris-buyer-two-cols">
-                <label className="qris-modern-field">
-                  <span>Email</span>
-                  <input
-                    type="email"
-                    autoComplete="off"
-                    aria-label="Email Aktif Pemesan"
-                    placeholder="nama@email.com"
-                    value={buyerEmail}
-                    onChange={e => {
-                      setBuyerEmail(e.target.value);
-                      if (formError) setFormError('');
-                    }}
-                  />
-                </label>
-                <label className="qris-modern-field">
-                  <span>Nomor WhatsApp</span>
-                  <input
-                    type="tel"
-                    autoComplete="off"
-                    aria-label="Nomor WhatsApp Peserta"
-                    placeholder="0812xxxxxxxx"
-                    value={buyerWhatsapp}
-                    onChange={e => {
-                      setBuyerWhatsapp(e.target.value);
-                      if (formError) setFormError('');
-                    }}
-                  />
-                </label>
-              </div>
-              {formError && (
-                <p className="qris-form-error" role="alert">
-                  {formError}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="btn gold wide shimmer-btn qris-modern-submit-btn"
-              onClick={handleProceedToPaymentCanvas}
-            >
-              Pembayaran <ArrowRight size={17} />
-            </button>
+        <header className="qris-exec-topbar">
+          <div className="qris-exec-topbar-meta">
+            <span className="qris-exec-kicker">
+              {step === 1 ? 'Order Paket · Akun Google' : 'Pembayaran QRIS'}
+            </span>
+            <h2 id="qris-modal-title">
+              {step === 1
+                ? visiblePackages.length > 1
+                  ? 'Pilih Paket & Verifikasi Gmail'
+                  : 'Konfirmasi Akun & Pesanan'
+                : 'Selesaikan Pembayaran'}
+            </h2>
           </div>
-        ) : (
-          <>
-            <div className="qris-clean-header qris-modern-header">
-              <div className="qris-clean-title-row">
-                <div className="qris-modern-title-group">
-                  <h2 id="qris-modal-title">{activePkg.title}</h2>
-                </div>
-                <div className="qris-clean-price-tag qris-modern-price-pill">
-                  <strong>{formatRupiah(activeDiscountPrice)}</strong>
-                </div>
-              </div>
-            </div>
+          <button
+            type="button"
+            className="icon qris-exec-close-btn"
+            aria-label="Tutup popup pembayaran QRIS"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        </header>
 
-            <div className="qris-clean-step2">
+        <div className="qris-exec-scroll-body" ref={bodyRef}>
+          {step === 1 ? (
+            <div className="qris-clean-step1 qris-modern-step1 qris-exec-step1">
               <div
-                className="qris-step2-instruction-box"
-                data-testid="qris-step2-instructions"
+                className={`qris-package-switcher ${
+                  visiblePackages.length === 1 ? 'single-selected-pkg' : ''
+                }`}
+                role="group"
+                aria-label="Paket yang dipilih"
               >
-                <strong>Cara Pembayaran QRIS & Konfirmasi Admin:</strong>
-                <ol>
-                  <li>
-                    Scan kode <b>QRIS</b> di bawah melalui Mobile Banking /
-                    E-Wallet sesuai nominal{' '}
-                    <b>{formatRupiah(activeDiscountPrice)}</b>.
-                  </li>
-                  <li>
-                    Klik tombol <b>Konfirmasi</b> di bawah untuk mengirim bukti
-                    pembayaran ke WhatsApp Admin dan menerima{' '}
-                    <b>8 Angka Kode Masuk</b>.
-                  </li>
-                </ol>
+                {visiblePackages.map(pkg => {
+                  const isSelected = pkg.id === activePkg.id;
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      className={`qris-pkg-tab qris-exec-pkg-card ${isSelected ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedPkgId(pkg.id);
+                        setImgFailed(false);
+                        setIdentityConfirmed(false);
+                      }}
+                    >
+                      <div className="qris-pkg-tab-top">
+                        <div className="qris-exec-pkg-title-wrap">
+                          <span className="qris-exec-pkg-badge">{pkg.badge}</span>
+                          <strong>{pkg.title}</strong>
+                        </div>
+                        <div className="qris-exec-pkg-price">
+                          {pkg.originalPrice > pkg.discountPrice && (
+                            <del className="tabular-num">{formatRupiah(pkg.originalPrice)}</del>
+                          )}
+                          <span className="qris-pkg-tab-price tabular-num">
+                            {formatRupiah(pkg.discountPrice)}
+                          </span>
+                        </div>
+                      </div>
+                      <small>{pkg.subtitle}</small>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="qris-clean-info-card">
-                <div className="qris-clean-info-item">
-                  <span>Produk</span>
-                  <strong>{activePkg.title}</strong>
+              {/* Google / Gmail Identity Verification Box */}
+              {googleAuthLocked ? (
+                <div
+                  className="qris-google-verified-card"
+                  data-testid="qris-google-verified-card"
+                >
+                  <div className="qris-google-verified-icon" aria-hidden="true">
+                    <ShieldCheck size={20} strokeWidth={2} />
+                  </div>
+                  <div className="qris-google-verified-meta">
+                    <span className="qris-google-verified-tag">Gmail Terverifikasi</span>
+                    <strong>{buyerEmail}</strong>
+                  </div>
+                  <span className="qris-google-lock-pill" title="Email dikunci sesuai akun Google">
+                    <Lock size={12} /> Terkunci
+                  </span>
                 </div>
-                <div className="qris-clean-info-item">
-                  <span>Nama Peserta</span>
-                  <strong>{buyerName}</strong>
+              ) : (
+                <div className="qris-google-login-box">
+                  <button
+                    type="button"
+                    className="qris-google-checkout-btn"
+                    data-testid="qris-google-login-btn"
+                    disabled={googleBusy || googleUnavailableInProd}
+                    onClick={() => void handleGoogleLoginForCheckout()}
+                  >
+                    <GoogleMarkIcon />
+                    <span>
+                      {googleBusy
+                        ? 'Menghubungkan ke Google…'
+                        : 'Lanjutkan dengan Google'}
+                    </span>
+                  </button>
+                  <p className="qris-google-login-hint">
+                    Masuk dengan Gmail agar nama &amp; email langsung cocok dengan paket{' '}
+                    <strong>{activePkg.title}</strong>.
+                  </p>
+                  {googleNotice && (
+                    <p className="qris-google-notice" role="status">
+                      {googleNotice}
+                    </p>
+                  )}
+                  <div className="qris-or-divider" aria-hidden="true">
+                    <span>atau konfirmasi data pesanan</span>
+                  </div>
                 </div>
-                <div className="qris-clean-info-item">
-                  <span>WA & Email Login</span>
-                  <strong>
-                    {buyerWhatsapp} · {buyerEmail}
-                  </strong>
+              )}
+
+              <div className="qris-buyer-form qris-modern-form qris-exec-form">
+                <label className="qris-modern-field">
+                  <span>Nama Lengkap</span>
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    aria-label="Nama Lengkap Peserta"
+                    placeholder="Tulis nama lengkap sesuai akun"
+                    value={buyerName}
+                    onChange={e => {
+                      setBuyerName(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                  />
+                </label>
+                <div className="qris-buyer-two-cols">
+                  <label className="qris-modern-field">
+                    <span>Email Gmail Aktif</span>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      aria-label="Email Aktif Pemesan"
+                      placeholder="nama@gmail.com"
+                      value={googleAuthLocked ? initialBuyerEmail : buyerEmail}
+                      readOnly={googleAuthLocked}
+                      className={googleAuthLocked ? 'is-locked-field' : undefined}
+                      onChange={e => {
+                        if (googleAuthLocked) return;
+                        setBuyerEmail(e.target.value);
+                        if (formError) setFormError('');
+                      }}
+                    />
+                  </label>
+                  <label className="qris-modern-field">
+                    <span>Nomor WhatsApp</span>
+                    <input
+                      type="tel"
+                      autoComplete="tel"
+                      aria-label="Nomor WhatsApp Peserta"
+                      placeholder="0812xxxxxxxx"
+                      value={buyerWhatsapp}
+                      onChange={e => {
+                        setBuyerWhatsapp(e.target.value);
+                        if (formError) setFormError('');
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {/* Explicit Confirmation matching Name + Email to Ordered Package */}
+                <label
+                  className={`qris-identity-confirm-box${identityConfirmed ? ' is-checked' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={identityConfirmed}
+                    data-testid="qris-identity-confirm-checkbox"
+                    onChange={e => {
+                      setIdentityConfirmed(e.target.checked);
+                      if (formError) setFormError('');
+                    }}
+                  />
+                  <span className="qris-confirm-check-ui" aria-hidden="true">
+                    {identityConfirmed && <Check size={12} strokeWidth={3} />}
+                  </span>
+                  <span className="qris-confirm-check-text">
+                    Saya memastikan <strong>Nama</strong> &amp; <strong>Email</strong> di atas sudah
+                    benar untuk aktivasi <strong>{activePkg.title}</strong>.
+                  </span>
+                </label>
+
+                {formError && (
+                  <p className="qris-form-error" role="alert">
+                    {formError}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="btn gold wide shimmer-btn qris-modern-submit-btn"
+                onClick={handleProceedToPaymentCanvas}
+              >
+                Pembayaran <ArrowRight size={17} />
+              </button>
+            </div>
+          ) : (
+            <div className="qris-clean-step2 qris-exec-step2">
+              {/* Sleek Modern 2-Step Visual Indicator (replaces verbose old instructions) */}
+              <div
+                className="qris-exec-flow-strip"
+                data-testid="qris-step2-instructions"
+                aria-label="Tahap pembayaran QRIS"
+              >
+                <div className="qris-flow-pill is-active">
+                  <span className="qris-flow-num">1</span>
+                  <span className="qris-flow-label">Scan QRIS</span>
+                </div>
+                <span className="qris-flow-connector" aria-hidden="true" />
+                <div className="qris-flow-pill">
+                  <span className="qris-flow-num">2</span>
+                  <span className="qris-flow-label">Kirim Bukti WA</span>
+                </div>
+                <span className="qris-flow-connector" aria-hidden="true" />
+                <div className="qris-flow-pill">
+                  <span className="qris-flow-num">3</span>
+                  <span className="qris-flow-label">Akses Aktif</span>
                 </div>
               </div>
 
-              <div className="qris-card-frame clean-frame" data-testid="qris-image-card">
-                <div className="qris-card-top">
+              {/* Clean Order Summary Card */}
+              <div className="qris-exec-summary-card">
+                <div className="qris-exec-summary-head">
+                  <div className="qris-exec-summary-pkg">
+                    <span className="qris-exec-summary-label">Produk</span>
+                    <strong>{activePkg.title}</strong>
+                  </div>
+                  <div className="qris-exec-summary-amount tabular-num">
+                    {formatRupiah(activeDiscountPrice)}
+                  </div>
+                </div>
+                <div className="qris-exec-summary-divider" />
+                <div className="qris-exec-summary-grid">
+                  <div className="qris-exec-summary-item">
+                    <span>Nama</span>
+                    <strong>{submittedOrder?.buyerName || buyerName}</strong>
+                  </div>
+                  <div className="qris-exec-summary-item">
+                    <span>Gmail &amp; WA</span>
+                    <strong>
+                      {submittedOrder?.buyerWhatsapp || buyerWhatsapp} ·{' '}
+                      {submittedOrder?.buyerEmail || buyerEmail}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Elevated QRIS Scan Frame */}
+              <div
+                className="qris-card-frame clean-frame qris-exec-qr-card"
+                data-testid="qris-image-card"
+              >
+                <div className="qris-card-top qris-exec-qr-top">
                   <span className="qris-logo-text">QRIS</span>
-                  <strong className="qris-clean-nominal">
+                  <strong className="qris-clean-nominal tabular-num">
                     {formatRupiah(activeDiscountPrice)}
                   </strong>
                 </div>
 
-                <div className="qris-art-wrap">
+                <div className="qris-art-wrap qris-exec-qr-art">
                   {showCustomImage ? (
                     <img
                       src={activeQrisUrl}
@@ -495,25 +742,33 @@ export default function QrisCheckoutModal({
                   )}
                 </div>
 
-                <div className="qris-card-foot">
-                  <span>{promo.merchantName}</span>
+                <div className="qris-card-foot qris-exec-qr-foot">
+                  <span className="qris-exec-merchant">{promo.merchantName}</span>
                   <button
                     type="button"
-                    className="subtle"
+                    className={`qris-exec-copy-pill${copied ? ' is-copied' : ''}`}
                     onClick={handleCopyNominal}
                   >
-                    <Copy size={13} />{' '}
-                    {copied
-                      ? 'Tersalin'
-                      : `Salin ${formatRupiah(activeDiscountPrice)}`}
+                    {copied ? <CheckCircle2 size={13} /> : <Copy size={13} />}
+                    <span>
+                      {copied
+                        ? 'Nominal Tersalin'
+                        : `Salin ${formatRupiah(activeDiscountPrice)}`}
+                    </span>
                   </button>
                 </div>
               </div>
 
+              <p className="qris-exec-scan-caption">
+                Scan via Mobile Banking / E-Wallet, lalu tekan <strong>Konfirmasi</strong> untuk
+                mengirim bukti ke WhatsApp Admin.
+              </p>
+
               {configured && serverSyncState === 'failed' && submittedOrder && (
                 <div className="notice warn" role="status" data-testid="qris-sync-warning">
                   <span>
-                    Pesanan belum tercatat otomatis di sistem Admin. Kirim ulang atau langsung konfirmasi lewat WhatsApp.
+                    Pesanan belum tercatat otomatis di sistem Admin. Kirim ulang atau langsung
+                    konfirmasi lewat WhatsApp.
                   </span>
                   <button
                     type="button"
@@ -530,7 +785,7 @@ export default function QrisCheckoutModal({
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn wa-confirm-btn wide"
+                className="btn wa-confirm-btn wide qris-exec-wa-cta"
                 data-testid="whatsapp-confirm-link"
                 onClick={handleConfirmWhatsappClick}
               >
@@ -539,35 +794,37 @@ export default function QrisCheckoutModal({
 
               <button
                 type="button"
-                className="btn secondary small wide"
+                className="btn secondary small wide qris-exec-back-btn"
                 onClick={() => setStep(1)}
               >
                 <ArrowLeft size={14} /> Ubah Data
               </button>
             </div>
-          </>
-        )}
-
-        <div className="qris-bottom-links single-row">
-          <a
-            href={adminConfirmWaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="qris-modern-bottom-btn"
-            data-testid="qris-confirm-admin-wa-link"
-          >
-            <MessageCircle size={14} />
-            <span>Konfirmasi Admin</span>
-          </a>
-          <button
-            type="button"
-            className="qris-modern-bottom-btn primary-soft"
-            onClick={onOpenLogin}
-          >
-            <QrCode size={14} />
-            <span>Sudah Punya Kode</span>
-          </button>
+          )}
         </div>
+
+        <footer className="qris-exec-footer">
+          <div className="qris-bottom-links single-row qris-exec-bottom-links">
+            <a
+              href={adminConfirmWaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="qris-modern-bottom-btn"
+              data-testid="qris-confirm-admin-wa-link"
+            >
+              <MessageCircle size={14} />
+              <span>Konfirmasi Admin</span>
+            </a>
+            <button
+              type="button"
+              className="qris-modern-bottom-btn primary-soft"
+              onClick={onOpenLogin}
+            >
+              <LogIn size={14} />
+              <span>Masuk dengan Google</span>
+            </button>
+          </div>
+        </footer>
       </section>
     </div>
   );

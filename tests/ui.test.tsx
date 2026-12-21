@@ -401,7 +401,10 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(decodedAdminWa).toContain('PPPK Teknis & Operasional');
     expect(decodedAdminWa).toContain('Rp59.000');
 
-    // Step 1: Isi Nama Lengkap, Email, dan Nomor WhatsApp lalu klik tombol "Pembayaran"
+    // Step 1: Tombol login Google tampil di popup order paket + form konfirmasi nama/email sesuai paket
+    expect(screen.getByTestId('qris-google-login-btn')).toBeTruthy();
+
+    // Isi Nama Lengkap, Email, dan Nomor WhatsApp lalu wajib centang konfirmasi identitas sesuai paket
     const nameInput = screen.getByLabelText('Nama Lengkap Peserta') as HTMLInputElement;
     const emailInput = screen.getByLabelText('Email Aktif Pemesan') as HTMLInputElement;
     const waInput = screen.getByLabelText('Nomor WhatsApp Peserta') as HTMLInputElement;
@@ -409,9 +412,19 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     fireEvent.change(emailInput, { target: { value: 'andi.pratama@peserta.id' } });
     fireEvent.change(waInput, { target: { value: '081299887766' } });
 
-    // Klik tombol selanjutnya "Pembayaran" -> masuk ke Langkah 2 berisi instruksi QRIS, Nama, WA, Produk, Gambar QRIS beserta Harga
+    // Tanpa centang konfirmasi identitas, sistem menolak lanjut ke pembayaran
     fireEvent.click(screen.getByRole('button', { name: /^Pembayaran/ }));
-    expect(screen.getByTestId('qris-step2-instructions')).toBeTruthy();
+    expect(screen.queryByTestId('qris-image-card')).toBeNull();
+
+    // Centang konfirmasi nama & email sesuai paket yang diorder lalu lanjut ke Step 2
+    fireEvent.click(screen.getByTestId('qris-identity-confirm-checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /^Pembayaran/ }));
+    const step2Flow = screen.getByTestId('qris-step2-instructions');
+    expect(step2Flow).toBeTruthy();
+    expect(step2Flow.textContent).not.toContain('Cara Pembayaran QRIS & Konfirmasi Admin');
+    expect(step2Flow.textContent).not.toContain('8 Angka Kode Masuk');
+    expect(document.body.textContent).not.toContain('Cara Pembayaran QRIS & Konfirmasi Admin');
+    expect(document.body.textContent).not.toContain('menerima 8 Angka Kode Masuk');
     expect(screen.getByTestId('qris-image-card')).toBeTruthy();
     expect(screen.getAllByText('Andi Pratama').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/081299887766/).length).toBeGreaterThan(0);
@@ -427,16 +440,24 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     );
     expect(decodedUrl).toContain('Terima kasih.');
 
-    // Ketika tombol Konfirmasi ditekan, muncul notice "Mohon tunggu konfirmasi admin ya." dan popup Langkah 2 tertutup otomatis
+    // Ketika tombol Konfirmasi ditekan, muncul modern callout popup dialog "Mohon tunggu konfirmasi admin ya." dan popup Langkah 2 tertutup otomatis
     fireEvent.click(waLink);
     expect(screen.queryByTestId('qris-image-card')).toBeNull();
     const notice = screen.getByTestId('confirm-admin-notice');
     expect(notice).toBeTruthy();
+    expect(notice.getAttribute('role')).toBe('dialog');
     expect(notice.textContent).toContain('Mohon tunggu konfirmasi admin ya.');
+    expect(notice.textContent).toContain('PPPK Teknis & Operasional');
+    expect(notice.textContent).toContain('Andi Pratama');
+    expect(notice.textContent).toContain('andi.pratama@peserta.id');
 
-    // Buka kembali popup paket lalu klik "Sudah Punya Kode" untuk membuka modal Google-only login
+    // Tutup callout popup dengan tombol "Mengerti"
+    fireEvent.click(screen.getByTestId('confirm-admin-notice-ok'));
+    expect(screen.queryByTestId('confirm-admin-notice')).toBeNull();
+
+    // Buka kembali popup paket lalu klik "Masuk dengan Google" untuk membuka modal Google-only login
     fireEvent.click(document.getElementById('pkg-card-pkg-04')!.querySelector('.pkg6-btn-overlay-primary') as HTMLButtonElement);
-    fireEvent.click(screen.getByRole('button', { name: /^Sudah Punya Kode$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Masuk dengan Google$/ }));
     expect(screen.getByTestId('google-oauth-login-btn')).toBeTruthy();
 
     // Simulasikan sesi Admin sandbox (dev-only fixture) untuk menguji persetujuan order
@@ -588,6 +609,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     fireEvent.change(screen.getByLabelText('Nomor WhatsApp Peserta'), {
       target: { value: '081344556677' }
     });
+    fireEvent.click(screen.getByTestId('qris-identity-confirm-checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /^Pembayaran/ }));
     fireEvent.click(screen.getByTestId('whatsapp-confirm-link'));
 

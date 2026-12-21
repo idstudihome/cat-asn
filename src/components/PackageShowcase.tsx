@@ -149,8 +149,10 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
   const touchStartYRef = useRef<number | null>(null);
   const touchSwipedRef = useRef(false);
 
+  const detailScrollRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [detailPkg, setDetailPkg] = useState<SalesPackage2027 | null>(null);
+  const [canScrollDown, setCanScrollDown] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(() => {
     const deadline = getOrInitPromoDeadline();
     return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -221,26 +223,81 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
     return () => mq.removeEventListener?.('change', sync);
   }, []);
 
+  const syncDetailScrollHint = useCallback(() => {
+    const el = detailScrollRef.current;
+    if (!el) {
+      setCanScrollDown(false);
+      return;
+    }
+    const overflow = el.scrollHeight - el.clientHeight > 6;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
+    setCanScrollDown(overflow && !atBottom);
+  }, []);
+
   useEffect(() => {
     if (!detailPkg) return;
+    const scrollY =
+      typeof window !== 'undefined'
+        ? window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0
+        : 0;
     const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyPosition = document.body.style.position;
+    const prevBodyTop = document.body.style.top;
+    const prevBodyLeft = document.body.style.left;
+    const prevBodyRight = document.body.style.right;
+    const prevBodyWidth = document.body.style.width;
     const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+
     document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
     document.body.style.overscrollBehavior = 'none';
+    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+
+    // Always start detail content from the very top
+    if (detailScrollRef.current) {
+      detailScrollRef.current.scrollTop = 0;
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      if (detailScrollRef.current) {
+        detailScrollRef.current.scrollTop = 0;
+      }
+      syncDetailScrollHint();
+    });
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setDetailPkg(null);
     };
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', syncDetailScrollHint);
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', syncDetailScrollHint);
       document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.position = prevBodyPosition;
+      document.body.style.top = prevBodyTop;
+      document.body.style.left = prevBodyLeft;
+      document.body.style.right = prevBodyRight;
+      document.body.style.width = prevBodyWidth;
       document.body.style.overscrollBehavior = prevBodyOverscroll;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      if (scrollY > 0) {
+        try {
+          window.scrollTo(0, scrollY);
+        } catch {
+          // Guard for non-browser test environments (jsdom)
+        }
+      }
     };
-  }, [detailPkg]);
+  }, [detailPkg, syncDetailScrollHint]);
 
   useEffect(() => {
     return () => {
@@ -897,39 +954,47 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                 </div>
               </header>
 
-              <div className="pkg6-detail-scroll-body">
-                <div className="pkg6-detail-content-wrap">
-                  <p className="pkg6-detail-lead">
-                    {detailPkg.cardSummary || detailPkg.subtitle}
-                  </p>
+              <div className={`pkg6-detail-scroll-wrap${canScrollDown ? ' has-more-below' : ''}`}>
+                <div
+                  className="pkg6-detail-scroll-body"
+                  ref={detailScrollRef}
+                  tabIndex={0}
+                  aria-label="Isi rincian materi paket"
+                  onScroll={syncDetailScrollHint}
+                >
+                  <div className="pkg6-detail-content-wrap">
+                    <p className="pkg6-detail-lead">
+                      {detailPkg.cardSummary || detailPkg.subtitle}
+                    </p>
 
-                  {Array.isArray(detailPkg.folderSubtracks) &&
-                    detailPkg.folderSubtracks.length > 0 && (
-                      <div className="pkg6-detail-section">
-                        <h4>Materi di Dalam Paket</h4>
-                        <ul className="pkg6-folder-list">
-                          {detailPkg.folderSubtracks.map((folder, i) => (
-                            <li key={i}>{folder}</li>
-                          ))}
-                        </ul>
-                      </div>
+                    {Array.isArray(detailPkg.folderSubtracks) &&
+                      detailPkg.folderSubtracks.length > 0 && (
+                        <div className="pkg6-detail-section">
+                          <h4>Materi di Dalam Paket</h4>
+                          <ul className="pkg6-folder-list">
+                            {detailPkg.folderSubtracks.map((folder, i) => (
+                              <li key={i}>{folder}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                    <div className="pkg6-detail-section">
+                      <h4>Fasilitas &amp; Cakupan</h4>
+                      <ul className="pkg6-detail-features">
+                        {detailPkg.features.map((feat, i) => (
+                          <li key={i}>
+                            <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {detailPkg.passingGradeSummary && (
+                      <p className="pkg6-detail-pg">{detailPkg.passingGradeSummary}</p>
                     )}
-
-                  <div className="pkg6-detail-section">
-                    <h4>Fasilitas &amp; Cakupan</h4>
-                    <ul className="pkg6-detail-features">
-                      {detailPkg.features.map((feat, i) => (
-                        <li key={i}>
-                          <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
                   </div>
-
-                  {detailPkg.passingGradeSummary && (
-                    <p className="pkg6-detail-pg">{detailPkg.passingGradeSummary}</p>
-                  )}
                 </div>
               </div>
 

@@ -403,7 +403,7 @@ export function buildAdminConfirmPackageWaUrl(params: {
     `Halo Admin CAT Siap ASN, saya ingin konfirmasi pembayaran & aktivasi akun untuk:\n` +
     `Paket: ${params.packageTitle}\n` +
     `Nominal Promo: ${formatRupiah(params.amount)}${detailLine}\n\n` +
-    `Mohon bantu aktivasi akun dan pengiriman kode masuknya. Terima kasih.`;
+    `Mohon bantu verifikasi & aktivasi akun Gmail saya. Terima kasih.`;
   return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
 }
 
