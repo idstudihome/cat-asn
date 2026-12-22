@@ -195,6 +195,10 @@ export default function QrisCheckoutModal({
   const activeDiscountPrice = activePkg.discountPrice || promo.discountPrice;
   const activeQrisUrl = activePkg.qrisImageUrl || promo.qrisImageUrl;
 
+  useEffect(() => {
+    setImgFailed(false);
+  }, [activeQrisUrl]);
+
   const showCustomImage = isSafeImageSrc(activeQrisUrl) && !imgFailed;
 
   const waUrl = buildWhatsAppConfirmationUrl({

@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardPaste,
+  Copy,
   CopyPlus,
   Database,
   Download,
@@ -90,6 +91,7 @@ import {
   getCustomAdminQuestions,
   getDeletedAdminQuestionCodes,
   getHeroSlides,
+  getLastLocalSaveError,
   getLocalHistory,
   getManagedUsers,
   toggleManagedUserEnabled,
@@ -477,6 +479,9 @@ export default function Admin({
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reportSearchQuery, setReportSearchQuery] = useState('');
+  const [pkgModuleFilter, setPkgModuleFilter] = useState<'all' | 'exam' | 'learn' | 'published' | 'draft'>('all');
+  const [pkgModuleSearch, setPkgModuleSearch] = useState('');
+  const [copiedPkgModuleId, setCopiedPkgModuleId] = useState<string | null>(null);
   const [selectedMemberReport, setSelectedMemberReport] =
     useState<MemberReportGroup | null>(null);
   const [query, setQuery] = useState('');
@@ -1440,7 +1445,17 @@ export default function Admin({
   function handleSavePackagesAndPromo(e: React.FormEvent) {
     e.preventDefault();
     const savedPkgs = saveSalesPackages(salesPackages);
+    const saveErr = getLastLocalSaveError();
+    if (saveErr) {
+      onError(saveErr);
+      return;
+    }
     const savedPromo = savePromoConfig(promoForm);
+    const promoErr = getLastLocalSaveError();
+    if (promoErr) {
+      onError(promoErr);
+      return;
+    }
     setSalesPackages(savedPkgs);
     setPromoForm(savedPromo);
     onSalesPackagesUpdated?.(savedPkgs);
@@ -1493,6 +1508,11 @@ export default function Admin({
       ? existingStored.map(item => (item.id === pkgId ? target : item))
       : [...existingStored, target];
     const savedPkgs = saveSalesPackages(mergedList);
+    const saveErr = getLastLocalSaveError();
+    if (saveErr) {
+      onError(saveErr);
+      return;
+    }
     setSalesPackages(prev =>
       prev.map(item => {
         const updated = savedPkgs.find(s => s.id === item.id);
@@ -1512,7 +1532,7 @@ export default function Admin({
         `Paket "${target.title}" sudah disimpan & sinkron.`
       );
     } else {
-      setNote(`Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan.`);
+      setNote(`Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan & langsung tayang di publik.`);
     }
   }
 
@@ -1665,23 +1685,64 @@ export default function Admin({
   ) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 600000) {
-      onError('Ukuran gambar QRIS maksimum 600 KB.');
+    if (file.size > 4_000_000) {
+      onError('Ukuran gambar QRIS terlalu besar (maksimal 4 MB sebelum kompresi).');
+      e.target.value = '';
       return;
     }
+    const persistQrisDataUrl = (dataUrl: string) => {
+      const updated = salesPackages.map(sp =>
+        sp.id === pkgId ? { ...sp, qrisImageUrl: dataUrl } : sp
+      );
+      const saved = saveSalesPackages(updated);
+      const saveErr = getLastLocalSaveError();
+      if (saveErr) {
+        onError(saveErr);
+        return;
+      }
+      setSalesPackages(saved);
+      onSalesPackagesUpdated?.(saved);
+      const pkgName = saved.find(sp => sp.id === pkgId)?.title || pkgId;
+      setNote(`Gambar QRIS "${pkgName}" berhasil disimpan & langsung aktif di publik.`);
+    };
+
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        const updated = salesPackages.map(sp =>
-          sp.id === pkgId
-            ? { ...sp, qrisImageUrl: reader.result as string }
-            : sp
-        );
-        setSalesPackages(updated);
-        const saved = saveSalesPackages(updated);
-        onSalesPackagesUpdated?.(saved);
-        setNote(`Gambar QRIS khusus untuk paket ${pkgId} berhasil diperbarui.`);
+      if (typeof reader.result !== 'string') return;
+      const rawDataUrl = reader.result;
+      if (file.type === 'image/svg+xml' || rawDataUrl.length < 180_000) {
+        persistQrisDataUrl(rawDataUrl);
+        return;
       }
+      // Kompresi aman agar gambar QRIS tetap tajam namun muat di penyimpanan lokal
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxSide = 900;
+          const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            persistQrisDataUrl(rawDataUrl);
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/webp', 0.86);
+          persistQrisDataUrl(
+            compressed.startsWith('data:image/webp') && compressed.length < rawDataUrl.length
+              ? compressed
+              : canvas.toDataURL('image/jpeg', 0.88)
+          );
+        } catch {
+          persistQrisDataUrl(rawDataUrl);
+        }
+      };
+      img.onerror = () => persistQrisDataUrl(rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -2127,19 +2188,36 @@ export default function Admin({
       </aside>
 
       <div className="admin-workspace-main">
-        <header className="admin-workspace-topbar">
-          <div className="admin-topbar-copy">
-            <span className="admin-topbar-breadcrumb">
-              Panel Admin / {activeMenuItem.shortTitle}
-            </span>
-            <h1>Dashboard Pengelola</h1>
-            <p>
-              {tab === 'questions'
-                ? `Bank soal Recall, FR & Prediksi 2027 · ${rows.length} butir aktif · 4 bidang`
-                : `${activeMenuItem.subLabel} · ${rows.length} butir soal aktif · ${salesPackages.length} paket formasi`}
-            </p>
+        {/* Sub-Menu Kontekstual & Aksi Cepat */}
+        <nav
+          className="admin-subnav-bar admin-subnav-bar-compact"
+          aria-label={`Sub-menu ${activeMenuItem.group}`}
+          data-testid="admin-contextual-subnav"
+        >
+          <div className="admin-subnav-left">
+            <span className="admin-subnav-group-name">{activeMenuItem.group}</span>
+            <span className="admin-subnav-sep" aria-hidden="true">/</span>
+            <div className="admin-subnav-tabs">
+              {adminMenuItems
+                .filter(item => item.group === activeMenuItem.group)
+                .map(item => (
+                  <button
+                    key={`sub-${item.id}`}
+                    type="button"
+                    className={`admin-subnav-btn${tab === item.id ? ' is-active' : ''}`}
+                    data-admin-cat={getAdminTabCategory(item.id)}
+                    aria-current={tab === item.id ? 'page' : undefined}
+                    onClick={() => selectAdminTab(item.id)}
+                  >
+                    <span>{item.shortTitle}</span>
+                    {item.badge && (
+                      <span className="admin-subnav-count tabular-num">{item.badge}</span>
+                    )}
+                  </button>
+                ))}
+            </div>
           </div>
-          <div className="admin-topbar-actions">
+          <div className="admin-subnav-actions">
             {tab === 'questions' ? (
               <>
                 <button
@@ -2189,35 +2267,6 @@ export default function Admin({
                 </button>
               )
             )}
-          </div>
-        </header>
-
-        {/* Sub-Menu Kontekstual per Kelompok (Satu Klik Berpindah Sub-Fitur) */}
-        <nav
-          className="admin-subnav-bar"
-          aria-label={`Sub-menu ${activeMenuItem.group}`}
-          data-testid="admin-contextual-subnav"
-        >
-          <span className="admin-subnav-group-name">{activeMenuItem.group}</span>
-          <span className="admin-subnav-sep" aria-hidden="true">/</span>
-          <div className="admin-subnav-tabs">
-            {adminMenuItems
-              .filter(item => item.group === activeMenuItem.group)
-              .map(item => (
-                <button
-                  key={`sub-${item.id}`}
-                  type="button"
-                  className={`admin-subnav-btn${tab === item.id ? ' is-active' : ''}`}
-                  data-admin-cat={getAdminTabCategory(item.id)}
-                  aria-current={tab === item.id ? 'page' : undefined}
-                  onClick={() => selectAdminTab(item.id)}
-                >
-                  <span>{item.shortTitle}</span>
-                  {item.badge && (
-                    <span className="admin-subnav-count tabular-num">{item.badge}</span>
-                  )}
-                </button>
-              ))}
           </div>
         </nav>
 
@@ -3168,7 +3217,11 @@ export default function Admin({
                         setSalesPackages(prev =>
                           prev.map(item =>
                             item.id === sp.id
-                              ? { ...item, subtitle: e.target.value }
+                              ? {
+                                  ...item,
+                                  subtitle: e.target.value,
+                                  cardSummary: e.target.value
+                                }
                               : item
                           )
                         )
@@ -3215,7 +3268,8 @@ export default function Admin({
                               item.id === sp.id
                                 ? {
                                     ...item,
-                                    discountPrice: Number(e.target.value)
+                                    discountPrice: Number(e.target.value),
+                                    promoPrice: Number(e.target.value)
                                   }
                                 : item
                             )
@@ -3491,15 +3545,22 @@ export default function Admin({
                       <button
                         type="button"
                         className="btn secondary small"
-                        onClick={() =>
-                          setSalesPackages(prev =>
-                            prev.map(item =>
-                              item.id === sp.id
-                                ? { ...item, qrisImageUrl: '' }
-                                : item
-                            )
-                          )
-                        }
+                        onClick={() => {
+                          const updated = salesPackages.map(item =>
+                            item.id === sp.id
+                              ? { ...item, qrisImageUrl: '' }
+                              : item
+                          );
+                          const saved = saveSalesPackages(updated);
+                          const saveErr = getLastLocalSaveError();
+                          if (saveErr) {
+                            onError(saveErr);
+                            return;
+                          }
+                          setSalesPackages(saved);
+                          onSalesPackagesUpdated?.(saved);
+                          setNote(`QRIS "${sp.title}" dikembalikan ke QRIS vektor standar.`);
+                        }}
                       >
                         Reset QRIS Vektor
                       </button>
@@ -4763,25 +4824,21 @@ export default function Admin({
 
       {tab === 'reports' && (
         <section
-          className="question-card admin-section-card"
+          className="question-card admin-section-card adm-clean-section"
           data-testid="admin-member-reports-section"
         >
-          <div className="admin-section-header-bar admin-unified-head">
-            <div>
-              <h2>
-                Hasil Ujian Per Member ({filteredMemberReportGroups.length}{' '}
-                Member · {reports.length} Sesi)
-              </h2>
-              <p>
-                Rekap skor dirangkum per peserta. Tekan &ldquo;Lihat Rincian&rdquo;
-                untuk membuka pop-up riwayat lengkap beserta rincian subtes.
-              </p>
+          <div className="adm-clean-head">
+            <div className="adm-clean-head-copy">
+              <h2>Hasil Ujian Per Member</h2>
+              <span className="adm-clean-meta tabular-num">
+                {filteredMemberReportGroups.length} member · {reports.length} sesi
+              </span>
             </div>
             <label className="admin-compact-search">
               <Search size={15} />
               <input
                 type="search"
-                placeholder="Cari nama, email, WA, atau paket…"
+                placeholder="Cari nama, email, atau modul…"
                 aria-label="Cari hasil ujian member"
                 value={reportSearchQuery}
                 onChange={e => setReportSearchQuery(e.target.value)}
@@ -4789,76 +4846,85 @@ export default function Admin({
             </label>
           </div>
           {filteredMemberReportGroups.length === 0 ? (
-            <div className="admin-empty-box">
+            <div className="adm-clean-empty">
               <p>
                 {reports.length === 0
-                  ? 'Belum ada riwayat hasil ujian yang tercatat.'
-                  : 'Tidak ada member yang cocok dengan kata kunci pencarian.'}
+                  ? 'Belum ada riwayat hasil ujian peserta.'
+                  : 'Tidak ada member yang cocok dengan pencarian.'}
               </p>
             </div>
           ) : (
-            <div className="table-wrap admin-member-results-wrap">
+            <div className="table-wrap adm-res-table-wrap">
               <table
-                className="admin-member-results-table"
+                className="adm-res-table"
                 data-testid="admin-member-results-table"
               >
                 <thead>
                   <tr>
                     <th>Member</th>
-                    <th>Sesi Terbaru</th>
-                    <th>Jumlah Sesi</th>
-                    <th>Skor Terbaik</th>
+                    <th>Sesi Terakhir</th>
+                    <th className="is-num">Sesi</th>
+                    <th className="is-num">Skor Terbaik</th>
                     <th>Status</th>
-                    <th className="col-actions">Rincian</th>
+                    <th className="col-actions">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredMemberReportGroups.map(group => {
-                    const toneClass =
+                    const initials = (group.name || group.email || 'M')
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map(part => part[0]?.toUpperCase() || '')
+                      .join('');
+                    const toneKey =
                       group.latestStatusTone === 'pass'
-                        ? 'pg-pass'
+                        ? 'pass'
                         : group.latestStatusTone === 'fail'
-                          ? 'pg-fail'
+                          ? 'fail'
                           : group.latestStatusTone === 'ranking'
-                            ? 'gold-pill'
+                            ? 'ranking'
                             : group.latestStatusTone === 'active'
-                              ? 'admin-result-tone-active'
-                              : '';
+                              ? 'active'
+                              : 'neutral';
                     return (
                       <tr key={group.memberKey}>
                         <td data-label="Member">
-                          <div className="admin-u-identity">
-                            <strong>{group.name}</strong>
-                            <small>{group.email}</small>
-                            {group.whatsapp && (
-                              <small className="tabular-num">
-                                WA: {group.whatsapp}
+                          <div className="adm-res-member">
+                            <span className="adm-res-avatar" aria-hidden="true">
+                              {initials || 'M'}
+                            </span>
+                            <div className="adm-res-member-copy">
+                              <strong>{group.name}</strong>
+                              <small>
+                                {group.email}
+                                {group.whatsapp ? ` · ${group.whatsapp}` : ''}
                               </small>
-                            )}
+                            </div>
                           </div>
                         </td>
-                        <td data-label="Sesi Terbaru">
-                          <div className="admin-u-package">
-                            <span>{group.latestTitle}</span>
-                            <small className="admin-result-date tabular-num">
+                        <td data-label="Sesi Terakhir">
+                          <div className="adm-res-latest">
+                            <span className="adm-res-latest-title">
+                              {group.latestTitle}
+                            </span>
+                            <small className="tabular-num">
                               {formatReportDateTime(group.latestAt)}
                             </small>
                           </div>
                         </td>
-                        <td data-label="Jumlah Sesi">
+                        <td data-label="Sesi" className="is-num">
                           <strong className="tabular-num">
-                            {group.attemptCount} sesi
+                            {group.attemptCount}
                           </strong>
-                          {group.submittedCount > 0 && (
-                            <small className="admin-result-sub-meta tabular-num">
-                              {group.pgEligibleCount > 0
-                                ? `${group.passedCount}/${group.pgEligibleCount} lulus`
-                                : `${group.submittedCount} selesai`}
-                            </small>
-                          )}
+                          <small className="adm-res-sub tabular-num">
+                            {group.pgEligibleCount > 0
+                              ? `${group.passedCount}/${group.pgEligibleCount} lulus`
+                              : `${group.submittedCount} selesai`}
+                          </small>
                         </td>
-                        <td data-label="Skor Terbaik">
-                          <strong className="tabular-num">
+                        <td data-label="Skor Terbaik" className="is-num">
+                          <strong className="tabular-num adm-res-score">
                             {group.bestScore !== null
                               ? group.bestMax !== null
                                 ? `${group.bestScore}/${group.bestMax}`
@@ -4866,27 +4932,24 @@ export default function Admin({
                               : '—'}
                           </strong>
                           {group.bestPct !== null && (
-                            <small className="admin-result-sub-meta tabular-num">
-                              {group.bestPct}% tertinggi
+                            <small className="adm-res-sub tabular-num">
+                              {group.bestPct}%
                             </small>
                           )}
                         </td>
                         <td data-label="Status">
-                          <span className={`pill ${toneClass}`}>
+                          <span className={`adm-res-status is-${toneKey}`}>
                             {group.latestStatusLabel}
                           </span>
                         </td>
-                        <td
-                          data-label="Rincian"
-                          className="admin-table-actions-cell col-actions"
-                        >
+                        <td data-label="Aksi" className="col-actions">
                           <button
                             type="button"
-                            className="btn small admin-view-result-btn"
+                            className="adm-res-detail-btn"
                             data-testid={`admin-view-member-result-${group.memberKey}`}
                             onClick={() => setSelectedMemberReport(group)}
                           >
-                            <Eye size={14} /> Lihat Rincian
+                            <Eye size={14} /> Lihat
                           </button>
                         </td>
                       </tr>
@@ -4899,189 +4962,376 @@ export default function Admin({
         </section>
       )}
 
-      {tab === 'packages' && (
-        <section className="question-card admin-section-card">
-          <div className="admin-section-header-bar">
-            <div>
-              <h2>Modul Latihan & Tryout</h2>
-              <p>
-                Atur judul, durasi, daftar soal, dan status terbit setiap paket.
-              </p>
-            </div>
-          </div>
-          <div className="package-grid">
-            {(packageJson ? JSON.parse(packageJson) : []).map((p: any) => (
-              <article className="package" key={p.id}>
-                <span className="pill">
-                  {p.mode === 'learn' ? 'Latihan' : 'Tryout'}
-                </span>
-                <h3>{p.title}</h3>
-                <p>
-                  {p.codes.length} soal · {Math.round(p.duration / 60)} menit ·{' '}
-                  {p.published ? 'Terbit' : 'Draft'}
-                </p>
-                <button className="btn secondary" onClick={() => setPkg(p)}>
-                  Edit paket
-                </button>
-              </article>
-            ))}
-          </div>
-          <button
-            className="btn"
-            style={{ marginTop: 20 }}
-            onClick={() =>
-              setPkg({
-                id: '',
-                title: '',
-                mode: 'learn',
-                duration: 6000,
-                codes: [],
-                published: false,
-                official_format: false
-              })
+      {tab === 'packages' && (() => {
+        const allModules: any[] = (() => {
+          try {
+            const parsed = packageJson ? JSON.parse(packageJson) : [];
+            return Array.isArray(parsed) ? parsed : [];
+          } catch {
+            return [];
+          }
+        })();
+        const qMod = pkgModuleSearch.trim().toLowerCase();
+        const visibleModules = allModules.filter(m => {
+          if (pkgModuleFilter === 'exam' && m.mode !== 'exam') return false;
+          if (pkgModuleFilter === 'learn' && m.mode !== 'learn') return false;
+          if (pkgModuleFilter === 'published' && !m.published) return false;
+          if (pkgModuleFilter === 'draft' && m.published) return false;
+          if (!qMod) return true;
+          return (
+            String(m.title || '').toLowerCase().includes(qMod) ||
+            String(m.id || '').toLowerCase().includes(qMod)
+          );
+        });
+        const publishedCount = allModules.filter(m => m.published).length;
+        const examCount = allModules.filter(m => m.mode === 'exam').length;
+        const learnCount = allModules.filter(m => m.mode === 'learn').length;
+
+        const toggleModulePublished = (mod: any) => {
+          const nextMod = { ...mod, published: !mod.published };
+          task(async () => {
+            if (isProdMode() && !useRemoteAdminApi) {
+              throw new Error(
+                !configured
+                  ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                  : 'Sesi login berakhir. Silakan masuk kembali.'
+              );
             }
+            if (useRemoteAdminApi) {
+              await api('admin_package', nextMod);
+              setPackageJson(JSON.stringify(await api('admin_packages')));
+            } else {
+              const next = allModules.map(x => (x.id === mod.id ? nextMod : x));
+              setPackageJson(JSON.stringify(next, null, 2));
+            }
+            setNote(
+              `Status modul "${mod.title}" diubah ke ${nextMod.published ? 'Terbit' : 'Draft'}.`
+            );
+          });
+        };
+
+        return (
+          <section
+            className="question-card admin-section-card adm-clean-section"
+            data-testid="admin-modules-section"
           >
-            <Plus size={16} />
-            Paket baru
-          </button>
-          {pkg && (
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                task(async () => {
-                  if (isProdMode() && !useRemoteAdminApi) {
-                    throw new Error(
-                      !configured
-                        ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
-                        : 'Sesi login berakhir. Silakan masuk kembali.'
-                    );
-                  }
-                  if (useRemoteAdminApi) {
-                    await api('admin_package', pkg);
-                    setPackageJson(JSON.stringify(await api('admin_packages')));
-                  } else {
-                    const current = packageJson ? JSON.parse(packageJson) : [];
-                    const exists = current.some((x: any) => x.id === pkg.id);
-                    const next = exists
-                      ? current.map((x: any) => (x.id === pkg.id ? pkg : x))
-                      : [...current, pkg];
-                    setPackageJson(JSON.stringify(next, null, 2));
-                  }
-                  setPkg(null);
-                  setNote('Paket berhasil disimpan.');
-                });
-              }}
-              className="package-form"
-            >
-              <div className="form-grid">
-                <label>
-                  ID paket
-                  <input
-                    required
-                    pattern="[a-z0-9_-]+"
-                    value={pkg.id}
-                    onChange={e => setPkg({ ...pkg, id: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Judul
-                  <input
-                    required
-                    value={pkg.title}
-                    onChange={e => setPkg({ ...pkg, title: e.target.value })}
-                  />
-                </label>
+            <div className="adm-clean-head">
+              <div className="adm-clean-head-copy">
+                <h2>Modul Latihan &amp; Tryout</h2>
+                <span className="adm-clean-meta tabular-num">
+                  {allModules.length} modul · {publishedCount} terbit
+                </span>
               </div>
-              <div className="form-grid">
-                <label>
-                  Mode
-                  <select
-                    value={pkg.mode}
-                    onChange={e => setPkg({ ...pkg, mode: e.target.value })}
-                  >
-                    <option value="learn">Latihan: langsung dibahas</option>
-                    <option value="exam">
-                      Tryout: dibahas setelah selesai
-                    </option>
-                  </select>
-                </label>
-                <label>
-                  Durasi (menit)
+              <div className="adm-mod-head-actions">
+                <label className="admin-compact-search">
+                  <Search size={15} />
                   <input
-                    type="number"
-                    required
-                    min={1}
-                    max={240}
-                    value={pkg.duration / 60}
-                    onChange={e =>
-                      setPkg({ ...pkg, duration: Number(e.target.value) * 60 })
-                    }
+                    type="search"
+                    placeholder="Cari nama atau ID modul…"
+                    aria-label="Cari modul latihan atau tryout"
+                    value={pkgModuleSearch}
+                    onChange={e => setPkgModuleSearch(e.target.value)}
                   />
                 </label>
-              </div>
-              <label>
-                Kode soal, pisahkan dengan koma
-                <textarea
-                  required
-                  rows={4}
-                  value={pkg.codes.join(', ')}
-                  onChange={e =>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() =>
                     setPkg({
-                      ...pkg,
-                      codes: e.target.value.split(',').map(x => x.trim())
+                      id: '',
+                      title: '',
+                      mode: 'exam',
+                      duration: 6000,
+                      codes: [],
+                      published: false,
+                      official_format: false
                     })
                   }
-                />
-              </label>
-              <div className="form-grid">
-                <label>
-                  Status
-                  <select
-                    value={String(pkg.published)}
-                    onChange={e =>
-                      setPkg({ ...pkg, published: e.target.value === 'true' })
+                >
+                  <Plus size={15} /> Modul Baru
+                </button>
+              </div>
+            </div>
+
+            <div className="adm-mod-filter-bar" role="tablist" aria-label="Filter modul">
+              {[
+                { key: 'all', label: `Semua (${allModules.length})` },
+                { key: 'exam', label: `Tryout (${examCount})` },
+                { key: 'learn', label: `Latihan (${learnCount})` },
+                { key: 'published', label: `Terbit (${publishedCount})` },
+                { key: 'draft', label: `Draft (${allModules.length - publishedCount})` }
+              ].map(f => (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={pkgModuleFilter === f.key}
+                  className={`adm-mod-filter-btn${pkgModuleFilter === f.key ? ' is-active' : ''}`}
+                  onClick={() =>
+                    setPkgModuleFilter(
+                      f.key as 'all' | 'exam' | 'learn' | 'published' | 'draft'
+                    )
+                  }
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {visibleModules.length === 0 ? (
+              <div className="adm-clean-empty">
+                <p>Tidak ada modul yang cocok dengan filter saat ini.</p>
+              </div>
+            ) : (
+              <div className="adm-mod-grid">
+                {visibleModules.map((p: any) => {
+                  const codesCount = Array.isArray(p.codes) ? p.codes.filter(Boolean).length : 0;
+                  const minutes = Math.round((Number(p.duration) || 0) / 60);
+                  const isCopied = copiedPkgModuleId === p.id;
+                  return (
+                    <article
+                      className={`adm-mod-card${p.published ? '' : ' is-draft'}`}
+                      key={p.id}
+                    >
+                      <div className="adm-mod-card-top">
+                        <span
+                          className={`adm-mod-mode ${
+                            p.mode === 'learn' ? 'is-learn' : 'is-exam'
+                          }`}
+                        >
+                          {p.mode === 'learn' ? 'Latihan' : 'Tryout'}
+                        </span>
+                        <button
+                          type="button"
+                          className={`adm-mod-status-toggle ${
+                            p.published ? 'is-published' : 'is-draft'
+                          }`}
+                          disabled={busy}
+                          onClick={() => toggleModulePublished(p)}
+                          title="Klik untuk ubah status Terbit / Draft"
+                        >
+                          <span className="adm-mod-status-dot" aria-hidden="true" />
+                          {p.published ? 'Terbit' : 'Draft'}
+                        </button>
+                      </div>
+
+                      <div className="adm-mod-card-body">
+                        <h3>{p.title}</h3>
+                        <span className="adm-mod-slug">{p.id}</span>
+                        <div className="adm-mod-meta tabular-num">
+                          <span>{codesCount} soal</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{minutes} menit</span>
+                          {p.official_format && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="adm-mod-bkn">CAT BKN</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="adm-mod-card-foot">
+                        <button
+                          type="button"
+                          className="btn secondary small adm-mod-edit-btn"
+                          onClick={() => setPkg(p)}
+                        >
+                          Edit Modul
+                        </button>
+                        <button
+                          type="button"
+                          className="adm-mod-copy-btn"
+                          title="Salin ID modul"
+                          aria-label={`Salin ID modul ${p.title}`}
+                          onClick={() => {
+                            try {
+                              void navigator.clipboard?.writeText(String(p.id || ''));
+                            } catch {
+                              // Ignore clipboard restriction
+                            }
+                            setCopiedPkgModuleId(p.id);
+                            window.setTimeout(() => {
+                              if (mountedRef.current) {
+                                setCopiedPkgModuleId(curr =>
+                                  curr === p.id ? null : curr
+                                );
+                              }
+                            }, 1600);
+                          }}
+                        >
+                          {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                          <span>{isCopied ? 'Disalin' : 'ID'}</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {pkg && (
+              <form
+                onSubmit={e => {
+                  e.preventDefault();
+                  task(async () => {
+                    if (isProdMode() && !useRemoteAdminApi) {
+                      throw new Error(
+                        !configured
+                          ? 'Layanan database Admin belum terhubung ke Supabase produksi (Fail-Closed).'
+                          : 'Sesi login berakhir. Silakan masuk kembali.'
+                      );
                     }
+                    const cleanedCodes = pkg.codes
+                      .map(x => x.trim())
+                      .filter(Boolean);
+                    const normalizedPkg = { ...pkg, codes: cleanedCodes };
+                    if (useRemoteAdminApi) {
+                      await api('admin_package', normalizedPkg);
+                      setPackageJson(JSON.stringify(await api('admin_packages')));
+                    } else {
+                      const current = packageJson ? JSON.parse(packageJson) : [];
+                      const exists = current.some((x: any) => x.id === normalizedPkg.id);
+                      const next = exists
+                        ? current.map((x: any) =>
+                            x.id === normalizedPkg.id ? normalizedPkg : x
+                          )
+                        : [...current, normalizedPkg];
+                      setPackageJson(JSON.stringify(next, null, 2));
+                    }
+                    setPkg(null);
+                    setNote(`Modul "${normalizedPkg.title}" berhasil disimpan.`);
+                  });
+                }}
+                className="adm-mod-editor"
+              >
+                <div className="adm-mod-editor-head">
+                  <div>
+                    <h3>{pkg.title ? `Edit Modul: ${pkg.title}` : 'Tambah Modul Baru'}</h3>
+                    <small>Atur metadata, durasi, daftar kode soal, dan status terbit.</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => setPkg(null)}
+                    aria-label="Tutup editor modul"
                   >
-                    <option value="false">Draft</option>
-                    <option value="true">Terbit</option>
-                  </select>
-                </label>
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="form-grid">
+                  <label>
+                    ID Modul (slug)
+                    <input
+                      required
+                      pattern="[a-z0-9_-]+"
+                      placeholder="contoh: skd-cpns-paket-c"
+                      value={pkg.id}
+                      onChange={e => setPkg({ ...pkg, id: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Judul Modul
+                    <input
+                      required
+                      placeholder="contoh: Tryout SKD CPNS Paket C"
+                      value={pkg.title}
+                      onChange={e => setPkg({ ...pkg, title: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <div className="form-grid">
+                  <label>
+                    Mode Pengerjaan
+                    <select
+                      value={pkg.mode}
+                      onChange={e => setPkg({ ...pkg, mode: e.target.value })}
+                    >
+                      <option value="learn">Latihan (langsung dibahas)</option>
+                      <option value="exam">Tryout (dibahas setelah selesai)</option>
+                    </select>
+                  </label>
+                  <label>
+                    Durasi (menit)
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={240}
+                      value={Math.round(pkg.duration / 60)}
+                      onChange={e =>
+                        setPkg({ ...pkg, duration: Number(e.target.value) * 60 })
+                      }
+                    />
+                  </label>
+                </div>
                 <label>
-                  Penilaian
-                  <select
-                    value={String(pkg.official_format)}
+                  Kode Soal (pisahkan dengan koma —{' '}
+                  <strong className="tabular-num">
+                    {pkg.codes.map(x => x.trim()).filter(Boolean).length} kode
+                  </strong>
+                  )
+                  <textarea
+                    required
+                    rows={4}
+                    value={pkg.codes.join(', ')}
                     onChange={e =>
                       setPkg({
                         ...pkg,
-                        official_format: e.target.value === 'true'
+                        codes: e.target.value.split(',').map(x => x.trim())
                       })
                     }
-                  >
-                    <option value="false">
-                      Latihan khusus (tanpa ambang resmi)
-                    </option>
-                    <option value="true">
-                      Format resmi CAT BKN (SKD CPNS 110 soal/100m atau PPPK 145 soal/120m+10m)
-                    </option>
-                  </select>
+                  />
                 </label>
-              </div>
-              <div className="question-actions">
-                <button
-                  className="btn secondary"
-                  type="button"
-                  onClick={() => setPkg(null)}
-                >
-                  Batal
-                </button>
-                <button className="btn" disabled={busy}>
-                  Simpan paket
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
-      )}
+                <div className="form-grid">
+                  <label>
+                    Status Publikasi
+                    <select
+                      value={String(pkg.published)}
+                      onChange={e =>
+                        setPkg({ ...pkg, published: e.target.value === 'true' })
+                      }
+                    >
+                      <option value="false">Draft (disembunyikan)</option>
+                      <option value="true">Terbit (aktif untuk member)</option>
+                    </select>
+                  </label>
+                  <label>
+                    Format Penilaian
+                    <select
+                      value={String(pkg.official_format)}
+                      onChange={e =>
+                        setPkg({
+                          ...pkg,
+                          official_format: e.target.value === 'true'
+                        })
+                      }
+                    >
+                      <option value="false">Latihan khusus (tanpa ambang resmi)</option>
+                      <option value="true">
+                        Format resmi CAT BKN (SKD 110 soal/100m atau PPPK 145 soal)
+                      </option>
+                    </select>
+                  </label>
+                </div>
+                <div className="adm-mod-editor-foot">
+                  <button
+                    className="btn secondary"
+                    type="button"
+                    onClick={() => setPkg(null)}
+                  >
+                    Batal
+                  </button>
+                  <button className="btn" disabled={busy}>
+                    <Save size={15} /> Simpan Modul
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        );
+      })()}
 
       {bulkPasteOpen && (
         <div className="modal-overlay">

@@ -102,6 +102,8 @@ import {
   authenticateLocalUser,
   calculateDiscountPercent,
   finalizeLocalAttempt,
+  CATALOG_SYNC_CHANNEL_NAME,
+  CATALOG_UPDATED_EVENT_NAME,
   formatRupiah,
   getActiveManagedUser,
   getAttemptFlags,
@@ -236,6 +238,43 @@ export default function App() {
   const [page, setPage] = useState<Page>(() =>
     !isProdMode() && getLocalVipRole() === 'admin' ? 'admin' : 'home'
   );
+
+  // Live-sync catalog, QRIS, hero slides & public content across tabs and views
+  useEffect(() => {
+    const syncCatalogFromStorage = () => {
+      setPromo(getPromoConfig());
+      setSalesPackages(getSalesPackages());
+      setPublicContent(getPublicContent());
+      setHeroSlides(getHeroSlides());
+      setTestimonials(getTestimonials());
+    };
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'cat_siap_asn_2027_v1') {
+        syncCatalogFromStorage();
+      }
+    };
+    const handleLocalEvent = () => syncCatalogFromStorage();
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener(CATALOG_UPDATED_EVENT_NAME, handleLocalEvent);
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel(CATALOG_SYNC_CHANNEL_NAME);
+        channel.onmessage = () => syncCatalogFromStorage();
+      }
+    } catch {
+      channel = null;
+    }
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(CATALOG_UPDATED_EVENT_NAME, handleLocalEvent);
+      try {
+        channel?.close();
+      } catch {
+        // Ignore already-closed channel
+      }
+    };
+  }, []);
   const [packages, setPackages] = useState<Package[]>([]);
   const [history, setHistory] = useState<Partial<Attempt>[]>(() =>
     isProdMode() ? [] : getLocalHistory()
@@ -1422,6 +1461,9 @@ export default function App() {
       // Ignore in test environments without window.scrollTo
     }
     setPromo(getPromoConfig());
+    setSalesPackages(getSalesPackages());
+    setPublicContent(getPublicContent());
+    setHeroSlides(getHeroSlides());
     setTestimonials(getTestimonials());
     if (p === 'home' || p === 'history') {
       if (profile?.enabled) run(loadDashboard);

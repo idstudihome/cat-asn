@@ -572,37 +572,50 @@ export function migrateState(raw: unknown): LocalCatState {
         qrisImageUrl: saved?.qrisImageUrl || def.qrisImageUrl
       };
     });
-  } else if (Array.isArray(obj.salesPackages) && obj.salesPackages.length >= 6) {
-    const byId = new Map<string, SalesPackage2027>();
+  } else if (Array.isArray(obj.salesPackages) && obj.salesPackages.length > 0) {
+    // Preserve exact Admin order & deletions on current schema version (never resurrect deleted defaults)
+    const seenIds = new Set<string>();
+    const normalized: SalesPackage2027[] = [];
     obj.salesPackages.forEach((sp, idx) => {
+      if (!sp || typeof sp !== 'object') return;
       const mappedId = resolvePackageIdWithLegacy(sp.id);
-      if (!mappedId || byId.has(mappedId)) return;
+      if (!mappedId || seenIds.has(mappedId)) return;
+      seenIds.add(mappedId);
       const fallback =
         DEFAULT_SALES_PACKAGES_2027.find(d => d.id === mappedId) ||
         DEFAULT_SALES_PACKAGES_2027[idx] ||
         DEFAULT_SALES_PACKAGES_2027[0];
-      byId.set(mappedId, {
+      const origPrice =
+        Number.isFinite(Number(sp.originalPrice)) && Number(sp.originalPrice) > 0
+          ? Number(sp.originalPrice)
+          : fallback.originalPrice;
+      const discPrice =
+        Number.isFinite(Number(sp.discountPrice)) && Number(sp.discountPrice) > 0
+          ? Number(sp.discountPrice)
+          : fallback.discountPrice;
+      normalized.push({
         ...fallback,
         ...sp,
         id: mappedId,
         packageCode: sp.packageCode || fallback.packageCode,
+        originalPrice: origPrice,
+        discountPrice: discPrice,
         promoPrice:
           Number.isFinite(Number(sp.promoPrice)) && Number(sp.promoPrice) > 0
             ? Number(sp.promoPrice)
-            : fallback.promoPrice,
-        cardSummary: sp.cardSummary || fallback.cardSummary,
+            : discPrice,
+        cardSummary:
+          typeof sp.cardSummary === 'string' && sp.cardSummary.trim()
+            ? sp.cardSummary
+            : sp.subtitle || fallback.cardSummary,
         folderSubtracks:
           Array.isArray(sp.folderSubtracks) && sp.folderSubtracks.length > 0
             ? sp.folderSubtracks
             : fallback.folderSubtracks,
-        originalPrice:
-          Number.isFinite(Number(sp.originalPrice)) && Number(sp.originalPrice) > 0
-            ? Number(sp.originalPrice)
-            : fallback.originalPrice,
-        discountPrice:
-          Number.isFinite(Number(sp.discountPrice)) && Number(sp.discountPrice) > 0
-            ? Number(sp.discountPrice)
-            : fallback.discountPrice,
+        qrisImageUrl:
+          typeof sp.qrisImageUrl === 'string'
+            ? sp.qrisImageUrl
+            : fallback.qrisImageUrl,
         examPackageIds:
           Array.isArray(sp.examPackageIds) && sp.examPackageIds.length > 0
             ? sp.examPackageIds
@@ -613,13 +626,10 @@ export function migrateState(raw: unknown): LocalCatState {
             : fallback.features
       });
     });
-    const canonicalOrdered = DEFAULT_SALES_PACKAGES_2027.map(
-      def => byId.get(def.id) || structuredClone(def)
-    );
-    const customExtras = Array.from(byId.entries())
-      .filter(([id]) => !DEFAULT_SALES_PACKAGES_2027.some(def => def.id === id))
-      .map(([, val]) => val);
-    salesPackages = [...canonicalOrdered, ...customExtras];
+    salesPackages =
+      normalized.length > 0
+        ? normalized
+        : structuredClone(DEFAULT_SALES_PACKAGES_2027);
   } else {
     salesPackages = structuredClone(DEFAULT_SALES_PACKAGES_2027);
   }
@@ -882,11 +892,49 @@ export function loadLocalCatState(): LocalCatState {
   }
 }
 
-export function saveLocalCatState(state: LocalCatState): void {
+export const CATALOG_SYNC_CHANNEL_NAME = 'cat_siap_asn_catalog_sync';
+export const CATALOG_UPDATED_EVENT_NAME = 'cat-catalog-updated';
+
+let lastLocalSaveError: string | null = null;
+
+export function getLastLocalSaveError(): string | null {
+  return lastLocalSaveError;
+}
+
+export function emitCatalogUpdated(
+  scope: 'all' | 'promo' | 'salesPackages' | 'publicContent' | 'heroSlides' | 'testimonials' = 'all'
+): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(CATALOG_UPDATED_EVENT_NAME, { detail: { scope, at: Date.now() } })
+      );
+    }
+  } catch {
+    // Ignore in restricted environments
+  }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(CATALOG_SYNC_CHANNEL_NAME);
+      ch.postMessage({ scope, at: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // Ignore if BroadcastChannel is unavailable
+  }
+}
+
+export function saveLocalCatState(state: LocalCatState): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Graceful fallback if storage quota is full or blocked in private browsing
+    lastLocalSaveError = null;
+    return true;
+  } catch (err) {
+    lastLocalSaveError =
+      err instanceof Error && /quota/i.test(err.name + ' ' + err.message)
+        ? 'Memori browser penuh. Gunakan gambar QRIS lebih kecil (atau URL gambar) lalu simpan ulang.'
+        : 'Gagal menyimpan perubahan ke penyimpanan browser.';
+    return false;
   }
 }
 
@@ -916,7 +964,9 @@ export function savePromoConfig(patch: Partial<PromoConfig2027>): PromoConfig202
     discountPrice: Math.max(1000, Math.round(Number(merged.discountPrice) || 149000)),
     quotaRemaining: Math.max(1, Math.min(999, Math.round(Number(merged.quotaRemaining) || 9)))
   };
-  saveLocalCatState(state);
+  if (saveLocalCatState(state)) {
+    emitCatalogUpdated('promo');
+  }
   return state.promoConfig;
 }
 
@@ -926,11 +976,20 @@ export function getSalesPackages(): SalesPackage2027[] {
 
 export function saveSalesPackages(packages: SalesPackage2027[]): SalesPackage2027[] {
   const state = loadLocalCatState();
-  state.salesPackages = packages.map(p => ({
-    ...p,
-    originalPrice: Math.max(1000, Math.round(Number(p.originalPrice) || 499000)),
-    discountPrice: Math.max(1000, Math.round(Number(p.discountPrice) || 149000))
-  }));
+  state.salesPackages = packages.map(p => {
+    const orig = Math.max(1000, Math.round(Number(p.originalPrice) || 499000));
+    const disc = Math.max(1000, Math.round(Number(p.discountPrice) || 149000));
+    return {
+      ...p,
+      originalPrice: orig,
+      discountPrice: disc,
+      promoPrice: disc,
+      cardSummary:
+        typeof p.cardSummary === 'string' && p.cardSummary.trim()
+          ? p.cardSummary.trim()
+          : (p.subtitle || '').trim()
+    };
+  });
   if (state.salesPackages[0]) {
     state.promoConfig = {
       ...state.promoConfig,
@@ -938,7 +997,9 @@ export function saveSalesPackages(packages: SalesPackage2027[]): SalesPackage202
       discountPrice: state.salesPackages[0].discountPrice
     };
   }
-  saveLocalCatState(state);
+  if (saveLocalCatState(state)) {
+    emitCatalogUpdated('salesPackages');
+  }
   return state.salesPackages;
 }
 
@@ -951,7 +1012,9 @@ export function savePublicContent(
 ): PublicContent2027 {
   const state = loadLocalCatState();
   state.publicContent = { ...state.publicContent, ...patch };
-  saveLocalCatState(state);
+  if (saveLocalCatState(state)) {
+    emitCatalogUpdated('publicContent');
+  }
   return state.publicContent;
 }
 
@@ -987,7 +1050,9 @@ export function saveHeroSlides(slides: HeroSlideConfig[]): HeroSlideConfig[] {
     .filter((item): item is HeroSlideConfig => Boolean(item));
   state.heroSlides =
     cleaned.length > 0 ? cleaned : structuredClone(DEFAULT_HERO_SLIDES_2027);
-  saveLocalCatState(state);
+  if (saveLocalCatState(state)) {
+    emitCatalogUpdated('heroSlides');
+  }
   return state.heroSlides;
 }
 
@@ -1006,7 +1071,9 @@ export function saveTestimonials(list: Testimonial2027[]): Testimonial2027[] {
     .filter(t => t.name.length > 0 && t.text.length > 0);
   state.testimonials =
     cleaned.length > 0 ? cleaned : structuredClone(DEFAULT_TESTIMONIALS_2027);
-  saveLocalCatState(state);
+  if (saveLocalCatState(state)) {
+    emitCatalogUpdated('testimonials');
+  }
   return state.testimonials;
 }
 

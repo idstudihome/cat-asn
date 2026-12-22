@@ -606,12 +606,13 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     fireEvent.click(screen.getByRole('button', { name: /^Pembayaran/ }));
     fireEvent.click(screen.getByTestId('whatsapp-confirm-link'));
 
-    // 2. Sesi Admin (dev-only fixture) -> wajib langsung masuk Dashboard Pengelola (tanpa menu Latihan/Tryout peserta)
+    // 2. Sesi Admin (dev-only fixture) -> wajib langsung masuk panel Admin (tanpa menu Latihan/Tryout peserta)
     cleanup();
     expect(authenticateLocalUser('admin.demo@siapasn.local', 'DEV-ADMIN-2027')).toBeTruthy();
     render(<App />);
 
-    expect(await screen.findByText(/Dashboard Pengelola/i)).toBeTruthy();
+    expect(await screen.findByTestId('admin-contextual-subnav')).toBeTruthy();
+    expect(screen.queryByText(/Dashboard Pengelola/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Tryout$/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Latihan$/ })).toBeNull();
 
