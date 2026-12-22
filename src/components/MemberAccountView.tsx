@@ -2,20 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
-  Check,
   CheckCircle2,
   Clock3,
-  Copy,
   ExternalLink,
-  Eye,
-  EyeOff,
   History,
   LogOut,
   MessageCircle,
   Save,
   Settings,
   Shield,
-  Sliders,
   UserCheck
 } from 'lucide-react';
 import {
@@ -26,6 +21,7 @@ import { isPppkTrack } from '../engine/bknCompliance2027';
 import { loadPracticeProgress } from './MemberLatihanView';
 import PWAInstallButton from './PWAInstallButton';
 import MemberLiveChatbox from './MemberLiveChatbox';
+import MemberPackageCatalog from './MemberPackageCatalog';
 import { getDeviceLabel, type ServerProfile } from '../api';
 import type { ExamTextScale } from './SscasnExamView';
 import type {
@@ -53,6 +49,10 @@ export interface MemberAccountViewProps {
   onGoSimulasi: () => void;
   onGoAdmin: () => void;
   onLogout: () => void;
+  salesPackages?: SalesPackage2027[];
+  verifiedPackageIds?: string[];
+  pendingPackageIds?: string[];
+  onOrderPackage?: (pkgId: string) => void;
 }
 
 const formatDateId = (iso?: string): string => {
@@ -103,23 +103,23 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
   onGoLatihan,
   onGoSimulasi,
   onGoAdmin,
-  onLogout
+  onLogout,
+  salesPackages = [],
+  verifiedPackageIds = [],
+  pendingPackageIds = [],
+  onOrderPackage
 }) => {
-  const [showCode, setShowCode] = useState(false);
-  const [copiedCode, setCopiedCode] = useState(false);
   const [profileForm, setProfileForm] =
     useState<ParticipantProfile2027>(participant);
   const [profileSaved, setProfileSaved] = useState(false);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const mountedRef = useRef(true);
-  const copyTimerRef = useRef<number | null>(null);
   const saveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     };
   }, []);
@@ -171,11 +171,6 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
     activeUser?.name || participant.fullName || 'Peserta Siap ASN';
   const displayEmail = activeUser?.email || sessionEmail || '—';
   const displayWhatsapp = activeUser?.whatsapp || '—';
-  const displayCode = activeUser?.loginCode || '';
-
-  const maskedCode = displayCode
-    ? `${displayCode.slice(0, 2)}••••${displayCode.slice(-2)}`
-    : 'Terverifikasi';
 
   const whatsappHelpUrl = useMemo(() => {
     const phone = sanitizeWhatsappDigits(whatsappAdmin);
@@ -184,21 +179,6 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
     );
     return `https://wa.me/${phone}?text=${text}`;
   }, [whatsappAdmin, displayName, displayEmail, meta.packageTitle]);
-
-  const handleCopyCode = async () => {
-    if (!displayCode || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(displayCode);
-      if (!mountedRef.current) return;
-      setCopiedCode(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        if (mountedRef.current) setCopiedCode(false);
-      }, 2000);
-    } catch {
-      // Clipboard unavailable in restricted contexts
-    }
-  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -239,6 +219,35 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
 
         <div className="member-account-top-actions">
           <PWAInstallButton />
+
+          <div
+            className="member-header-text-prefs"
+            data-testid="account-header-text-prefs"
+            role="group"
+            aria-label="Preferensi Membaca Soal"
+          >
+            <span className="member-header-text-label">Ukuran Teks</span>
+            <div className="member-scale-group member-scale-group-compact">
+              {(
+                [
+                  { id: 'normal', label: 'A-' },
+                  { id: 'comfort', label: 'Normal' },
+                  { id: 'large', label: 'A+' }
+                ] as const
+              ).map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`member-scale-btn${examTextScale === item.id ? ' is-active' : ''}`}
+                  onClick={() => onChangeExamTextScale(item.id)}
+                  aria-pressed={examTextScale === item.id}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <a
             href={whatsappHelpUrl}
             target="_blank"
@@ -378,32 +387,6 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
                 </dd>
               </div>
             )}
-            {displayCode && (
-              <div>
-                <dt>Kode Masuk Pribadi</dt>
-                <dd className="member-code-cell">
-                  <code className="member-code-value tabular-nums">
-                    {showCode ? displayCode : maskedCode}
-                  </code>
-                  <button
-                    type="button"
-                    className="member-icon-mini-btn"
-                    onClick={() => setShowCode(v => !v)}
-                    aria-label={showCode ? 'Sembunyikan kode masuk' : 'Tampilkan kode masuk'}
-                  >
-                    {showCode ? <EyeOff size={14} /> : <Eye size={14} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="member-icon-mini-btn"
-                    onClick={handleCopyCode}
-                    aria-label="Salin kode masuk"
-                  >
-                    {copiedCode ? <Check size={14} /> : <Copy size={14} />}
-                  </button>
-                </dd>
-              </div>
-            )}
             <div>
               <dt>Formasi / Instansi</dt>
               <dd>
@@ -490,47 +473,8 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
           )}
         </article>
 
-        {/* Preferensi Tampilan */}
+        {/* Ngobrol bareng Admin — kanvas fix rapi setengah layar kanan */}
         <div className="member-account-right-stack">
-          <article className="member-card member-prefs-card">
-            <div className="member-card-header">
-              <div className="member-card-title-row">
-                <Sliders size={16} aria-hidden="true" />
-                <h3>Preferensi Membaca Soal</h3>
-              </div>
-            </div>
-            <div className="member-prefs-row">
-              <div>
-                <strong>Ukuran Teks Default</strong>
-                <p>Diterapkan di sesi Latihan dan Tryout CAT.</p>
-              </div>
-              <div
-                className="member-scale-group"
-                role="group"
-                aria-label="Pilih ukuran teks default"
-              >
-                {(
-                  [
-                    { id: 'normal', label: 'A-' },
-                    { id: 'comfort', label: 'Normal' },
-                    { id: 'large', label: 'A+' }
-                  ] as const
-                ).map(item => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`member-scale-btn${examTextScale === item.id ? ' is-active' : ''}`}
-                    onClick={() => onChangeExamTextScale(item.id)}
-                    aria-pressed={examTextScale === item.id}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </article>
-
-          {/* Ngobrol bareng Admin — kanvas fix setengah layar tepat di bawah Preferensi Membaca Soal */}
           {displayEmail && displayEmail !== '—' && (
             <MemberLiveChatbox
               memberEmail={displayEmail}
@@ -696,6 +640,23 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
           </div>
         )}
       </article>
+
+      {/* Katalog Produk Minimalis di atas footer */}
+      {salesPackages.length > 0 && onOrderPackage && (
+        <MemberPackageCatalog
+          packages={salesPackages}
+          verifiedPackageIds={
+            verifiedPackageIds.length > 0
+              ? verifiedPackageIds
+              : orderedPackage?.id
+                ? [orderedPackage.id]
+                : []
+          }
+          pendingPackageIds={pendingPackageIds}
+          onOrderPackage={onOrderPackage}
+          onOpenActivePackage={() => onGoSimulasi()}
+        />
+      )}
 
       {/* Catatan Keamanan Akun */}
       <footer className="member-account-security-note">

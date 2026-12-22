@@ -41,10 +41,10 @@ import type {
   Question
 } from '../types';
 import { FiguralDiagram, FiguralTileSvg } from './FiguralDiagram';
-import TryoutCountdownStrip, {
+import QuestionCountdownBar, {
   getTimerTier,
   resolveTryoutTotalDurationSeconds
-} from './TryoutCountdownStrip';
+} from './QuestionCountdownBar';
 
 export type ExamTextScale = 'normal' | 'comfort' | 'large';
 
@@ -271,7 +271,7 @@ type ExamProps = {
   onPick: (opt: string) => void;
   onNavigate: (nextIndex: number) => void;
   onToggleFlag: (code: string) => void;
-  onSave: () => void;
+  onSave: (options?: { openConfirmAfterSave?: boolean }) => void | Promise<void>;
   onConfirmFinish: () => void;
   onTakeover?: () => void;
 };
@@ -471,41 +471,51 @@ export function SscasnExamView({
   const formattedClock = clockHMS(seconds).replace(/:/g, ' : ');
   const isFlaggedCurrent = Boolean(flags[q.code]);
 
+  const isLastInBlock = index >= blockEnd;
+
   const handlePrimaryClick = () => {
     if (attempt.mode === 'learn' && saved) {
-      if (index < blockEnd) {
+      if (!isLastInBlock) {
         onNavigate(index + 1);
       } else {
         onConfirmFinish();
       }
       return;
     }
-    if (canSubmitAnswer) {
-      onSave();
+    if (attempt.mode === 'exam' && isLastInBlock && saved && !dirty) {
+      onConfirmFinish();
       return;
     }
-    if (index < blockEnd && !picked) {
+    if (canSubmitAnswer) {
+      onSave(
+        attempt.mode === 'exam' && isLastInBlock
+          ? { openConfirmAfterSave: true }
+          : undefined
+      );
+      return;
+    }
+    if (!isLastInBlock && !picked) {
       onNavigate(index + 1);
       return;
     }
-    if (index >= blockEnd) {
+    if (isLastInBlock) {
       onConfirmFinish();
     }
   };
 
   const primaryLabel =
     attempt.mode === 'learn' && saved
-      ? index < blockEnd
+      ? !isLastInBlock
         ? 'Selanjutnya'
         : hasNextBlock
           ? 'Lanjut Blok 2'
           : 'Selesai'
       : attempt.mode === 'learn'
         ? 'Periksa Jawaban'
-        : index === blockEnd
+        : isLastInBlock
           ? hasNextBlock
             ? 'Simpan & Lanjut Blok 2'
-            : 'Simpan & Selesai'
+            : 'Simpan & Kumpulkan'
           : 'Simpan & Lanjutkan';
 
   const renderGridButtons = (
@@ -600,17 +610,8 @@ export function SscasnExamView({
         </div>
       </header>
 
-      {/* B. CENTERED WORKSPACE: COUNTDOWN + PACING + QUESTION CARD + DAFTAR SOAL */}
+      {/* B. CENTERED WORKSPACE: QUESTION CARD + DAFTAR SOAL */}
       <main className="clean-cat-main">
-        <TryoutCountdownStrip
-          attemptId={attempt.id}
-          questions={blockQuestionsWithIndex.map(e => e.item)}
-          currentCategory={q.subTrack || q.category}
-          secondsRemaining={seconds}
-          totalDurationSeconds={totalDurationSeconds}
-          mode={attempt.mode}
-        />
-
         <section className="clean-question-card" aria-label="Panel soal ujian">
           <h2 className="clean-subtest-heading">{currentSubtestMeta.title}</h2>
 
@@ -622,6 +623,22 @@ export function SscasnExamView({
               <span className="clean-flagged-tag">Ragu-ragu</span>
             )}
           </div>
+
+          <QuestionCountdownBar
+            questionKey={`${attempt.id}:${index}:${q.code}`}
+            category={q.subTrack || q.category}
+            paused={Boolean(saved && attempt.mode === 'learn')}
+            fallbackSeconds={Math.max(
+              30,
+              Math.min(
+                120,
+                Math.round(
+                  totalDurationSeconds /
+                    Math.max(1, blockQuestionsWithIndex.length)
+                )
+              )
+            )}
+          />
 
           <SscasnQuestionBody
             q={q}
@@ -638,7 +655,7 @@ export function SscasnExamView({
 
           {dirty && !busy && (
             <p className="clean-save-hint" aria-live="polite">
-              Pilihan belum tersimpan. Tekan &ldquo;Simpan &amp; Lanjutkan&rdquo;.
+              Pilihan belum tersimpan. Tekan &ldquo;{primaryLabel}&rdquo;.
             </p>
           )}
 

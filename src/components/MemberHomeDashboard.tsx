@@ -19,6 +19,7 @@ import {
   normalizeWhatsappPhone
 } from '../engine/localCatStorage';
 import PendingApprovalCard from './PendingApprovalCard';
+import MemberPackageCatalog from './MemberPackageCatalog';
 import type { Attempt, SalesPackage2027 } from '../types';
 
 export interface MemberHomePackageItem {
@@ -54,6 +55,8 @@ export interface MemberHomeDashboardProps {
   onStartModule: (pkgId: string) => void;
   onOpenHistory: () => void;
   onOrderPackage: () => void;
+  allSalesPackages?: SalesPackage2027[];
+  onOrderPackageById?: (pkgId: string) => void;
 }
 
 interface SubtestScoreCard {
@@ -86,7 +89,9 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
   onTryDemo,
   onStartModule,
   onOpenHistory,
-  onOrderPackage
+  onOrderPackage,
+  allSalesPackages = [],
+  onOrderPackageById
 }) => {
   const firstName =
     (participantName || 'Peserta').trim().split(/\s+/)[0] || 'Peserta';
@@ -644,6 +649,22 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
             ))}
           </div>
         </section>
+      )}
+
+      {/* 5. KATALOG PAKET MINIMALIS DI ATAS FOOTER */}
+      {allSalesPackages.length > 0 && (
+        <MemberPackageCatalog
+          packages={allSalesPackages}
+          verifiedPackageIds={verifiedSalesPackages.map(sp => sp.id)}
+          pendingPackageIds={lockedOrders
+            .filter(o => o.status === 'pending')
+            .map(o => o.package_id)}
+          onOrderPackage={pkgId => {
+            if (onOrderPackageById) onOrderPackageById(pkgId);
+            else onOrderPackage();
+          }}
+          onOpenActivePackage={() => onGoTryout()}
+        />
       )}
     </div>
   );

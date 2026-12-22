@@ -23,14 +23,12 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
     className={className}
   >
     <rect
-      x="6"
-      y="6"
-      width="244"
-      height="244"
-      rx="50"
+      x="0"
+      y="0"
+      width="256"
+      height="256"
+      rx="56"
       fill="#0F294A"
-      stroke="#FFFFFF"
-      strokeWidth="12"
     />
     <path
       d="M172.53 82.50A68 68 0 1 0 172.53 173.50L145.78 149.41A32 32 0 1 1 145.78 106.59Z"

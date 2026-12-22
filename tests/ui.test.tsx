@@ -3,7 +3,7 @@ import { afterEach, describe, it, expect } from 'vitest';
 import React from 'react';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import App from '../src/App';
-import { authenticateLocalUser } from '../src/engine/localCatStorage';
+import { authenticateLocalUser, getOrders } from '../src/engine/localCatStorage';
 
 afterEach(() => {
   cleanup();
@@ -465,21 +465,20 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(authenticateLocalUser('admin.demo@siapasn.local', 'DEV-ADMIN-2027')).toBeTruthy();
     render(<App />);
 
-    // Tunggu lazy component Admin selesai dimuat, lalu verifikasi tabel Riwayat Order & Kode Masuk setiap user
+    // Tunggu lazy component Admin selesai dimuat: tombol & kolom Kode sudah dihapus, persetujuan langsung untuk Gmail
     const approveBtns = await screen.findAllByRole('button', { name: /Setujui/ });
     expect(approveBtns.length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId('user-login-code').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^Kode$/i })).toBeNull();
+    expect(screen.queryByTestId('user-login-code')).toBeNull();
 
-    // Klik Setujui pada order teratas -> Kode Masuk 8 angka acak otomatis terbit + tombol WA otomatis ke Customer muncul
+    // Klik Setujui pada order teratas -> banner Akses Gmail Disetujui + tombol WA otomatis ke Customer muncul
     fireEvent.click(approveBtns[0]);
-    const generatedCode = screen.getByTestId('auto-generated-code');
-    expect(generatedCode.textContent).toMatch(/^\d{8}$/);
+    expect(screen.getByTestId('approved-access-badge').textContent).toContain('Login via Google');
 
     const customerWaBtn = screen.getByTestId('send-wa-customer-btn') as HTMLAnchorElement;
     expect(customerWaBtn).toBeTruthy();
     const decodedCustomerWa = decodeURIComponent(customerWaBtn.href);
     expect(decodedCustomerWa).toContain('andi.pratama@peserta.id');
-    expect(decodedCustomerWa).toContain(generatedCode.textContent || '');
 
     // Verifikasi kelola 16 Testimoni di Admin Panel
     const testiTab = screen.getByRole('tab', { name: /Testimoni \(16\)/ });
@@ -622,29 +621,38 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(screen.queryByRole('button', { name: /^Tryout$/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Latihan$/ })).toBeNull();
 
-    // Order realtime Dewi Sartika langsung muncul dan disetujui Admin
+    // Order realtime Dewi Sartika langsung muncul dan disetujui Admin tanpa tombol Kode
     expect(screen.getAllByText('Dewi Sartika').length).toBeGreaterThan(0);
     const approveBtns = await screen.findAllByRole('button', { name: /Setujui/ });
     fireEvent.click(approveBtns[0]);
-    const generatedCode = screen.getByTestId('auto-generated-code').textContent?.trim() || '';
-    expect(generatedCode).toMatch(/^\d{8}$/);
+    expect(screen.getByTestId('approved-access-badge').textContent).toContain('Login via Google');
+    const approvedOrder = getOrders().find(
+      o => o.buyerEmail.toLowerCase() === 'dewi.sartika@peserta.id' && o.status === 'approved'
+    );
+    expect(approvedOrder?.loginCode).toMatch(/^\d{8}$/);
 
     // 3. Keluar dari Dashboard Admin lalu simulasikan sesi Peserta terverifikasi (dev-only fixture)
     const logoutBtn = screen.getAllByRole('button', { name: /Keluar/i })[0];
     fireEvent.click(logoutBtn);
 
     cleanup();
-    expect(authenticateLocalUser('dewi.sartika@peserta.id', generatedCode)).toBeTruthy();
+    expect(
+      authenticateLocalUser('dewi.sartika@peserta.id', approvedOrder?.loginCode || '')
+    ).toBeTruthy();
     render(<App />);
 
-    // 4. Dashboard Pengguna HANYA menampilkan produk yang sudah diorder & diverifikasi Admin (PPPK Teknis & Operasional)
+    // 4. Modul Aktif HANYA menampilkan modul dari produk terverifikasi (PPPK Teknis & Operasional)
     expect(await screen.findByText(/Produk Terverifikasi Admin/i)).toBeTruthy();
-    expect(screen.getAllByText(/PPPK Teknis & Operasional/i).length).toBeGreaterThan(0);
+    const modulesCard = document.querySelector('.mhd-modules-card');
+    expect(modulesCard?.textContent).toContain('Tryout CAT BKN PPPK Teknis & Fungsional');
+    expect(modulesCard?.textContent).not.toContain('Lengkap Guru');
+    expect(modulesCard?.textContent).not.toContain('Lengkap Nakes');
     expect(screen.queryByText(/Dashboard Pengelola/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /Dashboard Admin/i })).toBeNull();
-    // Tidak boleh menampilkan modul paket lain yang tidak dibeli
-    expect(screen.queryByText(/Lengkap Guru/i)).toBeNull();
-    expect(screen.queryByText(/Lengkap Nakes/i)).toBeNull();
+    // Katalog minimalis di atas footer menampilkan paket lain untuk dibeli member
+    const catalog = screen.getByTestId('member-package-catalog');
+    expect(catalog.textContent).toContain('Lengkap Guru');
+    expect(catalog.textContent).toContain('Lengkap Nakes');
   });
 });
 

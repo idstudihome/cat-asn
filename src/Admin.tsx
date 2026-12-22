@@ -8,12 +8,10 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardPaste,
-  Copy,
   CopyPlus,
   Database,
   Download,
   Eye,
-  KeyRound,
   LayoutTemplate,
   Layers,
   Menu,
@@ -81,7 +79,6 @@ import {
 import {
   approveOrder,
   buildCustomerGoogleApprovalWaUrl,
-  buildCustomerWhatsAppApprovalUrl,
   createOrder,
   DEFAULT_HERO_SLIDES_2027,
   DEFAULT_PROMO_CONFIG_2027,
@@ -101,7 +98,6 @@ import {
   getPublicContent,
   getSalesPackages,
   getTestimonials,
-  regenerateUserLoginCode,
   rejectOrder,
   resetUserDeviceQuota,
   saveHeroSlides,
@@ -443,15 +439,12 @@ export default function Admin({
   const [promoForm, setPromoForm] = useState<PromoConfig2027>(() =>
     getPromoConfig()
   );
-  const [lastApprovedCode, setLastApprovedCode] = useState<{
+  const [lastApprovedOrder, setLastApprovedOrder] = useState<{
     buyerName: string;
     buyerEmail: string;
     buyerWhatsapp: string;
     packageTitle: string;
-    loginCode: string;
   } | null>(null);
-  const [copiedCode, setCopiedCode] = useState('');
-  const copiedTimerRef = useRef<number | null>(null);
   const xlsUploadInputRef = useRef<HTMLInputElement | null>(null);
   const mountedRef = useRef(true);
 
@@ -459,9 +452,6 @@ export default function Admin({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (copiedTimerRef.current !== null) {
-        window.clearTimeout(copiedTimerRef.current);
-      }
     };
   }, []);
   const [manualBuyerName, setManualBuyerName] = useState('');
@@ -1153,7 +1143,6 @@ export default function Admin({
       ownedPackageCount: number;
       amount: number | null;
       status: 'pending' | 'approved' | 'rejected' | 'active' | 'disabled' | 'admin';
-      loginCode: string;
     }[] = [];
 
     orders.forEach(ord => {
@@ -1193,8 +1182,7 @@ export default function Admin({
         packageTitle: ord.packageTitle || matchedUser?.packageTitle || '—',
         ownedPackageCount: ownedSet.size,
         amount: ord.amount,
-        status: resolvedStatus,
-        loginCode: ord.loginCode || matchedUser?.loginCode || ''
+        status: resolvedStatus
       });
     });
 
@@ -1217,8 +1205,7 @@ export default function Admin({
         ownedPackageCount: ownedSet.size,
         amount: null,
         status:
-          u.role === 'admin' ? 'admin' : u.enabled ? 'active' : 'disabled',
-        loginCode: u.loginCode || ''
+          u.role === 'admin' ? 'admin' : u.enabled ? 'active' : 'disabled'
       });
     });
 
@@ -1274,8 +1261,7 @@ export default function Admin({
         row.name.toLowerCase().includes(q) ||
         row.email.toLowerCase().includes(q) ||
         row.whatsapp.toLowerCase().includes(q) ||
-        row.packageTitle.toLowerCase().includes(q) ||
-        row.loginCode.toLowerCase().includes(q)
+        row.packageTitle.toLowerCase().includes(q)
       );
     });
   }, [allUnifiedOrderUserRows, orderStatusFilter, orderSearchQuery]);
@@ -1299,25 +1285,6 @@ export default function Admin({
     return new TextDecoder('utf-8').decode(bytes);
   }
 
-  function handleCopyLoginCode(code: string) {
-    try {
-      const p = navigator.clipboard?.writeText(code);
-      if (p && typeof p.catch === 'function') {
-        void p.catch(() => {});
-      }
-    } catch {
-      // Fallback
-    }
-    setCopiedCode(code);
-    if (copiedTimerRef.current !== null) {
-      window.clearTimeout(copiedTimerRef.current);
-    }
-    copiedTimerRef.current = window.setTimeout(() => {
-      if (mountedRef.current) setCopiedCode('');
-      copiedTimerRef.current = null;
-    }, 2500);
-  }
-
   function handleApproveOrder(orderId: string) {
     if (useRemoteAdminApi) {
       void task(async () => {
@@ -1326,17 +1293,14 @@ export default function Admin({
           { order_id: orderId }
         );
         await syncOrdersAndUsers(true);
-        setLastApprovedCode({
+        setLastApprovedOrder({
           buyerName: res.order.buyerName,
           buyerEmail: res.order.buyerEmail,
           buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
-          packageTitle: res.order.packageTitle,
-          loginCode: res.order.loginCode || ''
+          packageTitle: res.order.packageTitle
         });
         setNote(
-          res.order.loginCode
-            ? `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI di server. Kode Masuk: ${res.order.loginCode}`
-            : `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Peserta dapat langsung masuk via tombol Google menggunakan Gmail tersebut.`
+          `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Paket langsung terbuka saat peserta masuk lewat Gmail.`
         );
       });
       return;
@@ -1344,12 +1308,11 @@ export default function Admin({
     const res = approveOrder(orderId);
     setOrders(res.orders);
     setManagedUsers(res.users);
-    setLastApprovedCode({
+    setLastApprovedOrder({
       buyerName: res.order.buyerName,
       buyerEmail: res.order.buyerEmail,
       buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
-      packageTitle: res.order.packageTitle,
-      loginCode: res.order.loginCode
+      packageTitle: res.order.packageTitle
     });
     setNote(
       `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Akses paket telah aktif.`
@@ -1364,7 +1327,7 @@ export default function Admin({
           { order_id: orderId }
         );
         await syncOrdersAndUsers(true);
-        setLastApprovedCode(null);
+        setLastApprovedOrder(null);
         setNote(
           res?.kept_active
             ? `Order #${orderId} DITOLAK. Paket lain yang sudah disetujui tetap aktif untuk peserta ini.`
@@ -1376,7 +1339,7 @@ export default function Admin({
     const res = rejectOrder(orderId);
     setOrders(res.orders);
     setManagedUsers(res.users);
-    setLastApprovedCode(null);
+    setLastApprovedOrder(null);
     setNote(
       res.keptActive
         ? `Order #${orderId} DITOLAK. Paket lain yang sudah disetujui tetap aktif untuk peserta ini.`
@@ -1403,20 +1366,17 @@ export default function Admin({
           }
         );
         await syncOrdersAndUsers(true);
-        setLastApprovedCode({
+        setLastApprovedOrder({
           buyerName: res.order.buyerName,
           buyerEmail: res.order.buyerEmail,
           buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
-          packageTitle: res.order.packageTitle,
-          loginCode: res.order.loginCode || ''
+          packageTitle: res.order.packageTitle
         });
         setManualBuyerName('');
         setManualBuyerEmail('');
         setManualBuyerWhatsapp('');
         setNote(
-          res.order.loginCode
-            ? `Peserta ${res.order.buyerName} ditambahkan & diaktifkan di server dengan Kode Masuk: ${res.order.loginCode}`
-            : `Peserta ${res.order.buyerName} (${res.order.buyerEmail}) ditambahkan & diaktifkan di server. Peserta dapat masuk langsung via tombol Google.`
+          `Peserta ${res.order.buyerName} (${res.order.buyerEmail}) ditambahkan & diaktifkan di server. Paket langsung terbuka saat masuk lewat Gmail.`
         );
       });
       return;
@@ -1432,18 +1392,17 @@ export default function Admin({
     const res = approveOrder(created.id);
     setOrders(res.orders);
     setManagedUsers(res.users);
-    setLastApprovedCode({
+    setLastApprovedOrder({
       buyerName: res.order.buyerName,
       buyerEmail: res.order.buyerEmail,
       buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
-      packageTitle: res.order.packageTitle,
-      loginCode: res.order.loginCode
+      packageTitle: res.order.packageTitle
     });
     setManualBuyerName('');
     setManualBuyerEmail('');
     setManualBuyerWhatsapp('');
     setNote(
-      `Peserta ${res.order.buyerName} ditambahkan & disetujui otomatis dengan Kode Masuk 8 Angka: ${res.order.loginCode}`
+      `Peserta ${res.order.buyerName} (${res.order.buyerEmail}) ditambahkan & paket langsung aktif.`
     );
   }
 
@@ -2302,7 +2261,7 @@ export default function Admin({
             <strong className="admin-kpi-value tabular-num">
               {activeUsersCount} / {managedUsers.length} Akun
             </strong>
-            <small>Kode masuk 8 angka aktif</small>
+            <small>Akses Gmail &amp; paket aktif</small>
           </button>
 
           <button
@@ -2366,7 +2325,7 @@ export default function Admin({
       {/* TAB 1: PENGELOLAAN ORDER BERSIH & RAPI + MANAJEMEN AKUN PENGGUNA (100% FIX PONSEL) */}
       {tab === 'orders' && (
         <div className="admin-orders-users-layout">
-          {lastApprovedCode && (
+          {lastApprovedOrder && (
             <div
               className="admin-generated-code-banner"
               role="status"
@@ -2374,66 +2333,28 @@ export default function Admin({
             >
               <div className="generated-code-info">
                 <span className="eyebrow">
-                  {lastApprovedCode.loginCode ? (
-                    <>
-                      <KeyRound size={14} /> AKUN &amp; KODE MASUK AKTIF
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 size={14} /> AKSES GMAIL DISETUJUI
-                    </>
-                  )}
+                  <CheckCircle2 size={14} /> AKSES GMAIL DISETUJUI
                 </span>
                 <h3>
-                  Akun {lastApprovedCode.buyerName} ({lastApprovedCode.buyerEmail}
+                  Akun {lastApprovedOrder.buyerName} ({lastApprovedOrder.buyerEmail}
                   ) Telah Aktif
                 </h3>
                 <p>
-                  Paket: <b>{lastApprovedCode.packageTitle}</b> · WA:{' '}
-                  <b>{lastApprovedCode.buyerWhatsapp}</b>
+                  Paket: <b>{lastApprovedOrder.packageTitle}</b> · WA:{' '}
+                  <b>{lastApprovedOrder.buyerWhatsapp}</b>
                 </p>
               </div>
               <div className="generated-code-actions-wrap">
-                {lastApprovedCode.loginCode ? (
-                  <div className="generated-code-box">
-                    <code data-testid="auto-generated-code">
-                      {lastApprovedCode.loginCode}
-                    </code>
-                    <button
-                      type="button"
-                      className="btn gold small"
-                      onClick={() =>
-                        handleCopyLoginCode(lastApprovedCode.loginCode)
-                      }
-                    >
-                      <Copy size={14} />{' '}
-                      {copiedCode === lastApprovedCode.loginCode
-                        ? 'Tersalin!'
-                        : 'Salin Kode'}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="generated-code-box">
-                    <span data-testid="auto-generated-code">Login via Google</span>
-                  </div>
-                )}
+                <div className="generated-code-box">
+                  <span data-testid="approved-access-badge">Login via Google</span>
+                </div>
                 <a
-                  href={
-                    lastApprovedCode.loginCode
-                      ? buildCustomerWhatsAppApprovalUrl({
-                          customerName: lastApprovedCode.buyerName,
-                          customerEmail: lastApprovedCode.buyerEmail,
-                          customerWhatsapp: lastApprovedCode.buyerWhatsapp,
-                          packageTitle: lastApprovedCode.packageTitle,
-                          loginCode: lastApprovedCode.loginCode
-                        })
-                      : buildCustomerGoogleApprovalWaUrl({
-                          customerName: lastApprovedCode.buyerName,
-                          customerEmail: lastApprovedCode.buyerEmail,
-                          customerWhatsapp: lastApprovedCode.buyerWhatsapp,
-                          packageTitle: lastApprovedCode.packageTitle
-                        })
-                  }
+                  href={buildCustomerGoogleApprovalWaUrl({
+                    customerName: lastApprovedOrder.buyerName,
+                    customerEmail: lastApprovedOrder.buyerEmail,
+                    customerWhatsapp: lastApprovedOrder.buyerWhatsapp,
+                    packageTitle: lastApprovedOrder.packageTitle
+                  })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn wa-confirm-btn small"
@@ -2456,7 +2377,7 @@ export default function Admin({
                   Order &amp; Akun Member ({unifiedOrderUserRows.length})
                 </h2>
                 <p>
-                  Kelola pesanan masuk, persetujuan kode 8 angka, status akun, dan kuota perangkat dalam satu baris.
+                  Setujui pesanan masuk untuk membuka akses paket member secara langsung lewat akun Gmail mereka.
                 </p>
               </div>
               <button
@@ -2512,7 +2433,7 @@ export default function Admin({
                   ))}
                 </select>
                 <button type="submit" className="btn small">
-                  <Plus size={15} /> Buat Akun &amp; Kode
+                  <Plus size={15} /> Buat Akun &amp; Aktifkan
                 </button>
               </form>
             )}
@@ -2559,7 +2480,7 @@ export default function Admin({
                 <Search size={15} />
                 <input
                   type="search"
-                  placeholder="Cari nama, email, WA, paket, ID, atau kode…"
+                  placeholder="Cari nama, email, WA, paket, atau ID…"
                   aria-label="Cari order dan akun member"
                   value={orderSearchQuery}
                   onChange={e => setOrderSearchQuery(e.target.value)}
@@ -2582,7 +2503,6 @@ export default function Admin({
                       <th>Peserta</th>
                       <th>Paket</th>
                       <th>Status</th>
-                      <th>Kode</th>
                       <th>Kuota</th>
                       <th className="col-actions">Aksi</th>
                     </tr>
@@ -2647,34 +2567,6 @@ export default function Admin({
                             <span className={`pill ${badgeTone}`}>
                               {badgeText}
                             </span>
-                          </td>
-                          <td data-label="Kode">
-                            {row.loginCode ? (
-                              <div className="code-badge-inline">
-                                <code
-                                  className="tabular-num"
-                                  data-testid={u ? 'user-login-code' : `order-code-${ord?.id}`}
-                                >
-                                  {row.loginCode}
-                                </code>
-                                <button
-                                  type="button"
-                                  className="text-button"
-                                  onClick={() => handleCopyLoginCode(row.loginCode)}
-                                >
-                                  {copiedCode === row.loginCode ? 'OK' : 'Salin'}
-                                </button>
-                              </div>
-                            ) : u?.enabled ? (
-                              <span
-                                className="admin-code-placeholder"
-                                data-testid="user-login-code"
-                              >
-                                Google / Gmail
-                              </span>
-                            ) : (
-                              <span className="admin-code-placeholder">—</span>
-                            )}
                           </td>
                           <td data-label="Perangkat">
                             {u ? (
@@ -2750,22 +2642,12 @@ export default function Admin({
                                 row.status === 'active' ||
                                 row.status === 'admin') && (
                                   <a
-                                    href={
-                                      row.loginCode
-                                        ? buildCustomerWhatsAppApprovalUrl({
-                                            customerName: row.name,
-                                            customerEmail: row.email,
-                                            customerWhatsapp: row.whatsapp || '081234567890',
-                                            packageTitle: row.packageTitle,
-                                            loginCode: row.loginCode
-                                          })
-                                        : buildCustomerGoogleApprovalWaUrl({
-                                            customerName: row.name,
-                                            customerEmail: row.email,
-                                            customerWhatsapp: row.whatsapp || '081234567890',
-                                            packageTitle: row.packageTitle
-                                          })
-                                    }
+                                    href={buildCustomerGoogleApprovalWaUrl({
+                                      customerName: row.name,
+                                      customerEmail: row.email,
+                                      customerWhatsapp: row.whatsapp || '081234567890',
+                                      packageTitle: row.packageTitle
+                                    })}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="btn wa-confirm-btn small admin-wa-btn"
@@ -2780,49 +2662,6 @@ export default function Admin({
 
                               {u && u.role !== 'admin' && (
                                 <>
-                                  <button
-                                    type="button"
-                                    className="btn secondary small"
-                                    title="Buat kode masuk 8 angka baru"
-                                    onClick={() => {
-                                      if (useRemoteAdminApi) {
-                                        void task(async () => {
-                                          const res = await api<{ loginCode: string }>(
-                                            'admin_regenerate_code',
-                                            { user_id: u.id }
-                                          );
-                                          await syncOrdersAndUsers(true);
-                                          setLastApprovedCode({
-                                            buyerName: u.name,
-                                            buyerEmail: u.email,
-                                            buyerWhatsapp: u.whatsapp || '081234567890',
-                                            packageTitle: u.packageTitle,
-                                            loginCode: res.loginCode
-                                          });
-                                          setNote(
-                                            `Kode Masuk 8 Angka baru untuk ${u.name}: ${res.loginCode}`
-                                          );
-                                        });
-                                        return;
-                                      }
-                                      const res = regenerateUserLoginCode(u.id);
-                                      setManagedUsers(res.users);
-                                      setOrders(res.orders);
-                                      setLastApprovedCode({
-                                        buyerName: res.user.name,
-                                        buyerEmail: res.user.email,
-                                        buyerWhatsapp: res.user.whatsapp || '081234567890',
-                                        packageTitle: res.user.packageTitle,
-                                        loginCode: res.user.loginCode
-                                      });
-                                      setNote(
-                                        `Kode Masuk 8 Angka baru untuk ${res.user.name}: ${res.user.loginCode}`
-                                      );
-                                    }}
-                                  >
-                                    <RefreshCw size={12} /> Kode
-                                  </button>
-
                                   <button
                                     type="button"
                                     className="btn secondary small"

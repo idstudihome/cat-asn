@@ -1347,36 +1347,6 @@ export function saveManagedUsers(users: ManagedUser2027[]): ManagedUser2027[] {
   return state.managedUsers;
 }
 
-export function regenerateUserLoginCode(userId: string): {
-  user: ManagedUser2027;
-  users: ManagedUser2027[];
-  orders: OrderRecord2027[];
-} {
-  const state = loadLocalCatState();
-  const target = state.managedUsers.find(u => u.id === userId);
-  if (!target) {
-    throw new Error('Data pengguna tidak ditemukan.');
-  }
-  const newCode = generateEightDigitLoginCode();
-
-  const updatedUser: ManagedUser2027 = {
-    ...target,
-    loginCode: newCode,
-    enabled: true
-  };
-  state.managedUsers = state.managedUsers.map(u =>
-    u.id === userId ? updatedUser : u
-  );
-  state.orders = state.orders.map(o =>
-    o.buyerEmail.toLowerCase() === target.email.toLowerCase() &&
-    o.status === 'approved'
-      ? { ...o, loginCode: newCode }
-      : o
-  );
-  saveLocalCatState(state);
-  return { user: updatedUser, users: state.managedUsers, orders: state.orders };
-}
-
 export function resetUserDeviceQuota(userId: string): {
   user: ManagedUser2027;
   users: ManagedUser2027[];

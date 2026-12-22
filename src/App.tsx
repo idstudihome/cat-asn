@@ -84,10 +84,10 @@ import BackToTopButton from './components/BackToTopButton';
 import HomeFaqSection from './components/HomeFaqSection';
 import ExamDetailPrepareView from './components/ExamDetailPrepareView';
 import MemberHomeDashboard from './components/MemberHomeDashboard';
-import TryoutCountdownStrip, {
+import QuestionCountdownBar, {
   formatCountdownCompact,
   getTimerTier
-} from './components/TryoutCountdownStrip';
+} from './components/QuestionCountdownBar';
 import {
   expandVerifiedPackageIdsWithLegacy,
   resolvePackageIdWithLegacy
@@ -1611,8 +1611,9 @@ export default function App() {
     }
   }
 
-  async function save() {
+  async function save(options?: { openConfirmAfterSave?: boolean }) {
     if (!q || !attempt || !picked) return;
+    const shouldOpenConfirm = Boolean(options?.openConfirmAfterSave);
     if (attempt.is_local) {
       try {
         setError('');
@@ -1625,11 +1626,15 @@ export default function App() {
         }
         setData(a);
         if (a.mode === 'exam' && a.status === 'active') {
-          const activeBlock = getActiveExamBlock(a);
-          const maxBlockIdx = activeBlock
-            ? activeBlock.endIndex
-            : a.questions.length - 1;
-          setIndex(Math.min(index + 1, maxBlockIdx));
+          if (shouldOpenConfirm) {
+            setConfirmFinish(true);
+          } else {
+            const activeBlock = getActiveExamBlock(a);
+            const maxBlockIdx = activeBlock
+              ? activeBlock.endIndex
+              : a.questions.length - 1;
+            setIndex(Math.min(index + 1, maxBlockIdx));
+          }
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Terjadi kesalahan.');
@@ -1663,11 +1668,15 @@ export default function App() {
         };
       });
       setSyncStatus('local_saved');
-      const activeBlock = getActiveExamBlock(attempt);
-      const maxBlockIdx = activeBlock
-        ? activeBlock.endIndex
-        : attempt.questions.length - 1;
-      setIndex(Math.min(index + 1, maxBlockIdx));
+      if (shouldOpenConfirm) {
+        setConfirmFinish(true);
+      } else {
+        const activeBlock = getActiveExamBlock(attempt);
+        const maxBlockIdx = activeBlock
+          ? activeBlock.endIndex
+          : attempt.questions.length - 1;
+        setIndex(Math.min(index + 1, maxBlockIdx));
+      }
       return;
     }
     const targetAttemptId = attempt.id;
@@ -1686,11 +1695,15 @@ export default function App() {
         });
         setData(a);
         if (a.mode === 'exam' && a.status === 'active') {
-          const activeBlock = getActiveExamBlock(a);
-          const maxBlockIdx = activeBlock
-            ? activeBlock.endIndex
-            : a.questions.length - 1;
-          setIndex(prev => Math.min(prev + 1, maxBlockIdx));
+          if (shouldOpenConfirm) {
+            setConfirmFinish(true);
+          } else {
+            const activeBlock = getActiveExamBlock(a);
+            const maxBlockIdx = activeBlock
+              ? activeBlock.endIndex
+              : a.questions.length - 1;
+            setIndex(prev => Math.min(prev + 1, maxBlockIdx));
+          }
         }
       });
     });
@@ -2600,6 +2613,8 @@ export default function App() {
                   }}
                   onOpenHistory={() => go(isPendingApproval ? 'home' : 'account')}
                   onOrderPackage={() => openQrisForPackage(salesPackages[0]?.id)}
+                  allSalesPackages={salesPackages}
+                  onOrderPackageById={pkgId => openQrisForPackage(pkgId)}
                 />
               ) : (
                 <>
@@ -2881,16 +2896,6 @@ export default function App() {
                 </div>
               </header>
 
-              {/* Countdown otomatis + balok menyusut untuk Uji Coba */}
-              <TryoutCountdownStrip
-                attemptId={`demo-${demoTrack}-${demoSessionKey}`}
-                questions={activeDemoQuestions}
-                currentCategory={currentDemoQ.subTrack || currentDemoQ.category}
-                secondsRemaining={demoSecondsLeft}
-                totalDurationSeconds={demoTotalSeconds}
-                mode="exam"
-              />
-
               {/* C. KOTAK SKOR DIAGNOSTIK YANG CERDAS & TIDAK MEMAKAN LAYAR */}
               <section
                 className="cat-status-bar demo-status-bar compact-exam-summary-bar"
@@ -3128,6 +3133,13 @@ export default function App() {
                     </div>
                   </div>
 
+                  <QuestionCountdownBar
+                    questionKey={`demo-${demoTrack}-${demoSessionKey}-${demoIndex}-${currentDemoQ.code}`}
+                    category={currentDemoQ.subTrack || currentDemoQ.category}
+                    paused={demoChecked || demoFinished}
+                    fallbackSeconds={50}
+                  />
+
                   <QuestionBody
                     q={currentDemoQ}
                     picked={demoChoice}
@@ -3195,11 +3207,16 @@ export default function App() {
                       className="btn trial-btn-save-next"
                       disabled={!demoChecked && !demoChoice}
                       onClick={() => {
+                        const isLastDemo =
+                          demoIndex >= activeDemoQuestions.length - 1;
                         if (!demoChecked) {
                           checkCurrentDemoAnswer();
+                          if (isLastDemo) {
+                            setDemoConfirmFinish(true);
+                          }
                           return;
                         }
-                        if (demoIndex < activeDemoQuestions.length - 1) {
+                        if (!isLastDemo) {
                           setDemoIndex(demoIndex + 1);
                           setDemoChoice('');
                           setDemoChecked(false);
@@ -3208,7 +3225,11 @@ export default function App() {
                         }
                       }}
                     >
-                      <span>Simpan &amp; Lanjut</span>{' '}
+                      <span>
+                        {demoIndex >= activeDemoQuestions.length - 1
+                          ? 'Simpan & Kumpulkan'
+                          : 'Simpan & Lanjut'}
+                      </span>{' '}
                       <ChevronRight size={17} strokeWidth={2} aria-hidden="true" />
                     </button>
                   </div>
@@ -3627,6 +3648,12 @@ export default function App() {
               onGoSimulasi={() => go('simulasi')}
               onGoAdmin={() => go('admin')}
               onLogout={signOutAll}
+              salesPackages={salesPackages}
+              verifiedPackageIds={verifiedSalesPackages.map(sp => sp.id)}
+              pendingPackageIds={combinedMemberOrders
+                .filter(o => o.status === 'pending')
+                .map(o => o.package_id)}
+              onOrderPackage={pkgId => openQrisForPackage(pkgId)}
             />
           )}
 
