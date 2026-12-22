@@ -97,10 +97,10 @@ export default function PendingApprovalCard({
   const buildOrderWaHref = (ord: ServerUserOrderSummary | null) => {
     const waText = [
       'Halo Admin CAT Siap ASN,',
-      'Saya ingin konfirmasi pembelian & verifikasi akses paket untuk akun Google/Gmail saya:',
+      'Saya ingin konfirmasi pembelian & verifikasi akses paket untuk akun Google saya:',
       `Nama: ${effectiveName || '-'}`,
       `WhatsApp: ${effectiveWa || '-'}`,
-      `Gmail: ${email || '-'}`,
+      `Email: ${email || '-'}`,
       ...(ord
         ? [
             `Paket: ${ord.package_title} (${ord.id})`,
@@ -355,7 +355,7 @@ export default function PendingApprovalCard({
           </div>
         ) : (
           <div className="pending-empty-order-note">
-            Belum ada pesanan di akun Gmail ini. Pilih paket yang kamu mau, lalu
+            Belum ada pesanan di akun Google ini. Pilih paket yang kamu mau, lalu
             konfirmasi ke WA Admin buat aktifkan aksesnya.
           </div>
         )}

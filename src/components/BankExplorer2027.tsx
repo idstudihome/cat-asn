@@ -14,13 +14,16 @@ import {
 } from 'lucide-react';
 import {
   ALL_2027_QUESTIONS,
-  BLUEPRINT_2027
+  BLUEPRINT_2027,
+  getShowcaseQuestionsForProduct
 } from '../data/bank2027';
+import { SIX_SALES_PACKAGES_2027 } from '../engine/packageCatalog';
 import type {
   Package,
   ParticipantProfile2027,
   PromoConfig2027,
-  QuestionCategory
+  Question,
+  SalesPackage2027
 } from '../types';
 import { FiguralDiagram } from './FiguralDiagram';
 
@@ -31,13 +34,72 @@ type ExplorerProps = {
   isPremiumUser: boolean;
   onRequireAccount: (pkg?: Package) => void;
   promo: PromoConfig2027;
+  salesPackages?: SalesPackage2027[];
   onOpenQris: () => void;
   timelinePackages?: Package[];
   activeSalesPackageTitle?: string;
   onSelectStepPackage?: (pkg: Package) => void;
 };
 
-type TrackFilter = 'ALL' | 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
+const SUBTEST_LABELS: Record<string, string> = {
+  TWK: 'TWK (Wawasan Kebangsaan)',
+  TIU: 'TIU (Intelegensi Umum)',
+  TKP: 'TKP (Karakteristik Pribadi)',
+  TEKNIS: 'Kompetensi Teknis / Klinis',
+  MANAJERIAL: 'Manajerial',
+  SOSIOKULTURAL: 'Sosiokultural',
+  WAWANCARA: 'Wawancara CAT',
+  PPPK_KE_ASN: 'Transisi PPPK → PNS',
+  NON_GURU_ASN: 'Teknis & Layanan Operasional'
+};
+
+function getSubtestKey(item: Question): string {
+  return String(item.subTrack || item.category || 'TEKNIS').toUpperCase();
+}
+
+function getSubtestLabel(key: string): string {
+  return SUBTEST_LABELS[key] || key.replace(/_/g, ' ');
+}
+
+function getProductThresholdMeta(pkg: SalesPackage2027 | null): {
+  title: string;
+  rule: string;
+  regulation: string;
+} {
+  if (!pkg) {
+    return {
+      title: 'Ringkasan Ambang Batas & Kelulusan Resmi',
+      rule: 'SKD CPNS: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 (Total ≥ 311) · Kedinasan: TKP ≥ 156 · PPPK: Sistem Peringkat Terbaik (tanpa ambang absolut).',
+      regulation: 'KepmenPANRB No. 321/2024 (CPNS), KepmenPANRB No. 347/348/349 Tahun 2024 (PPPK) & UU No. 20/2023'
+    };
+  }
+  if (pkg.id === 'pkg-06' || pkg.trackType === 'kedinasan') {
+    return {
+      title: `Standar Kelulusan · ${pkg.title}`,
+      rule: 'TWK ≥ 65 (30 soal) · TIU ≥ 80 (35 soal) · TKP ≥ 156 (45 soal) · Total 110 soal / 100 menit.',
+      regulation: pkg.regulationLabel || 'Ketentuan SKD Sekolah Kedinasan KemenPANRB & BKN'
+    };
+  }
+  if (pkg.id === 'pkg-01' || pkg.trackType === 'cpns_teknis') {
+    return {
+      title: `Standar Kelulusan · ${pkg.title}`,
+      rule: 'Umum: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 (Total ≥ 311). Cumlaude/Diaspora: TIU ≥ 85 (Total ≥ 311). Disabilitas/Papua/Daerah Tertinggal: TIU ≥ 60 (Total ≥ 286).',
+      regulation: pkg.regulationLabel || 'KepmenPANRB No. 321/2024 · CAT BKN (110 soal · 100 menit)'
+    };
+  }
+  if (pkg.id === 'pkg-05' || pkg.trackType === 'ukom_nakes') {
+    return {
+      title: `Standar Kelulusan · ${pkg.title}`,
+      rule: 'Exit Exam wajib STR: 180 vignette klinis dalam 180 menit (target 1 soal/menit). Nilai batas lulus ditetapkan lewat standar setting nasional.',
+      regulation: pkg.regulationLabel || 'UU No. 17/2023 tentang Kesehatan · Uji Kompetensi Nasional Nakes'
+    };
+  }
+  return {
+    title: `Standar Kelulusan · ${pkg.title}`,
+    rule: 'Tidak memakai ambang batas absolut — kelulusan ditentukan peringkat terbaik (ranking) per formasi dari total akumulasi Teknis + Manajerial + Sosiokultural + Wawancara (145 soal · maks 670 poin).',
+    regulation: pkg.regulationLabel || 'KepmenPANRB No. 347/348/349 Tahun 2024 · PermenPANRB No. 38/2017'
+  };
+}
 
 function getLockedCuriosityCopy(item: {
   examTrack?: string;
@@ -66,26 +128,71 @@ function getLockedCuriosityCopy(item: {
 
 export default function BankExplorer2027({
   isPremiumUser,
+  salesPackages,
   onOpenQris
 }: ExplorerProps) {
   const [activeTab, setActiveTab] = useState<'database' | 'blueprint'>(
     'database'
   );
-  const [trackFilter, setTrackFilter] = useState<TrackFilter>('ALL');
-  const [subFilter, setSubFilter] = useState<'ALL' | QuestionCategory>('ALL');
+  const [trackFilter, setTrackFilter] = useState<string>('ALL');
+  const [subFilter, setSubFilter] = useState<string>('ALL');
   const [query, setQuery] = useState('');
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const productOptions = useMemo<SalesPackage2027[]>(() => {
+    return Array.isArray(salesPackages) && salesPackages.length > 0
+      ? salesPackages
+      : SIX_SALES_PACKAGES_2027;
+  }, [salesPackages]);
+
+  const selectedProduct = useMemo<SalesPackage2027 | null>(() => {
+    if (trackFilter === 'ALL') return null;
+    return productOptions.find(sp => sp.id === trackFilter) || null;
+  }, [trackFilter, productOptions]);
+
+  useEffect(() => {
+    if (trackFilter !== 'ALL' && !productOptions.some(sp => sp.id === trackFilter)) {
+      setTrackFilter('ALL');
+      setSubFilter('ALL');
+    }
+  }, [trackFilter, productOptions]);
+
+  const baseQuestionPool = useMemo<Question[]>(() => {
+    if (!selectedProduct) {
+      return ALL_2027_QUESTIONS;
+    }
+    return getShowcaseQuestionsForProduct({
+      id: selectedProduct.id,
+      trackType: selectedProduct.trackType,
+      bankTrackId: selectedProduct.bankTrackId
+    });
+  }, [selectedProduct]);
+
+  const availableSubtests = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const q of baseQuestionPool) {
+      const key = getSubtestKey(q);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([key, count]) => ({
+      key,
+      label: getSubtestLabel(key),
+      count
+    }));
+  }, [baseQuestionPool]);
+
+  const productThresholdMeta = useMemo(
+    () => getProductThresholdMeta(selectedProduct),
+    [selectedProduct]
+  );
 
   const hasActiveFilter =
     trackFilter !== 'ALL' || subFilter !== 'ALL' || query.trim().length > 0;
 
   const filteredQuestions = useMemo(() => {
     const qLower = query.trim().toLowerCase();
-    return ALL_2027_QUESTIONS.filter(item => {
-      if (trackFilter !== 'ALL' && (item.examTrack || 'CPNS') !== trackFilter) {
-        return false;
-      }
-      const sub = item.subTrack || item.category;
+    return baseQuestionPool.filter(item => {
+      const sub = getSubtestKey(item);
       if (subFilter !== 'ALL' && sub !== subFilter) {
         return false;
       }
@@ -98,7 +205,7 @@ export default function BankExplorer2027({
         (item.explanation || '').toLowerCase().includes(qLower)
       );
     });
-  }, [trackFilter, subFilter, query]);
+  }, [baseQuestionPool, subFilter, query]);
 
   // Safe SEO & GEO structured data (public metadata only — never exposes locked VIP stems or answer keys)
   const seoIndexPayload = useMemo(() => {
@@ -358,31 +465,20 @@ export default function BankExplorer2027({
                     className="smart-filter-select"
                     value={trackFilter}
                     onChange={e => {
-                      setTrackFilter(e.target.value as TrackFilter);
+                      setTrackFilter(e.target.value);
                       setSubFilter('ALL');
                     }}
                   >
                     <option value="ALL">
-                      {isPremiumUser ? 'Semua Jalur (150)' : 'Semua Jalur 2027'}
-                    </option>
-                    <option value="CPNS">
-                      {isPremiumUser ? 'SKD CPNS (110)' : 'SKD CPNS'}
-                    </option>
-                    <option value="PPPK_KE_ASN">
                       {isPremiumUser
-                        ? 'Alih Status PPPK ke PNS (7)'
-                        : 'Alih Status PPPK ke PNS'}
+                        ? `Semua Jalur (${ALL_2027_QUESTIONS.length})`
+                        : 'Semua Jalur & Produk'}
                     </option>
-                    <option value="NON_GURU_ASN">
-                      {isPremiumUser
-                        ? 'Non-Guru ke ASN / Teknis-Operasional (8)'
-                        : 'Non-Guru ke ASN / Teknis-Operasional'}
-                    </option>
-                    <option value="PPPK">
-                      {isPremiumUser
-                        ? 'Kompetensi PPPK (25)'
-                        : 'Kompetensi PPPK'}
-                    </option>
+                    {productOptions.map(sp => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.title}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
@@ -392,20 +488,18 @@ export default function BankExplorer2027({
                     aria-label="Filter Subtes"
                     className="smart-filter-select"
                     value={subFilter}
-                    onChange={e =>
-                      setSubFilter(e.target.value as 'ALL' | QuestionCategory)
-                    }
+                    onChange={e => setSubFilter(e.target.value)}
                   >
-                    <option value="ALL">Semua Subtes</option>
-                    <option value="TWK">TWK</option>
-                    <option value="TIU">TIU</option>
-                    <option value="TKP">TKP</option>
-                    <option value="PPPK_KE_ASN">Transisi PPPK→PNS</option>
-                    <option value="NON_GURU_ASN">Non-Guru→ASN</option>
-                    <option value="TEKNIS">PPPK Teknis</option>
-                    <option value="MANAJERIAL">PPPK Manajerial</option>
-                    <option value="SOSIOKULTURAL">PPPK Sosiokultural</option>
-                    <option value="WAWANCARA">PPPK Wawancara</option>
+                    <option value="ALL">
+                      {isPremiumUser
+                        ? `Semua Subtes (${baseQuestionPool.length})`
+                        : 'Semua Subtes'}
+                    </option>
+                    {availableSubtests.map(sub => (
+                      <option key={sub.key} value={sub.key}>
+                        {isPremiumUser ? `${sub.label} (${sub.count})` : sub.label}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
@@ -426,6 +520,30 @@ export default function BankExplorer2027({
                 )}
               </div>
             </div>
+          </div>
+
+          <div
+            className="modul-threshold-banner"
+            data-testid="modul-threshold-banner"
+            style={{
+              margin: '12px 0 14px',
+              padding: '12px 16px',
+              borderRadius: 14,
+              border: '1px solid #dbe4f0',
+              background: '#f8fafc',
+              display: 'grid',
+              gap: 4
+            }}
+          >
+            <strong style={{ fontSize: 13.5, color: '#0f172a' }}>
+              {productThresholdMeta.title}
+            </strong>
+            <span style={{ fontSize: 13, color: '#334155', lineHeight: 1.5 }}>
+              {productThresholdMeta.rule}
+            </span>
+            <small style={{ fontSize: 11.5, color: '#64748b' }}>
+              Acuan regulasi: {productThresholdMeta.regulation}
+            </small>
           </div>
 
           <div className="review-list explorer-question-list">
@@ -616,7 +734,11 @@ export default function BankExplorer2027({
                 <div className="package-top">
                   <span className="pill dark">{bp.track}</span>
                   <span className="pill tabular-num">
-                    Ambang {bp.passingGrade} / {bp.maxScore}
+                    {bp.id === 'ukom-nakes-cbt'
+                      ? 'Exit Exam STR'
+                      : bp.passingGrade > 0
+                        ? `Ambang ${bp.passingGrade} / ${bp.maxScore}`
+                        : `Peringkat Terbaik · Maks ${bp.maxScore}`}
                   </span>
                 </div>
                 <h3>{bp.title}</h3>

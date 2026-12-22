@@ -5,11 +5,17 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import {
   CATALOG_UPDATED_EVENT_NAME,
   DEFAULT_SALES_PACKAGES_2027,
+  DEFAULT_PARTICIPANT_2027,
+  DEFAULT_PROMO_CONFIG_2027,
+  buildAdminConfirmPackageWaUrl,
+  buildCustomerGoogleApprovalWaUrl,
   getPromoConfig,
   getSalesPackages,
   saveSalesPackages,
   authenticateLocalUser
 } from '../src/engine/localCatStorage';
+import { sanitizePublicCatalogPayload } from '../src/engine/publicCatalogSync';
+import BankExplorer2027 from '../src/components/BankExplorer2027';
 import App from '../src/App';
 
 describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
@@ -91,5 +97,91 @@ describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
       fireEvent.click(toggleBtn);
       expect(toggleBtn.textContent?.trim()).not.toBe(before);
     }
+  });
+
+  it('sanitizes public catalog payloads safely and preserves title, merchantName, NMID, and safe QRIS images', () => {
+    const safeDataUri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const sanitized = sanitizePublicCatalogPayload({
+      salesPackages: [
+        {
+          ...DEFAULT_SALES_PACKAGES_2027[0],
+          title: 'SKD CPNS Spesial 2027',
+          qrisImageUrl: safeDataUri
+        },
+        {
+          ...DEFAULT_SALES_PACKAGES_2027[1],
+          qrisImageUrl: 'javascript:alert(1)'
+        }
+      ],
+      promoConfig: {
+        merchantName: 'CAT ASN Nusantara',
+        nmid: 'ID2027999888777'
+      }
+    });
+    expect(sanitized).toBeTruthy();
+    expect(sanitized?.salesPackages[0].title).toBe('SKD CPNS Spesial 2027');
+    expect(sanitized?.salesPackages[0].qrisImageUrl).toBe(safeDataUri);
+    expect(sanitized?.salesPackages[1].qrisImageUrl).toBe('');
+    expect(sanitized?.promoConfig.merchantName).toBe('CAT ASN Nusantara');
+    expect(sanitized?.promoConfig.nmid).toBe('ID2027999888777');
+  });
+
+  it('updates Public Modul filters dynamically from salesPackages with verified passing grades & ranking rules', () => {
+    const customPackages = DEFAULT_SALES_PACKAGES_2027.map(p =>
+      p.id === 'pkg-02' ? { ...p, title: 'Guru PPPK & SKB Update' } : p
+    );
+    render(
+      <BankExplorer2027
+        participant={DEFAULT_PARTICIPANT_2027}
+        onUpdateParticipant={() => {}}
+        onStartLocalPackage={() => {}}
+        isPremiumUser={false}
+        onRequireAccount={() => {}}
+        promo={DEFAULT_PROMO_CONFIG_2027}
+        salesPackages={customPackages}
+        onOpenQris={() => {}}
+      />
+    );
+
+    const jalurSelect = screen.getByLabelText('Filter Jalur Seleksi') as HTMLSelectElement;
+    expect(jalurSelect.textContent).toContain('Guru PPPK & SKB Update');
+
+    // Switch to Kedinasan -> shows TKP >= 156
+    fireEvent.change(jalurSelect, { target: { value: 'pkg-06' } });
+    expect(screen.getByTestId('modul-threshold-banner').textContent).toContain('TKP ≥ 156');
+
+    // Switch to Guru -> shows ranking system (no absolute passing grade)
+    fireEvent.change(jalurSelect, { target: { value: 'pkg-02' } });
+    expect(screen.getByTestId('modul-threshold-banner').textContent).toMatch(/peringkat terbaik/i);
+
+    // Subtest dropdown updates dynamically for PPPK Guru
+    const subSelect = screen.getByLabelText('Filter Subtes') as HTMLSelectElement;
+    expect(subSelect.textContent).not.toContain('TWK (Wawasan Kebangsaan)');
+
+    // Blueprint tab shows no "Ambang 0 /"
+    fireEvent.click(screen.getByRole('tab', { name: /Ambang Batas & Kisi-Kisi/i }));
+    expect(screen.queryByText(/Ambang 0 \//i)).toBeNull();
+    expect(screen.getAllByText(/Peringkat Terbaik/i).length).toBeGreaterThan(0);
+  });
+
+  it('removes user-facing Gmail wording from WhatsApp confirmation and approval templates', () => {
+    const confirmUrl = decodeURIComponent(
+      buildAdminConfirmPackageWaUrl({
+        packageTitle: 'SKD CPNS 2026/2027',
+        amount: 49000,
+        buyerName: 'Dina',
+        buyerEmail: 'dina@example.com'
+      })
+    );
+    const approveUrl = decodeURIComponent(
+      buildCustomerGoogleApprovalWaUrl({
+        customerName: 'Dina',
+        customerEmail: 'dina@example.com',
+        customerWhatsapp: '081234567890',
+        packageTitle: 'SKD CPNS 2026/2027'
+      })
+    );
+    expect(confirmUrl.toLowerCase()).not.toContain('gmail');
+    expect(approveUrl.toLowerCase()).not.toContain('gmail');
   });
 });

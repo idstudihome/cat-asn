@@ -1,12 +1,13 @@
 import express from 'express';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 import {
   isAllowedCatProxyOrigin as checkAllowedCatProxyOrigin,
   resolveConfiguredCatFunctionUrl as resolveCatFnUrl
 } from './src/engine/catProxyHelpers';
+import { sanitizePublicCatalogPayload } from './src/engine/publicCatalogSync';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -213,6 +214,52 @@ async function createServer() {
         res.status(502).json({ error: 'UPSTREAM_UNREACHABLE' });
       } finally {
         clearTimeout(timer);
+      }
+    }
+  );
+
+  const publicCatalogDir = path.resolve(__dirname, '.data');
+  const publicCatalogPath = path.join(publicCatalogDir, 'public-catalog.json');
+
+  function readStoredPublicCatalog() {
+    try {
+      if (!existsSync(publicCatalogPath)) return null;
+      const raw = readFileSync(publicCatalogPath, 'utf8');
+      const parsed = JSON.parse(raw);
+      return sanitizePublicCatalogPayload(parsed);
+    } catch {
+      return null;
+    }
+  }
+
+  app.get('/api/public-catalog', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const catalog = readStoredPublicCatalog();
+    res.json({ ok: true, catalog });
+  });
+
+  app.post(
+    '/api/public-catalog',
+    express.json({ limit: '2mb' }),
+    (req, res) => {
+      if (!isAllowedCatProxyOrigin(req)) {
+        res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
+        return;
+      }
+      const sanitized = sanitizePublicCatalogPayload(req.body);
+      if (!sanitized) {
+        res.status(422).json({ error: 'INVALID_CATALOG_PAYLOAD' });
+        return;
+      }
+      try {
+        mkdirSync(publicCatalogDir, { recursive: true });
+        const tmpPath = `${publicCatalogPath}.${process.pid}.${Date.now()}.tmp`;
+        writeFileSync(tmpPath, JSON.stringify(sanitized), 'utf8');
+        renameSync(tmpPath, publicCatalogPath);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ ok: true, catalog: sanitized });
+      } catch {
+        res.status(500).json({ error: 'CATALOG_WRITE_FAILED' });
       }
     }
   );

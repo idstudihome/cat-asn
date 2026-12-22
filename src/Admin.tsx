@@ -125,6 +125,10 @@ import {
   type ServerPackageEntitlementRow,
   slugifySalesPackageId
 } from './engine/packageEntitlementsSync';
+import {
+  isSafeCatalogImageUrl,
+  pushRemotePublicCatalog
+} from './engine/publicCatalogSync';
 import type {
   ExamEdition,
   HeroSlideConfig,
@@ -1305,7 +1309,7 @@ export default function Admin({
           packageTitle: res.order.packageTitle
         });
         setNote(
-          `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Paket langsung terbuka saat peserta masuk lewat Gmail.`
+          `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Paket langsung terbuka saat peserta masuk dengan akun Google.`
         );
       });
       return;
@@ -1381,7 +1385,7 @@ export default function Admin({
         setManualBuyerEmail('');
         setManualBuyerWhatsapp('');
         setNote(
-          `Peserta ${res.order.buyerName} (${res.order.buyerEmail}) ditambahkan & diaktifkan di server. Paket langsung terbuka saat masuk lewat Gmail.`
+          `Peserta ${res.order.buyerName} (${res.order.buyerEmail}) ditambahkan & diaktifkan di server. Paket langsung terbuka saat masuk dengan akun Google.`
         );
       });
       return;
@@ -1460,9 +1464,13 @@ export default function Admin({
     setPromoForm(savedPromo);
     onSalesPackagesUpdated?.(savedPkgs);
     onPromoUpdated?.(savedPromo);
+    void pushRemotePublicCatalog({
+      salesPackages: savedPkgs,
+      promoConfig: savedPromo
+    });
     void syncPackageEntitlementsToServer(
       savedPkgs,
-      'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan.'
+      'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan & langsung tayang di publik.'
     );
   }
 
@@ -1513,13 +1521,25 @@ export default function Admin({
       onError(saveErr);
       return;
     }
+    const savedPromo = savePromoConfig(promoForm);
+    const promoErr = getLastLocalSaveError();
+    if (promoErr) {
+      onError(promoErr);
+      return;
+    }
     setSalesPackages(prev =>
       prev.map(item => {
         const updated = savedPkgs.find(s => s.id === item.id);
         return item.id === pkgId && updated ? updated : item;
       })
     );
+    setPromoForm(savedPromo);
     onSalesPackagesUpdated?.(savedPkgs);
+    onPromoUpdated?.(savedPromo);
+    void pushRemotePublicCatalog({
+      salesPackages: savedPkgs,
+      promoConfig: savedPromo
+    });
     setSavedSalesPkgId(pkgId);
     window.setTimeout(() => {
       if (mountedRef.current) {
@@ -1529,7 +1549,7 @@ export default function Admin({
     if (useRemoteAdminApi) {
       void syncPackageEntitlementsToServer(
         savedPkgs,
-        `Paket "${target.title}" sudah disimpan & sinkron.`
+        `Paket "${target.title}" sudah disimpan & sinkron ke publik.`
       );
     } else {
       setNote(`Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan & langsung tayang di publik.`);
@@ -1608,6 +1628,10 @@ export default function Admin({
       originalPrice: 199000,
       discountPrice: 59000
     });
+    void pushRemotePublicCatalog({
+      salesPackages: saved,
+      promoConfig: promoForm
+    });
     void syncPackageEntitlementsToServer(
       saved,
       `Paket "${created.title}" berhasil ditambahkan & langsung dibuka.`
@@ -1629,6 +1653,10 @@ export default function Admin({
     setSalesPackages(saved);
     setExpandedSalesPkgId(cloned.id);
     onSalesPackagesUpdated?.(saved);
+    void pushRemotePublicCatalog({
+      salesPackages: saved,
+      promoConfig: promoForm
+    });
     void syncPackageEntitlementsToServer(
       saved,
       `Paket "${source.title}" berhasil diduplikat. Silakan sesuaikan detailnya.`
@@ -1645,6 +1673,10 @@ export default function Admin({
     const saved = saveSalesPackages(reordered);
     setSalesPackages(saved);
     onSalesPackagesUpdated?.(saved);
+    void pushRemotePublicCatalog({
+      salesPackages: saved,
+      promoConfig: promoForm
+    });
     setNote(`Urutan paket "${moved.title}" diperbarui.`);
   }
 
@@ -1662,6 +1694,10 @@ export default function Admin({
       setExpandedSalesPkgId(null);
     }
     onSalesPackagesUpdated?.(saved);
+    void pushRemotePublicCatalog({
+      salesPackages: saved,
+      promoConfig: promoForm
+    });
     setPendingConfirm(null);
     if (useRemoteAdminApi) {
       try {
@@ -1700,8 +1736,15 @@ export default function Admin({
         onError(saveErr);
         return;
       }
+      const savedPromo = savePromoConfig(promoForm);
       setSalesPackages(saved);
+      setPromoForm(savedPromo);
       onSalesPackagesUpdated?.(saved);
+      onPromoUpdated?.(savedPromo);
+      void pushRemotePublicCatalog({
+        salesPackages: saved,
+        promoConfig: savedPromo
+      });
       const pkgName = saved.find(sp => sp.id === pkgId)?.title || pkgId;
       setNote(`Gambar QRIS "${pkgName}" berhasil disimpan & langsung aktif di publik.`);
     };
@@ -2310,7 +2353,7 @@ export default function Admin({
             <strong className="admin-kpi-value tabular-num">
               {activeUsersCount} / {managedUsers.length} Akun
             </strong>
-            <small>Akses Gmail &amp; paket aktif</small>
+            <small>Akses akun Google &amp; paket aktif</small>
           </button>
 
           <button
@@ -2382,7 +2425,7 @@ export default function Admin({
             >
               <div className="generated-code-info">
                 <span className="eyebrow">
-                  <CheckCircle2 size={14} /> AKSES GMAIL DISETUJUI
+                  <CheckCircle2 size={14} /> AKSES GOOGLE DISETUJUI
                 </span>
                 <h3>
                   Akun {lastApprovedOrder.buyerName} ({lastApprovedOrder.buyerEmail}
@@ -2426,7 +2469,7 @@ export default function Admin({
                   Order &amp; Akun Member ({unifiedOrderUserRows.length})
                 </h2>
                 <p>
-                  Setujui pesanan masuk untuk membuka akses paket member secara langsung lewat akun Gmail mereka.
+                  Setujui pesanan masuk untuk membuka akses paket member secara langsung lewat akun Google mereka.
                 </p>
               </div>
               <button
@@ -3531,7 +3574,38 @@ export default function Admin({
                     />
                   </label>
 
-                  <div className="admin-toolbar" style={{ marginTop: 6 }}>
+                  <div className="admin-qris-preview-box" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, padding: '10px 12px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                    {sp.qrisImageUrl.trim() && isSafeCatalogImageUrl(sp.qrisImageUrl) ? (
+                      <img
+                        key={sp.qrisImageUrl}
+                        src={sp.qrisImageUrl.trim()}
+                        alt={`Pratinjau QRIS ${sp.title}`}
+                        data-testid={`admin-qris-preview-${sp.id}`}
+                        style={{ width: 64, height: 64, objectFit: 'contain', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', padding: 3, flexShrink: 0 }}
+                      />
+                    ) : (
+                      <div
+                        data-testid={`admin-qris-preview-empty-${sp.id}`}
+                        style={{ width: 64, height: 64, borderRadius: 8, background: '#e2e8f0', color: '#475569', display: 'grid', placeItems: 'center', flexShrink: 0 }}
+                      >
+                        <QrCode size={26} />
+                      </div>
+                    )}
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <strong style={{ display: 'block', fontSize: 13, color: '#0f172a' }}>
+                        {sp.qrisImageUrl.trim() && isSafeCatalogImageUrl(sp.qrisImageUrl)
+                          ? 'Gambar QRIS Khusus Aktif'
+                          : 'Menggunakan QRIS Vektor Standar'}
+                      </strong>
+                      <small style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                        {sp.qrisImageUrl.trim() && isSafeCatalogImageUrl(sp.qrisImageUrl)
+                          ? 'Gambar ini otomatis tayang saat calon peserta membuka checkout paket ini.'
+                          : 'Unggah gambar PNG/JPG/WebP atau tempel URL gambar QRIS Anda.'}
+                      </small>
+                    </div>
+                  </div>
+
+                  <div className="admin-toolbar" style={{ marginTop: 8 }}>
                     <label className="btn secondary small">
                       <Upload size={14} /> Unggah Gambar QRIS {sp.title}
                       <input
@@ -3557,8 +3631,15 @@ export default function Admin({
                             onError(saveErr);
                             return;
                           }
+                          const savedPromo = savePromoConfig(promoForm);
                           setSalesPackages(saved);
+                          setPromoForm(savedPromo);
                           onSalesPackagesUpdated?.(saved);
+                          onPromoUpdated?.(savedPromo);
+                          void pushRemotePublicCatalog({
+                            salesPackages: saved,
+                            promoConfig: savedPromo
+                          });
                           setNote(`QRIS "${sp.title}" dikembalikan ke QRIS vektor standar.`);
                         }}
                       >

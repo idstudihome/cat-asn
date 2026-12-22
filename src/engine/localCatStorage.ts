@@ -481,7 +481,7 @@ export function buildAdminConfirmPackageWaUrl(params: {
     `Halo Admin CAT Siap ASN, saya ingin konfirmasi pembayaran & aktivasi akun untuk:\n` +
     `Paket: ${params.packageTitle}\n` +
     `Nominal Promo: ${formatRupiah(params.amount)}${detailLine}\n\n` +
-    `Mohon bantu verifikasi & aktivasi akun Gmail saya. Terima kasih.`;
+    `Mohon bantu verifikasi & aktivasi akun Google saya. Terima kasih.`;
   return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
 }
 
@@ -515,8 +515,8 @@ export function buildCustomerGoogleApprovalWaUrl(params: {
     normalizeWhatsappPhone(params.customerWhatsapp) || '6281234567890';
   const message =
     `Halo ${params.customerName}, pembayaran Anda untuk *${params.packageTitle}* telah *DISETUJUI* oleh Admin CAT Siap ASN.\n\n` +
-    `Akun Gmail Anda (*${params.customerEmail}*) kini sudah *AKTIF*.\n` +
-    `Silakan buka website CAT Siap ASN lalu klik tombol *Lanjutkan dengan Google* menggunakan Gmail tersebut untuk langsung mengakses paket Anda.\n\n` +
+    `Akun Google Anda (*${params.customerEmail}*) kini sudah *AKTIF*.\n` +
+    `Silakan buka website CAT Siap ASN lalu klik tombol *Lanjutkan dengan Google* menggunakan akun tersebut untuk langsung mengakses paket Anda.\n\n` +
     `Selamat belajar dan semoga sukses lulus ASN 2027!`;
   return `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
 }

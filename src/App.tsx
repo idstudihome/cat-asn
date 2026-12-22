@@ -122,12 +122,15 @@ import {
   resumeLocalAttemptWithRemainingSeconds,
   saveLocalAnswer,
   saveParticipantProfile,
+  savePromoConfig,
+  saveSalesPackages,
   setAdminPreviewPackage,
   setAttemptFlags,
   setLocalVipRole,
   startLocalAttempt,
   updateMemberContactInfo
 } from './engine/localCatStorage';
+import { fetchRemotePublicCatalog } from './engine/publicCatalogSync';
 import {
   CPNS_FORMATION_LIST,
   CPNS_FORMATION_RULES,
@@ -265,7 +268,20 @@ export default function App() {
     } catch {
       channel = null;
     }
+    let active = true;
+    void fetchRemotePublicCatalog().then(remote => {
+      if (!active || !remote) return;
+      if (remote.salesPackages.length > 0) {
+        const savedPkgs = saveSalesPackages(remote.salesPackages);
+        setSalesPackages(savedPkgs);
+      }
+      if (remote.promoConfig && Object.keys(remote.promoConfig).length > 0) {
+        const savedPromo = savePromoConfig(remote.promoConfig);
+        setPromo(savedPromo);
+      }
+    });
     return () => {
+      active = false;
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener(CATALOG_UPDATED_EVENT_NAME, handleLocalEvent);
       try {
@@ -2753,6 +2769,7 @@ export default function App() {
               onRequireAccount={pkg => requirePremiumAccount(pkg)}
               onStartLocalPackage={pkg => requirePremiumAccount(pkg)}
               promo={promo}
+              salesPackages={salesPackages}
               onOpenQris={() => openQrisForPackage(undefined)}
               timelinePackages={timelinePackages}
               activeSalesPackageTitle={activeMemberSalesPkg?.title}
@@ -4034,7 +4051,7 @@ export default function App() {
 
             <div className="google-only-auth-body">
               <p className="google-only-auth-lead">
-                Masuk atau daftar pakai Gmail. Kalau akun baru, tinggal isi
+                Masuk atau daftar cukup dengan akun Google. Kalau baru pertama kali, tinggal isi
                 Nama &amp; No. WA lalu konfirmasi ke Admin.
               </p>
 
@@ -4105,7 +4122,7 @@ export default function App() {
               </button>
 
               <p className="google-only-auth-hint">
-                Satu klik pakai <strong>Gmail</strong> kamu.
+                Praktis, cukup satu klik lewat <strong>akun Google</strong> kamu.
               </p>
             </div>
 
@@ -4253,7 +4270,7 @@ export default function App() {
               {isWaitingAdmin && (
                 <p className="callout-popup-desc">
                   Bukti pembayaran Anda segera diperiksa oleh Admin. Setelah disetujui,
-                  paket langsung aktif otomatis di akun Gmail yang Anda gunakan.
+                  paket langsung aktif otomatis di akun Google yang Anda gunakan.
                 </p>
               )}
 
@@ -4271,7 +4288,7 @@ export default function App() {
                   )}
                   {confirmNoticeMeta.buyerEmail && (
                     <div className="callout-popup-summary-row">
-                      <span>Gmail</span>
+                      <span>Email</span>
                       <strong>{confirmNoticeMeta.buyerEmail}</strong>
                     </div>
                   )}

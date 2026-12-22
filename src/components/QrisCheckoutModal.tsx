@@ -240,7 +240,7 @@ export default function QrisCheckoutModal({
     }
     if (!configured || !supabase) {
       setGoogleNotice(
-        'Login Google belum aktif di pratinjau ini. Kamu bisa isi Nama, Gmail, dan No. WA di bawah buat lanjut pesan.'
+        'Login Google belum aktif di pratinjau ini. Kamu bisa isi Nama, Email, dan No. WA di bawah buat lanjut pesan.'
       );
       return;
     }
@@ -253,7 +253,7 @@ export default function QrisCheckoutModal({
     })();
     if (inIframe) {
       setGoogleNotice(
-        'Jendela login Google diblokir di dalam iframe pratinjau. Buka di tab baru supaya bisa masuk pakai Gmail.'
+        'Jendela login Google diblokir di dalam iframe pratinjau. Buka di tab baru supaya bisa masuk dengan akun Google.'
       );
       return;
     }
@@ -312,7 +312,7 @@ export default function QrisCheckoutModal({
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setFormError('Masukkan alamat email Gmail aktif yang valid.');
+      setFormError('Masukkan alamat email aktif yang valid ya.');
       return;
     }
     if (cleanWa.replace(/\D/g, '').length < 9) {
@@ -409,7 +409,7 @@ export default function QrisCheckoutModal({
             <h2 id="qris-modal-title">
               {step === 1
                 ? requireGoogleFirst
-                  ? 'Masuk dulu pakai Gmail'
+                  ? 'Masuk dulu dengan akun Google'
                   : visiblePackages.length > 1
                     ? 'Pilih paket yang cocok'
                     : 'Cek data pesanan kamu'
@@ -469,14 +469,14 @@ export default function QrisCheckoutModal({
                 })}
               </div>
 
-              {/* Strict Gmail-first gate saat Supabase OAuth aktif dan user belum login */}
+              {/* Strict Google-first gate saat Supabase OAuth aktif dan user belum login */}
               {requireGoogleFirst ? (
                 <div
                   className="qris-gmail-first-gate"
                   data-testid="qris-gmail-first-gate"
                 >
                   <p className="qris-gmail-first-lead">
-                    Login pakai Gmail dulu ya biar pesanan{' '}
+                    Silakan masuk dengan akun Google dulu ya, biar pesanan{' '}
                     <strong>{activePkg.title}</strong> langsung nyambung ke
                     akunmu. Kalau akun baru, nanti tinggal isi Nama &amp; No. WA
                     lalu konfirmasi ke Admin.
@@ -506,7 +506,7 @@ export default function QrisCheckoutModal({
                 </div>
               ) : (
                 <>
-                  {/* Google / Gmail Identity Verification Box */}
+                  {/* Google Identity Verification Box */}
                   {googleAuthLocked ? (
                     <div
                       className="qris-google-verified-card"
@@ -516,7 +516,7 @@ export default function QrisCheckoutModal({
                         <ShieldCheck size={20} strokeWidth={2} />
                       </div>
                       <div className="qris-google-verified-meta">
-                        <span className="qris-google-verified-tag">Gmail Terhubung</span>
+                        <span className="qris-google-verified-tag">Akun Google Terhubung</span>
                         <strong>{buyerEmail}</strong>
                       </div>
                       <span className="qris-google-lock-pill" title="Email dikunci sesuai akun Google">
@@ -540,7 +540,7 @@ export default function QrisCheckoutModal({
                         </span>
                       </button>
                       <p className="qris-google-login-hint">
-                        Masuk pakai Gmail biar pesanan langsung nyambung ke akunmu.
+                        Masuk dengan akun Google biar pesanan langsung terhubung ke akunmu.
                       </p>
                       {googleNotice && (
                         <p className="qris-google-notice" role="status">
@@ -570,12 +570,12 @@ export default function QrisCheckoutModal({
                     </label>
                     <div className="qris-buyer-two-cols">
                       <label className="qris-modern-field">
-                        <span>Email Gmail Aktif</span>
+                        <span>Email Aktif</span>
                         <input
                           type="email"
                           autoComplete="email"
                           aria-label="Email Aktif Pemesan"
-                          placeholder="nama@gmail.com"
+                          placeholder="nama@email.com"
                           value={googleAuthLocked ? initialBuyerEmail : buyerEmail}
                           readOnly={googleAuthLocked}
                           className={googleAuthLocked ? 'is-locked-field' : undefined}
@@ -683,7 +683,7 @@ export default function QrisCheckoutModal({
                     <strong>{submittedOrder?.buyerName || buyerName}</strong>
                   </div>
                   <div className="qris-exec-summary-item">
-                    <span>Gmail &amp; WA</span>
+                    <span>Email &amp; WA</span>
                     <strong>
                       {submittedOrder?.buyerWhatsapp || buyerWhatsapp} ·{' '}
                       {submittedOrder?.buyerEmail || buyerEmail}

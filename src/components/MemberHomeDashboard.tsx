@@ -113,10 +113,10 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
   const buildOrderWaUrl = (ord: ServerUserOrderSummary) => {
     const text = [
       'Halo Admin CAT Siap ASN,',
-      'Saya ingin konfirmasi pembelian paket baru pada akun Google/Gmail saya:',
+      'Saya ingin konfirmasi pembelian paket baru pada akun Google saya:',
       `Nama: ${participantName || '-'}`,
       `WhatsApp: ${memberWhatsapp || '-'}`,
-      `Gmail: ${memberEmail || '-'}`,
+      `Email: ${memberEmail || '-'}`,
       `Paket: ${ord.package_title} (${ord.id})`,
       `Nominal: ${formatRupiah(ord.amount)}`
     ].join('\n');

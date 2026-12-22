@@ -104,69 +104,85 @@ export const BLUEPRINT_2027: Blueprint2027Item[] = [
     id: 'cpns-twk',
     track: 'CPNS',
     subtest: 'TWK',
-    title: 'Tes Wawasan Kebangsaan (TWK)',
+    title: 'Tes Wawasan Kebangsaan (TWK) — SKD CPNS',
     questionCount: 30,
     passingGrade: 65,
     maxScore: 150,
-    scoringRule: 'Benar +5 · Salah / Kosong 0',
-    legalBasis: 'KepmenPANRB No. 321 Tahun 2024 & UU No. 20 Tahun 2023 tentang ASN',
+    scoringRule: 'Benar +5 · Salah / Kosong 0 · Total 110 Soal (100 Menit)',
+    legalBasis: 'KepmenPANRB No. 321/2024 (Standar Resmi CAT BKN) & UU No. 20/2023 tentang ASN',
     indicators: [
+      'Ambang batas Umum: TWK ≥ 65 (wajib terpenuhi bersamaan dengan TIU ≥ 80, TKP ≥ 166, dan total minimal 311)',
       'Nasionalisme: Mewujudkan kepentingan nasional melalui pengabdian dan pelayanan publik berkeadilan',
       'Integritas: Kejujuran, anti-korupsi, pengelolaan konflik kepentingan (UU 30/2014), dan kepatuhan BMN',
       'Bela Negara: Ketahanan siber, literasi informasi, dan pengabdian sesuai profesi (UU 23/2019)',
-      'Pilar Negara: Pengamalan kontekstual Pancasila, UUD NRI 1945, NKRI, dan Bhinneka Tunggal Ika',
-      'Bahasa Indonesia: Penalaran wacana kebijakan, kalimat efektif kedinasan, dan kata baku EYD V / KBBI VI'
+      'Pilar Negara & Bahasa Indonesia: Pengamalan Pancasila, UUD NRI 1945, NKRI, Bhinneka Tunggal Ika, serta EYD V / KBBI VI'
     ]
   },
   {
     id: 'cpns-tiu',
     track: 'CPNS',
     subtest: 'TIU',
-    title: 'Tes Intelegensi Umum (TIU)',
+    title: 'Tes Intelegensi Umum (TIU) — SKD CPNS',
     questionCount: 35,
     passingGrade: 80,
     maxScore: 175,
-    scoringRule: 'Benar +5 · Salah / Kosong 0',
-    legalBasis: 'KepmenPANRB No. 321 Tahun 2024 · Standar Psikometrik CAT BKN',
+    scoringRule: 'Benar +5 · Salah / Kosong 0 · Khusus Cumlaude TIU ≥ 85',
+    legalBasis: 'KepmenPANRB No. 321/2024 · Standar Psikometrik CAT BKN',
     indicators: [
+      'Umum: TIU ≥ 80 | Cumlaude & Diaspora: TIU ≥ 85 (Total ≥ 311) | Disabilitas, Putra/Putri Papua & Daerah Tertinggal: TIU ≥ 60 (Total ≥ 286)',
       'Kemampuan Verbal: Analogi korelasi fungsi/profesi, Silogisme 2–3 premis & kuantor, Penalaran Analitis penjadwalan',
-      'Kemampuan Numerik: Deret bilangan/huruf bertingkat, Aritmetika persentase & pecahan, Perbandingan kuantitatif X vs Y, Soal cerita kerja & rata-rata harmonik',
-      'Kemampuan Figural & Spasial: Transformasi rotasi sudut, refleksi koordinat, kombinasi, dan peluang'
+      'Kemampuan Numerik: Deret bilangan/huruf bertingkat, Aritmetika persentase & pecahan, Perbandingan X vs Y, Soal cerita kerja',
+      'Kemampuan Figural & Spasial: Analogi gambar, ketidaksamaan, serial pola, dan matriks 3×3'
     ]
   },
   {
     id: 'cpns-tkp',
     track: 'CPNS',
     subtest: 'TKP',
-    title: 'Tes Karakteristik Pribadi (TKP)',
+    title: 'Tes Karakteristik Pribadi (TKP) — SKD CPNS',
     questionCount: 45,
     passingGrade: 166,
     maxScore: 225,
-    scoringRule: 'Bobot Gradasi 1 s.d. 5 (Semua opsi memiliki nilai)',
-    legalBasis: 'KepmenPANRB No. 321 Tahun 2024 · Core Values ASN BerAKHLAK & UU PDP',
+    scoringRule: 'Skala 1–5 (Kosong 0) · Total Kumulatif Umum Min. 311',
+    legalBasis: 'KepmenPANRB No. 321/2024 · Core Values ASN BerAKHLAK & UU PDP',
     indicators: [
+      'Ambang batas TKP Umum: ≥ 166 | Khusus Disabilitas/Netra: durasi ujian 130 menit dengan total kumulatif ≥ 286',
       'Pelayanan Publik: Responsivitas, kepastian standar layanan (UU 25/2009), dan inklusivitas disabilitas/lansia',
-      'Jejaring Kerja: Kolaborasi lintas bidang, serah terima tugas, dan pemberdayaan rekan kerja',
-      'Sosial Budaya: Empati, kepekaan keberagaman, dan akomodasi hak beribadah',
-      'Teknologi Informasi & Komunikasi: Keamanan siber, perlindungan data pribadi (UU PDP), anti-phishing, dan tata kelola AI',
-      'Profesionalisme & Anti-Radikalisme: Akuntabilitas data, kepatuhan hukum, dan pencegahan intoleransi SARA'
+      'Jejaring Kerja & Sosial Budaya: Kolaborasi lintas bidang, empati, dan akomodasi keberagaman',
+      'TIK & Anti-Radikalisme: Perlindungan data pribadi (UU 27/2022), keamanan siber, tata kelola AI, dan pencegahan intoleransi'
+    ]
+  },
+  {
+    id: 'kedinasan-skd',
+    track: 'CPNS',
+    subtest: 'TKP',
+    title: 'SKD Sekolah Kedinasan (STAN, IPDN, STIS, Poltekimipas, Kemenhub)',
+    questionCount: 110,
+    passingGrade: 156,
+    maxScore: 550,
+    scoringRule: 'TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 156 (100 Menit)',
+    legalBasis: 'Ketentuan SKD Sekolah Kedinasan KemenPANRB & BKN (Ambang TKP 156)',
+    indicators: [
+      'Komposisi sama dengan SKD CPNS: 30 TWK (+5/0), 35 TIU (+5/0), 45 TKP (skala 1–5), durasi 100 menit',
+      'Perbedaan utama ada pada ambang batas TKP sebesar 156 (lebih rendah dari CPNS umum 166)',
+      'Formasi afirmasi / pembibitan mengikuti ketentuan nilai minimal instansi kedinasan terkait'
     ]
   },
   {
     id: 'pppk-teknis',
     track: 'PPPK',
     subtest: 'TEKNIS',
-    title: 'Seleksi Kompetensi Teknis PPPK',
+    title: 'Seleksi Kompetensi Teknis PPPK (Guru, Nakes & Teknis)',
     questionCount: 90,
     passingGrade: 0,
     maxScore: 450,
-    scoringRule: 'Umum/Nakes/Teknis: Benar +5 · Salah/Kosong 0 | SJT Guru Daerah: Gradasi 1–5 · Kosong 0 (Pemeringkatan)',
-    legalBasis: 'KepmenPANRB No. 347/348/349 Tahun 2024 & UU No. 20 Tahun 2023',
+    scoringRule: 'Tanpa Ambang Batas Absolut · Sistem Peringkat Terbaik (Ranking)',
+    legalBasis: 'KepmenPANRB No. 347/348/349 Tahun 2024 & UU No. 20/2023 tentang ASN',
     indicators: [
-      'Manajemen ASN Terpadu (UU No. 20 Tahun 2023): Kedudukan, kode etik, digitalisasi manajemen ASN, dan pengelolaan kinerja',
-      'Tata Naskah Dinas & Kearsipan Elektronik (Peraturan ANRI No. 5 Tahun 2021 & SPBE)',
-      'Pengadaan Barang/Jasa Pemerintah (Perpres No. 12 Tahun 2021): Etika pengadaan, e-Purchasing, dan TKDN',
-      'Situational Judgment Test (SJT) Khusus Formasi Guru Instansi Daerah (Bobot 1–5) & Studi Kasus Jabatan Fungsional'
+      'Kelulusan PPPK TIDAK memakai ambang batas (passing grade) absolut — ditentukan peringkat terbaik per formasi',
+      'Teknis Umum/Nakes/Operasional: Benar +5, Salah/Kosong 0 | SJT Guru Daerah: Gradasi 1–5, Kosong 0',
+      'Prioritas pengisian formasi: eks THK-II → non-ASN terdata database BKN → non-ASN aktif di instansi pemerintah',
+      'Total 145 soal CAT PPPK (Maks 670 poin) termasuk Manajerial, Sosiokultural, dan Wawancara'
     ]
   },
   {
@@ -177,27 +193,44 @@ export const BLUEPRINT_2027: Blueprint2027Item[] = [
     questionCount: 45,
     passingGrade: 0,
     maxScore: 180,
-    scoringRule: '4 Opsi (A–D) · Bobot Gradasi 1 s.d. 4 · Kosong 0 (Blok 1 · 120 Menit Bersama Teknis)',
-    legalBasis: 'PermenPANRB No. 38 Tahun 2017 & KepmenPANRB No. 347/348/349 Tahun 2024',
+    scoringRule: '4 Opsi (A–D) · Skala 1–4 · Kosong 0 · Sistem Peringkat (Ranking)',
+    legalBasis: 'PermenPANRB No. 38/2017 & KepmenPANRB No. 347/348/349 Tahun 2024',
     indicators: [
-      '8 Kompetensi Manajerial (25 Soal · Maks 100): Integritas, Kerja Sama, Komunikasi, Orientasi Hasil, Pelayanan Publik, Pengembangan Diri, Mengelola Perubahan, Pengambilan Keputusan',
-      'Kompetensi Sosiokultural / Perekat Bangsa (20 Soal · Maks 80): Sikap inklusif, resolusi konflik, dan kepekaan keberagaman'
+      '8 Kompetensi Manajerial (25 soal · Maks 100): Integritas, Kerja Sama, Komunikasi, Orientasi Hasil, Pelayanan Publik, Pengembangan Diri, Mengelola Perubahan, Pengambilan Keputusan',
+      'Kompetensi Sosiokultural / Perekat Bangsa (20 soal · Maks 80): Sikap inklusif, resolusi konflik, dan kepekaan keberagaman',
+      'Dikerjakan bersama Kompetensi Teknis dalam Blok 1 (120 menit total 135 soal)'
     ]
   },
   {
     id: 'pppk-wawancara',
     track: 'PPPK',
     subtest: 'WAWANCARA',
-    title: 'Wawancara Berbasis Komputer (CAT PPPK · Blok 2 Terpisah)',
+    title: 'Wawancara Berbasis Komputer (CAT PPPK · Blok 2)',
     questionCount: 10,
     passingGrade: 0,
     maxScore: 40,
-    scoringRule: '4 Opsi (A–D) · Bobot Gradasi 1 s.d. 4 · Kosong 0 (Blok 2 Terkunci · 10 Menit)',
+    scoringRule: '4 Opsi (A–D) · Skala 1–4 · Kosong 0 · Blok 2 Terpisah (10 Menit)',
     legalBasis: 'KepmenPANRB No. 347/348/349 Tahun 2024 & SE MenPANRB No. 20/2021 (BerAKHLAK)',
     indicators: [
-      'Komitmen pengabdian jangka panjang dan loyalitas pada NKRI serta konstitusi',
-      'Konsistensi moral saat menghadapi tekanan suap, benturan kepentingan, dan pelanggaran etika',
-      'Internalisasi 7 nilai BerAKHLAK: Berorientasi Pelayanan, Akuntabel, Kompeten, Harmonis, Loyal, Adaptif, Kolaboratif'
+      'Menilai integritas dan moralitas sebagai bagian dari akumulasi skor pemeringkatan akhir',
+      'Komitmen pengabdian, konsistensi etika kerja, dan penolakan suap maupun benturan kepentingan',
+      'Internalisasi 7 nilai inti ASN BerAKHLAK dalam situasi kerja nyata'
+    ]
+  },
+  {
+    id: 'ukom-nakes-cbt',
+    track: 'PPPK',
+    subtest: 'TEKNIS',
+    title: 'UKOM Nakes CBT — Exit Exam Wajib STR',
+    questionCount: 180,
+    passingGrade: 0,
+    maxScore: 180,
+    scoringRule: '180 Vignette Klinis · 180 Menit (Target 1 Soal / Menit)',
+    legalBasis: 'UU No. 17/2023 tentang Kesehatan & Standar Uji Kompetensi Nasional Nakes',
+    indicators: [
+      'Mengukur kesiapan praktik klinis (Perawat/Ners, Bidan, Apoteker, Radiografer) sebagai syarat wajib STR',
+      'Berfokus pada keselamatan pasien (6 SKP), triase darurat, etiologi, dan penalaran asuhan terpadu',
+      'Nilai batas lulus ditetapkan secara nasional melalui metode standar setting tiap periode ujian'
     ]
   }
 ];
@@ -2179,4 +2212,53 @@ export function getQuestionsForPackage2027(
     default:
       return SKD_CPNS_2027_QUESTIONS;
   }
+}
+
+export function getShowcaseQuestionsForProduct(params: {
+  id?: string;
+  trackType?: string;
+  bankTrackId?: string;
+}): Question[] {
+  const { id, trackType, bankTrackId } = params;
+  const dedupe = (list: Question[]) => {
+    const seen = new Set<string>();
+    return list.filter(q => {
+      if (!q?.code || seen.has(q.code)) return false;
+      seen.add(q.code);
+      return true;
+    });
+  };
+
+  if (id === 'pkg-01' || trackType === 'cpns_teknis' || trackType === 'kedinasan' || id === 'pkg-06') {
+    return dedupe(SKD_CPNS_2027_QUESTIONS);
+  }
+  if (id === 'pkg-02' || trackType === 'pppk_guru_bidang' || bankTrackId === 'PPPK_GURU') {
+    return dedupe([
+      ...PPPK_GURU_2027_PAKET_B.slice(0, 12),
+      ...SKB_CPNS_GURU_2026_PAKET_A.slice(0, 8),
+      ...PPPK_2027_QUESTIONS.filter(q => q.examTrack === 'PPPK' || q.examTrack === 'PPPK_KE_ASN')
+    ]);
+  }
+  if (id === 'pkg-05' || trackType === 'ukom_nakes') {
+    return dedupe([
+      ...SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026.slice(0, 12),
+      ...SKB_PPPK_BIDAN_2026.slice(0, 8),
+      ...SKB_PPPK_RADIOGRAFER_2026.slice(0, 6)
+    ]);
+  }
+  if (id === 'pkg-03' || trackType === 'pppk_nakes' || bankTrackId === 'PPPK_NAKES') {
+    return dedupe([
+      ...SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026.slice(0, 10),
+      ...SKB_PPPK_BIDAN_2026.slice(0, 6),
+      ...PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.slice(0, 10),
+      ...PPPK_2027_QUESTIONS.filter(q => q.examTrack === 'PPPK' || q.examTrack === 'PPPK_KE_ASN')
+    ]);
+  }
+  if (id === 'pkg-04' || trackType === 'non_guru' || bankTrackId === 'PPPK_NONGURU_TEKNIS') {
+    return dedupe([
+      ...PPPK_2027_QUESTIONS.filter(q => q.examTrack === 'NON_GURU_ASN'),
+      ...PPPK_2027_QUESTIONS.filter(q => q.examTrack === 'PPPK' || q.examTrack === 'PPPK_KE_ASN')
+    ]);
+  }
+  return ALL_2027_QUESTIONS;
 }
