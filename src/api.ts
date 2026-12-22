@@ -74,6 +74,8 @@ const messages: Record<string, string> = {
   ORIGIN_NOT_ALLOWED:
     'Alamat website belum diizinkan pada pengaturan backend.',
   PACKAGE_INCOMPLETE: 'Ada soal paket yang diarsipkan. Hubungi pengelola.',
+  PACKAGE_UNAVAILABLE:
+    'Modul tryout ini sedang disinkronkan di server. Silakan coba lagi atau hubungi Admin.',
   RATE_LIMIT: 'Terlalu banyak permintaan. Tunggu sebentar.',
   LOGIN_LOCKED:
     '5x percobaan kode tidak sesuai. Akses login dikunci 15 menit di server demi keamanan akun.',

@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Copy,
   Lock,
-  LogIn,
   MessageCircle,
   RefreshCw,
   ShieldCheck,
@@ -14,7 +13,6 @@ import {
 } from 'lucide-react';
 import {
   ADMIN_WHATSAPP_NUMBER,
-  buildAdminConfirmPackageWaUrl,
   buildWhatsAppConfirmationUrl,
   createOrder,
   formatRupiah
@@ -99,7 +97,6 @@ export default function QrisCheckoutModal({
   isGoogleAuthenticated = false,
   singlePackageMode = true,
   onClose,
-  onOpenLogin,
   onGoogleLogin,
   onOrderCreated,
   onConfirmNotice
@@ -206,15 +203,6 @@ export default function QrisCheckoutModal({
     buyerWhatsapp: submittedOrder?.buyerWhatsapp || buyerWhatsapp,
     packageTitle: submittedOrder?.packageTitle || activePkg.title,
     amount: submittedOrder?.amount || activeDiscountPrice,
-    whatsappNumber: promo.whatsappNumber || ADMIN_WHATSAPP_NUMBER
-  });
-
-  const adminConfirmWaUrl = buildAdminConfirmPackageWaUrl({
-    packageTitle: activePkg.title,
-    amount: activeDiscountPrice,
-    buyerName: submittedOrder?.buyerName || buyerName,
-    buyerEmail: submittedOrder?.buyerEmail || buyerEmail,
-    buyerWhatsapp: submittedOrder?.buyerWhatsapp || buyerWhatsapp,
     whatsappNumber: promo.whatsappNumber || ADMIN_WHATSAPP_NUMBER
   });
 
@@ -844,29 +832,6 @@ export default function QrisCheckoutModal({
             </div>
           )}
         </div>
-
-        <footer className="qris-exec-footer">
-          <div className="qris-bottom-links single-row qris-exec-bottom-links">
-            <a
-              href={adminConfirmWaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="qris-modern-bottom-btn"
-              data-testid="qris-confirm-admin-wa-link"
-            >
-              <MessageCircle size={14} />
-              <span>Konfirmasi Admin</span>
-            </a>
-            <button
-              type="button"
-              className="qris-modern-bottom-btn primary-soft"
-              onClick={onOpenLogin}
-            >
-              <LogIn size={14} />
-              <span>Masuk dengan Google</span>
-            </button>
-          </div>
-        </footer>
       </section>
     </div>
   );

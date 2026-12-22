@@ -2,7 +2,7 @@ import React from 'react';
 import BrandLogoMark from './BrandLogoMark';
 
 export interface AnimatedBrandWordmarkProps {
-  variant?: 'hero' | 'footer' | 'modal';
+  variant?: 'hero' | 'header' | 'footer' | 'modal';
   tone?: 'dark' | 'light';
   iconSize?: number;
   className?: string;

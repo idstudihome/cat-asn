@@ -310,13 +310,11 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect((within(qrisDialog).getByLabelText('Nomor WhatsApp Peserta') as HTMLInputElement).value).toBe('');
     expect(within(qrisDialog).getAllByText(/Rp49\.000|Rp69\.000/).length).toBeGreaterThan(0);
 
-    // Tombol "Konfirmasi Admin" adalah tautan tab baru ke WA sesuai paket yang dipilih (bukan bypass VIP)
-    const confirmAdminWa = screen.getByTestId('qris-confirm-admin-wa-link') as HTMLAnchorElement;
-    expect(confirmAdminWa.tagName).toBe('A');
-    expect(confirmAdminWa.getAttribute('target')).toBe('_blank');
-    expect(confirmAdminWa.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(confirmAdminWa.href).toMatch(/^https:\/\/wa\.me\/62\d+\?text=/);
-    expect(decodeURIComponent(confirmAdminWa.href)).toContain('SKD CPNS 2026/2027');
+    // Tombol duplikat bawah "Konfirmasi Admin" & "Masuk dengan Google" sudah dihapus dari footer popup
+    expect(within(qrisDialog).queryByTestId('qris-confirm-admin-wa-link')).toBeNull();
+    expect(within(qrisDialog).queryByRole('button', { name: /^Masuk dengan Google$/ })).toBeNull();
+    // Step 1 tetap memiliki tombol "Lanjutkan dengan Google"
+    expect(within(qrisDialog).getByTestId('qris-google-login-btn')).toBeTruthy();
 
     // Simulasikan sesi member terverifikasi (fixture dev-only) setelah login Google disetujui Admin
     cleanup();
@@ -394,12 +392,9 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(pkgTabs.length).toBe(1);
     expect(pkgTabs[0].textContent).toContain('PPPK Teknis & Operasional');
 
-    // Pastikan tombol Konfirmasi Admin pada PPPK Teknis & Operasional mengarah ke WA khusus & Rp59.000
-    const nonGuruAdminWa = screen.getByTestId('qris-confirm-admin-wa-link') as HTMLAnchorElement;
-    expect(nonGuruAdminWa.getAttribute('target')).toBe('_blank');
-    const decodedAdminWa = decodeURIComponent(nonGuruAdminWa.href);
-    expect(decodedAdminWa).toContain('PPPK Teknis & Operasional');
-    expect(decodedAdminWa).toContain('Rp59.000');
+    // Footer duplikat bawah sudah dihapus; Step 1 tetap bersih dengan tombol Google
+    expect(screen.queryByTestId('qris-confirm-admin-wa-link')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Masuk dengan Google$/ })).toBeNull();
 
     // Step 1: Tombol login Google tampil di popup order paket + form konfirmasi nama/email sesuai paket
     expect(screen.getByTestId('qris-google-login-btn')).toBeTruthy();
@@ -455,9 +450,8 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     fireEvent.click(screen.getByTestId('confirm-admin-notice-ok'));
     expect(screen.queryByTestId('confirm-admin-notice')).toBeNull();
 
-    // Buka kembali popup paket lalu klik "Masuk dengan Google" untuk membuka modal Google-only login
-    fireEvent.click(document.getElementById('pkg-card-pkg-04')!.querySelector('.pkg6-btn-overlay-primary') as HTMLButtonElement);
-    fireEvent.click(screen.getByRole('button', { name: /^Masuk dengan Google$/ }));
+    // Klik tombol Masuk di topbar untuk memastikan modal Google-only login tetap berfungsi normal
+    fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
     expect(screen.getByTestId('google-oauth-login-btn')).toBeTruthy();
 
     // Simulasikan sesi Admin sandbox (dev-only fixture) untuk menguji persetujuan order

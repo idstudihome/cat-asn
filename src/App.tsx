@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import {
   api,
+  CatApiError,
   clearActiveSessionToken,
   setActiveSessionToken,
   supabase,
@@ -1548,14 +1549,33 @@ export default function App() {
       startLocalPackageSession(pendingPackage);
       return;
     }
+    const targetPkg = pendingPackage;
     await run(async () => {
-      const a = await api<Attempt>('start', {
-        package_id: pendingPackage.id,
-        formation_category: selectedCpnsFormation,
-        pppk_teknis_mode: selectedPppkTeknisMode,
-        request_id: safeRandomUUID(),
-        writer
-      });
+      let a: Attempt;
+      try {
+        a = await api<Attempt>('start', {
+          package_id: targetPkg.id,
+          formation_category: selectedCpnsFormation,
+          pppk_teknis_mode: selectedPppkTeknisMode,
+          request_id: safeRandomUUID(),
+          writer
+        });
+      } catch (err) {
+        const isEntitledVerifiedMember =
+          isPremiumUser &&
+          (isAdminUser ||
+            (Boolean(session && profile?.enabled) &&
+              scopedMemberExamPackages.some(p => p.id === targetPkg.id)));
+        if (
+          err instanceof CatApiError &&
+          err.code === 'PACKAGE_UNAVAILABLE' &&
+          isEntitledVerifiedMember
+        ) {
+          startLocalPackageSession(targetPkg);
+          return;
+        }
+        throw err;
+      }
       const activeBlock = getActiveExamBlock(a);
       const startIndex = activeBlock?.startIndex ?? 0;
       monotonicClockRef.current = null;
@@ -1571,7 +1591,7 @@ export default function App() {
       setData(a);
       saveActiveExamResume({
         attemptId: a.id,
-        packageId: pendingPackage.id,
+        packageId: targetPkg.id,
         isLocal: false,
         lastQuestionIndex: startIndex,
         remainingSeconds: computeServerRemainingSeconds(
@@ -2397,25 +2417,46 @@ export default function App() {
           <div className="topbar-left">
             <a
               href="/"
-              className="header-brand"
+              className={`header-brand${!isAdminUser ? ' has-abw-header' : ''}`}
               onClick={e => {
                 e.preventDefault();
                 go(isAdminUser ? 'admin' : 'home');
               }}
             >
-              <span className="brand-icon small-brand-icon brand-icon-svg-wrap">
-                <BrandLogoMark size={28} className="brand-mark-img" />
-              </span>
-              <span className="header-brand-text">
-                <strong>CAT</strong>
-                <small>
-                  {isAdminUser
-                    ? 'Panel Pengelola · Admin'
-                    : isSignedInParticipant
-                      ? activeMemberName || 'Peserta ASN'
-                      : 'Cetak ASN Terbaik'}
-                </small>
-              </span>
+              {isAdminUser ? (
+                <>
+                  <span className="brand-icon small-brand-icon brand-icon-svg-wrap">
+                    <BrandLogoMark size={28} className="brand-mark-img" />
+                  </span>
+                  <span className="header-brand-text">
+                    <strong>CAT</strong>
+                    <small>Panel Pengelola · Admin</small>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="desktop-header-abw-wrap">
+                    <AnimatedBrandWordmark
+                      variant="header"
+                      tone="dark"
+                      iconSize={30}
+                    />
+                  </span>
+                  <span className="mobile-header-brand-wrap">
+                    <span className="brand-icon small-brand-icon brand-icon-svg-wrap">
+                      <BrandLogoMark size={28} className="brand-mark-img" />
+                    </span>
+                    <span className="header-brand-text">
+                      <strong>CAT</strong>
+                      <small>
+                        {isSignedInParticipant
+                          ? activeMemberName || 'Peserta ASN'
+                          : 'Cetak ASN Terbaik'}
+                      </small>
+                    </span>
+                  </span>
+                </>
+              )}
             </a>
           </div>
 
@@ -2653,8 +2694,10 @@ export default function App() {
                   'active-testimonial-card'
                 )}
 
-              {/* 5. PERTANYAAN UMUM BERANDA */}
-              {!isAdminUser && <HomeFaqSection />}
+              {/* 5. PERTANYAAN UMUM BERANDA (KHUSUS HALAMAN PUBLIK) */}
+              {!isAdminUser && !isPremiumUser && !isSignedInParticipant && (
+                <HomeFaqSection />
+              )}
             </>
           )}
 
