@@ -41,6 +41,10 @@ import type {
   Question
 } from '../types';
 import { FiguralDiagram, FiguralTileSvg } from './FiguralDiagram';
+import TryoutCountdownStrip, {
+  getTimerTier,
+  resolveTryoutTotalDurationSeconds
+} from './TryoutCountdownStrip';
 
 export type ExamTextScale = 'normal' | 'comfort' | 'large';
 
@@ -449,10 +453,16 @@ export function SscasnExamView({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [q.code, optionIds.join(','), optionLocked, busy, drawerOpen, onPick, onToggleFlag]);
 
+  const totalDurationSeconds = resolveTryoutTotalDurationSeconds(attempt, seconds);
+  const overallTimerPct = Math.max(
+    0,
+    Math.min(100, (Math.max(0, seconds) / Math.max(1, totalDurationSeconds)) * 100)
+  );
+  const topbarTier = getTimerTier(overallTimerPct, seconds, totalDurationSeconds);
   const timerTierClass =
-    seconds <= 180
+    topbarTier === 'critical'
       ? 'timer-critical'
-      : seconds <= 600
+      : topbarTier === 'warning'
         ? 'timer-warning'
         : 'timer-normal';
 
@@ -578,10 +588,29 @@ export function SscasnExamView({
             {avatarInitial}
           </button>
         </div>
+        {/* Balok waktu menyusut halus tepat di bawah bar atas pada semua tryout */}
+        <div
+          className="clean-topbar-timer-track"
+          aria-hidden="true"
+        >
+          <div
+            className={`clean-topbar-timer-fill is-${topbarTier}`}
+            style={{ width: `${overallTimerPct.toFixed(2)}%` }}
+          />
+        </div>
       </header>
 
-      {/* B. CENTERED WORKSPACE: QUESTION CARD + COMPACT DAFTAR SOAL CARD */}
+      {/* B. CENTERED WORKSPACE: COUNTDOWN + PACING + QUESTION CARD + DAFTAR SOAL */}
       <main className="clean-cat-main">
+        <TryoutCountdownStrip
+          attemptId={attempt.id}
+          questions={blockQuestionsWithIndex.map(e => e.item)}
+          currentCategory={q.subTrack || q.category}
+          secondsRemaining={seconds}
+          totalDurationSeconds={totalDurationSeconds}
+          mode={attempt.mode}
+        />
+
         <section className="clean-question-card" aria-label="Panel soal ujian">
           <h2 className="clean-subtest-heading">{currentSubtestMeta.title}</h2>
 

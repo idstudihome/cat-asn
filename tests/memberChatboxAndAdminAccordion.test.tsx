@@ -2,11 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import MemberTestimonialChatbox from '../src/components/MemberTestimonialChatbox';
 import Admin from '../src/Admin';
-import { getTestimonials } from '../src/engine/localCatStorage';
 
-describe('Member Testimonial Chatbox & Admin Accordion Workspace', () => {
+describe('Admin Accordion Workspace & Etalase Testimoni', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
@@ -14,48 +12,6 @@ describe('Member Testimonial Chatbox & Admin Accordion Workspace', () => {
 
   afterEach(() => {
     cleanup();
-  });
-
-  it('memvalidasi, mengirim, dan menyimpan testimoni member dari kolom chatbox akun', () => {
-    const onSubmitted = vi.fn();
-    render(
-      <MemberTestimonialChatbox
-        displayName="Budi Santoso"
-        packageTitle="Lengkap Guru"
-        defaultRole="PPPK Guru Matematika"
-        onTestimonialSubmitted={onSubmitted}
-      />
-    );
-
-    const chatbox = screen.getByTestId('member-testimonial-chatbox');
-    expect(chatbox).toBeTruthy();
-
-    const textarea = screen.getByLabelText('Tulis pesan testimoni Anda') as HTMLTextAreaElement;
-    const sendBtn = screen.getByTestId('member-testi-send-btn') as HTMLButtonElement;
-
-    // Tombol Kirim nonaktif saat teks kurang dari 10 karakter
-    fireEvent.change(textarea, { target: { value: 'Bagus' } });
-    expect(sendBtn.disabled).toBe(true);
-
-    // Pilih 5 bintang, isi ulasan valid, lalu kirim
-    fireEvent.click(screen.getByLabelText('Beri 5 bintang'));
-    fireEvent.change(textarea, {
-      target: {
-        value: 'Soal pedagogik SJT sangat mirip dengan ujian CAT asli dan pembahasannya mudah dipahami.'
-      }
-    });
-    expect(sendBtn.disabled).toBe(false);
-    fireEvent.click(sendBtn);
-
-    // Muncul bubble keluar & callback tersinkron ke penyimpanan testimoni
-    const sentBubbles = screen.getAllByTestId('member-testi-sent-bubble');
-    expect(sentBubbles.length).toBe(1);
-    expect(sentBubbles[0].textContent).toContain('Soal pedagogik SJT sangat mirip');
-    expect(onSubmitted).toHaveBeenCalledTimes(1);
-
-    const saved = getTestimonials();
-    expect(saved[0].name).toContain('Budi Santoso');
-    expect(saved[0].text).toContain('Soal pedagogik SJT sangat mirip');
   });
 
   it('menampilkan navigasi sub-menu kontekstual admin serta membuka kartu Paket & Testimoni satu per satu', () => {

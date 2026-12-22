@@ -25,7 +25,6 @@ import {
 import { isPppkTrack } from '../engine/bknCompliance2027';
 import { loadPracticeProgress } from './MemberLatihanView';
 import PWAInstallButton from './PWAInstallButton';
-import MemberTestimonialChatbox from './MemberTestimonialChatbox';
 import MemberLiveChatbox from './MemberLiveChatbox';
 import { getDeviceLabel, type ServerProfile } from '../api';
 import type { ExamTextScale } from './SscasnExamView';
@@ -33,8 +32,7 @@ import type {
   Attempt,
   ManagedUser2027,
   ParticipantProfile2027,
-  SalesPackage2027,
-  Testimonial2027
+  SalesPackage2027
 } from '../types';
 
 export interface MemberAccountViewProps {
@@ -55,7 +53,6 @@ export interface MemberAccountViewProps {
   onGoSimulasi: () => void;
   onGoAdmin: () => void;
   onLogout: () => void;
-  onTestimonialsUpdated?: (items: Testimonial2027[]) => void;
 }
 
 const formatDateId = (iso?: string): string => {
@@ -106,8 +103,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
   onGoLatihan,
   onGoSimulasi,
   onGoAdmin,
-  onLogout,
-  onTestimonialsUpdated
+  onLogout
 }) => {
   const [showCode, setShowCode] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -533,27 +529,18 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
               </div>
             </div>
           </article>
+
+          {/* Ngobrol bareng Admin — kanvas fix setengah layar tepat di bawah Preferensi Membaca Soal */}
+          {displayEmail && displayEmail !== '—' && (
+            <MemberLiveChatbox
+              memberEmail={displayEmail}
+              memberName={displayName}
+              packageTitle={meta.packageTitle}
+              hasServerSession={hasServerSession}
+            />
+          )}
         </div>
       </div>
-
-      {/* Live Chat Langsung dengan Admin (Realtime) */}
-      {displayEmail && displayEmail !== '—' && (
-        <MemberLiveChatbox
-          memberEmail={displayEmail}
-          memberName={displayName}
-          packageTitle={meta.packageTitle}
-          hasServerSession={hasServerSession}
-        />
-      )}
-
-      {/* Kolom Chatbox Testimoni Member */}
-      <MemberTestimonialChatbox
-        displayName={displayName}
-        packageTitle={meta.packageTitle}
-        defaultRole={participant.formation || meta.trackLabel}
-        userEmail={displayEmail}
-        onTestimonialSubmitted={onTestimonialsUpdated}
-      />
 
       {/* Riwayat Belajar */}
       <article

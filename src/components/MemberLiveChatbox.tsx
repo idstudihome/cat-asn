@@ -144,33 +144,37 @@ const MemberLiveChatbox: React.FC<MemberLiveChatboxProps> = ({
 
   return (
     <article
-      className="member-card live-chat-card"
+      className="member-card live-chat-card wa-chat-shell"
       data-testid="member-live-chatbox"
-      aria-label="Chat langsung dengan Admin"
+      aria-label="Ngobrol bareng Admin"
     >
-      <header className="live-chat-head">
-        <div className="live-chat-head-left">
-          <div className="live-chat-avatar" aria-hidden="true">
-            <MessageCircle size={18} strokeWidth={2.1} />
+      <header className="wa-chat-header">
+        <div className="wa-chat-header-left">
+          <div className="wa-chat-avatar" aria-hidden="true">
+            <MessageCircle size={19} strokeWidth={2.2} />
           </div>
-          <div>
-            <h3>Chat Langsung Admin</h3>
-            <p>Tanya soal paket, kendala login, atau konfirmasi pembayaran — langsung masuk ke panel Admin.</p>
+          <div className="wa-chat-title-block">
+            <h3>Ngobrol bareng Admin</h3>
+            <span className="wa-chat-online-line">
+              <span className="wa-chat-dot" aria-hidden="true" />
+              Online · balas langsung di sini
+            </span>
           </div>
         </div>
-        <span className="live-chat-status-pill">
-          <span className="live-chat-dot" aria-hidden="true" />
-          Online
-        </span>
       </header>
 
-      <div className="live-chat-thread" role="log" aria-live="polite">
-        <div className="live-chat-row is-admin">
-          <div className="live-chat-bubble is-admin">
-            <span className="live-chat-sender">Admin</span>
+      <div className="wa-chat-body" role="log" aria-live="polite">
+        <div className="wa-chat-day-chip" aria-hidden="true">
+          <span>Hari ini</span>
+        </div>
+
+        <div className="wa-msg-row is-in">
+          <div className="wa-msg-bubble is-in">
+            <span className="wa-msg-sender">Admin</span>
             <p>
-              Halo <strong>{firstName}</strong>, ada yang bisa dibantu? Tulis aja pesanmu di bawah, nanti dibalas langsung di sini.
+              Halo <strong>{firstName}</strong>, ada yang mau ditanyain? Langsung tulis pesanmu di bawah ya.
             </p>
+            <span className="wa-msg-meta tabular-nums">Admin</span>
           </div>
         </div>
 
@@ -179,19 +183,29 @@ const MemberLiveChatbox: React.FC<MemberLiveChatboxProps> = ({
           return (
             <div
               key={msg.id}
-              className={`live-chat-row ${isMember ? 'is-member' : 'is-admin'}`}
+              className={`wa-msg-row ${isMember ? 'is-out' : 'is-in'}`}
               data-testid={isMember ? 'member-chat-outgoing' : 'member-chat-incoming'}
             >
-              <div className={`live-chat-bubble ${isMember ? 'is-member' : 'is-admin'}`}>
-                {!isMember && <span className="live-chat-sender">{msg.senderName || 'Admin'}</span>}
+              <div className={`wa-msg-bubble ${isMember ? 'is-out' : 'is-in'}`}>
+                {!isMember && (
+                  <span className="wa-msg-sender">{msg.senderName || 'Admin'}</span>
+                )}
                 <p>{msg.body}</p>
-                <span className="live-chat-meta tabular-nums">
-                  {formatTimeShort(msg.createdAt)}
+                <span className="wa-msg-meta tabular-nums">
+                  <span>{formatTimeShort(msg.createdAt)}</span>
                   {isMember && (
                     msg.readByAdmin ? (
-                      <CheckCheck size={12} aria-label="Dibaca Admin" />
+                      <CheckCheck
+                        size={14}
+                        className="wa-tick is-read"
+                        aria-label="Dibaca Admin"
+                      />
                     ) : (
-                      <Check size={12} aria-label="Terkirim" />
+                      <Check
+                        size={14}
+                        className="wa-tick"
+                        aria-label="Terkirim"
+                      />
                     )
                   )}
                 </span>
@@ -202,12 +216,12 @@ const MemberLiveChatbox: React.FC<MemberLiveChatboxProps> = ({
         <div ref={endRef} />
       </div>
 
-      <form className="live-chat-composer" onSubmit={e => void handleSend(e)}>
+      <form className="wa-chat-composer" onSubmit={e => void handleSend(e)}>
         <input
           type="text"
           maxLength={600}
           aria-label="Tulis pesan untuk Admin"
-          placeholder="Tulis pesan santai di sini…"
+          placeholder="Ketik pesan…"
           value={draft}
           data-testid="member-chat-input"
           onChange={e => {
@@ -217,18 +231,17 @@ const MemberLiveChatbox: React.FC<MemberLiveChatboxProps> = ({
         />
         <button
           type="submit"
-          className="live-chat-send-btn"
+          className="wa-chat-send-btn"
           disabled={!draft.trim() || sending}
           data-testid="member-chat-send-btn"
           aria-label="Kirim pesan ke Admin"
         >
-          <Send size={15} strokeWidth={2.2} />
-          <span>Kirim</span>
+          <Send size={17} strokeWidth={2.2} />
         </button>
       </form>
 
       {errorMsg && (
-        <p className="live-chat-error" role="alert">
+        <p className="live-chat-error wa-chat-error" role="alert">
           {errorMsg}
         </p>
       )}

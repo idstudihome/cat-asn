@@ -311,23 +311,29 @@ const AdminChatInbox: React.FC<AdminChatInboxProps> = ({
                 </div>
               </header>
 
-              <div className="admin-chat-messages" role="log" aria-live="polite">
+              <div className="admin-chat-messages wa-chat-body" role="log" aria-live="polite">
                 {messages.map(msg => {
                   const isAdmin = msg.senderRole === 'admin';
                   return (
                     <div
                       key={msg.id}
-                      className={`live-chat-row ${isAdmin ? 'is-member' : 'is-admin'}`}
+                      className={`wa-msg-row ${isAdmin ? 'is-out' : 'is-in'}`}
                       data-testid={isAdmin ? 'admin-chat-outgoing' : 'admin-chat-incoming'}
                     >
-                      <div className={`live-chat-bubble ${isAdmin ? 'is-member' : 'is-admin'}`}>
+                      <div className={`wa-msg-bubble ${isAdmin ? 'is-out' : 'is-in'}`}>
                         {!isAdmin && (
-                          <span className="live-chat-sender">{msg.senderName}</span>
+                          <span className="wa-msg-sender">{msg.senderName}</span>
                         )}
                         <p>{msg.body}</p>
-                        <span className="live-chat-meta tabular-num">
-                          {formatTimeShort(msg.createdAt)}
-                          {isAdmin && <CheckCheck size={12} aria-hidden="true" />}
+                        <span className="wa-msg-meta tabular-nums">
+                          <span>{formatTimeShort(msg.createdAt)}</span>
+                          {isAdmin && (
+                            <CheckCheck
+                              size={14}
+                              className="wa-tick is-read"
+                              aria-hidden="true"
+                            />
+                          )}
                         </span>
                       </div>
                     </div>
@@ -349,24 +355,24 @@ const AdminChatInbox: React.FC<AdminChatInboxProps> = ({
                 ))}
               </div>
 
-              <form className="live-chat-composer" onSubmit={e => void handleReply(e)}>
+              <form className="wa-chat-composer" onSubmit={e => void handleReply(e)}>
                 <input
                   type="text"
                   maxLength={600}
                   aria-label="Tulis balasan untuk member"
-                  placeholder="Tulis balasan santai & jelas…"
+                  placeholder="Ketik balasan…"
                   value={replyText}
                   data-testid="admin-chat-reply-input"
                   onChange={e => setReplyText(e.target.value)}
                 />
                 <button
                   type="submit"
-                  className="live-chat-send-btn"
+                  className="wa-chat-send-btn"
                   disabled={!replyText.trim() || sending}
                   data-testid="admin-chat-send-btn"
+                  aria-label="Kirim balasan ke member"
                 >
-                  <Send size={15} strokeWidth={2.2} />
-                  <span>Balas</span>
+                  <Send size={17} strokeWidth={2.2} />
                 </button>
               </form>
 

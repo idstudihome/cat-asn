@@ -84,6 +84,10 @@ import BackToTopButton from './components/BackToTopButton';
 import HomeFaqSection from './components/HomeFaqSection';
 import ExamDetailPrepareView from './components/ExamDetailPrepareView';
 import MemberHomeDashboard from './components/MemberHomeDashboard';
+import TryoutCountdownStrip, {
+  formatCountdownCompact,
+  getTimerTier
+} from './components/TryoutCountdownStrip';
 import {
   expandVerifiedPackageIdsWithLegacy,
   resolvePackageIdWithLegacy
@@ -278,6 +282,9 @@ export default function App() {
   const [demoNavFilter, setDemoNavFilter] = useState<NavFilterTab>('all');
   const [demoFinished, setDemoFinished] = useState(false);
   const [demoConfirmFinish, setDemoConfirmFinish] = useState(false);
+  const [demoSessionKey, setDemoSessionKey] = useState(0);
+  const [demoTotalSeconds, setDemoTotalSeconds] = useState(500);
+  const [demoSecondsLeft, setDemoSecondsLeft] = useState(500);
   const [examPaused, setExamPaused] = useState(false);
   const [examTextScale, setExamTextScale] = useState<ExamTextScale>(() =>
     getSavedExamTextScale()
@@ -2105,10 +2112,35 @@ export default function App() {
   );
   const demoMaxPossible = demoAnsweredCount * 5;
 
+  function computeDemoDurationSeconds(qs: Question[]): number {
+    if (!qs.length) return 540;
+    const total = qs.reduce((sum, item) => {
+      const cat = (item.subTrack || item.category || '').trim().toUpperCase();
+      if (cat === 'TWK') return sum + 40;
+      if (cat === 'TKP') return sum + 46;
+      if (cat === 'TIU') return sum + 77;
+      return sum + 54;
+    }, 0);
+    return Math.max(120, Math.round(total));
+  }
+
+  useEffect(() => {
+    if (!demoStarted || demoFinished || demoSecondsLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setDemoSecondsLeft(prev => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [demoStarted, demoFinished, demoSecondsLeft > 0]);
+
   function selectDemoTrack(nextTrack: TrialTrackId, customLabel?: string) {
+    const nextQuestions = shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK[nextTrack]);
+    const nextDuration = computeDemoDurationSeconds(nextQuestions);
     setDemoTrack(nextTrack);
     setDemoSelectedLabel(customLabel || '');
-    setDemoQuestions(shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK[nextTrack]));
+    setDemoQuestions(nextQuestions);
+    setDemoTotalSeconds(nextDuration);
+    setDemoSecondsLeft(nextDuration);
+    setDemoSessionKey(prev => prev + 1);
     setDemoStarted(true);
     setDemoIndex(0);
     setDemoChoice('');
@@ -2756,16 +2788,43 @@ export default function App() {
                   </span>
                 </div>
 
-                <div
-                  className="exam-timer-pill timer-normal tabular-num"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <Clock3 size={14} strokeWidth={2} aria-hidden="true" />
-                  <strong>
-                    Uji Coba · CAT {currentDemoQ.examEdition || '2025'}
-                  </strong>
-                </div>
+                {(() => {
+                  const demoPct = Math.max(
+                    0,
+                    Math.min(
+                      100,
+                      (Math.max(0, demoSecondsLeft) /
+                        Math.max(1, demoTotalSeconds)) *
+                        100
+                    )
+                  );
+                  const demoTier = getTimerTier(demoPct, demoSecondsLeft, demoTotalSeconds);
+                  return (
+                    <>
+                      <div
+                        className={`exam-timer-pill timer-${demoTier} tabular-num`}
+                        role="timer"
+                        aria-live="polite"
+                        data-testid="demo-topbar-countdown"
+                      >
+                        <Clock3 size={14} strokeWidth={2} aria-hidden="true" />
+                        <strong>
+                          {formatCountdownCompact(demoSecondsLeft)} · Uji Coba · CAT{' '}
+                          {currentDemoQ.examEdition || '2025'}
+                        </strong>
+                      </div>
+                      <div
+                        className="demo-topbar-shrink-bar"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className={`clean-topbar-timer-fill is-${demoTier}`}
+                          style={{ width: `${demoPct.toFixed(2)}%` }}
+                        />
+                      </div>
+                    </>
+                  );
+                })()}
 
                 <div className="exam-topbar-right">
                   <div
@@ -2821,6 +2880,16 @@ export default function App() {
                   </button>
                 </div>
               </header>
+
+              {/* Countdown otomatis + balok menyusut untuk Uji Coba */}
+              <TryoutCountdownStrip
+                attemptId={`demo-${demoTrack}-${demoSessionKey}`}
+                questions={activeDemoQuestions}
+                currentCategory={currentDemoQ.subTrack || currentDemoQ.category}
+                secondsRemaining={demoSecondsLeft}
+                totalDurationSeconds={demoTotalSeconds}
+                mode="exam"
+              />
 
               {/* C. KOTAK SKOR DIAGNOSTIK YANG CERDAS & TIDAK MEMAKAN LAYAR */}
               <section
@@ -3558,7 +3627,6 @@ export default function App() {
               onGoSimulasi={() => go('simulasi')}
               onGoAdmin={() => go('admin')}
               onLogout={signOutAll}
-              onTestimonialsUpdated={items => setTestimonials(items)}
             />
           )}
 
