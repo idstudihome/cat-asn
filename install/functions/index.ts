@@ -708,6 +708,28 @@ Deno.serve(async (req: Request) => {
       return reply({ data: basicProfile });
     }
 
+    // 4A.2 Update nama lengkap & nomor WhatsApp member tahap lanjutan setelah login Google
+    if (body.action === 'update_member_contact') {
+      const fullName = String(body.data.fullName || '').trim().slice(0, 120);
+      const whatsapp = normalizeWa(String(body.data.whatsapp || ''));
+      if (fullName.length < 2 || whatsapp.length < 9) {
+        return reply({ error: 'INVALID_REQUEST' }, 422);
+      }
+      const { data: updatedProf, error: updErr } = await client.rpc(
+        'cat_member_contact_rpc',
+        {
+          p_actor: user.id,
+          p_full_name: fullName,
+          p_whatsapp: whatsapp
+        }
+      );
+      if (updErr || !updatedProf) {
+        const mapped = mapRpcError(updErr?.message || 'SERVER_ERROR');
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: updatedProf });
+    }
+
     // 4B. Admin Realtime Orders & Managed Users Sync
     if (body.action === 'admin_orders_sync') {
       const { data: syncData, error: syncErr } = await client.rpc(
@@ -923,6 +945,29 @@ Deno.serve(async (req: Request) => {
         return reply({ error: mapped.code }, mapped.status);
       }
       return reply({ data: entData });
+    }
+
+    // 4F3. Live Chatbox Member <-> Admin (Realtime, aman & terisolasi)
+    if (
+      body.action === 'chat_list_mine' ||
+      body.action === 'chat_send_member' ||
+      body.action === 'admin_chat_threads' ||
+      body.action === 'admin_chat_messages' ||
+      body.action === 'admin_chat_reply'
+    ) {
+      const { data: chatData, error: chatErr } = await client.rpc(
+        'cat_chat_rpc',
+        {
+          p_actor: user.id,
+          p_action: body.action,
+          p_data: body.data
+        }
+      );
+      if (chatErr) {
+        const mapped = mapRpcError(chatErr.message);
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: chatData });
     }
 
     // 4G. Default RPC pass-through to public.cat_api

@@ -201,7 +201,7 @@ export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = import.meta.env.DEV
         email: 'admin.demo@siapasn.local',
         whatsapp: '6281200000000',
         role: 'admin',
-        packageId: 'paket-pppk-guru-bidang',
+        packageId: 'pkg-02',
         packageTitle: 'Akses Penuh Administrator',
         loginCode: 'DEV-ADMIN-2027',
         enabled: true,
@@ -213,8 +213,9 @@ export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = import.meta.env.DEV
         email: 'rina.guru@siapasn.local',
         whatsapp: '6281234567801',
         role: 'participant',
-        packageId: 'paket-pppk-guru-bidang',
-        packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
+        packageId: 'pkg-02',
+        packageTitle: 'Lengkap Guru',
+        ownedPackageIds: ['pkg-02'],
         loginCode: 'DEV-GURU-01',
         enabled: true,
         approvedAt: '2026-11-26T15:10:00.000Z'
@@ -225,8 +226,9 @@ export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = import.meta.env.DEV
         email: 'sinta.nakes@siapasn.local',
         whatsapp: '6281234567803',
         role: 'participant',
-        packageId: 'paket-pppk-nakes',
-        packageTitle: 'Paket PPPK-PNS Tenaga Kesehatan',
+        packageId: 'pkg-03',
+        packageTitle: 'Lengkap Nakes',
+        ownedPackageIds: ['pkg-03'],
         loginCode: 'DEV-NAKES-01',
         enabled: true,
         approvedAt: '2026-11-26T16:20:00.000Z'
@@ -237,8 +239,9 @@ export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = import.meta.env.DEV
         email: 'budi.teknis@siapasn.local',
         whatsapp: '6281234567802',
         role: 'participant',
-        packageId: 'paket-non-guru',
-        packageTitle: 'Paket Non-Guru',
+        packageId: 'pkg-04',
+        packageTitle: 'PPPK Teknis & Operasional',
+        ownedPackageIds: ['pkg-04'],
         loginCode: 'DEV-NONGURU-01',
         enabled: true,
         approvedAt: '2026-11-26T12:45:00.000Z'
@@ -249,8 +252,9 @@ export const DEFAULT_MANAGED_USERS_2027: ManagedUser2027[] = import.meta.env.DEV
         email: 'dimas.cpns@siapasn.local',
         whatsapp: '6281234567804',
         role: 'participant',
-        packageId: 'paket-cpns-teknis',
-        packageTitle: 'Paket CPNS & Bidang Teknis Lainnya',
+        packageId: 'pkg-01',
+        packageTitle: 'SKD CPNS 2026/2027',
+        ownedPackageIds: ['pkg-01'],
         loginCode: 'DEV-CPNS-01',
         enabled: true,
         approvedAt: '2026-11-26T17:00:00.000Z'
@@ -265,9 +269,9 @@ export const DEFAULT_ORDERS_2027: OrderRecord2027[] = import.meta.env.DEV
         buyerName: 'Dewi Lestari, S.Pd.',
         buyerEmail: 'dewi.lestari@siapasn.local',
         buyerWhatsapp: '081298765432',
-        packageId: 'paket-pppk-guru-bidang',
-        packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
-        amount: 149000,
+        packageId: 'pkg-02',
+        packageTitle: 'Lengkap Guru',
+        amount: 69000,
         status: 'pending',
         loginCode: '',
         createdAt: '2026-11-26T19:30:00.000Z'
@@ -277,9 +281,9 @@ export const DEFAULT_ORDERS_2027: OrderRecord2027[] = import.meta.env.DEV
         buyerName: 'Rina Kartika, S.Pd.',
         buyerEmail: 'rina.guru@siapasn.local',
         buyerWhatsapp: '081234567801',
-        packageId: 'paket-pppk-guru-bidang',
-        packageTitle: 'Paket PPPK Guru & Bidang Lainnya',
-        amount: 149000,
+        packageId: 'pkg-02',
+        packageTitle: 'Lengkap Guru',
+        amount: 69000,
         status: 'approved',
         loginCode: 'DEV-GURU-01',
         createdAt: '2026-11-26T15:10:00.000Z'
@@ -289,9 +293,9 @@ export const DEFAULT_ORDERS_2027: OrderRecord2027[] = import.meta.env.DEV
         buyerName: 'Budi Santoso, S.AP.',
         buyerEmail: 'budi.teknis@siapasn.local',
         buyerWhatsapp: '081234567802',
-        packageId: 'paket-non-guru',
-        packageTitle: 'Paket Non-Guru',
-        amount: 139000,
+        packageId: 'pkg-04',
+        packageTitle: 'PPPK Teknis & Operasional',
+        amount: 59000,
         status: 'approved',
         loginCode: 'DEV-NONGURU-01',
         createdAt: '2026-11-26T12:45:00.000Z'
@@ -701,11 +705,21 @@ export function migrateState(raw: unknown): LocalCatState {
     : Array.isArray(obj.orders)
       ? obj.orders
           .filter(o => o && typeof o === 'object' && typeof o.id === 'string' && o.id.trim())
-          .map(o => ({
-            ...o,
-            id: o.id.trim(),
-            buyerWhatsapp: o.buyerWhatsapp || '081234567890'
-          }))
+          .map(o => {
+            const mappedPkgId = resolvePackageIdWithLegacy(o.packageId);
+            const canonicalPkg = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === mappedPkgId);
+            const wasLegacyId = mappedPkgId !== o.packageId;
+            return {
+              ...o,
+              id: o.id.trim(),
+              packageId: canonicalPkg ? canonicalPkg.id : o.packageId,
+              packageTitle:
+                wasLegacyId && canonicalPkg
+                  ? canonicalPkg.title
+                  : o.packageTitle || canonicalPkg?.title || '',
+              buyerWhatsapp: o.buyerWhatsapp || ''
+            };
+          })
       : structuredClone(DEFAULT_ORDERS_2027);
 
   const ordersMap = new Map<string, OrderRecord2027>();
@@ -756,10 +770,27 @@ export function migrateState(raw: unknown): LocalCatState {
           Boolean(u.enabled) &&
           typeof u.loginCode === 'string' &&
           u.loginCode.trim().length >= 6;
+        const mappedPkgId = resolvePackageIdWithLegacy(u.packageId);
+        const canonicalPkg = DEFAULT_SALES_PACKAGES_2027.find(p => p.id === mappedPkgId);
+        const mappedOwnedIds = Array.isArray(u.ownedPackageIds)
+          ? Array.from(
+              new Set(
+                u.ownedPackageIds
+                  .map(pid => resolvePackageIdWithLegacy(pid))
+                  .filter(Boolean)
+              )
+            )
+          : undefined;
         return {
           ...u,
           id: cleanId,
-          whatsapp: u.whatsapp || '081234567890',
+          packageId: canonicalPkg ? canonicalPkg.id : u.packageId,
+          packageTitle:
+            mappedPkgId !== u.packageId && canonicalPkg
+              ? canonicalPkg.title
+              : u.packageTitle,
+          ownedPackageIds: mappedOwnedIds,
+          whatsapp: u.whatsapp || '',
           approvedAt:
             typeof u.approvedAt === 'string' && u.approvedAt.trim()
               ? u.approvedAt
@@ -996,14 +1027,22 @@ export function createOrder(input: {
   const cleanName = input.buyerName.trim() || 'Peserta Baru ASN 2027';
   const cleanEmail =
     input.buyerEmail.trim().toLowerCase() || 'peserta@siapasn.id';
-  const cleanWa = (input.buyerWhatsapp || '081234567890').trim();
+  const cleanWa = (input.buyerWhatsapp || '').trim();
+  const canonicalPkgId = resolvePackageIdWithLegacy(input.packageId);
+  const canonicalPkg = state.salesPackages.find(p => p.id === canonicalPkgId);
+  const resolvedPkgId = canonicalPkg?.id || canonicalPkgId || input.packageId;
+  const resolvedPkgTitle =
+    (canonicalPkgId !== input.packageId && canonicalPkg?.title) ||
+    input.packageTitle ||
+    canonicalPkg?.title ||
+    resolvedPkgId;
 
   // Deduplikasi order pending identik (email + paket sama) agar tidak menumpuk di Admin
   const existingPendingIdx = state.orders.findIndex(
     o =>
       o.status === 'pending' &&
       o.buyerEmail.toLowerCase() === cleanEmail &&
-      o.packageId === input.packageId
+      resolvePackageIdWithLegacy(o.packageId) === resolvedPkgId
   );
 
   let record: OrderRecord2027;
@@ -1011,8 +1050,9 @@ export function createOrder(input: {
     record = {
       ...state.orders[existingPendingIdx],
       buyerName: cleanName,
-      buyerWhatsapp: cleanWa,
-      packageTitle: input.packageTitle,
+      buyerWhatsapp: cleanWa || state.orders[existingPendingIdx].buyerWhatsapp,
+      packageId: resolvedPkgId,
+      packageTitle: resolvedPkgTitle,
       amount: input.amount
     };
     state.orders = state.orders.map((o, i) =>
@@ -1024,8 +1064,8 @@ export function createOrder(input: {
       buyerName: cleanName,
       buyerEmail: cleanEmail,
       buyerWhatsapp: cleanWa,
-      packageId: input.packageId,
-      packageTitle: input.packageTitle,
+      packageId: resolvedPkgId,
+      packageTitle: resolvedPkgTitle,
       amount: input.amount,
       status: 'pending',
       loginCode: '',
@@ -1034,7 +1074,8 @@ export function createOrder(input: {
     state.orders = [record, ...state.orders];
   }
 
-  // Daftarkan pengguna dalam status belum aktif (enabled: false) sampai Admin klik Setujui
+  // Daftarkan pengguna dalam status belum aktif (enabled: false) sampai Admin klik Setujui.
+  // PENTING: bila user sudah ada & aktif pada paket lain, JANGAN ubah ownedPackageIds-nya!
   const existingIdx = state.managedUsers.findIndex(
     u => u.email.toLowerCase() === cleanEmail
   );
@@ -1047,8 +1088,8 @@ export function createOrder(input: {
         whatsapp: cleanWa,
         role: 'participant',
         authProvider: 'google',
-        packageId: input.packageId,
-        packageTitle: input.packageTitle,
+        packageId: resolvedPkgId,
+        packageTitle: resolvedPkgTitle,
         ownedPackageIds: [],
         loginCode: '',
         enabled: false,
@@ -1056,10 +1097,57 @@ export function createOrder(input: {
       },
       ...state.managedUsers
     ];
+  } else {
+    const prev = state.managedUsers[existingIdx];
+    state.managedUsers[existingIdx] = {
+      ...prev,
+      name: cleanName || prev.name,
+      whatsapp: cleanWa || prev.whatsapp
+    };
   }
 
   saveLocalCatState(state);
   return record;
+}
+
+export function updateMemberContactInfo(input: {
+  email: string;
+  fullName: string;
+  whatsapp: string;
+}): { fullName: string; whatsapp: string } {
+  const cleanEmail = (input.email || '').trim().toLowerCase();
+  const cleanName = (input.fullName || '').trim().slice(0, 120);
+  const cleanWa = normalizeWhatsappPhone(input.whatsapp || '');
+  const state = loadLocalCatState();
+
+  if (cleanName) {
+    state.profile = {
+      ...state.profile,
+      fullName: cleanName
+    };
+  }
+  if (cleanEmail) {
+    state.managedUsers = state.managedUsers.map(u =>
+      u.email.toLowerCase() === cleanEmail
+        ? {
+            ...u,
+            name: cleanName || u.name,
+            whatsapp: cleanWa || u.whatsapp
+          }
+        : u
+    );
+    state.orders = state.orders.map(o =>
+      o.buyerEmail.toLowerCase() === cleanEmail && o.status === 'pending'
+        ? {
+            ...o,
+            buyerName: cleanName || o.buyerName,
+            buyerWhatsapp: cleanWa || o.buyerWhatsapp
+          }
+        : o
+    );
+  }
+  saveLocalCatState(state);
+  return { fullName: cleanName, whatsapp: cleanWa };
 }
 
 export function approveOrder(orderId: string): {

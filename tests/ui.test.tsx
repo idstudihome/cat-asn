@@ -89,7 +89,7 @@ describe('Learner walkthrough', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(
       screen.getByText(
-        /Data sesi terproteksi dan tidak memerlukan kredensial akun SSCASN BKN Anda\./
+        /Aman — kami tidak pernah minta password SSCASN\./
       )
     ).toBeTruthy();
   });
@@ -179,7 +179,7 @@ describe('Kerapian UI dan aksesibilitas', () => {
     expect(screen.queryByRole('button', { name: 'Buka Panel Admin' })).toBeNull();
     expect(
       screen.getByText(
-        /Data sesi terproteksi dan tidak memerlukan kredensial akun SSCASN BKN Anda\./
+        /Aman — kami tidak pernah minta password SSCASN\./
       )
     ).toBeTruthy();
 

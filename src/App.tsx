@@ -48,7 +48,8 @@ import {
   safeRandomUUID,
   signInWithGoogleOAuth,
   type DeviceSessionStatus,
-  type ServerProfile
+  type ServerProfile,
+  type ServerUserOrderSummary
 } from './api';
 import {
   shuffleTrialQuestions,
@@ -83,8 +84,10 @@ import BackToTopButton from './components/BackToTopButton';
 import HomeFaqSection from './components/HomeFaqSection';
 import ExamDetailPrepareView from './components/ExamDetailPrepareView';
 import MemberHomeDashboard from './components/MemberHomeDashboard';
-import PendingApprovalCard from './components/PendingApprovalCard';
-import { expandVerifiedPackageIdsWithLegacy } from './engine/packageCatalog';
+import {
+  expandVerifiedPackageIdsWithLegacy,
+  resolvePackageIdWithLegacy
+} from './engine/packageCatalog';
 import {
   ALL_2027_QUESTIONS,
   PACKAGES_2027
@@ -100,6 +103,7 @@ import {
   getHeroSlides,
   getLocalAttempt,
   getLocalHistory,
+  getLocalOrdersByEmail,
   getLocalVipRole,
   getParticipantProfile,
   getPromoConfig,
@@ -114,7 +118,8 @@ import {
   setAdminPreviewPackage,
   setAttemptFlags,
   setLocalVipRole,
-  startLocalAttempt
+  startLocalAttempt,
+  updateMemberContactInfo
 } from './engine/localCatStorage';
 import {
   CPNS_FORMATION_LIST,
@@ -164,6 +169,7 @@ import type {
   ExamSyncStatus,
   HeroSlideConfig,
   ManagedUser2027,
+  OrderRecord2027,
   Package,
   ParticipantProfile2027,
   PppkTeknisScoringMode,
@@ -279,6 +285,7 @@ export default function App() {
   const [confirmNotice, setConfirmNotice] = useState('');
   const [confirmNoticeMeta, setConfirmNoticeMeta] =
     useState<ConfirmOrderNoticeMeta | null>(null);
+  const [memberLocalOrders, setMemberLocalOrders] = useState<OrderRecord2027[]>([]);
 
   useEffect(() => {
     if (!confirmNotice) {
@@ -354,6 +361,9 @@ export default function App() {
     (!!profile?.enabled && profile.role !== 'participant') ||
     (!prodMode && localRole === 'admin');
   const isParticipantUser = isPremiumUser && !isAdminUser;
+  const isSignedInParticipant =
+    Boolean(session && profile && profile.role === 'participant') ||
+    (!prodMode && localRole === 'participant');
 
   // Pastikan Dashboard Admin selalu terpisah penuh dari Dashboard Pengguna
   useEffect(() => {
@@ -499,6 +509,7 @@ export default function App() {
         setConfirmFinish(false);
         setLogin(false);
         setError('');
+        setMemberLocalOrders([]);
         setHistory(getLocalHistory());
       }
       if (event === 'PASSWORD_RECOVERY') {
@@ -561,6 +572,13 @@ export default function App() {
       // Pastikan akses paket berbayar terkunci penuh selama menunggu persetujuan Admin
       setActiveUser(null);
       setPendingPackage(null);
+      if (p.role === 'participant') {
+        setPage(prev =>
+          prev === 'admin' || prev === 'latihan' || prev === 'simulasi'
+            ? 'home'
+            : prev
+        );
+      }
     }
     // Buka kembali popup order untuk paket yang dipilih sebelum redirect Google OAuth (tervalidasi)
     try {
@@ -574,6 +592,9 @@ export default function App() {
         if (validPkg && !alreadyOwned && p.role === 'participant') {
           setQrisInitialPackageId(validPkg.id);
           setShowQris(true);
+        } else if (alreadyOwned && p.role === 'participant') {
+          setShowQris(false);
+          setPage('home');
         }
       }
     } catch {
@@ -1821,6 +1842,7 @@ export default function App() {
     setLocalVipRole(null);
     setLocalRole(null);
     setActiveUser(null);
+    setMemberLocalOrders([]);
     const client = supabase;
     if (session && client) {
       run(async () => {
@@ -1931,6 +1953,128 @@ export default function App() {
   const activeMemberSalesPkg: SalesPackage2027 | null =
     verifiedSalesPackages[0] || null;
 
+  const activeMemberEmail = (
+    profile?.email ||
+    session?.user.email ||
+    activeUser?.email ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+
+  const activeMemberName =
+    profile?.full_name ||
+    activeUser?.name ||
+    (session?.user.user_metadata?.full_name as string) ||
+    participant.fullName ||
+    '';
+
+  const activeMemberWhatsapp =
+    profile?.whatsapp || activeUser?.whatsapp || '';
+
+  useEffect(() => {
+    if (!activeMemberEmail || !isSignedInParticipant) {
+      setMemberLocalOrders([]);
+      return;
+    }
+    try {
+      setMemberLocalOrders(getLocalOrdersByEmail(activeMemberEmail));
+    } catch {
+      setMemberLocalOrders([]);
+    }
+  }, [activeMemberEmail, isSignedInParticipant, showQris]);
+
+  const combinedMemberOrders: ServerUserOrderSummary[] = (() => {
+    const merged: ServerUserOrderSummary[] = [];
+    const seenIds = new Set<string>();
+    const seenPendingPkgIds = new Set<string>();
+    const verifiedCanonicalSet = new Set(
+      expandedVerifiedMemberIds.map(id => resolvePackageIdWithLegacy(id) || id)
+    );
+
+    const pushOrder = (ord: ServerUserOrderSummary) => {
+      const canonicalPkg = resolvePackageIdWithLegacy(ord.package_id) || ord.package_id;
+      if (ord.status === 'pending' && verifiedCanonicalSet.has(canonicalPkg)) {
+        return;
+      }
+      if (ord.id && seenIds.has(ord.id)) return;
+      if (ord.status === 'pending' && seenPendingPkgIds.has(canonicalPkg)) return;
+      if (ord.id) seenIds.add(ord.id);
+      if (ord.status === 'pending') seenPendingPkgIds.add(canonicalPkg);
+      merged.push({ ...ord, package_id: canonicalPkg });
+    };
+
+    (profile?.pending_orders || []).forEach(pushOrder);
+    memberLocalOrders.forEach(localOrd => {
+      pushOrder({
+        id: localOrd.id,
+        package_id: localOrd.packageId,
+        package_title: localOrd.packageTitle,
+        amount: localOrd.amount,
+        status: localOrd.status,
+        created_at: localOrd.createdAt
+      });
+    });
+
+    return merged;
+  })();
+
+  const handleSaveMemberContact = async (info: {
+    fullName: string;
+    whatsapp: string;
+  }) => {
+    const saved = updateMemberContactInfo({
+      email: activeMemberEmail,
+      fullName: info.fullName,
+      whatsapp: info.whatsapp
+    });
+    setParticipant(saveParticipantProfile({ fullName: saved.fullName }));
+    setProfile(prev =>
+      prev
+        ? { ...prev, full_name: saved.fullName, whatsapp: saved.whatsapp }
+        : prev
+    );
+    setActiveUser(prev =>
+      prev
+        ? { ...prev, name: saved.fullName, whatsapp: saved.whatsapp }
+        : prev
+    );
+    if (session?.access_token) {
+      try {
+        const updatedProfile = await api<ServerProfile>(
+          'update_member_contact',
+          { full_name: saved.fullName, whatsapp: saved.whatsapp },
+          { accessToken: session.access_token }
+        );
+        setProfile(updatedProfile);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNKNOWN_ACTION/i.test(msg)) {
+          throw err;
+        }
+      }
+    }
+  };
+
+  const handleMemberSignOut = () => {
+    if (isPendingApproval) {
+      void (async () => {
+        clearActiveSessionToken();
+        if (supabase) {
+          await supabase.auth.signOut().catch(() => {});
+        }
+        setProfile(null);
+        setSession(null);
+        setActiveUser(null);
+        setLocalRole(null);
+        setMemberLocalOrders([]);
+        setPage('home');
+      })();
+      return;
+    }
+    signOutAll();
+  };
+
   const scopedMemberExamPackages: Package[] = (() => {
     if (isAdminUser) return PACKAGES_2027;
     if (verifiedSalesPackages.length === 0) return [];
@@ -2036,7 +2180,7 @@ export default function App() {
         <div className="workspace-label">
           {isAdminUser
             ? 'DASHBOARD ADMIN'
-            : isPremiumUser
+            : isSignedInParticipant
             ? 'DASHBOARD PENGGUNA'
             : 'NAVIGASI UTAMA'}
         </div>
@@ -2061,7 +2205,7 @@ export default function App() {
                 Keluar Akun
               </button>
             </>
-          ) : isPremiumUser ? (
+          ) : isSignedInParticipant ? (
             <>
               <button
                 className={page === 'home' ? 'active' : ''}
@@ -2071,15 +2215,19 @@ export default function App() {
                 Beranda
               </button>
               <button
-                className={page === 'latihan' ? 'active' : ''}
-                onClick={() => go('latihan')}
+                className={
+                  page === 'latihan' || (isPendingApproval && page === 'demo')
+                    ? 'active'
+                    : ''
+                }
+                onClick={() => go(isPendingApproval ? 'demo' : 'latihan')}
               >
                 <BookOpen size={19} />
                 Latihan
               </button>
               <button
                 className={page === 'simulasi' ? 'active' : ''}
-                onClick={() => go('simulasi')}
+                onClick={() => go(isPendingApproval ? 'home' : 'simulasi')}
               >
                 <Target size={19} />
                 Tryout
@@ -2088,7 +2236,7 @@ export default function App() {
                 className={
                   page === 'account' || page === 'history' ? 'active' : ''
                 }
-                onClick={() => go('account')}
+                onClick={() => go(isPendingApproval ? 'home' : 'account')}
               >
                 <User size={19} />
                 Akun
@@ -2097,7 +2245,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setSidebar(false);
-                  signOutAll();
+                  handleMemberSignOut();
                 }}
               >
                 <LogOut size={19} />
@@ -2146,7 +2294,7 @@ export default function App() {
           )}
         </nav>
 
-        {!isPremiumUser ? (
+        {!isPremiumUser && !isSignedInParticipant ? (
           <div className="sidebar-promo-box sidebar-promo-minimal" data-testid="sidebar-promo-box">
             <div className="sidebar-promo-top">
               <span className="mini-promo-badge">Hemat {discountPct}%</span>
@@ -2218,8 +2366,8 @@ export default function App() {
                 <small>
                   {isAdminUser
                     ? 'Panel Pengelola · Admin'
-                    : isPremiumUser
-                      ? activeUser?.name || participant.fullName
+                    : isSignedInParticipant
+                      ? activeMemberName || 'Peserta ASN'
                       : 'Cetak ASN Terbaik'}
                 </small>
               </span>
@@ -2237,7 +2385,7 @@ export default function App() {
                   <ShieldCheck size={16} />
                   <span>Dashboard Admin</span>
                 </button>
-              ) : isPremiumUser ? (
+              ) : isSignedInParticipant ? (
                 <>
                   <button
                     type="button"
@@ -2249,8 +2397,12 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    className={page === 'latihan' ? 'active' : ''}
-                    onClick={() => go('latihan')}
+                    className={
+                      page === 'latihan' || (isPendingApproval && page === 'demo')
+                        ? 'active'
+                        : ''
+                    }
+                    onClick={() => go(isPendingApproval ? 'demo' : 'latihan')}
                   >
                     <BookOpen size={16} />
                     <span>Latihan</span>
@@ -2258,7 +2410,7 @@ export default function App() {
                   <button
                     type="button"
                     className={page === 'simulasi' ? 'active' : ''}
-                    onClick={() => go('simulasi')}
+                    onClick={() => go(isPendingApproval ? 'home' : 'simulasi')}
                   >
                     <Target size={16} />
                     <span>Tryout</span>
@@ -2268,7 +2420,7 @@ export default function App() {
                     className={
                       page === 'account' || page === 'history' ? 'active' : ''
                     }
-                    onClick={() => go('account')}
+                    onClick={() => go(isPendingApproval ? 'home' : 'account')}
                   >
                     <User size={16} />
                     <span>Akun</span>
@@ -2312,7 +2464,7 @@ export default function App() {
             <PWAInstallButton compact iconOnly className="header-pwa-icon-btn" />
 
             <div className="top-actions">
-              {!isPremiumUser && (
+              {!isPremiumUser && !isSignedInParticipant && (
                 <button
                   type="button"
                   className="btn gold small desktop-only-btn"
@@ -2321,7 +2473,7 @@ export default function App() {
                   <QrCode size={14} /> Dapatkan Promo!
                 </button>
               )}
-              {isPremiumUser ? (
+              {isPremiumUser || isSignedInParticipant ? (
                 <>
                   <span className="avatar">
                     {session?.user.email?.slice(0, 1).toUpperCase() ||
@@ -2332,7 +2484,7 @@ export default function App() {
                     className="icon"
                     title="Keluar"
                     aria-label="Keluar"
-                    onClick={signOutAll}
+                    onClick={handleMemberSignOut}
                   >
                     <LogOut size={18} />
                   </button>
@@ -2377,65 +2529,44 @@ export default function App() {
           </div>
         )}
         {/* Modern Floating Callout Popup renders near root overlay below */}
-        {!isExamFullscreen && isPendingApproval && page !== 'demo' && (
-          <PendingApprovalCard
-            email={profile?.email || session?.user.email || ''}
-            fullName={
-              profile?.full_name ||
-              (session?.user.user_metadata?.full_name as string) ||
-              ''
-            }
-            orders={profile?.pending_orders || []}
-            whatsappAdmin={
-              publicContent.whatsappAdmin || promo.whatsappNumber || ''
-            }
-            busy={busy}
-            onRefresh={() => {
-              void run(() => refreshCurrentServerProfile(true));
-            }}
-            onOrderPackage={() => openQrisForPackage(salesPackages[0]?.id)}
-            onTryDemo={() => go('demo')}
-            onSignOut={() => {
-              void (async () => {
-                clearActiveSessionToken();
-                if (supabase) {
-                  await supabase.auth.signOut().catch(() => {});
-                }
-                setProfile(null);
-                setSession(null);
-                setActiveUser(null);
-                setLocalRole(null);
-                setPage('home');
-              })();
-            }}
-          />
-        )}
 
         <main
           id="konten-utama"
           ref={mainContentRef}
           className="content"
           inert={sidebar && !desktop ? true : undefined}
-          hidden={Boolean(!isExamFullscreen && isPendingApproval && page !== 'demo')}
         >
           {page === 'home' && (
             <>
-              {/* 1. DASHBOARD MEMBER BERSIH | BERANDA PUBLIK: HERO CAROUSEL & 4 PAKET */}
-              {isParticipantUser ? (
+              {/* 1. DASHBOARD MEMBER BERSIH | BERANDA PUBLIK: HERO CAROUSEL & 6 PAKET */}
+              {isSignedInParticipant ? (
                 <MemberHomeDashboard
-                  participantName={activeUser?.name || participant.fullName}
-                  activeSalesPkg={activeMemberSalesPkg}
+                  participantName={activeMemberName}
+                  memberEmail={activeMemberEmail}
+                  memberWhatsapp={activeMemberWhatsapp}
+                  whatsappAdmin={
+                    publicContent.whatsappAdmin || promo.whatsappNumber || ''
+                  }
+                  activeSalesPkg={activeMemberSalesPkg || undefined}
                   verifiedSalesPackages={verifiedSalesPackages}
+                  pendingOrders={combinedMemberOrders}
                   scopedModules={scopedMemberExamPackages}
                   history={history}
                   bankCount={ALL_2027_QUESTIONS.length}
-                  onGoLatihan={() => go('latihan')}
-                  onGoTryout={() => go('simulasi')}
+                  checkingStatus={busy}
+                  onRefreshStatus={() => {
+                    void run(() => refreshCurrentServerProfile(true));
+                  }}
+                  onSaveContactInfo={handleSaveMemberContact}
+                  onSignOut={handleMemberSignOut}
+                  onGoLatihan={() => go(isPendingApproval ? 'demo' : 'latihan')}
+                  onGoTryout={() => go(isPendingApproval ? 'home' : 'simulasi')}
+                  onTryDemo={() => go('demo')}
                   onStartModule={pkgId => {
                     const target = scopedMemberExamPackages.find(m => m.id === pkgId);
                     if (target) setPendingPackage(target);
                   }}
-                  onOpenHistory={() => go('account')}
+                  onOpenHistory={() => go(isPendingApproval ? 'home' : 'account')}
                   onOrderPackage={() => openQrisForPackage(salesPackages[0]?.id)}
                 />
               ) : (
@@ -2469,7 +2600,7 @@ export default function App() {
               )}
 
               {/* 4. TESTIMONI (KHUSUS HALAMAN PUBLIK) */}
-              {!isPremiumUser &&
+              {!isPremiumUser && !isSignedInParticipant &&
                 renderSpeechBubbleTestimonial(
                   'dashboard-testimonial-section',
                   'active-testimonial-card'
@@ -3404,6 +3535,7 @@ export default function App() {
             <MemberAccountView
               activeUser={activeUser}
               sessionEmail={session?.user.email}
+              hasServerSession={Boolean(session)}
               serverProfile={profile}
               isAdmin={isAdminUser}
               orderedPackage={activeMemberSalesPkg}
@@ -3556,7 +3688,7 @@ export default function App() {
                   <span>Keluar</span>
                 </button>
               </>
-            ) : isPremiumUser ? (
+            ) : isSignedInParticipant ? (
               <>
                 <button
                   type="button"
@@ -3570,8 +3702,12 @@ export default function App() {
                 <button
                   type="button"
                   aria-label="Navigasi Latihan"
-                  className={`dock-item ${page === 'latihan' ? 'active' : ''}`}
-                  onClick={() => go('latihan')}
+                  className={`dock-item ${
+                    page === 'latihan' || (isPendingApproval && page === 'demo')
+                      ? 'active'
+                      : ''
+                  }`}
+                  onClick={() => go(isPendingApproval ? 'demo' : 'latihan')}
                 >
                   <BookOpen size={20} />
                   <span>Latihan</span>
@@ -3580,7 +3716,7 @@ export default function App() {
                   type="button"
                   aria-label="Navigasi Tryout"
                   className={`dock-item ${page === 'simulasi' ? 'active' : ''}`}
-                  onClick={() => go('simulasi')}
+                  onClick={() => go(isPendingApproval ? 'home' : 'simulasi')}
                 >
                   <Target size={20} />
                   <span>Tryout</span>
@@ -3591,7 +3727,7 @@ export default function App() {
                   className={`dock-item ${
                     page === 'account' || page === 'history' ? 'active' : ''
                   }`}
-                  onClick={() => go('account')}
+                  onClick={() => go(isPendingApproval ? 'home' : 'account')}
                 >
                   <User size={20} />
                   <span>Akun</span>
@@ -3707,11 +3843,10 @@ export default function App() {
                 data-testid="prod-maintenance-status"
               >
                 <div>
-                  <strong>Status Layanan Pemeliharaan Sistem</strong>
+                  <strong>Login Google sementara belum tersedia</strong>
                   <p>
-                    Koneksi masuk Google sedang dalam pemeliharaan terjadwal.
-                    Anda tetap dapat menggunakan fitur Uji Coba 10 Soal
-                    Diagnostik tanpa login.
+                    Koneksi ke Google lagi maintenance sebentar. Kamu tetap bisa
+                    coba 10 soal latihan tanpa login dulu.
                   </p>
                 </div>
               </div>
@@ -3719,9 +3854,8 @@ export default function App() {
 
             <div className="google-only-auth-body">
               <p className="google-only-auth-lead">
-                Masuk atau daftar cepat hanya menggunakan akun Gmail Anda.
-                Setelah masuk, akses paket berbayar akan aktif setelah disetujui
-                Admin.
+                Masuk atau daftar pakai Gmail. Kalau akun baru, tinggal isi
+                Nama &amp; No. WA lalu konfirmasi ke Admin.
               </p>
 
               <button
@@ -3735,13 +3869,13 @@ export default function App() {
                   setAuthMessage('');
                   if (prodMode && (!configured || !supabase)) {
                     setError(
-                      'Layanan masuk Google sedang dalam pemeliharaan sistem. Silakan gunakan fitur Uji Coba 10 Soal Diagnostik atau coba beberapa saat lagi.'
+                      'Login Google lagi maintenance sebentar. Sambil nunggu, kamu bisa coba 10 soal latihan dulu.'
                     );
                     return;
                   }
                   if (!configured || !supabase) {
                     setError(
-                      'Login Google belum terhubung di lingkungan ini. Ikuti panduan pengaturan Google OAuth & Supabase untuk mengaktifkannya.'
+                      'Login Google belum aktif di lingkungan ini. Hubungkan Google OAuth & Supabase dulu ya.'
                     );
                     return;
                   }
@@ -3754,7 +3888,7 @@ export default function App() {
                   })();
                   if (inIframe) {
                     setError(
-                      'Browser memblokir halaman masuk Google di dalam pratinjau tersemat (iframe). Silakan buka aplikasi langsung di tab browser baru atau pada domain utama HTTPS Anda.'
+                      'Login Google diblokir di dalam pratinjau tersemat (iframe). Buka di tab baru supaya bisa masuk.'
                     );
                     return;
                   }
@@ -3791,8 +3925,7 @@ export default function App() {
               </button>
 
               <p className="google-only-auth-hint">
-                Satu tombol untuk <strong>Daftar &amp; Masuk</strong> dengan
-                Gmail resmi.
+                Satu klik pakai <strong>Gmail</strong> kamu.
               </p>
             </div>
 
@@ -3844,8 +3977,7 @@ export default function App() {
 
             <div className="login-footer-bottom-bar">
               <p className="small-note login-protected-note">
-                Data sesi terproteksi dan tidak memerlukan kredensial akun
-                SSCASN BKN Anda.
+                Aman — kami tidak pernah minta password SSCASN.
               </p>
             </div>
           </section>
@@ -3872,6 +4004,15 @@ export default function App() {
           onOpenLogin={() => {
             setShowQris(false);
             openLoginModal();
+          }}
+          onOrderCreated={order => {
+            setMemberLocalOrders(prev => [
+              order,
+              ...prev.filter(item => item.id !== order.id)
+            ]);
+            if (session) {
+              void refreshCurrentServerProfile(false).catch(() => {});
+            }
           }}
           onConfirmNotice={(msg, meta) => {
             setConfirmNotice(msg);

@@ -1,4 +1,5 @@
 import type { SalesPackage2027, TrialTrackId } from '../types';
+import { resolvePackageIdWithLegacy } from './packageCatalog';
 
 export interface ServerPackageEntitlementRow {
   id: string;
@@ -38,11 +39,7 @@ export const CORE_DEFAULT_SALES_PACKAGE_IDS = new Set<string>([
   'pkg-03',
   'pkg-04',
   'pkg-05',
-  'pkg-06',
-  'paket-pppk-guru-bidang',
-  'paket-pppk-nakes',
-  'paket-non-guru',
-  'paket-cpns-teknis'
+  'pkg-06'
 ]);
 
 export function slugifySalesPackageId(raw: string): string {
@@ -113,9 +110,27 @@ export function mergeServerPackageConfigs(
     return localPackages;
   }
   const serverById = new Map<string, ServerPackageEntitlementRow>();
+  const legacyExamIdsByCanonical = new Map<string, string[]>();
   serverRows.forEach(row => {
-    const key = String(row.id || '').trim().toLowerCase();
-    if (key) serverById.set(key, row);
+    const rawKey = String(row.id || '').trim().toLowerCase();
+    if (!rawKey) return;
+    const canonicalKey = resolvePackageIdWithLegacy(rawKey);
+    if (canonicalKey !== rawKey && Array.isArray(row.exam_package_ids)) {
+      const prev = legacyExamIdsByCanonical.get(canonicalKey) || [];
+      legacyExamIdsByCanonical.set(
+        canonicalKey,
+        Array.from(
+          new Set([
+            ...prev,
+            ...row.exam_package_ids
+              .map(mid => String(mid || '').trim().toLowerCase())
+              .filter(Boolean)
+          ])
+        )
+      );
+      return;
+    }
+    serverById.set(rawKey, row);
   });
 
   const seen = new Set<string>();
@@ -123,24 +138,26 @@ export function mergeServerPackageConfigs(
     const key = lp.id.trim().toLowerCase();
     seen.add(key);
     const srv = serverById.get(key);
-    if (!srv) return lp;
-    const rawTrack = String(srv.bank_track_id || '').toUpperCase() as TrialTrackId;
+    const foldedLegacyIds = legacyExamIdsByCanonical.get(key) || [];
+    if (!srv && foldedLegacyIds.length === 0) return lp;
+    const rawTrack = String(srv?.bank_track_id || '').toUpperCase() as TrialTrackId;
     const resolvedTrack = VALID_TRACKS.has(rawTrack) ? rawTrack : lp.bankTrackId;
-    const serverIds = Array.isArray(srv.exam_package_ids)
-      ? Array.from(
-          new Set(
-            srv.exam_package_ids
-              .map(mid => String(mid || '').trim().toLowerCase())
-              .filter(Boolean)
-          )
-        )
+    const baseIds = Array.isArray(srv?.exam_package_ids)
+      ? srv.exam_package_ids
       : lp.examPackageIds;
+    const serverIds = Array.from(
+      new Set(
+        [...baseIds, ...foldedLegacyIds]
+          .map(mid => String(mid || '').trim().toLowerCase())
+          .filter(Boolean)
+      )
+    );
     return {
       ...lp,
-      title: srv.title || lp.title,
-      badge: srv.badge || lp.badge,
+      title: srv?.title || lp.title,
+      badge: srv?.badge || lp.badge,
       bankTrackId: resolvedTrack,
-      regulationLabel: srv.regulation_label || lp.regulationLabel,
+      regulationLabel: srv?.regulation_label || lp.regulationLabel,
       examPackageIds: serverIds
     };
   });
@@ -149,8 +166,9 @@ export function mergeServerPackageConfigs(
     .slice()
     .sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100))
     .forEach(srv => {
-      const key = String(srv.id || '').trim().toLowerCase();
-      if (!key || seen.has(key)) return;
+      const rawKey = String(srv.id || '').trim().toLowerCase();
+      const key = resolvePackageIdWithLegacy(rawKey);
+      if (!rawKey || key !== rawKey || seen.has(key)) return;
       seen.add(key);
       const rawTrack = String(srv.bank_track_id || '').toUpperCase() as TrialTrackId;
       const track: TrialTrackId = VALID_TRACKS.has(rawTrack)

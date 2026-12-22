@@ -179,11 +179,11 @@ const MemberTestimonialChatbox: React.FC<MemberTestimonialChatboxProps> = ({
             <MessageSquarePlus size={18} strokeWidth={2} />
           </div>
           <div>
-            <h3>Testimoni &amp; Cerita Belajar</h3>
-            <p>Kirim pengalaman Anda langsung dari sini. Ulasan akan tampil di halaman utama &amp; panel pengelola.</p>
+            <h3>Cerita &amp; Testimoni</h3>
+            <p>Bagikan kesan belajarmu — langsung masuk ke daftar ulasan beranda.</p>
           </div>
         </div>
-        <span className="mtc-head-meta">Langsung Terhubung</span>
+        <span className="mtc-head-meta">Tersimpan Otomatis</span>
       </header>
 
       {/* Area Percakapan */}
@@ -193,10 +193,10 @@ const MemberTestimonialChatbox: React.FC<MemberTestimonialChatboxProps> = ({
             <Sparkles size={14} strokeWidth={2} />
           </div>
           <div className="mtc-bubble is-incoming">
-            <span className="mtc-bubble-sender">Tim CAT Siap ASN</span>
+            <span className="mtc-bubble-sender">Tim Siap ASN</span>
             <p>
-              Halo <strong>{firstName}</strong>, bagaimana pengalaman latihan atau tryout{' '}
-              <strong>{packageTitle}</strong> sejauh ini? Tulis ulasan singkat Anda di kotak pesan bawah ya.
+              Hai <strong>{firstName}</strong>, gimana rasanya latihan di{' '}
+              <strong>{packageTitle}</strong>? Ceritain singkat di bawah ya.
             </p>
           </div>
         </div>

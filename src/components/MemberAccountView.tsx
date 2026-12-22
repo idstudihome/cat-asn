@@ -26,6 +26,7 @@ import { isPppkTrack } from '../engine/bknCompliance2027';
 import { loadPracticeProgress } from './MemberLatihanView';
 import PWAInstallButton from './PWAInstallButton';
 import MemberTestimonialChatbox from './MemberTestimonialChatbox';
+import MemberLiveChatbox from './MemberLiveChatbox';
 import { getDeviceLabel, type ServerProfile } from '../api';
 import type { ExamTextScale } from './SscasnExamView';
 import type {
@@ -40,6 +41,7 @@ export interface MemberAccountViewProps {
   activeUser: ManagedUser2027 | null;
   sessionEmail?: string;
   serverProfile?: ServerProfile | null;
+  hasServerSession?: boolean;
   isAdmin: boolean;
   orderedPackage: SalesPackage2027 | undefined;
   participant: ParticipantProfile2027;
@@ -91,6 +93,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
   activeUser,
   sessionEmail,
   serverProfile,
+  hasServerSession = false,
   isAdmin,
   orderedPackage,
   participant,
@@ -225,7 +228,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
           </div>
           <div className="member-account-identity-copy">
             <p className="member-eyebrow">
-              {isAdmin ? 'Administrator · Akses Penuh' : 'Peserta Aktif · Akses Terverifikasi'}
+              {isAdmin ? 'Admin · Akses Penuh' : 'Member Aktif'}
             </p>
             <h2 className="member-page-title">{displayName}</h2>
             <p className="member-account-meta-line">
@@ -533,6 +536,16 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
         </div>
       </div>
 
+      {/* Live Chat Langsung dengan Admin (Realtime) */}
+      {displayEmail && displayEmail !== '—' && (
+        <MemberLiveChatbox
+          memberEmail={displayEmail}
+          memberName={displayName}
+          packageTitle={meta.packageTitle}
+          hasServerSession={hasServerSession}
+        />
+      )}
+
       {/* Kolom Chatbox Testimoni Member */}
       <MemberTestimonialChatbox
         displayName={displayName}
@@ -701,9 +714,8 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
       <footer className="member-account-security-note">
         <Shield size={15} aria-hidden="true" />
         <span>
-          Jaga kerahasiaan kode masuk pribadi Anda. Seluruh riwayat tryout dan
-          progres latihan dipersonalisasi khusus untuk akun{' '}
-          <strong>{displayEmail}</strong> di studihome.id.
+          Riwayat tryout &amp; progres belajar tersimpan rapi untuk akun{' '}
+          <strong>{displayEmail}</strong>. Kami tidak pernah meminta password SSCASN kamu.
         </span>
       </footer>
     </section>

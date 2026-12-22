@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
+  ArrowDown,
+  ArrowUp,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -40,6 +42,11 @@ import {
   type PackageFilterValue
 } from './components/AdminQuestionOrganizer';
 import { AdminXlsImportModal } from './components/AdminXlsImportModal';
+import AdminChatInbox from './components/AdminChatInbox';
+import {
+  getAdminLocalChatThreads,
+  subscribeChatUpdates
+} from './engine/chatStorage';
 import { classifyQuestionSmart } from './utils/questionClassifier';
 import {
   type AdminReportRawRow,
@@ -114,7 +121,6 @@ import {
 } from './engine/serverQuestionSync';
 import {
   buildPackageEntitlementPayloads,
-  CORE_DEFAULT_SALES_PACKAGE_IDS,
   fetchAllAdminQuestions,
   isValidPackageSlug,
   mergeServerPackageConfigs,
@@ -416,6 +422,9 @@ export default function Admin({
   );
   const [savedHeroSlideId, setSavedHeroSlideId] = useState<string | null>(null);
   const [savedSalesPkgId, setSavedSalesPkgId] = useState<string | null>(null);
+  const [chatUnreadCount, setChatUnreadCount] = useState<number>(() =>
+    getAdminLocalChatThreads().reduce((sum, t) => sum + t.unreadCount, 0)
+  );
   const [testimonials, setTestimonials] = useState<Testimonial2027[]>(() =>
     getTestimonials()
   );
@@ -499,6 +508,7 @@ export default function Admin({
   const [showNewSalesPkgForm, setShowNewSalesPkgForm] = useState(false);
   const [newSalesPkgDraft, setNewSalesPkgDraft] = useState<{
     title: string;
+    subtitle: string;
     id: string;
     badge: string;
     track: TrialTrackId;
@@ -507,12 +517,13 @@ export default function Admin({
     discountPrice: number;
   }>({
     title: '',
+    subtitle: '',
     id: '',
     badge: '',
     track: 'PPPK_NAKES',
     targetFields: '',
-    originalPrice: 499000,
-    discountPrice: 149000
+    originalPrice: 199000,
+    discountPrice: 59000
   });
   const [pendingConfirm, setPendingConfirm] = useState<{
     type: 'reject_order' | 'archive_question' | 'delete_sales_package';
@@ -766,6 +777,17 @@ export default function Admin({
       }
     };
   }, [useRemoteAdminApi]);
+
+  // Sinkronisasi badge pesan member masuk secara realtime lintas tab
+  useEffect(() => {
+    const refreshUnread = () => {
+      setChatUnreadCount(
+        getAdminLocalChatThreads().reduce((sum, t) => sum + t.unreadCount, 0)
+      );
+    };
+    refreshUnread();
+    return subscribeChatUpdates(() => refreshUnread());
+  }, []);
 
   function validate(q: Question) {
     const cleanCode = (q.code || '').trim();
@@ -1470,11 +1492,41 @@ export default function Admin({
     );
   }
 
+  function resolveTrackPackageCode(
+    track: keyof typeof TRACK_DEFAULT_MODULE_IDS
+  ): SalesPackage2027['packageCode'] {
+    if (track === 'PPPK_GURU') return 'PKG-02';
+    if (track === 'PPPK_NAKES') return 'PKG-03';
+    if (track === 'PPPK_NONGURU_TEKNIS') return 'PKG-04';
+    return 'PKG-01';
+  }
+
+  function buildUniquePackageSlug(baseSlug: string, list: SalesPackage2027[]): string {
+    const cleanBase = slugifySalesPackageId(baseSlug) || `paket-${list.length + 1}`;
+    const existingIds = new Set(list.map(p => p.id.toLowerCase()));
+    if (!existingIds.has(cleanBase)) return cleanBase;
+    let suffix = 2;
+    while (existingIds.has(`${cleanBase}-${suffix}`)) suffix += 1;
+    return `${cleanBase}-${suffix}`;
+  }
+
+  const storedSalesSnapshot = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of getSalesPackages()) {
+      map.set(item.id, JSON.stringify(item));
+    }
+    return map;
+  }, [salesPackages, savedSalesPkgId]);
+
   function handleSaveSingleSalesPackage(pkgId: string) {
     const target = salesPackages.find(p => p.id === pkgId);
     if (!target) return;
     if (!target.title.trim()) {
       onError('Judul paket tidak boleh kosong.');
+      return;
+    }
+    if (target.discountPrice > target.originalPrice) {
+      onError('Harga promo tidak boleh lebih besar dari harga normal.');
       return;
     }
     const existingStored = getSalesPackages();
@@ -1498,7 +1550,7 @@ export default function Admin({
     if (useRemoteAdminApi) {
       void syncPackageEntitlementsToServer(
         savedPkgs,
-        `Paket "${target.title}" berhasil disimpan & disinkronkan.`
+        `Paket "${target.title}" sudah disimpan & sinkron.`
       );
     } else {
       setNote(`Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan.`);
@@ -1507,13 +1559,22 @@ export default function Admin({
 
   function handleCreateSalesPackage() {
     const cleanTitle = newSalesPkgDraft.title.trim();
-    const cleanId = slugifySalesPackageId(newSalesPkgDraft.id || cleanTitle);
-    if (cleanTitle.length < 3 || !isValidPackageSlug(cleanId)) {
-      onError('Isi judul minimal 3 karakter dan ID paket huruf kecil/angka/strip.');
+    if (cleanTitle.length < 3) {
+      onError('Isi judul paket minimal 3 huruf ya.');
       return;
     }
-    if (salesPackages.some(p => p.id.toLowerCase() === cleanId)) {
-      onError(`ID paket "${cleanId}" sudah ada. Gunakan ID lain.`);
+    const cleanOriginal = Math.max(1000, Number(newSalesPkgDraft.originalPrice) || 199000);
+    const cleanDiscount = Math.max(1000, Number(newSalesPkgDraft.discountPrice) || 59000);
+    if (cleanDiscount > cleanOriginal) {
+      onError('Harga promo jangan lebih besar dari harga normal ya.');
+      return;
+    }
+    const cleanId = buildUniquePackageSlug(
+      newSalesPkgDraft.id || cleanTitle,
+      salesPackages
+    );
+    if (!isValidPackageSlug(cleanId)) {
+      onError('ID paket cukup pakai huruf kecil, angka, atau strip (-).');
       return;
     }
     const track = newSalesPkgDraft.track;
@@ -1527,23 +1588,26 @@ export default function Admin({
             : 'cpns_teknis';
     const created: SalesPackage2027 = {
       id: cleanId,
+      packageCode: resolveTrackPackageCode(track),
       trackType,
       badge: newSalesPkgDraft.badge.trim() || 'Paket Baru',
       title: cleanTitle,
-      subtitle: `Paket fokus ${cleanTitle} sesuai kisi-kisi resmi CAT BKN terbaru.`,
+      subtitle:
+        newSalesPkgDraft.subtitle.trim() ||
+        `Paket latihan & tryout ${cleanTitle} sesuai kisi-kisi terbaru.`,
       targetFields:
         newSalesPkgDraft.targetFields.trim() || 'Formasi sesuai bidang paket',
-      originalPrice: Math.max(1000, Number(newSalesPkgDraft.originalPrice) || 499000),
-      discountPrice: Math.max(1000, Number(newSalesPkgDraft.discountPrice) || 149000),
+      originalPrice: cleanOriginal,
+      discountPrice: cleanDiscount,
       qrisImageUrl: '',
       questionCountLabel: `${TRACK_DEFAULT_MODULE_IDS[track].length} modul tryout & latihan`,
-      passingGradeSummary: 'Mengikuti standar penilaian resmi CAT BKN.',
-      bestStrategy: 'Kerjakan simulasi berulang dan evaluasi pembahasan tiap soal.',
-      formationResearch2027: 'Ditambahkan langsung melalui Dashboard Admin.',
+      passingGradeSummary: 'Mengikuti passing grade CAT BKN.',
+      bestStrategy: 'Latihan rutin dan review pembahasan tiap soal.',
+      formationResearch2027: 'Ditambahkan dari panel Admin.',
       features: [
-        'Akses tryout & latihan khusus sesuai bidang paket',
-        'Update bank soal otomatis dari Dashboard Admin',
-        'Akses penuh sekali bayar tanpa biaya bulanan'
+        'Latihan & tryout sesuai bidang paket',
+        'Update bank soal otomatis dari Admin',
+        'Sekali bayar tanpa biaya bulanan'
       ],
       bankTrackId: track,
       regulationLabel: TRACK_DEFAULT_REGULATION[track],
@@ -1552,48 +1616,88 @@ export default function Admin({
     const nextList = [...salesPackages, created];
     const saved = saveSalesPackages(nextList);
     setSalesPackages(saved);
+    setExpandedSalesPkgId(created.id);
     onSalesPackagesUpdated?.(saved);
     setShowNewSalesPkgForm(false);
     setNewSalesPkgDraft({
       title: '',
+      subtitle: '',
       id: '',
       badge: '',
       track: 'PPPK_NAKES',
       targetFields: '',
-      originalPrice: 499000,
-      discountPrice: 149000
+      originalPrice: 199000,
+      discountPrice: 59000
     });
     void syncPackageEntitlementsToServer(
       saved,
-      `Paket baru "${created.title}" berhasil dibuat.`
+      `Paket "${created.title}" berhasil ditambahkan & langsung dibuka.`
     );
   }
 
+  function handleDuplicateSalesPackage(pkgId: string) {
+    const source = salesPackages.find(p => p.id === pkgId);
+    if (!source) return;
+    const newId = buildUniquePackageSlug(`${source.id}-copy`, salesPackages);
+    const cloned: SalesPackage2027 = {
+      ...structuredClone(source),
+      id: newId,
+      packageCode: source.packageCode,
+      title: `${source.title} (Salinan)`.slice(0, 90)
+    };
+    const nextList = [...salesPackages, cloned];
+    const saved = saveSalesPackages(nextList);
+    setSalesPackages(saved);
+    setExpandedSalesPkgId(cloned.id);
+    onSalesPackagesUpdated?.(saved);
+    void syncPackageEntitlementsToServer(
+      saved,
+      `Paket "${source.title}" berhasil diduplikat. Silakan sesuaikan detailnya.`
+    );
+  }
+
+  function handleMoveSalesPackage(pkgId: string, direction: -1 | 1) {
+    const idx = salesPackages.findIndex(p => p.id === pkgId);
+    const targetIdx = idx + direction;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= salesPackages.length) return;
+    const reordered = [...salesPackages];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(targetIdx, 0, moved);
+    const saved = saveSalesPackages(reordered);
+    setSalesPackages(saved);
+    onSalesPackagesUpdated?.(saved);
+    setNote(`Urutan paket "${moved.title}" diperbarui.`);
+  }
+
   async function handleConfirmDeleteSalesPackage(pkgId: string) {
-    if (CORE_DEFAULT_SALES_PACKAGE_IDS.has(pkgId)) {
+    if (salesPackages.length <= 1) {
       setPendingConfirm(null);
-      onError('Empat paket utama bawaan tidak dapat dihapus.');
+      onError('Sisakan minimal 1 paket supaya halaman katalog tidak kosong.');
       return;
     }
+    const target = salesPackages.find(p => p.id === pkgId);
     const nextList = salesPackages.filter(p => p.id !== pkgId);
     const saved = saveSalesPackages(nextList);
     setSalesPackages(saved);
+    if (expandedSalesPkgId === pkgId) {
+      setExpandedSalesPkgId(null);
+    }
     onSalesPackagesUpdated?.(saved);
     setPendingConfirm(null);
     if (useRemoteAdminApi) {
       try {
         await api('admin_delete_package_entitlements', { id: pkgId });
-        setNote(`Paket "${pkgId}" berhasil dihapus dari Dashboard & server.`);
+        setNote(`Paket "${target?.title || pkgId}" sudah dihapus.`);
       } catch (err) {
         onError(
           err instanceof Error
             ? err.message
-            : 'Paket dihapus lokal, namun gagal dihapus dari server.'
+            : 'Paket dihapus lokal, tapi belum terhapus di server.'
         );
       }
       return;
     }
-    setNote(`Paket "${pkgId}" berhasil dihapus.`);
+    setNote(`Paket "${target?.title || pkgId}" sudah dihapus. Bisa pulihkan lewat Reset Default.`);
   }
 
   function handlePackageQrisUpload(
@@ -1727,6 +1831,16 @@ export default function Admin({
       subLabel: `${memberReportGroups.length} member · ${reports.length} sesi`,
       badge: String(memberReportGroups.length),
       icon: <UserCheck size={16} />
+    },
+    {
+      id: 'chat',
+      group: 'Operasional',
+      label: chatUnreadCount > 0 ? `Chat Member (${chatUnreadCount})` : 'Chat Member',
+      shortTitle: 'Chat Member',
+      subLabel: chatUnreadCount > 0 ? `${chatUnreadCount} belum dibaca` : 'Live chat realtime',
+      badge: chatUnreadCount > 0 ? String(chatUnreadCount) : undefined,
+      highlightPending: chatUnreadCount > 0,
+      icon: <MessageCircle size={16} />
     },
     {
       id: 'questions',
@@ -2779,21 +2893,28 @@ export default function Admin({
         </div>
       )}
 
-      {/* TAB 2: EDIT PAKET PENJUALAN (PPPK GURU & BIDANG LAINNYA / NON-GURU) & QRIS PER PAKET */}
+      {/* TAB CHATBOX REALTIME ADMIN <-> MEMBER */}
+      {tab === 'chat' && (
+        <AdminChatInbox
+          adminName="Admin"
+          hasServerSession={useRemoteAdminApi}
+          onUnreadChange={count => setChatUnreadCount(count)}
+        />
+      )}
+
+      {/* TAB 2: KELOLA PAKET & QRIS */}
       {tab === 'sales_packages' && (
         <section className="question-card admin-section-card admin-pricing-card">
           <div className="admin-section-header-bar">
             <div>
               <h2>
-                Paket Formasi &amp; QRIS{' '}
+                Paket &amp; QRIS{' '}
                 <span className="admin-cat-pill" data-admin-cat="sales">
-                  {salesPackages.length} Paket Publik
+                  {salesPackages.length} Paket
                 </span>
               </h2>
               <p>
-                Tampil ringkas satu per satu. Klik <strong>Kelola</strong> untuk
-                membuka detail lalu klik <strong>Simpan Paket Ini</strong> agar
-                setiap produk langsung tersimpan &amp; sinkron dengan etalase publik.
+                Klik <strong>Kelola</strong> buat edit satu per satu, atur urutan tampil, duplikat, atau hapus paket dengan cepat.
               </p>
             </div>
             <div className="admin-toolbar" style={{ margin: 0 }}>
@@ -2871,7 +2992,7 @@ export default function Admin({
             >
               <div className="admin-pkg-editor-head">
                 <span className="pill dark">PAKET BARU</span>
-                <strong>Buat Paket Formasi Baru (Tanpa SQL)</strong>
+                <strong>Tambah Paket Baru</strong>
               </div>
               <div className="form-grid">
                 <label>
@@ -2969,7 +3090,20 @@ export default function Admin({
                 </label>
               </div>
               <label>
-                Sasaran Formasi
+                Deskripsi Singkat
+                <input
+                  placeholder="Contoh: Latihan & tryout fokus Bidan sesuai kisi-kisi terbaru"
+                  value={newSalesPkgDraft.subtitle}
+                  onChange={e =>
+                    setNewSalesPkgDraft(prev => ({
+                      ...prev,
+                      subtitle: e.target.value
+                    }))
+                  }
+                />
+              </label>
+              <label>
+                Cocok Untuk Formasi
                 <input
                   placeholder="Contoh: Bidan Ahli Pertama · Bidan Terampil"
                   value={newSalesPkgDraft.targetFields}
@@ -3006,9 +3140,10 @@ export default function Admin({
             <div className="admin-accordion-list">
               {salesPackages.map((sp, idx) => {
                 const isOpen = expandedSalesPkgId === sp.id;
+                const isDirty = storedSalesSnapshot.get(sp.id) !== JSON.stringify(sp);
                 return (
                 <div
-                  className={`admin-pkg-editor-box admin-accordion-card${isOpen ? ' is-open' : ''}`}
+                  className={`admin-pkg-editor-box admin-accordion-card${isOpen ? ' is-open' : ''}${isDirty ? ' is-dirty' : ''}`}
                   key={sp.id}
                   data-testid={`admin-sales-pkg-card-${sp.id}`}
                 >
@@ -3027,9 +3162,14 @@ export default function Admin({
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="admin-accordion-summary">
-                        <strong>{sp.title}</strong>
+                        <strong>
+                          {sp.title}
+                          {isDirty && (
+                            <span className="admin-dirty-pill">Belum disimpan</span>
+                          )}
+                        </strong>
                         <span className="admin-accordion-meta">
-                          {sp.id} · {sp.badge}
+                          {sp.packageCode || sp.id} · {sp.badge}
                         </span>
                       </div>
                       <span className="admin-accordion-price tabular-num">
@@ -3044,43 +3184,78 @@ export default function Admin({
                         />
                       </span>
                     </button>
-                    {!CORE_DEFAULT_SALES_PACKAGE_IDS.has(sp.id) && (
-                      pendingConfirm?.type === 'delete_sales_package' &&
-                      pendingConfirm.id === sp.id ? (
-                        <div className="admin-accordion-inline-delete">
+                    <div className="admin-pkg-quick-tools">
+                      <button
+                        type="button"
+                        className="admin-accordion-icon-tool"
+                        aria-label={`Naikkan urutan ${sp.title}`}
+                        title="Naikkan urutan"
+                        disabled={idx === 0}
+                        onClick={() => handleMoveSalesPackage(sp.id, -1)}
+                      >
+                        <ArrowUp size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-accordion-icon-tool"
+                        aria-label={`Turunkan urutan ${sp.title}`}
+                        title="Turunkan urutan"
+                        disabled={idx === salesPackages.length - 1}
+                        onClick={() => handleMoveSalesPackage(sp.id, 1)}
+                      >
+                        <ArrowDown size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-accordion-icon-tool"
+                        aria-label={`Duplikat paket ${sp.title}`}
+                        title="Duplikat paket"
+                        data-testid={`admin-duplicate-pkg-${sp.id}`}
+                        onClick={() => handleDuplicateSalesPackage(sp.id)}
+                      >
+                        <CopyPlus size={13} />
+                      </button>
+                      {salesPackages.length > 1 && (
+                        pendingConfirm?.type === 'delete_sales_package' &&
+                        pendingConfirm.id === sp.id ? (
+                          <div className="admin-accordion-inline-delete">
+                            <button
+                              type="button"
+                              className="btn danger small"
+                              data-testid={`admin-confirm-delete-pkg-${sp.id}`}
+                              onClick={() =>
+                                void handleConfirmDeleteSalesPackage(sp.id)
+                              }
+                            >
+                              Ya, Hapus
+                            </button>
+                            <button
+                              type="button"
+                              className="btn secondary small"
+                              onClick={() => setPendingConfirm(null)}
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             type="button"
-                            className="btn danger small"
+                            className="admin-accordion-icon-delete"
+                            aria-label={`Hapus paket ${sp.title}`}
+                            title="Hapus paket"
+                            data-testid={`admin-delete-pkg-${sp.id}`}
                             onClick={() =>
-                              void handleConfirmDeleteSalesPackage(sp.id)
+                              setPendingConfirm({
+                                type: 'delete_sales_package',
+                                id: sp.id
+                              })
                             }
                           >
-                            Ya, Hapus
+                            <Trash2 size={14} />
                           </button>
-                          <button
-                            type="button"
-                            className="btn secondary small"
-                            onClick={() => setPendingConfirm(null)}
-                          >
-                            Batal
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="admin-accordion-icon-delete"
-                          aria-label={`Hapus paket ${sp.title}`}
-                          onClick={() =>
-                            setPendingConfirm({
-                              type: 'delete_sales_package',
-                              id: sp.id
-                            })
-                          }
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )
-                    )}
+                        )
+                      )}
+                    </div>
                   </div>
 
                   {isOpen && (
@@ -3922,7 +4097,7 @@ export default function Admin({
           <div className="admin-section-header-bar">
             <div>
               <h2>Ulasan Peserta ({testimonials.length})</h2>
-              <p>Kelola testimoni satu per satu. Ulasan baru dari menu Akun member muncul otomatis di paling atas.</p>
+              <p>Ulasan baru dari menu Akun member muncul otomatis di paling atas.</p>
             </div>
             <div className="admin-toolbar" style={{ margin: 0 }}>
               <button

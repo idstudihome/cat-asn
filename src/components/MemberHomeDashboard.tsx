@@ -5,10 +5,20 @@ import {
   BookOpen,
   Clock3,
   FileText,
+  Lock,
+  MessageCircle,
   Play,
-  QrCode
+  QrCode,
+  RefreshCw
 } from 'lucide-react';
+import type { ServerUserOrderSummary } from '../api';
 import { isPppkTrack } from '../engine/bknCompliance2027';
+import {
+  ADMIN_WHATSAPP_NUMBER,
+  formatRupiah,
+  normalizeWhatsappPhone
+} from '../engine/localCatStorage';
+import PendingApprovalCard from './PendingApprovalCard';
 import type { Attempt, SalesPackage2027 } from '../types';
 
 export interface MemberHomePackageItem {
@@ -22,13 +32,25 @@ export interface MemberHomePackageItem {
 
 export interface MemberHomeDashboardProps {
   participantName: string;
+  memberEmail?: string;
+  memberWhatsapp?: string;
+  whatsappAdmin?: string;
   activeSalesPkg: SalesPackage2027 | undefined;
   verifiedSalesPackages: SalesPackage2027[];
+  pendingOrders?: ServerUserOrderSummary[];
   scopedModules: MemberHomePackageItem[];
   history: Partial<Attempt>[];
   bankCount?: number;
+  checkingStatus?: boolean;
+  onRefreshStatus?: () => void;
+  onSaveContactInfo?: (info: {
+    fullName: string;
+    whatsapp: string;
+  }) => Promise<void> | void;
+  onSignOut?: () => void;
   onGoLatihan: () => void;
   onGoTryout: () => void;
+  onTryDemo?: () => void;
   onStartModule: (pkgId: string) => void;
   onOpenHistory: () => void;
   onOrderPackage: () => void;
@@ -46,20 +68,55 @@ interface SubtestScoreCard {
 
 const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
   participantName,
+  memberEmail = '',
+  memberWhatsapp = '',
+  whatsappAdmin = ADMIN_WHATSAPP_NUMBER,
   activeSalesPkg,
   verifiedSalesPackages,
+  pendingOrders = [],
   scopedModules,
   history,
   bankCount,
+  checkingStatus = false,
+  onRefreshStatus,
+  onSaveContactInfo,
+  onSignOut,
   onGoLatihan,
   onGoTryout,
+  onTryDemo,
   onStartModule,
   onOpenHistory,
   onOrderPackage
 }) => {
-  const firstName = (participantName || 'Peserta').trim().split(/\s+/)[0] || 'Peserta';
+  const firstName =
+    (participantName || 'Peserta').trim().split(/\s+/)[0] || 'Peserta';
   const primaryExam =
     scopedModules.find(m => m.mode === 'exam') || scopedModules[0];
+
+  const lockedOrders = useMemo(
+    () =>
+      pendingOrders.filter(
+        o => o.status === 'pending' || o.status === 'rejected'
+      ),
+    [pendingOrders]
+  );
+
+  const adminPhone =
+    normalizeWhatsappPhone(whatsappAdmin || ADMIN_WHATSAPP_NUMBER) ||
+    ADMIN_WHATSAPP_NUMBER;
+
+  const buildOrderWaUrl = (ord: ServerUserOrderSummary) => {
+    const text = [
+      'Halo Admin CAT Siap ASN,',
+      'Saya ingin konfirmasi pembelian paket baru pada akun Google/Gmail saya:',
+      `Nama: ${participantName || '-'}`,
+      `WhatsApp: ${memberWhatsapp || '-'}`,
+      `Gmail: ${memberEmail || '-'}`,
+      `Paket: ${ord.package_title} (${ord.id})`,
+      `Nominal: ${formatRupiah(ord.amount)}`
+    ].join('\n');
+    return `https://wa.me/${adminPhone}?text=${encodeURIComponent(text)}`;
+  };
 
   const latestFinished = useMemo(() => {
     const finished = history.filter(
@@ -152,7 +209,9 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
         ];
 
     const totalPct =
-      res.maximum > 0 ? Math.min(100, Math.round((res.total / res.maximum) * 100)) : 0;
+      res.maximum > 0
+        ? Math.min(100, Math.round((res.total / res.maximum) * 100))
+        : 0;
 
     return {
       title: latestFinished?.title || 'Tryout Terakhir',
@@ -165,14 +224,20 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
   }, [latestFinished, isPppkPackage]);
 
   const rules = [
-    'Pastikan koneksi internet stabil dan perangkat dalam kondisi baterai cukup sebelum memulai tryout.',
-    'Waktu ujian berjalan otomatis sejak tombol mulai ditekan dan sesi akan terkumpul saat waktu habis.',
-    'Setiap jawaban tersimpan otomatis di perangkat sehingga tetap aman bila halaman termuat ulang.',
-    'Skor per subtes, status ambang batas, dan pembahasan lengkap langsung tampil di menu Akun dan Latihan.'
+    'Pastikan koneksi stabil dan baterai aman sebelum mulai tryout.',
+    'Timer jalan otomatis begitu kamu klik mulai, dan jawaban terkirim saat waktu habis.',
+    'Jawaban tersimpan otomatis di perangkat, jadi aman kalau halaman ke-refresh.',
+    'Skor tiap subtes dan pembahasan lengkap langsung muncul di menu Akun dan Latihan.'
   ];
 
-  const durationMin = primaryExam ? Math.round(primaryExam.duration / 60) : isPppkPackage ? 130 : 100;
+  const durationMin = primaryExam
+    ? Math.round(primaryExam.duration / 60)
+    : isPppkPackage
+      ? 130
+      : 100;
   const totalSoal = primaryExam ? primaryExam.count : isPppkPackage ? 145 : 110;
+  const primaryLocked = lockedOrders.find(o => o.status === 'pending') || null;
+  const handleLatihanShortcut = onTryDemo || onGoLatihan;
 
   return (
     <div
@@ -196,30 +261,49 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
             <h1 className="mhd-hero-title">
               {activeSalesPkg
                 ? activeSalesPkg.title
-                : 'Ruang Belajar CAT Siap ASN'}
+                : primaryLocked
+                  ? primaryLocked.package_title
+                  : 'Ruang Belajar CAT Siap ASN'}
             </h1>
             <p className="mhd-hero-desc">
               {activeSalesPkg
-                ? `Akses aktif untuk ${verifiedSalesPackages.map(sp => sp.title).join(', ')}. Lanjutkan latihan terfokus atau simulasi CAT berwaktu.`
-                : 'Pilih paket sesuai bidang formasi untuk mengaktifkan simulasi CAT dan bank latihan lengkap.'}
+                ? `Paket aktifmu: ${verifiedSalesPackages.map(sp => sp.title).join(', ')}. Mau pemanasan latihan dulu atau langsung tryout berwaktu?`
+                : primaryLocked
+                  ? 'Paket yang kamu pesan sudah masuk di beranda dan masih terkunci sampai Admin cek pembayaran.'
+                  : 'Kamu sudah masuk ke dashboard. Pilih paket belajar dulu atau coba latihan ringan sambil menunggu aktivasi.'}
             </p>
             <div className="mhd-hero-pills">
-              <span className="mhd-pill">
-                <FileText size={13} aria-hidden="true" />
-                {isPppkPackage ? 'PPPK' : 'SKD CPNS'}
-              </span>
-              <span className="mhd-pill tabular-num">
-                <Clock3 size={13} aria-hidden="true" />
-                {durationMin} menit
-              </span>
-              <span className="mhd-pill tabular-num">
-                <BookOpen size={13} aria-hidden="true" />
-                {totalSoal} soal
-              </span>
-              {typeof bankCount === 'number' && bankCount > 0 && (
-                <span className="mhd-pill tabular-num">
-                  {bankCount} Butir
-                </span>
+              {activeSalesPkg ? (
+                <>
+                  <span className="mhd-pill">
+                    <FileText size={13} aria-hidden="true" />
+                    {isPppkPackage ? 'PPPK' : 'SKD CPNS'}
+                  </span>
+                  <span className="mhd-pill tabular-num">
+                    <Clock3 size={13} aria-hidden="true" />
+                    {durationMin} menit
+                  </span>
+                  <span className="mhd-pill tabular-num">
+                    <BookOpen size={13} aria-hidden="true" />
+                    {totalSoal} soal
+                  </span>
+                  {typeof bankCount === 'number' && bankCount > 0 && (
+                    <span className="mhd-pill tabular-num">
+                      {bankCount} Butir
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="mhd-pill is-locked-pill">
+                    <Lock size={13} aria-hidden="true" />
+                    {primaryLocked ? 'Terkunci · Menunggu Verifikasi' : 'Belum Ada Paket Aktif'}
+                  </span>
+                  <span className="mhd-pill">
+                    <BookOpen size={13} aria-hidden="true" />
+                    Latihan Uji Coba Tersedia
+                  </span>
+                </>
               )}
             </div>
           </div>
@@ -245,14 +329,24 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="mhd-cta-yellow"
-                onClick={onOrderPackage}
-              >
-                <QrCode size={16} aria-hidden="true" />
-                <span>Order Paket Sekarang</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="mhd-cta-yellow"
+                  onClick={onOrderPackage}
+                >
+                  <QrCode size={16} aria-hidden="true" />
+                  <span>{primaryLocked ? 'Pesan Paket Lain' : 'Pilih Paket'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="mhd-cta-ghost"
+                  onClick={handleLatihanShortcut}
+                >
+                  <BookOpen size={15} aria-hidden="true" />
+                  <span>Coba Latihan</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -280,6 +374,104 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
             </div>
           </div>
         )}
+
+      {/* 1B. KOLOM WAITING MODERN (JIKA MEMBER BELUM PUNYA PAKET TERVERIFIKASI) */}
+      {!activeSalesPkg && (
+        <PendingApprovalCard
+          embedded
+          email={memberEmail}
+          fullName={participantName}
+          whatsappNumber={memberWhatsapp}
+          orders={pendingOrders}
+          whatsappAdmin={whatsappAdmin}
+          busy={checkingStatus}
+          onRefresh={() => onRefreshStatus?.()}
+          onOrderPackage={onOrderPackage}
+          onTryDemo={handleLatihanShortcut}
+          onSaveContactInfo={onSaveContactInfo}
+          onSignOut={() => onSignOut?.()}
+        />
+      )}
+
+      {/* 1C. ORDER BARU TERKUNCI (SAAT MEMBER SUDAH PUNYA PAKET AKTIF LALU ORDER PAKET LAIN) */}
+      {activeSalesPkg && lockedOrders.length > 0 && (
+        <section
+          className="mhd-card mhd-locked-orders-card"
+          data-testid="mhd-locked-orders-section"
+          aria-label="Paket order baru menunggu verifikasi admin"
+        >
+          <div className="mhd-card-head">
+            <div>
+              <h2>Pesanan Baru · Terkunci</h2>
+              <p className="mhd-card-sub">
+                Paket baru yang kamu pesan tetap terkunci sampai Admin cek pembayarannya.
+              </p>
+            </div>
+            {onRefreshStatus && (
+              <button
+                type="button"
+                className="mhd-link-btn"
+                onClick={onRefreshStatus}
+                disabled={checkingStatus}
+                data-testid="mhd-locked-refresh-btn"
+              >
+                <RefreshCw
+                  size={14}
+                  className={checkingStatus ? 'spin-icon' : undefined}
+                  aria-hidden="true"
+                />
+                {checkingStatus ? 'Memeriksa…' : 'Cek Status'}
+              </button>
+            )}
+          </div>
+
+          <div className="mhd-locked-orders-list">
+            {lockedOrders.map(ord => {
+              const isRejected = ord.status === 'rejected';
+              return (
+                <article
+                  key={ord.id}
+                  className={`mhd-locked-order-row${isRejected ? ' is-rejected' : ''}`}
+                  data-testid={`mhd-locked-order-${ord.package_id}`}
+                >
+                  <div className="mhd-locked-order-info">
+                    <div className="mhd-locked-icon-box" aria-hidden="true">
+                      <Lock size={18} />
+                    </div>
+                    <div className="mhd-locked-meta">
+                      <div className="mhd-locked-title-row">
+                        <strong>{ord.package_title}</strong>
+                        <span
+                          className={`pending-order-pill ${
+                            isRejected ? 'is-rejected' : 'is-pending'
+                          }`}
+                        >
+                          {isRejected ? 'Ditolak' : 'Terkunci · Menunggu Verifikasi'}
+                        </span>
+                      </div>
+                      <small className="tabular-num">
+                        {ord.id} · {formatRupiah(ord.amount)}
+                      </small>
+                    </div>
+                  </div>
+                  <div className="mhd-locked-order-actions">
+                    <a
+                      href={buildOrderWaUrl(ord)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn wa-confirm-btn small mhd-locked-wa-btn"
+                      data-testid={`mhd-locked-wa-${ord.package_id}`}
+                    >
+                      <MessageCircle size={15} aria-hidden="true" />
+                      <span>Konfirmasi Admin WA</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* 2. KETENTUAN TRYOUT */}
       <section className="mhd-card mhd-rules-card" aria-label="Ketentuan Tryout">
@@ -325,7 +517,7 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
             <div>
               <strong>Belum ada hasil tryout</strong>
               <p>
-                Selesaikan satu sesi tryout untuk melihat skor total dan rincian nilai tiap subtes di sini.
+                Coba satu sesi tryout dulu biar skor total dan rincian tiap subtes langsung kelihatan di sini.
               </p>
             </div>
             {activeSalesPkg && (
@@ -377,7 +569,9 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
             <div className="mhd-subtest-grid">
               {scoreSummary.cards.map(sub => {
                 const pct =
-                  sub.max > 0 ? Math.min(100, Math.round((sub.score / sub.max) * 100)) : 0;
+                  sub.max > 0
+                    ? Math.min(100, Math.round((sub.score / sub.max) * 100))
+                    : 0;
                 return (
                   <div key={sub.code} className="mhd-subtest-box">
                     <div className="mhd-subtest-top">
