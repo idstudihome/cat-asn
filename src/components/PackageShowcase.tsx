@@ -782,21 +782,26 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                   tabIndex={isClone ? -1 : 0}
                   className={articleClass}
                 >
-                  {/* Animated Border Beam / Moving Conic Gradient (smooth hairline ring) */}
+                  {/* Subtle top accent rail per track (replaces generic conic neon border beam) */}
                   <div className="pkg6-border-beam" aria-hidden="true" />
-                  {/* Proximity Border Glow Layer (masked radial gradient on pointer move) */}
+                  {/* Proximity Border Glow Layer (masked subtle radial highlight on pointer move) */}
                   <div className="pkg6-proximity-glow" aria-hidden="true" />
 
                   <div className="pkg6-card-inner">
-                    {/* Top Executive Navy Band */}
+                    {/* Clean Editorial Masthead (Desktop transparent / Mobile crisp hairline) */}
                     <div className={topClass}>
-                      <span className={`pkg6-badge-chip ${badgeMeta.toneClass}`}>
-                        <BadgeIcon size={13} strokeWidth={2.2} className="pkg6-badge-icon" />
-                        <span className="pkg6-badge-label">{sp.badge}</span>
-                      </span>
+                      <div className="pkg6-masthead-meta">
+                        <span className={`pkg6-badge-chip ${badgeMeta.toneClass}`}>
+                          <BadgeIcon size={12} strokeWidth={2.2} className="pkg6-badge-icon" />
+                          <span className="pkg6-badge-label">{sp.badge}</span>
+                        </span>
+                        <span className="pkg6-code-kicker tabular-num" aria-hidden="true">
+                          Seri {String(realIndex + 1).padStart(2, '0')} · Akses Penuh
+                        </span>
+                      </div>
 
                       <div className="pkg6-icon-badge" aria-hidden="true">
-                        <IconComp size={21} strokeWidth={1.9} />
+                        <IconComp size={19} strokeWidth={1.85} />
                       </div>
                     </div>
 
@@ -805,7 +810,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       <h3 className="pkg6-title">{sp.title}</h3>
                       <p className="pkg6-summary">{sp.cardSummary || sp.subtitle}</p>
 
-                      {/* Transparent Price Hierarchy with Live Countdown Timer */}
+                      {/* Clean Hairline-Separated Price Anchor with Live Countdown Timer */}
                       <div className="pkg6-price-block">
                         <div className="pkg6-price-strike-row">
                           <del className="tabular-num">{formatRupiah(sp.originalPrice)}</del>
@@ -820,7 +825,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                           <span className="pkg6-price-once">Sekali bayar</span>
                         </div>
                         <div className="pkg6-promo-line" data-testid={isClone ? undefined : `pkg-promo-timer-${sp.id}`}>
-                          <Clock3 size={13} strokeWidth={2.1} aria-hidden="true" />
+                          <Clock3 size={13} strokeWidth={2} aria-hidden="true" />
                           <span className="pkg6-promo-timer-copy">
                             {remainingSeconds > 0 ? (
                               <>
@@ -836,12 +841,12 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                         </div>
                       </div>
 
-                      {/* Mobile-Only Direct Touch Actions (Shimmer Sweeping Light Buy Button) */}
+                      {/* Mobile-Only Direct Touch Actions (44px+ comfortable thumb hitboxes) */}
                       <div className={isClone ? 'pkg6-clone-mobile-actions' : 'pkg6-mobile-actions'}>
                         <button
                           type="button"
                           tabIndex={isClone ? -1 : 0}
-                          className={`${isClone ? 'pkg6-clone-btn-buy-mobile' : 'pkg6-btn-buy-mobile'} pkg6-btn-shimmer`}
+                          className={isClone ? 'pkg6-clone-btn-buy-mobile' : 'pkg6-btn-buy-mobile'}
                           onClick={() => onBuyPackage(sp.id)}
                         >
                           <ShoppingBag size={16} strokeWidth={2} aria-hidden="true" />
@@ -858,7 +863,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       </div>
                     </div>
 
-                    {/* Desktop Quick-Add Slide-Up Glass Overlay */}
+                    {/* Desktop Action Footer (Always visible, calm authoritative hierarchy) */}
                     <div
                       className={isClone ? 'pkg6-clone-glass-overlay' : 'pkg6-glass-overlay'}
                       aria-label={isClone ? undefined : `Aksi cepat ${sp.title}`}
@@ -866,10 +871,10 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       <button
                         type="button"
                         tabIndex={isClone ? -1 : 0}
-                        className={`${isClone ? 'pkg6-clone-btn-overlay-primary' : 'pkg6-btn-overlay-primary'} pkg6-btn-shimmer`}
+                        className={isClone ? 'pkg6-clone-btn-overlay-primary' : 'pkg6-btn-overlay-primary'}
                         onClick={() => onBuyPackage(sp.id)}
                       >
-                        <ShoppingBag size={16} strokeWidth={2} aria-hidden="true" />
+                        <ShoppingBag size={15} strokeWidth={2} aria-hidden="true" />
                         <span>Pilih &amp; Aktifkan Paket</span>
                       </button>
                       <button
@@ -878,7 +883,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                         className={isClone ? 'pkg6-clone-btn-overlay-secondary' : 'pkg6-btn-overlay-secondary'}
                         onClick={() => setDetailPkg(sp)}
                       >
-                        <BookOpen size={15} strokeWidth={1.9} aria-hidden="true" />
+                        <BookOpen size={14} strokeWidth={1.9} aria-hidden="true" />
                         <span>Lihat Daftar Materi / Coba Gratis</span>
                       </button>
                     </div>

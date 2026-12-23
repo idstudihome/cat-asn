@@ -23,6 +23,10 @@ import {
   submitPublicOrderToServer,
   supabase
 } from '../api';
+import {
+  isSafeCatalogImageUrl,
+  normalizeCatalogImageUrl
+} from '../engine/publicCatalogSync';
 import type {
   OrderRecord2027,
   PromoConfig2027,
@@ -55,14 +59,9 @@ type QrisCheckoutModalProps = {
 };
 
 function isSafeImageSrc(url: string): boolean {
-  const trimmed = (url || '').trim();
-  if (!trimmed) return false;
-  return (
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('/') ||
-    trimmed.startsWith('data:image/')
-  );
+  const normalized = normalizeCatalogImageUrl(url);
+  if (!normalized) return false;
+  return isSafeCatalogImageUrl(normalized);
 }
 
 function GoogleMarkIcon() {
@@ -193,7 +192,7 @@ export default function QrisCheckoutModal({
       : salesPackages;
 
   const activeDiscountPrice = activePkg.discountPrice || promo.discountPrice;
-  const activeQrisUrl = activePkg.qrisImageUrl || promo.qrisImageUrl;
+  const activeQrisUrl = normalizeCatalogImageUrl(activePkg.qrisImageUrl || promo.qrisImageUrl);
 
   useEffect(() => {
     setImgFailed(false);

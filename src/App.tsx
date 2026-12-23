@@ -130,7 +130,10 @@ import {
   startLocalAttempt,
   updateMemberContactInfo
 } from './engine/localCatStorage';
-import { fetchRemotePublicCatalog } from './engine/publicCatalogSync';
+import {
+  computePublicCatalogDigest,
+  subscribeRemotePublicCatalog
+} from './engine/publicCatalogSync';
 import {
   CPNS_FORMATION_LIST,
   CPNS_FORMATION_RULES,
@@ -268,20 +271,28 @@ export default function App() {
     } catch {
       channel = null;
     }
-    let active = true;
-    void fetchRemotePublicCatalog().then(remote => {
-      if (!active || !remote) return;
+    let lastAppliedDigest = computePublicCatalogDigest(
+      getSalesPackages(),
+      getPromoConfig()
+    );
+    const unsubscribeRemote = subscribeRemotePublicCatalog(remote => {
+      const nextDigest = computePublicCatalogDigest(
+        remote.salesPackages,
+        remote.promoConfig
+      );
+      if (nextDigest === lastAppliedDigest) return;
+      lastAppliedDigest = nextDigest;
       if (remote.salesPackages.length > 0) {
-        const savedPkgs = saveSalesPackages(remote.salesPackages);
+        const savedPkgs = saveSalesPackages(remote.salesPackages, { silentEvent: true });
         setSalesPackages(savedPkgs);
       }
       if (remote.promoConfig && Object.keys(remote.promoConfig).length > 0) {
-        const savedPromo = savePromoConfig(remote.promoConfig);
+        const savedPromo = savePromoConfig(remote.promoConfig, { silentEvent: true });
         setPromo(savedPromo);
       }
     });
     return () => {
-      active = false;
+      unsubscribeRemote();
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener(CATALOG_UPDATED_EVENT_NAME, handleLocalEvent);
       try {

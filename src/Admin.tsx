@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardPaste,
+  Clock3,
   Copy,
   CopyPlus,
   Database,
@@ -126,7 +127,10 @@ import {
   slugifySalesPackageId
 } from './engine/packageEntitlementsSync';
 import {
+  canonicalPackageDigest,
+  isGoogleDriveOrShareUrl,
   isSafeCatalogImageUrl,
+  normalizeCatalogImageUrl,
   pushRemotePublicCatalog
 } from './engine/publicCatalogSync';
 import type {
@@ -504,6 +508,10 @@ export default function Admin({
   >('local');
   const [entitlementsSyncMessage, setEntitlementsSyncMessage] = useState('');
   const [savingEntitlements, setSavingEntitlements] = useState(false);
+  const [publicSyncState, setPublicSyncState] = useState<
+    'idle' | 'syncing' | 'synced' | 'error'
+  >('idle');
+  const [publicSyncError, setPublicSyncError] = useState('');
   const [showNewSalesPkgForm, setShowNewSalesPkgForm] = useState(false);
   const [newSalesPkgDraft, setNewSalesPkgDraft] = useState<{
     title: string;
@@ -698,11 +706,19 @@ export default function Admin({
         'admin_list_package_entitlements'
       );
       if (Array.isArray(res?.packages) && res.packages.length > 0) {
-        const merged = mergeServerPackageConfigs(
-          getSalesPackages(),
-          res.packages
-        );
-        const saved = saveSalesPackages(merged);
+        const currentLocal = getSalesPackages();
+        const localById = new Map(currentLocal.map(p => [p.id, p]));
+        const merged = mergeServerPackageConfigs(currentLocal, res.packages).map(item => {
+          const prevLocal = localById.get(item.id);
+          if (!prevLocal) return item;
+          // Keep newer local/public-catalog edits for display title & QRIS image so stale DB rows do not clobber them
+          return {
+            ...item,
+            title: prevLocal.title?.trim() ? prevLocal.title : item.title,
+            qrisImageUrl: prevLocal.qrisImageUrl?.trim() ? prevLocal.qrisImageUrl : item.qrisImageUrl
+          };
+        });
+        const saved = saveSalesPackages(merged, { silentEvent: true });
         setSalesPackages(saved);
         onSalesPackagesUpdated?.(saved);
       }
@@ -1446,9 +1462,45 @@ export default function Admin({
     }
   }
 
+  async function syncCatalogToPublicServer(
+    savedPkgs: SalesPackage2027[],
+    savedPromo: PromoConfig2027,
+    successMessage: string
+  ): Promise<boolean> {
+    setPublicSyncState('syncing');
+    setPublicSyncError('');
+    const result = await pushRemotePublicCatalog({
+      salesPackages: savedPkgs,
+      promoConfig: savedPromo
+    });
+    if (!mountedRef.current) return result.ok;
+    if (result.ok) {
+      setPublicSyncState('synced');
+      setPublicSyncError('');
+      setNote(successMessage);
+      return true;
+    }
+    const errText = result.error || 'Gagal menyinkronkan ke server publik.';
+    setPublicSyncState('error');
+    setPublicSyncError(errText);
+    onError(`${errText} Perubahan hanya tersimpan di browser ini sampai sinkronisasi berhasil.`);
+    return false;
+  }
+
   function handleSavePackagesAndPromo(e: React.FormEvent) {
     e.preventDefault();
-    const savedPkgs = saveSalesPackages(salesPackages);
+    const normalizedList = salesPackages.map(item => ({
+      ...item,
+      qrisImageUrl: normalizeCatalogImageUrl(item.qrisImageUrl)
+    }));
+    const invalidQris = normalizedList.find(
+      item => item.qrisImageUrl && !isSafeCatalogImageUrl(item.qrisImageUrl)
+    );
+    if (invalidQris) {
+      onError(`URL gambar QRIS pada paket "${invalidQris.title}" tidak valid. Gunakan https:// atau unggah file gambar.`);
+      return;
+    }
+    const savedPkgs = saveSalesPackages(normalizedList);
     const saveErr = getLastLocalSaveError();
     if (saveErr) {
       onError(saveErr);
@@ -1464,14 +1516,17 @@ export default function Admin({
     setPromoForm(savedPromo);
     onSalesPackagesUpdated?.(savedPkgs);
     onPromoUpdated?.(savedPromo);
-    void pushRemotePublicCatalog({
-      salesPackages: savedPkgs,
-      promoConfig: savedPromo
-    });
-    void syncPackageEntitlementsToServer(
+    void syncCatalogToPublicServer(
       savedPkgs,
-      'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan & langsung tayang di publik.'
+      savedPromo,
+      'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan & langsung tayang realtime di publik.'
     );
+    if (useRemoteAdminApi) {
+      void syncPackageEntitlementsToServer(
+        savedPkgs,
+        'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan & langsung tayang realtime di publik.'
+      );
+    }
   }
 
   function resolveTrackPackageCode(
@@ -1495,22 +1550,32 @@ export default function Admin({
   const storedSalesSnapshot = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of getSalesPackages()) {
-      map.set(item.id, JSON.stringify(item));
+      map.set(item.id, canonicalPackageDigest(item));
     }
     return map;
   }, [salesPackages, savedSalesPkgId]);
 
   function handleSaveSingleSalesPackage(pkgId: string) {
-    const target = salesPackages.find(p => p.id === pkgId);
-    if (!target) return;
-    if (!target.title.trim()) {
+    const rawTarget = salesPackages.find(p => p.id === pkgId);
+    if (!rawTarget) return;
+    if (!rawTarget.title.trim()) {
       onError('Judul paket tidak boleh kosong.');
       return;
     }
-    if (target.discountPrice > target.originalPrice) {
+    if (rawTarget.discountPrice > rawTarget.originalPrice) {
       onError('Harga promo tidak boleh lebih besar dari harga normal.');
       return;
     }
+    const normalizedQris = normalizeCatalogImageUrl(rawTarget.qrisImageUrl);
+    if (normalizedQris && !isSafeCatalogImageUrl(normalizedQris)) {
+      onError('URL gambar QRIS tidak valid. Gunakan tautan https:// atau unggah file PNG/JPG/WebP.');
+      return;
+    }
+    const target: SalesPackage2027 = {
+      ...rawTarget,
+      title: rawTarget.title.trim(),
+      qrisImageUrl: normalizedQris
+    };
     const existingStored = getSalesPackages();
     const mergedList = existingStored.some(item => item.id === pkgId)
       ? existingStored.map(item => (item.id === pkgId ? target : item))
@@ -1536,23 +1601,22 @@ export default function Admin({
     setPromoForm(savedPromo);
     onSalesPackagesUpdated?.(savedPkgs);
     onPromoUpdated?.(savedPromo);
-    void pushRemotePublicCatalog({
-      salesPackages: savedPkgs,
-      promoConfig: savedPromo
-    });
     setSavedSalesPkgId(pkgId);
     window.setTimeout(() => {
       if (mountedRef.current) {
         setSavedSalesPkgId(curr => (curr === pkgId ? null : curr));
       }
     }, 2400);
+    void syncCatalogToPublicServer(
+      savedPkgs,
+      savedPromo,
+      `Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan & langsung tayang realtime di publik.`
+    );
     if (useRemoteAdminApi) {
       void syncPackageEntitlementsToServer(
         savedPkgs,
         `Paket "${target.title}" sudah disimpan & sinkron ke publik.`
       );
-    } else {
-      setNote(`Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan & langsung tayang di publik.`);
     }
   }
 
@@ -1628,14 +1692,17 @@ export default function Admin({
       originalPrice: 199000,
       discountPrice: 59000
     });
-    void pushRemotePublicCatalog({
-      salesPackages: saved,
-      promoConfig: promoForm
-    });
-    void syncPackageEntitlementsToServer(
+    void syncCatalogToPublicServer(
       saved,
-      `Paket "${created.title}" berhasil ditambahkan & langsung dibuka.`
+      promoForm,
+      `Paket "${created.title}" berhasil ditambahkan & langsung tayang realtime di publik.`
     );
+    if (useRemoteAdminApi) {
+      void syncPackageEntitlementsToServer(
+        saved,
+        `Paket "${created.title}" berhasil ditambahkan & langsung dibuka.`
+      );
+    }
   }
 
   function handleDuplicateSalesPackage(pkgId: string) {
@@ -1653,14 +1720,17 @@ export default function Admin({
     setSalesPackages(saved);
     setExpandedSalesPkgId(cloned.id);
     onSalesPackagesUpdated?.(saved);
-    void pushRemotePublicCatalog({
-      salesPackages: saved,
-      promoConfig: promoForm
-    });
-    void syncPackageEntitlementsToServer(
+    void syncCatalogToPublicServer(
       saved,
-      `Paket "${source.title}" berhasil diduplikat. Silakan sesuaikan detailnya.`
+      promoForm,
+      `Paket "${source.title}" berhasil diduplikat & disinkronkan ke publik.`
     );
+    if (useRemoteAdminApi) {
+      void syncPackageEntitlementsToServer(
+        saved,
+        `Paket "${source.title}" berhasil diduplikat. Silakan sesuaikan detailnya.`
+      );
+    }
   }
 
   function handleMoveSalesPackage(pkgId: string, direction: -1 | 1) {
@@ -1673,11 +1743,11 @@ export default function Admin({
     const saved = saveSalesPackages(reordered);
     setSalesPackages(saved);
     onSalesPackagesUpdated?.(saved);
-    void pushRemotePublicCatalog({
-      salesPackages: saved,
-      promoConfig: promoForm
-    });
-    setNote(`Urutan paket "${moved.title}" diperbarui.`);
+    void syncCatalogToPublicServer(
+      saved,
+      promoForm,
+      `Urutan paket "${moved.title}" diperbarui & disinkronkan ke publik.`
+    );
   }
 
   async function handleConfirmDeleteSalesPackage(pkgId: string) {
@@ -1694,11 +1764,12 @@ export default function Admin({
       setExpandedSalesPkgId(null);
     }
     onSalesPackagesUpdated?.(saved);
-    void pushRemotePublicCatalog({
-      salesPackages: saved,
-      promoConfig: promoForm
-    });
     setPendingConfirm(null);
+    await syncCatalogToPublicServer(
+      saved,
+      promoForm,
+      `Paket "${target?.title || pkgId}" sudah dihapus & disinkronkan ke publik.`
+    );
     if (useRemoteAdminApi) {
       try {
         await api('admin_delete_package_entitlements', { id: pkgId });
@@ -1710,9 +1781,7 @@ export default function Admin({
             : 'Paket dihapus lokal, tapi belum terhapus di server.'
         );
       }
-      return;
     }
-    setNote(`Paket "${target?.title || pkgId}" sudah dihapus. Bisa pulihkan lewat Reset Default.`);
   }
 
   function handlePackageQrisUpload(
@@ -1741,27 +1810,31 @@ export default function Admin({
       setPromoForm(savedPromo);
       onSalesPackagesUpdated?.(saved);
       onPromoUpdated?.(savedPromo);
-      void pushRemotePublicCatalog({
-        salesPackages: saved,
-        promoConfig: savedPromo
-      });
       const pkgName = saved.find(sp => sp.id === pkgId)?.title || pkgId;
-      setNote(`Gambar QRIS "${pkgName}" berhasil disimpan & langsung aktif di publik.`);
+      void syncCatalogToPublicServer(
+        saved,
+        savedPromo,
+        `Gambar QRIS "${pkgName}" berhasil disimpan & langsung aktif realtime di publik.`
+      );
     };
 
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== 'string') return;
       const rawDataUrl = reader.result;
-      if (file.type === 'image/svg+xml' || rawDataUrl.length < 180_000) {
+      if (
+        file.type === 'image/svg+xml' ||
+        file.type === 'image/gif' ||
+        rawDataUrl.length < 140_000
+      ) {
         persistQrisDataUrl(rawDataUrl);
         return;
       }
-      // Kompresi aman agar gambar QRIS tetap tajam namun muat di penyimpanan lokal
+      // Kompresi aman agar gambar QRIS tetap tajam namun ringan di SSE & localStorage
       const img = new Image();
       img.onload = () => {
         try {
-          const maxSide = 900;
+          const maxSide = 720;
           const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -1774,12 +1847,13 @@ export default function Admin({
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL('image/webp', 0.86);
-          persistQrisDataUrl(
-            compressed.startsWith('data:image/webp') && compressed.length < rawDataUrl.length
-              ? compressed
-              : canvas.toDataURL('image/jpeg', 0.88)
-          );
+          const webp = canvas.toDataURL('image/webp', 0.82);
+          const jpeg = canvas.toDataURL('image/jpeg', 0.84);
+          const best =
+            webp.startsWith('data:image/webp') && webp.length < jpeg.length
+              ? webp
+              : jpeg;
+          persistQrisDataUrl(best.length < rawDataUrl.length ? best : rawDataUrl);
         } catch {
           persistQrisDataUrl(rawDataUrl);
         }
@@ -2878,16 +2952,44 @@ export default function Admin({
                   setPromoForm(resetPromo);
                   onSalesPackagesUpdated?.(resetPkgs);
                   onPromoUpdated?.(resetPromo);
-                  void syncPackageEntitlementsToServer(
+                  void syncCatalogToPublicServer(
                     resetPkgs,
-                    'Paket penjualan & QRIS dikembalikan ke standar awal.'
+                    resetPromo,
+                    'Paket penjualan & QRIS dikembalikan ke standar awal & disinkronkan realtime ke publik.'
                   );
+                  if (useRemoteAdminApi) {
+                    void syncPackageEntitlementsToServer(
+                      resetPkgs,
+                      'Paket penjualan & QRIS dikembalikan ke standar awal.'
+                    );
+                  }
                 }}
               >
                 <RotateCcw size={14} /> Reset Default
               </button>
             </div>
           </div>
+
+          {publicSyncState === 'syncing' && (
+            <div className="notice" role="status" data-testid="admin-public-sync-status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Clock3 size={16} />
+              <span>Menyinkronkan perubahan ke katalog publik realtime…</span>
+            </div>
+          )}
+
+          {publicSyncState === 'synced' && (
+            <div className="notice success" role="status" data-testid="admin-public-sync-status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ShieldCheck size={16} />
+              <span>Katalog publik realtime tersinkron. Tab publik terbuka otomatis ikut diperbarui.</span>
+            </div>
+          )}
+
+          {publicSyncState === 'error' && publicSyncError && (
+            <div className="notice error" role="alert" data-testid="admin-public-sync-status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ShieldAlert size={16} />
+              <span>{publicSyncError}</span>
+            </div>
+          )}
 
           {useRemoteAdminApi && entitlementsSyncStatus === 'synced' && (
             <div
@@ -3071,7 +3173,8 @@ export default function Admin({
             <div className="admin-accordion-list">
               {salesPackages.map((sp, idx) => {
                 const isOpen = expandedSalesPkgId === sp.id;
-                const isDirty = storedSalesSnapshot.get(sp.id) !== JSON.stringify(sp);
+                const isDirty =
+                  storedSalesSnapshot.get(sp.id) !== canonicalPackageDigest(sp);
                 return (
                 <div
                   className={`admin-pkg-editor-box admin-accordion-card${isOpen ? ' is-open' : ''}${isDirty ? ' is-dirty' : ''}`}
@@ -3575,34 +3678,48 @@ export default function Admin({
                   </label>
 
                   <div className="admin-qris-preview-box" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, padding: '10px 12px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#f8fafc' }}>
-                    {sp.qrisImageUrl.trim() && isSafeCatalogImageUrl(sp.qrisImageUrl) ? (
-                      <img
-                        key={sp.qrisImageUrl}
-                        src={sp.qrisImageUrl.trim()}
-                        alt={`Pratinjau QRIS ${sp.title}`}
-                        data-testid={`admin-qris-preview-${sp.id}`}
-                        style={{ width: 64, height: 64, objectFit: 'contain', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', padding: 3, flexShrink: 0 }}
-                      />
-                    ) : (
-                      <div
-                        data-testid={`admin-qris-preview-empty-${sp.id}`}
-                        style={{ width: 64, height: 64, borderRadius: 8, background: '#e2e8f0', color: '#475569', display: 'grid', placeItems: 'center', flexShrink: 0 }}
-                      >
-                        <QrCode size={26} />
-                      </div>
-                    )}
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <strong style={{ display: 'block', fontSize: 13, color: '#0f172a' }}>
-                        {sp.qrisImageUrl.trim() && isSafeCatalogImageUrl(sp.qrisImageUrl)
-                          ? 'Gambar QRIS Khusus Aktif'
-                          : 'Menggunakan QRIS Vektor Standar'}
-                      </strong>
-                      <small style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                        {sp.qrisImageUrl.trim() && isSafeCatalogImageUrl(sp.qrisImageUrl)
-                          ? 'Gambar ini otomatis tayang saat calon peserta membuka checkout paket ini.'
-                          : 'Unggah gambar PNG/JPG/WebP atau tempel URL gambar QRIS Anda.'}
-                      </small>
-                    </div>
+                    {(() => {
+                      const normalizedPreview = normalizeCatalogImageUrl(sp.qrisImageUrl);
+                      const validPreview = Boolean(normalizedPreview && isSafeCatalogImageUrl(normalizedPreview));
+                      const wasShareLink = isGoogleDriveOrShareUrl(sp.qrisImageUrl);
+                      return (
+                        <>
+                          {validPreview ? (
+                            <img
+                              key={normalizedPreview}
+                              src={normalizedPreview}
+                              alt={`Pratinjau QRIS ${sp.title}`}
+                              referrerPolicy="no-referrer"
+                              data-testid={`admin-qris-preview-${sp.id}`}
+                              style={{ width: 64, height: 64, objectFit: 'contain', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', padding: 3, flexShrink: 0 }}
+                            />
+                          ) : (
+                            <div
+                              data-testid={`admin-qris-preview-empty-${sp.id}`}
+                              style={{ width: 64, height: 64, borderRadius: 8, background: '#e2e8f0', color: '#475569', display: 'grid', placeItems: 'center', flexShrink: 0 }}
+                            >
+                              <QrCode size={26} />
+                            </div>
+                          )}
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <strong style={{ display: 'block', fontSize: 13, color: '#0f172a' }}>
+                              {validPreview
+                                ? wasShareLink
+                                  ? 'Tautan Cloud Dikonversi Otomatis'
+                                  : 'Gambar QRIS Khusus Aktif'
+                                : 'Menggunakan QRIS Vektor Standar'}
+                            </strong>
+                            <small style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                              {validPreview
+                                ? wasShareLink
+                                  ? 'Pastikan izin berbagi tautan diatur ke "Siapa saja yang memiliki tautan", lalu klik Simpan Paket Ini.'
+                                  : 'Setelah klik Simpan Paket Ini, gambar otomatis tayang realtime di halaman publik.'
+                                : 'Unggah gambar PNG/JPG/WebP/GIF/AVIF atau tempel tautan gambar HTTPS.'}
+                            </small>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
 
                   <div className="admin-toolbar" style={{ marginTop: 8 }}>
@@ -3610,7 +3727,7 @@ export default function Admin({
                       <Upload size={14} /> Unggah Gambar QRIS {sp.title}
                       <input
                         type="file"
-                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml"
                         hidden
                         onChange={e => handlePackageQrisUpload(sp.id, e)}
                       />
@@ -3636,11 +3753,11 @@ export default function Admin({
                           setPromoForm(savedPromo);
                           onSalesPackagesUpdated?.(saved);
                           onPromoUpdated?.(savedPromo);
-                          void pushRemotePublicCatalog({
-                            salesPackages: saved,
-                            promoConfig: savedPromo
-                          });
-                          setNote(`QRIS "${sp.title}" dikembalikan ke QRIS vektor standar.`);
+                          void syncCatalogToPublicServer(
+                            saved,
+                            savedPromo,
+                            `QRIS "${sp.title}" dikembalikan ke QRIS vektor standar & disinkronkan realtime ke publik.`
+                          );
                         }}
                       >
                         Reset QRIS Vektor

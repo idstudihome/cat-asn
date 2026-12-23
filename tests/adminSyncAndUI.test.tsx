@@ -14,8 +14,17 @@ import {
   saveSalesPackages,
   authenticateLocalUser
 } from '../src/engine/localCatStorage';
-import { sanitizePublicCatalogPayload } from '../src/engine/publicCatalogSync';
+import {
+  canonicalPackageDigest,
+  computePublicCatalogDigest,
+  isGoogleDriveOrShareUrl,
+  isSafeCatalogImageUrl,
+  normalizeCatalogImageUrl,
+  pushRemotePublicCatalog,
+  sanitizePublicCatalogPayload
+} from '../src/engine/publicCatalogSync';
 import BankExplorer2027 from '../src/components/BankExplorer2027';
+import PackageShowcase from '../src/components/PackageShowcase';
 import App from '../src/App';
 
 describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
@@ -183,5 +192,75 @@ describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
     );
     expect(confirmUrl.toLowerCase()).not.toContain('gmail');
     expect(approveUrl.toLowerCase()).not.toContain('gmail');
+  });
+
+  it('normalizes Google Drive and Dropbox QRIS share links and accepts gif/avif data URLs safely', () => {
+    const gdriveShare = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing';
+    expect(isGoogleDriveOrShareUrl(gdriveShare)).toBe(true);
+    expect(normalizeCatalogImageUrl(gdriveShare)).toBe(
+      'https://lh3.googleusercontent.com/d/1AbCdEfGhIjKlMnOpQrStUvWxYz'
+    );
+    expect(isSafeCatalogImageUrl(gdriveShare)).toBe(true);
+
+    const dropboxShare = 'https://www.dropbox.com/s/xyz123abc/qris.png?dl=0';
+    expect(isGoogleDriveOrShareUrl(dropboxShare)).toBe(true);
+    expect(normalizeCatalogImageUrl(dropboxShare)).toContain('raw=1');
+
+    const avifData = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAG1pZjE=';
+    expect(isSafeCatalogImageUrl(avifData)).toBe(true);
+    expect(isSafeCatalogImageUrl('javascript:alert(1)')).toBe(false);
+  });
+
+  it('computes stable canonicalPackageDigest (no false dirty badge) and surfaces pushRemotePublicCatalog failures honestly', async () => {
+    const base = { ...DEFAULT_SALES_PACKAGES_2027[0], title: '  SKD CPNS 2027  ', qrisImageUrl: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view' };
+    const normalized = {
+      ...DEFAULT_SALES_PACKAGES_2027[0],
+      title: 'SKD CPNS 2027',
+      promoPrice: DEFAULT_SALES_PACKAGES_2027[0].discountPrice,
+      qrisImageUrl: 'https://lh3.googleusercontent.com/d/1AbCdEfGhIjKlMnOpQrStUvWxYz'
+    };
+    expect(canonicalPackageDigest(base)).toBe(canonicalPackageDigest(normalized));
+
+    const d1 = computePublicCatalogDigest(DEFAULT_SALES_PACKAGES_2027, { merchantName: 'Toko A' });
+    const d2 = computePublicCatalogDigest(DEFAULT_SALES_PACKAGES_2027, { merchantName: 'Toko B' });
+    expect(d1).not.toBe(d2);
+
+    const origFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ error: 'ORIGIN_NOT_ALLOWED' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' }
+        })) as typeof fetch;
+      const result = await pushRemotePublicCatalog({
+        salesPackages: DEFAULT_SALES_PACKAGES_2027,
+        promoConfig: DEFAULT_PROMO_CONFIG_2027
+      });
+      expect(result.ok).toBe(false);
+      expect(result.status).toBe(403);
+      expect(result.error).toMatch(/403/);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it('preserves all 6 PackageShowcase product cards and required DOM hooks after redesign', () => {
+    const { container } = render(
+      <PackageShowcase
+        packages={DEFAULT_SALES_PACKAGES_2027}
+        onBuyPackage={() => {}}
+        onTryFreeDemo={() => {}}
+      />
+    );
+    expect(container.querySelectorAll('.pkg6-card')).toHaveLength(6);
+    expect(container.querySelectorAll('.pkg6-deck-clone')).toHaveLength(6);
+    expect(container.querySelectorAll('.pkg6-card-top')).toHaveLength(6);
+    expect(container.querySelectorAll('.pkg6-glass-overlay')).toHaveLength(6);
+    expect(container.querySelectorAll('.pkg6-btn-overlay-primary')).toHaveLength(6);
+    expect(container.querySelectorAll('.pkg6-mobile-actions')).toHaveLength(6);
+    expect(container.querySelectorAll('.pkg6-btn-buy-mobile')).toHaveLength(6);
+    expect(container.querySelectorAll('.pkg6-btn-detail-mobile')).toHaveLength(6);
+    expect(container.querySelector('#pkg-card-pkg-01')).toBeTruthy();
+    expect(container.querySelector('#pkg-card-pkg-06')).toBeTruthy();
   });
 });

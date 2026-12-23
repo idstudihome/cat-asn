@@ -220,15 +220,36 @@ async function createServer() {
 
   const publicCatalogDir = path.resolve(__dirname, '.data');
   const publicCatalogPath = path.join(publicCatalogDir, 'public-catalog.json');
+  const catalogSseClients = new Set<express.Response>();
+  let catalogRevision = 0;
 
   function readStoredPublicCatalog() {
     try {
       if (!existsSync(publicCatalogPath)) return null;
       const raw = readFileSync(publicCatalogPath, 'utf8');
       const parsed = JSON.parse(raw);
-      return sanitizePublicCatalogPayload(parsed);
+      const clean = sanitizePublicCatalogPayload(parsed);
+      if (clean && typeof clean.revision === 'number' && clean.revision > catalogRevision) {
+        catalogRevision = clean.revision;
+      }
+      return clean;
     } catch {
       return null;
+    }
+  }
+
+  function broadcastCatalogUpdate(catalog: NonNullable<ReturnType<typeof sanitizePublicCatalogPayload>>) {
+    const frame = `event: catalog\ndata: ${JSON.stringify({ ok: true, catalog })}\n\n`;
+    for (const client of Array.from(catalogSseClients)) {
+      if (client.writableEnded || client.destroyed) {
+        catalogSseClients.delete(client);
+        continue;
+      }
+      try {
+        client.write(frame);
+      } catch {
+        catalogSseClients.delete(client);
+      }
     }
   }
 
@@ -236,6 +257,55 @@ async function createServer() {
     res.setHeader('Cache-Control', 'no-store');
     const catalog = readStoredPublicCatalog();
     res.json({ ok: true, catalog });
+  });
+
+  app.get('/api/public-catalog/stream', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    if (catalogSseClients.size >= 150) {
+      const oldest = catalogSseClients.values().next().value;
+      if (oldest) {
+        catalogSseClients.delete(oldest);
+        try {
+          oldest.end();
+        } catch {
+          // Ignore closing stale stream
+        }
+      }
+    }
+
+    catalogSseClients.add(res);
+    const current = readStoredPublicCatalog();
+    if (current) {
+      res.write(`event: catalog\ndata: ${JSON.stringify({ ok: true, catalog: current })}\n\n`);
+    } else {
+      res.write(': connected\n\n');
+    }
+
+    const heartbeat = setInterval(() => {
+      if (res.writableEnded || res.destroyed) {
+        clearInterval(heartbeat);
+        catalogSseClients.delete(res);
+        return;
+      }
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(heartbeat);
+        catalogSseClients.delete(res);
+      }
+    }, 20_000);
+
+    const cleanup = () => {
+      clearInterval(heartbeat);
+      catalogSseClients.delete(res);
+    };
+    req.on('close', cleanup);
+    res.on('close', cleanup);
   });
 
   app.post(
@@ -252,12 +322,20 @@ async function createServer() {
         return;
       }
       try {
+        const existing = readStoredPublicCatalog();
+        catalogRevision = Math.max(catalogRevision, existing?.revision ?? 0) + 1;
+        const nextCatalog = {
+          ...sanitized,
+          revision: catalogRevision,
+          updatedAt: new Date().toISOString()
+        };
         mkdirSync(publicCatalogDir, { recursive: true });
         const tmpPath = `${publicCatalogPath}.${process.pid}.${Date.now()}.tmp`;
-        writeFileSync(tmpPath, JSON.stringify(sanitized), 'utf8');
+        writeFileSync(tmpPath, JSON.stringify(nextCatalog), 'utf8');
         renameSync(tmpPath, publicCatalogPath);
+        broadcastCatalogUpdate(nextCatalog);
         res.setHeader('Cache-Control', 'no-store');
-        res.json({ ok: true, catalog: sanitized });
+        res.json({ ok: true, catalog: nextCatalog });
       } catch {
         res.status(500).json({ error: 'CATALOG_WRITE_FAILED' });
       }

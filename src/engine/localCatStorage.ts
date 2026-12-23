@@ -955,7 +955,10 @@ export function getPromoConfig(): PromoConfig2027 {
   return loadLocalCatState().promoConfig;
 }
 
-export function savePromoConfig(patch: Partial<PromoConfig2027>): PromoConfig2027 {
+export function savePromoConfig(
+  patch: Partial<PromoConfig2027>,
+  options?: { silentEvent?: boolean }
+): PromoConfig2027 {
   const state = loadLocalCatState();
   const merged = { ...state.promoConfig, ...patch };
   state.promoConfig = {
@@ -964,7 +967,7 @@ export function savePromoConfig(patch: Partial<PromoConfig2027>): PromoConfig202
     discountPrice: Math.max(1000, Math.round(Number(merged.discountPrice) || 149000)),
     quotaRemaining: Math.max(1, Math.min(999, Math.round(Number(merged.quotaRemaining) || 9)))
   };
-  if (saveLocalCatState(state)) {
+  if (saveLocalCatState(state) && !options?.silentEvent) {
     emitCatalogUpdated('promo');
   }
   return state.promoConfig;
@@ -974,7 +977,10 @@ export function getSalesPackages(): SalesPackage2027[] {
   return loadLocalCatState().salesPackages;
 }
 
-export function saveSalesPackages(packages: SalesPackage2027[]): SalesPackage2027[] {
+export function saveSalesPackages(
+  packages: SalesPackage2027[],
+  options?: { silentEvent?: boolean }
+): SalesPackage2027[] {
   const state = loadLocalCatState();
   state.salesPackages = packages.map(p => {
     const orig = Math.max(1000, Math.round(Number(p.originalPrice) || 499000));
@@ -997,7 +1003,7 @@ export function saveSalesPackages(packages: SalesPackage2027[]): SalesPackage202
       discountPrice: state.salesPackages[0].discountPrice
     };
   }
-  if (saveLocalCatState(state)) {
+  if (saveLocalCatState(state) && !options?.silentEvent) {
     emitCatalogUpdated('salesPackages');
   }
   return state.salesPackages;
