@@ -927,9 +927,12 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
       </div>
 
       {/* Full-Screen Package Detail & Free Trial Modal (portaled to body to escape transform ancestors) */}
-      {detailPkg &&
-        typeof document !== 'undefined' &&
-        createPortal(
+      {(() => {
+        const liveDetailPkg = detailPkg
+          ? packages.find(p => p.id === detailPkg.id) || detailPkg
+          : null;
+        if (!liveDetailPkg || typeof document === 'undefined') return null;
+        return createPortal(
           <div
             className="modal-overlay pkg6-detail-overlay"
             role="presentation"
@@ -945,8 +948,8 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
               <header className="pkg6-detail-topbar">
                 <div className="pkg6-detail-topbar-inner">
                   <div className="pkg6-detail-topbar-meta">
-                    <div className="pkg6-detail-kicker">{detailPkg.badge}</div>
-                    <h3 id="pkg6-detail-title">{detailPkg.title}</h3>
+                    <div className="pkg6-detail-kicker">{liveDetailPkg.badge}</div>
+                    <h3 id="pkg6-detail-title">{liveDetailPkg.title}</h3>
                   </div>
                   <button
                     type="button"
@@ -969,15 +972,15 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                 >
                   <div className="pkg6-detail-content-wrap">
                     <p className="pkg6-detail-lead">
-                      {detailPkg.cardSummary || detailPkg.subtitle}
+                      {liveDetailPkg.cardSummary || liveDetailPkg.subtitle}
                     </p>
 
-                    {Array.isArray(detailPkg.folderSubtracks) &&
-                      detailPkg.folderSubtracks.length > 0 && (
+                    {Array.isArray(liveDetailPkg.folderSubtracks) &&
+                      liveDetailPkg.folderSubtracks.length > 0 && (
                         <div className="pkg6-detail-section">
                           <h4>Materi di Dalam Paket</h4>
                           <ul className="pkg6-folder-list">
-                            {detailPkg.folderSubtracks.map((folder, i) => (
+                            {liveDetailPkg.folderSubtracks.map((folder, i) => (
                               <li key={i}>{folder}</li>
                             ))}
                           </ul>
@@ -987,7 +990,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                     <div className="pkg6-detail-section">
                       <h4>Fasilitas &amp; Cakupan</h4>
                       <ul className="pkg6-detail-features">
-                        {detailPkg.features.map((feat, i) => (
+                        {liveDetailPkg.features.map((feat, i) => (
                           <li key={i}>
                             <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
                             <span>{feat}</span>
@@ -996,8 +999,8 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       </ul>
                     </div>
 
-                    {detailPkg.passingGradeSummary && (
-                      <p className="pkg6-detail-pg">{detailPkg.passingGradeSummary}</p>
+                    {liveDetailPkg.passingGradeSummary && (
+                      <p className="pkg6-detail-pg">{liveDetailPkg.passingGradeSummary}</p>
                     )}
                   </div>
                 </div>
@@ -1007,14 +1010,14 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                 <div className="pkg6-detail-footer-inner">
                   <div className="pkg6-detail-price">
                     <div className="pkg6-detail-price-top">
-                      <del className="tabular-num">{formatRupiah(detailPkg.originalPrice)}</del>
+                      <del className="tabular-num">{formatRupiah(liveDetailPkg.originalPrice)}</del>
                       <span className="pkg6-detail-timer tabular-num">
                         {remainingSeconds > 0
                           ? `Berakhir ${formattedCountdown}`
                           : 'Promo sesi selesai'}
                       </span>
                     </div>
-                    <strong className="tabular-num">{formatRupiah(detailPkg.discountPrice)}</strong>
+                    <strong className="tabular-num">{formatRupiah(liveDetailPkg.discountPrice)}</strong>
                   </div>
                   <div className="pkg6-detail-actions">
                     {onTryFreeDemo && (
@@ -1022,7 +1025,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                         type="button"
                         className="btn secondary pkg6-detail-btn-demo"
                         onClick={() => {
-                          const track = detailPkg.demoTrackId || detailPkg.bankTrackId || 'CPNS_UMUM';
+                          const track = liveDetailPkg.demoTrackId || liveDetailPkg.bankTrackId || 'CPNS_UMUM';
                           setDetailPkg(null);
                           onTryFreeDemo(track);
                         }}
@@ -1034,7 +1037,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       type="button"
                       className="btn pkg6-btn-gold pkg6-btn-shimmer pkg6-detail-btn-buy"
                       onClick={() => {
-                        const id = detailPkg.id;
+                        const id = liveDetailPkg.id;
                         setDetailPkg(null);
                         onBuyPackage(id);
                       }}
@@ -1047,7 +1050,8 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
             </section>
           </div>,
           document.body
-        )}
+        );
+      })()}
     </section>
   );
 };

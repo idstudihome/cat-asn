@@ -809,3 +809,109 @@ export function remaining(
 export function clock(n: number) {
   return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 }
+
+export async function getAdminCatalogAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  if (key) headers.apikey = key;
+  if (configured && supabase) {
+    try {
+      const token = await getFreshAccessToken(false);
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      // Caller handles unauthenticated state if remote write is required
+    }
+  }
+  return headers;
+}
+
+let remoteCatalogFallbackBackoffUntil = 0;
+
+export async function fetchPublicCatalogFromServer(): Promise<{
+  version: number;
+  revision?: number;
+  updatedAt: string;
+  salesPackages: import('./types').SalesPackage2027[];
+  promoConfig: Partial<import('./types').PromoConfig2027>;
+} | null> {
+  if (!configured || !key) return null;
+  if (Date.now() < remoteCatalogFallbackBackoffUntil) return null;
+  try {
+    const canUseProxy =
+      typeof window !== 'undefined' &&
+      typeof window.location?.origin === 'string' &&
+      /^https?:\/\//i.test(window.location.origin) &&
+      isAllowedSupabaseFunctionUrl(functionUrl);
+
+    const payloadJson = JSON.stringify({
+      action: 'public_get_catalog',
+      data: {}
+    });
+    const reqHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      apikey: key,
+      Authorization: `Bearer ${key}`
+    };
+
+    const response = canUseProxy
+      ? await fetchViaSameOriginProxy(reqHeaders, payloadJson, { timeoutMs: 8000 })
+      : await fetchCatApi(reqHeaders, { action: 'public_get_catalog', data: {} }, { timeoutMs: 8000 });
+
+    if (!response.ok) {
+      if (
+        response.status === 401 ||
+        response.status === 403 ||
+        response.status === 404 ||
+        response.status === 422 ||
+        response.status === 501
+      ) {
+        remoteCatalogFallbackBackoffUntil = Date.now() + 5 * 60_000;
+      }
+      return null;
+    }
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+      data?: { catalog?: unknown };
+      catalog?: unknown;
+    } | null;
+    if (body?.error === 'UNKNOWN_ACTION') {
+      remoteCatalogFallbackBackoffUntil = Date.now() + 5 * 60_000;
+      return null;
+    }
+    const rawCatalog = body?.data?.catalog ?? body?.catalog ?? null;
+    if (!rawCatalog) return null;
+    const { sanitizePublicCatalogPayload } = await import('./engine/publicCatalogSync');
+    return sanitizePublicCatalogPayload(rawCatalog);
+  } catch {
+    remoteCatalogFallbackBackoffUntil = Date.now() + 60_000;
+    return null;
+  }
+}
+
+export async function savePublicCatalogToServer(params: {
+  salesPackages: import('./types').SalesPackage2027[];
+  promoConfig: Partial<import('./types').PromoConfig2027>;
+}): Promise<{
+  ok: boolean;
+  error?: string;
+  catalog?: import('./engine/publicCatalogSync').PublicCatalogSnapshot;
+}> {
+  if (!configured) {
+    return { ok: false, error: 'SUPABASE_NOT_CONFIGURED' };
+  }
+  try {
+    const res = await api<{
+      ok?: boolean;
+      catalog?: import('./engine/publicCatalogSync').PublicCatalogSnapshot;
+    }>('admin_save_public_catalog', {
+      salesPackages: params.salesPackages,
+      promoConfig: params.promoConfig
+    });
+    return { ok: Boolean(res?.ok !== false), catalog: res?.catalog };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gagal menyimpan katalog ke database server.'
+    };
+  }
+}
+

@@ -254,32 +254,49 @@ export function computePublicCatalogDigest(
   });
 }
 
-export async function fetchRemotePublicCatalog(): Promise<PublicCatalogSnapshot | null> {
-  if (typeof fetch !== 'function') return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch('/api/public-catalog', {
-      method: 'GET',
-      cache: 'no-store',
-      signal: controller.signal
-    });
-    if (!res.ok) return null;
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) return null;
-    const body = (await res.json()) as { catalog?: unknown };
-    if (!body || !body.catalog) return null;
-    return sanitizePublicCatalogPayload(body.catalog);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+export async function fetchRemotePublicCatalog(options?: {
+  fallbackFetcher?: () => Promise<PublicCatalogSnapshot | null>;
+}): Promise<PublicCatalogSnapshot | null> {
+  if (typeof fetch === 'function') {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch('/api/public-catalog', {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const body = (await res.json()) as { catalog?: unknown };
+          if (body && body.catalog) {
+            const clean = sanitizePublicCatalogPayload(body.catalog);
+            if (clean) return clean;
+          }
+        }
+      }
+    } catch {
+      // Fall through to optional Supabase fallback fetcher
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  if (options?.fallbackFetcher) {
+    try {
+      const fallback = await options.fallbackFetcher();
+      if (fallback) return sanitizePublicCatalogPayload(fallback);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 export async function pushRemotePublicCatalog(params: {
   salesPackages: SalesPackage2027[];
   promoConfig: Partial<PromoConfig2027>;
+  authHeaders?: Record<string, string>;
 }): Promise<PushCatalogResult> {
   if (typeof fetch !== 'function') {
     return { ok: false, error: 'Koneksi jaringan tidak tersedia di lingkungan ini.' };
@@ -298,7 +315,10 @@ export async function pushRemotePublicCatalog(params: {
   try {
     const res = await fetch('/api/public-catalog', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(params.authHeaders || {})
+      },
       body: JSON.stringify(payload),
       signal: controller.signal
     });
@@ -312,11 +332,15 @@ export async function pushRemotePublicCatalog(params: {
       const errorMsg =
         res.status === 413
           ? 'Ukuran gambar QRIS terlalu besar untuk dikirim ke server. Gunakan gambar lebih kecil atau tautan HTTPS.'
-          : res.status === 403
-            ? 'Permintaan sinkronisasi ditolak kebijakan origin server (403).'
-            : res.status === 422
-              ? 'Format data paket atau tautan QRIS ditolak server (422).'
-              : `Gagal menyinkronkan ke server publik (${code}).`;
+          : res.status === 401
+            ? 'Sesi Admin berakhir. Silakan login ulang sebelum menyimpan katalog publik (401).'
+            : res.status === 403
+              ? 'Permintaan sinkronisasi ditolak kebijakan origin atau izin Admin server (403).'
+              : res.status === 422
+                ? 'Format data paket atau tautan QRIS ditolak server (422).'
+                : res.status === 503
+                  ? 'Penyimpanan katalog publik server belum terkonfigurasi (503). Pastikan migrasi SQL 18 & Supabase aktif.'
+                  : `Gagal menyinkronkan ke server publik (${code}).`;
       return { ok: false, status: res.status, error: errorMsg };
     }
 
@@ -337,7 +361,10 @@ export async function pushRemotePublicCatalog(params: {
 
 export function subscribeRemotePublicCatalog(
   onUpdate: (catalog: PublicCatalogSnapshot) => void,
-  options?: { pollIntervalMs?: number }
+  options?: {
+    pollIntervalMs?: number;
+    fallbackFetcher?: () => Promise<PublicCatalogSnapshot | null>;
+  }
 ): () => void {
   if (typeof window === 'undefined') return () => {};
 
@@ -374,7 +401,9 @@ export function subscribeRemotePublicCatalog(
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     fetchInFlight = true;
     try {
-      const latest = await fetchRemotePublicCatalog();
+      const latest = await fetchRemotePublicCatalog({
+        fallbackFetcher: options?.fallbackFetcher
+      });
       if (latest) deliverIfNewer(latest);
     } finally {
       fetchInFlight = false;

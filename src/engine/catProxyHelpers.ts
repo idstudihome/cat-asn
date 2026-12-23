@@ -49,6 +49,7 @@ export function resolveConfiguredCatFunctionUrl(params: {
 export function isAllowedCatProxyOrigin(params: {
   origin?: string;
   host?: string;
+  forwardedHost?: string;
   allowedOriginsEnv?: string;
   strictOrigin?: boolean;
   cfPagesUrl?: string;
@@ -68,9 +69,15 @@ export function isAllowedCatProxyOrigin(params: {
   }
 
   const hostHeader = (params.host || '').split(':')[0].trim().toLowerCase();
+  const forwardedHostHeader = !params.strictOrigin
+    ? (params.forwardedHost || '').split(',')[0].split(':')[0].trim().toLowerCase()
+    : '';
   const originHost = parsed.hostname.toLowerCase();
 
-  if (hostHeader && originHost === hostHeader) {
+  if (
+    (hostHeader && originHost === hostHeader) ||
+    (forwardedHostHeader && originHost === forwardedHostHeader)
+  ) {
     return true;
   }
 

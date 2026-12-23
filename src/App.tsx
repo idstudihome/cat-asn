@@ -38,6 +38,7 @@ import {
   api,
   CatApiError,
   clearActiveSessionToken,
+  fetchPublicCatalogFromServer,
   setActiveSessionToken,
   supabase,
   configured,
@@ -271,26 +272,33 @@ export default function App() {
     } catch {
       channel = null;
     }
-    let lastAppliedDigest = computePublicCatalogDigest(
-      getSalesPackages(),
-      getPromoConfig()
+    let lastAppliedRevision = 0;
+    const unsubscribeRemote = subscribeRemotePublicCatalog(
+      remote => {
+        const rev = remote.revision ?? 0;
+        const currentDigest = computePublicCatalogDigest(
+          getSalesPackages(),
+          getPromoConfig()
+        );
+        const nextDigest = computePublicCatalogDigest(
+          remote.salesPackages,
+          remote.promoConfig
+        );
+        if (nextDigest === currentDigest && rev <= lastAppliedRevision) return;
+        lastAppliedRevision = Math.max(lastAppliedRevision, rev);
+        if (remote.salesPackages.length > 0) {
+          const savedPkgs = saveSalesPackages(remote.salesPackages, { silentEvent: true });
+          setSalesPackages(savedPkgs);
+        }
+        if (remote.promoConfig && Object.keys(remote.promoConfig).length > 0) {
+          const savedPromo = savePromoConfig(remote.promoConfig, { silentEvent: true });
+          setPromo(savedPromo);
+        }
+      },
+      {
+        fallbackFetcher: configured ? fetchPublicCatalogFromServer : undefined
+      }
     );
-    const unsubscribeRemote = subscribeRemotePublicCatalog(remote => {
-      const nextDigest = computePublicCatalogDigest(
-        remote.salesPackages,
-        remote.promoConfig
-      );
-      if (nextDigest === lastAppliedDigest) return;
-      lastAppliedDigest = nextDigest;
-      if (remote.salesPackages.length > 0) {
-        const savedPkgs = saveSalesPackages(remote.salesPackages, { silentEvent: true });
-        setSalesPackages(savedPkgs);
-      }
-      if (remote.promoConfig && Object.keys(remote.promoConfig).length > 0) {
-        const savedPromo = savePromoConfig(remote.promoConfig, { silentEvent: true });
-        setPromo(savedPromo);
-      }
-    });
     return () => {
       unsubscribeRemote();
       window.removeEventListener('storage', handleStorage);

@@ -356,6 +356,25 @@ Deno.serve(async (req: Request) => {
     }
 
     // =========================================================================
+    // 1B. PUBLIC CATALOG READ (Judul, harga, deskripsi, QRIS, Merchant & NMID)
+    // =========================================================================
+    if (body.action === 'public_get_catalog') {
+      const { data: catData, error: catErr } = await client.rpc(
+        'cat_public_catalog_rpc',
+        {
+          p_actor: null,
+          p_action: 'public_get_catalog',
+          p_data: {}
+        }
+      );
+      if (catErr) {
+        const mapped = mapRpcError(catErr.message);
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: catData ?? { catalog: null } });
+    }
+
+    // =========================================================================
     // 2. SERVER-VERIFIED LOGIN (Mendukung Email ATAU Nomor HP/WA + Kode/Sandi)
     // =========================================================================
     if (body.action === 'auth_login') {
@@ -945,6 +964,23 @@ Deno.serve(async (req: Request) => {
         return reply({ error: mapped.code }, mapped.status);
       }
       return reply({ data: entData });
+    }
+
+    // 4F2b. Admin Save Full Public Catalog Snapshot (nama, harga, QRIS, merchant, NMID)
+    if (body.action === 'admin_save_public_catalog') {
+      const { data: catSaveData, error: catSaveErr } = await client.rpc(
+        'cat_public_catalog_rpc',
+        {
+          p_actor: user.id,
+          p_action: 'admin_save_public_catalog',
+          p_data: body.data
+        }
+      );
+      if (catSaveErr) {
+        const mapped = mapRpcError(catSaveErr.message);
+        return reply({ error: mapped.code }, mapped.status);
+      }
+      return reply({ data: catSaveData });
     }
 
     // 4F3. Live Chatbox Member <-> Admin (Realtime, aman & terisolasi)

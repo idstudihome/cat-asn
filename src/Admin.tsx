@@ -54,7 +54,14 @@ import {
   groupReportsByMember,
   type MemberReportGroup
 } from './utils/adminReports';
-import { api, configured, isProdMode } from './api';
+import {
+  api,
+  configured,
+  fetchPublicCatalogFromServer,
+  getAdminCatalogAuthHeaders,
+  isProdMode,
+  savePublicCatalogToServer
+} from './api';
 import {
   downloadQuestionsXlsTemplate,
   extractQuestionRecordsFromText,
@@ -128,6 +135,7 @@ import {
 } from './engine/packageEntitlementsSync';
 import {
   canonicalPackageDigest,
+  fetchRemotePublicCatalog,
   isGoogleDriveOrShareUrl,
   isSafeCatalogImageUrl,
   normalizeCatalogImageUrl,
@@ -449,6 +457,10 @@ export default function Admin({
   const [promoForm, setPromoForm] = useState<PromoConfig2027>(() =>
     getPromoConfig()
   );
+  const latestSalesPackagesRef = useRef<SalesPackage2027[]>(salesPackages);
+  latestSalesPackagesRef.current = salesPackages;
+  const latestPromoFormRef = useRef<PromoConfig2027>(promoForm);
+  latestPromoFormRef.current = promoForm;
   const [lastApprovedOrder, setLastApprovedOrder] = useState<{
     buyerName: string;
     buyerEmail: string;
@@ -702,20 +714,49 @@ export default function Admin({
       return;
     }
     try {
+      const remotePublic = await fetchRemotePublicCatalog({
+        fallbackFetcher: configured ? fetchPublicCatalogFromServer : undefined
+      });
+      if (remotePublic && remotePublic.salesPackages.length > 0) {
+        const savedPkgs = saveSalesPackages(remotePublic.salesPackages, { silentEvent: true });
+        setSalesPackages(savedPkgs);
+        onSalesPackagesUpdated?.(savedPkgs);
+        if (remotePublic.promoConfig && Object.keys(remotePublic.promoConfig).length > 0) {
+          const savedPromo = savePromoConfig(remotePublic.promoConfig, { silentEvent: true });
+          setPromoForm(savedPromo);
+          onPromoUpdated?.(savedPromo);
+        }
+      }
       const res = await api<{ packages?: ServerPackageEntitlementRow[] }>(
         'admin_list_package_entitlements'
       );
       if (Array.isArray(res?.packages) && res.packages.length > 0) {
-        const currentLocal = getSalesPackages();
+        const currentLocal = remotePublic?.salesPackages?.length
+          ? remotePublic.salesPackages
+          : getSalesPackages();
         const localById = new Map(currentLocal.map(p => [p.id, p]));
+        const hasFullRemoteCatalog = Boolean(remotePublic?.salesPackages?.length);
         const merged = mergeServerPackageConfigs(currentLocal, res.packages).map(item => {
           const prevLocal = localById.get(item.id);
           if (!prevLocal) return item;
-          // Keep newer local/public-catalog edits for display title & QRIS image so stale DB rows do not clobber them
+          // Preserve display & QRIS edits from the full catalog snapshot so stale SQL metadata rows never clobber them
           return {
             ...item,
             title: prevLocal.title?.trim() ? prevLocal.title : item.title,
-            qrisImageUrl: prevLocal.qrisImageUrl?.trim() ? prevLocal.qrisImageUrl : item.qrisImageUrl
+            badge: hasFullRemoteCatalog && prevLocal.badge?.trim() ? prevLocal.badge : item.badge,
+            qrisImageUrl:
+              typeof prevLocal.qrisImageUrl === 'string' && (hasFullRemoteCatalog || prevLocal.qrisImageUrl.trim())
+                ? prevLocal.qrisImageUrl
+                : item.qrisImageUrl,
+            bankTrackId: hasFullRemoteCatalog ? prevLocal.bankTrackId : item.bankTrackId,
+            regulationLabel:
+              hasFullRemoteCatalog && prevLocal.regulationLabel?.trim()
+                ? prevLocal.regulationLabel
+                : item.regulationLabel,
+            examPackageIds:
+              hasFullRemoteCatalog && Array.isArray(prevLocal.examPackageIds) && prevLocal.examPackageIds.length > 0
+                ? prevLocal.examPackageIds
+                : item.examPackageIds
           };
         });
         const saved = saveSalesPackages(merged, { silentEvent: true });
@@ -1433,10 +1474,11 @@ export default function Admin({
 
   async function syncPackageEntitlementsToServer(
     nextPackages: SalesPackage2027[],
-    successLabel: string
+    successLabel: string,
+    options?: { suppressNote?: boolean }
   ) {
     if (!useRemoteAdminApi) {
-      setNote(successLabel);
+      if (!options?.suppressNote) setNote(successLabel);
       return;
     }
     setSavingEntitlements(true);
@@ -1445,7 +1487,9 @@ export default function Admin({
       await api('admin_save_package_entitlements', { packages: payloads });
       setEntitlementsSyncStatus('synced');
       setEntitlementsSyncMessage('');
-      setNote(`${successLabel} Pemetaan hak akses di server ikut diperbarui.`);
+      if (!options?.suppressNote) {
+        setNote(`${successLabel} Pemetaan hak akses di server ikut diperbarui.`);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (/UNKNOWN_ACTION|SERVER_ERROR/i.test(msg)) {
@@ -1453,7 +1497,9 @@ export default function Admin({
         setEntitlementsSyncMessage(
           'Perubahan tersimpan lokal. Jalankan migrasi satu kali install/sql/12-dynamic-package-entitlements.sql di Supabase lalu deploy ulang cat-api agar tersimpan ke server.'
         );
-        setNote(`${successLabel} (Menunggu migrasi satu kali SQL 12 di Supabase).`);
+        if (!options?.suppressNote) {
+          setNote(`${successLabel} (Menunggu migrasi satu kali SQL 12 di Supabase).`);
+        }
       } else {
         onError(msg || 'Gagal menyinkronkan pemetaan paket ke server.');
       }
@@ -1469,18 +1515,45 @@ export default function Admin({
   ): Promise<boolean> {
     setPublicSyncState('syncing');
     setPublicSyncError('');
-    const result = await pushRemotePublicCatalog({
+
+    const authHeaders = useRemoteAdminApi
+      ? await getAdminCatalogAuthHeaders()
+      : undefined;
+
+    const remoteDbPromise = useRemoteAdminApi
+      ? savePublicCatalogToServer({
+          salesPackages: savedPkgs,
+          promoConfig: savedPromo
+        })
+      : null;
+
+    const endpointResult = await pushRemotePublicCatalog({
       salesPackages: savedPkgs,
-      promoConfig: savedPromo
+      promoConfig: savedPromo,
+      authHeaders
     });
-    if (!mountedRef.current) return result.ok;
-    if (result.ok) {
+
+    const remoteDbResult = remoteDbPromise ? await remoteDbPromise : null;
+
+    if (!mountedRef.current) {
+      return Boolean(endpointResult.ok || remoteDbResult?.ok);
+    }
+
+    if (endpointResult.ok || remoteDbResult?.ok) {
       setPublicSyncState('synced');
       setPublicSyncError('');
       setNote(successMessage);
       return true;
     }
-    const errText = result.error || 'Gagal menyinkronkan ke server publik.';
+
+    const dbErr = remoteDbResult?.error || '';
+    const errText =
+      (useRemoteAdminApi && /UNKNOWN_ACTION/i.test(dbErr)
+        ? 'Jalankan migrasi install/sql/18-public-catalog.sql di Supabase SQL Editor lalu deploy ulang Edge Function cat-api agar katalog publik tersinkron lintas perangkat.'
+        : dbErr) ||
+      endpointResult.error ||
+      'Gagal menyinkronkan ke server publik.';
+
     setPublicSyncState('error');
     setPublicSyncError(errText);
     onError(`${errText} Perubahan hanya tersimpan di browser ini sampai sinkronisasi berhasil.`);
@@ -1501,32 +1574,32 @@ export default function Admin({
       return;
     }
     const savedPkgs = saveSalesPackages(normalizedList);
-    const saveErr = getLastLocalSaveError();
-    if (saveErr) {
-      onError(saveErr);
-      return;
-    }
+    const localPkgErr = getLastLocalSaveError();
     const savedPromo = savePromoConfig(promoForm);
-    const promoErr = getLastLocalSaveError();
-    if (promoErr) {
-      onError(promoErr);
-      return;
+    const localPromoErr = getLastLocalSaveError();
+    const displayPkgs = localPkgErr ? normalizedList : savedPkgs;
+    const displayPromo = localPromoErr ? promoForm : savedPromo;
+    setSalesPackages(displayPkgs);
+    setPromoForm(displayPromo);
+    onSalesPackagesUpdated?.(displayPkgs);
+    onPromoUpdated?.(displayPromo);
+    if (localPkgErr || localPromoErr) {
+      onError(localPkgErr || localPromoErr || '');
     }
-    setSalesPackages(savedPkgs);
-    setPromoForm(savedPromo);
-    onSalesPackagesUpdated?.(savedPkgs);
-    onPromoUpdated?.(savedPromo);
-    void syncCatalogToPublicServer(
-      savedPkgs,
-      savedPromo,
-      'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan & langsung tayang realtime di publik.'
-    );
-    if (useRemoteAdminApi) {
-      void syncPackageEntitlementsToServer(
-        savedPkgs,
+    void (async () => {
+      const ok = await syncCatalogToPublicServer(
+        displayPkgs,
+        displayPromo,
         'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan & langsung tayang realtime di publik.'
       );
-    }
+      if (useRemoteAdminApi) {
+        await syncPackageEntitlementsToServer(
+          displayPkgs,
+          'Seluruh paket formasi, hak akses modul & QRIS berhasil disimpan & langsung tayang realtime di publik.',
+          { suppressNote: !ok }
+        );
+      }
+    })();
   }
 
   function resolveTrackPackageCode(
@@ -1581,43 +1654,43 @@ export default function Admin({
       ? existingStored.map(item => (item.id === pkgId ? target : item))
       : [...existingStored, target];
     const savedPkgs = saveSalesPackages(mergedList);
-    const saveErr = getLastLocalSaveError();
-    if (saveErr) {
-      onError(saveErr);
-      return;
-    }
+    const localPkgErr = getLastLocalSaveError();
     const savedPromo = savePromoConfig(promoForm);
-    const promoErr = getLastLocalSaveError();
-    if (promoErr) {
-      onError(promoErr);
-      return;
-    }
+    const localPromoErr = getLastLocalSaveError();
+    const effectivePkgs = localPkgErr ? mergedList : savedPkgs;
+    const effectivePromo = localPromoErr ? promoForm : savedPromo;
     setSalesPackages(prev =>
       prev.map(item => {
-        const updated = savedPkgs.find(s => s.id === item.id);
+        const updated = effectivePkgs.find(s => s.id === item.id);
         return item.id === pkgId && updated ? updated : item;
       })
     );
-    setPromoForm(savedPromo);
-    onSalesPackagesUpdated?.(savedPkgs);
-    onPromoUpdated?.(savedPromo);
+    setPromoForm(effectivePromo);
+    onSalesPackagesUpdated?.(effectivePkgs);
+    onPromoUpdated?.(effectivePromo);
+    if (localPkgErr || localPromoErr) {
+      onError(localPkgErr || localPromoErr || '');
+    }
     setSavedSalesPkgId(pkgId);
     window.setTimeout(() => {
       if (mountedRef.current) {
         setSavedSalesPkgId(curr => (curr === pkgId ? null : curr));
       }
     }, 2400);
-    void syncCatalogToPublicServer(
-      savedPkgs,
-      savedPromo,
-      `Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan & langsung tayang realtime di publik.`
-    );
-    if (useRemoteAdminApi) {
-      void syncPackageEntitlementsToServer(
-        savedPkgs,
-        `Paket "${target.title}" sudah disimpan & sinkron ke publik.`
+    void (async () => {
+      const ok = await syncCatalogToPublicServer(
+        effectivePkgs,
+        effectivePromo,
+        `Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan & langsung tayang realtime di publik.`
       );
-    }
+      if (useRemoteAdminApi) {
+        await syncPackageEntitlementsToServer(
+          effectivePkgs,
+          `Paket "${target.title}" sudah disimpan & sinkron ke publik.`,
+          { suppressNote: !ok }
+        );
+      }
+    })();
   }
 
   function handleCreateSalesPackage() {
@@ -1796,24 +1869,30 @@ export default function Admin({
       return;
     }
     const persistQrisDataUrl = (dataUrl: string) => {
-      const updated = salesPackages.map(sp =>
+      const currentPkgs = latestSalesPackagesRef.current;
+      const currentPromo = latestPromoFormRef.current;
+      const updated = currentPkgs.map(sp =>
         sp.id === pkgId ? { ...sp, qrisImageUrl: dataUrl } : sp
       );
       const saved = saveSalesPackages(updated);
       const saveErr = getLastLocalSaveError();
-      if (saveErr) {
-        onError(saveErr);
-        return;
+      const savedPromo = savePromoConfig(currentPromo);
+      const promoErr = getLastLocalSaveError();
+      const effectivePkgs = saveErr ? updated : saved;
+      const effectivePromo = promoErr ? currentPromo : savedPromo;
+      setSalesPackages(effectivePkgs);
+      setPromoForm(effectivePromo);
+      onSalesPackagesUpdated?.(effectivePkgs);
+      onPromoUpdated?.(effectivePromo);
+      if (saveErr || promoErr) {
+        onError(
+          `${saveErr || promoErr} Sistem tetap mencoba menyinkronkan ke server publik.`
+        );
       }
-      const savedPromo = savePromoConfig(promoForm);
-      setSalesPackages(saved);
-      setPromoForm(savedPromo);
-      onSalesPackagesUpdated?.(saved);
-      onPromoUpdated?.(savedPromo);
-      const pkgName = saved.find(sp => sp.id === pkgId)?.title || pkgId;
+      const pkgName = effectivePkgs.find(sp => sp.id === pkgId)?.title || pkgId;
       void syncCatalogToPublicServer(
-        saved,
-        savedPromo,
+        effectivePkgs,
+        effectivePromo,
         `Gambar QRIS "${pkgName}" berhasil disimpan & langsung aktif realtime di publik.`
       );
     };
@@ -1825,16 +1904,16 @@ export default function Admin({
       if (
         file.type === 'image/svg+xml' ||
         file.type === 'image/gif' ||
-        rawDataUrl.length < 140_000
+        rawDataUrl.length < 90_000
       ) {
         persistQrisDataUrl(rawDataUrl);
         return;
       }
-      // Kompresi aman agar gambar QRIS tetap tajam namun ringan di SSE & localStorage
+      // Kompresi aman agar gambar QRIS tetap tajam namun ringan di SSE, localStorage & Supabase
       const img = new Image();
       img.onload = () => {
         try {
-          const maxSide = 720;
+          const maxSide = 680;
           const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -1847,8 +1926,8 @@ export default function Admin({
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const webp = canvas.toDataURL('image/webp', 0.82);
-          const jpeg = canvas.toDataURL('image/jpeg', 0.84);
+          const webp = canvas.toDataURL('image/webp', 0.8);
+          const jpeg = canvas.toDataURL('image/jpeg', 0.82);
           const best =
             webp.startsWith('data:image/webp') && webp.length < jpeg.length
               ? webp
@@ -1876,8 +1955,10 @@ export default function Admin({
     onPublicContentUpdated?.(savedContent);
     onPromoUpdated?.(savedPromo);
     onHeroSlidesUpdated?.(savedSlides);
-    setNote(
-      'Seluruh slide Hero utama, nomor WhatsApp Admin, dan kuota promo berhasil diperbarui.'
+    void syncCatalogToPublicServer(
+      latestSalesPackagesRef.current,
+      savedPromo,
+      'Seluruh slide Hero utama, nomor WhatsApp Admin, dan kuota promo berhasil diperbarui & disinkronkan ke publik.'
     );
   }
 

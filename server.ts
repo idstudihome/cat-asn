@@ -156,6 +156,7 @@ function isAllowedCatProxyOrigin(req: express.Request): boolean {
   return checkAllowedCatProxyOrigin({
     origin: String(req.headers.origin || ''),
     host: String(req.headers.host || ''),
+    forwardedHost: String(req.headers['x-forwarded-host'] || ''),
     allowedOriginsEnv: process.env.ALLOWED_ORIGINS
   });
 }
@@ -222,19 +223,23 @@ async function createServer() {
   const publicCatalogPath = path.join(publicCatalogDir, 'public-catalog.json');
   const catalogSseClients = new Set<express.Response>();
   let catalogRevision = 0;
+  let lastKnownCatalog: ReturnType<typeof sanitizePublicCatalogPayload> = null;
 
   function readStoredPublicCatalog() {
     try {
-      if (!existsSync(publicCatalogPath)) return null;
+      if (!existsSync(publicCatalogPath)) return lastKnownCatalog;
       const raw = readFileSync(publicCatalogPath, 'utf8');
       const parsed = JSON.parse(raw);
       const clean = sanitizePublicCatalogPayload(parsed);
-      if (clean && typeof clean.revision === 'number' && clean.revision > catalogRevision) {
-        catalogRevision = clean.revision;
+      if (clean) {
+        if (typeof clean.revision === 'number' && clean.revision > catalogRevision) {
+          catalogRevision = clean.revision;
+        }
+        lastKnownCatalog = clean;
       }
-      return clean;
+      return clean || lastKnownCatalog;
     } catch {
-      return null;
+      return lastKnownCatalog;
     }
   }
 
@@ -254,7 +259,8 @@ async function createServer() {
   }
 
   app.get('/api/public-catalog', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
     const catalog = readStoredPublicCatalog();
     res.json({ ok: true, catalog });
   });
@@ -310,7 +316,7 @@ async function createServer() {
 
   app.post(
     '/api/public-catalog',
-    express.json({ limit: '2mb' }),
+    express.json({ limit: '4mb' }),
     (req, res) => {
       if (!isAllowedCatProxyOrigin(req)) {
         res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
@@ -329,12 +335,14 @@ async function createServer() {
           revision: catalogRevision,
           updatedAt: new Date().toISOString()
         };
+        lastKnownCatalog = nextCatalog;
         mkdirSync(publicCatalogDir, { recursive: true });
         const tmpPath = `${publicCatalogPath}.${process.pid}.${Date.now()}.tmp`;
         writeFileSync(tmpPath, JSON.stringify(nextCatalog), 'utf8');
         renameSync(tmpPath, publicCatalogPath);
         broadcastCatalogUpdate(nextCatalog);
-        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
+        res.setHeader('Pragma', 'no-cache');
         res.json({ ok: true, catalog: nextCatalog });
       } catch {
         res.status(500).json({ error: 'CATALOG_WRITE_FAILED' });

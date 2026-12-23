@@ -462,7 +462,7 @@ export default function QrisCheckoutModal({
                           </span>
                         </div>
                       </div>
-                      <small>{pkg.subtitle}</small>
+                      <small>{pkg.cardSummary || pkg.subtitle}</small>
                     </button>
                   );
                 })}
@@ -706,10 +706,12 @@ export default function QrisCheckoutModal({
                 <div className="qris-art-wrap qris-exec-qr-art">
                   {showCustomImage ? (
                     <img
+                      key={activeQrisUrl}
                       src={activeQrisUrl}
                       alt={`Kode QRIS ${activePkg.title}`}
                       referrerPolicy="no-referrer"
                       className="qris-custom-img"
+                      data-testid="qris-custom-img"
                       onError={() => setImgFailed(true)}
                     />
                   ) : (
@@ -776,7 +778,20 @@ export default function QrisCheckoutModal({
                 </div>
 
                 <div className="qris-card-foot qris-exec-qr-foot">
-                  <span className="qris-exec-merchant">{promo.merchantName}</span>
+                  <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span className="qris-exec-merchant" data-testid="qris-merchant-name">
+                      {promo.merchantName}
+                    </span>
+                    {promo.nmid && (
+                      <small
+                        data-testid="qris-nmid-label"
+                        className="tabular-num"
+                        style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}
+                      >
+                        NMID: {promo.nmid}
+                      </small>
+                    )}
+                  </div>
                   <button
                     type="button"
                     className={`qris-exec-copy-pill${copied ? ' is-copied' : ''}`}
@@ -791,6 +806,17 @@ export default function QrisCheckoutModal({
                   </button>
                 </div>
               </div>
+
+              {imgFailed && activeQrisUrl && (
+                <p
+                  className="notice warn"
+                  role="status"
+                  data-testid="qris-custom-img-error"
+                  style={{ marginTop: 8, fontSize: 12 }}
+                >
+                  Gambar QRIS khusus gagal dimuat dari tautan yang disimpan. Sementara menampilkan kode cadangan.
+                </p>
+              )}
 
               <p className="qris-exec-scan-caption">
                 Scan pakai m-banking atau e-wallet, lalu klik <strong>Konfirmasi</strong> buat

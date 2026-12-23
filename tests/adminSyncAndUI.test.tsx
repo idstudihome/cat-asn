@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import {
   CATALOG_UPDATED_EVENT_NAME,
   DEFAULT_SALES_PACKAGES_2027,
@@ -17,19 +17,26 @@ import {
 import {
   canonicalPackageDigest,
   computePublicCatalogDigest,
+  fetchRemotePublicCatalog,
   isGoogleDriveOrShareUrl,
   isSafeCatalogImageUrl,
   normalizeCatalogImageUrl,
   pushRemotePublicCatalog,
   sanitizePublicCatalogPayload
 } from '../src/engine/publicCatalogSync';
+import { isAllowedCatProxyOrigin } from '../src/engine/catProxyHelpers';
 import BankExplorer2027 from '../src/components/BankExplorer2027';
 import PackageShowcase from '../src/components/PackageShowcase';
+import QrisCheckoutModal from '../src/components/QrisCheckoutModal';
 import App from '../src/App';
 
 describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
   beforeEach(() => {
     window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it('persists package deletion (< 6 items), custom ordering, cardSummary, promoPrice, and QRIS image without resetting to defaults', () => {
@@ -262,5 +269,129 @@ describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
     expect(container.querySelectorAll('.pkg6-btn-detail-mobile')).toHaveLength(6);
     expect(container.querySelector('#pkg-card-pkg-01')).toBeTruthy();
     expect(container.querySelector('#pkg-card-pkg-06')).toBeTruthy();
+  });
+
+  it('allows matching x-forwarded-host behind reverse proxy in dev while keeping strictOrigin fail-closed', () => {
+    expect(
+      isAllowedCatProxyOrigin({
+        origin: 'https://ais-dev-example.asia-southeast1.run.app',
+        host: 'localhost:3000',
+        forwardedHost: 'ais-dev-example.asia-southeast1.run.app',
+        allowedOriginsEnv: 'https://cat.studihome.id',
+        strictOrigin: false
+      })
+    ).toBe(true);
+
+    expect(
+      isAllowedCatProxyOrigin({
+        origin: 'https://evil.example.com',
+        host: 'localhost:3000',
+        forwardedHost: 'evil.example.com',
+        allowedOriginsEnv: 'https://cat.studihome.id',
+        strictOrigin: true
+      })
+    ).toBe(false);
+  });
+
+  it('renders updated title, price, merchantName, NMID, normalized QRIS image and load-failure notice in QrisCheckoutModal', () => {
+    const customPkgs = DEFAULT_SALES_PACKAGES_2027.map(p =>
+      p.id === 'pkg-01'
+        ? {
+            ...p,
+            title: 'Paket SKD CPNS Super Baru',
+            discountPrice: 67000,
+            originalPrice: 199000,
+            qrisImageUrl: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing'
+          }
+        : p
+    );
+    const customPromo = {
+      ...DEFAULT_PROMO_CONFIG_2027,
+      merchantName: 'CAT NUSANTARA OFFICIAL',
+      nmid: 'ID2027111222333'
+    };
+
+    render(
+      <QrisCheckoutModal
+        promo={customPromo}
+        salesPackages={customPkgs}
+        initialPackageId="pkg-01"
+        onClose={() => {}}
+        onOpenLogin={() => {}}
+      />
+    );
+
+    expect(screen.getAllByText('Paket SKD CPNS Super Baru').length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText('Nama Lengkap Peserta'), { target: { value: 'Rina Saputri' } });
+    fireEvent.change(screen.getByLabelText('Email Aktif Pemesan'), { target: { value: 'rina@example.com' } });
+    fireEvent.change(screen.getByLabelText('Nomor WhatsApp Peserta'), { target: { value: '081234567890' } });
+    fireEvent.click(screen.getByTestId('qris-identity-confirm-checkbox'));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Pembayaran$/i }));
+
+    expect(within(dialog).getByTestId('qris-merchant-name').textContent).toBe('CAT NUSANTARA OFFICIAL');
+    expect(within(dialog).getByTestId('qris-nmid-label').textContent).toContain('ID2027111222333');
+    const qrisImg = within(dialog).getByTestId('qris-custom-img') as HTMLImageElement;
+    expect(qrisImg.getAttribute('src')).toBe('https://lh3.googleusercontent.com/d/1AbCdEfGhIjKlMnOpQrStUvWxYz');
+
+    // Simulate broken external URL -> shows honest fallback notice
+    fireEvent.error(qrisImg);
+    expect(within(dialog).getByTestId('qris-custom-img-error').textContent).toMatch(/gagal dimuat/i);
+  });
+
+  it('live-updates an already open PackageShowcase detail modal and supports Supabase fallback fetch + authHeaders push', async () => {
+    const { rerender } = render(
+      <PackageShowcase
+        packages={DEFAULT_SALES_PACKAGES_2027}
+        onBuyPackage={() => {}}
+      />
+    );
+    const detailBtns = document.querySelectorAll('.pkg6-btn-detail-mobile');
+    fireEvent.click(detailBtns[0]);
+    expect(document.getElementById('pkg6-detail-title')?.textContent).toBe(DEFAULT_SALES_PACKAGES_2027[0].title);
+
+    const updatedPkgs = DEFAULT_SALES_PACKAGES_2027.map((p, i) =>
+      i === 0 ? { ...p, title: 'SKD CPNS Live Modal Update' } : p
+    );
+    rerender(<PackageShowcase packages={updatedPkgs} onBuyPackage={() => {}} />);
+    expect(document.getElementById('pkg6-detail-title')?.textContent).toBe('SKD CPNS Live Modal Update');
+
+    const origFetch = globalThis.fetch;
+    let capturedAuth = '';
+    try {
+      globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        if ((init?.method || 'GET').toUpperCase() === 'GET') {
+          return new Response('<html>not found</html>', { status: 404, headers: { 'Content-Type': 'text/html' } });
+        }
+        const headers = init?.headers as Record<string, string> | undefined;
+        capturedAuth = headers?.Authorization || '';
+        return new Response(JSON.stringify({ error: 'AUTH_REQUIRED' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }) as typeof fetch;
+
+      const fallbackSnap = sanitizePublicCatalogPayload({
+        revision: 4,
+        salesPackages: updatedPkgs,
+        promoConfig: DEFAULT_PROMO_CONFIG_2027
+      })!;
+      const fetched = await fetchRemotePublicCatalog({
+        fallbackFetcher: async () => fallbackSnap
+      });
+      expect(fetched?.salesPackages[0].title).toBe('SKD CPNS Live Modal Update');
+
+      const pushed = await pushRemotePublicCatalog({
+        salesPackages: updatedPkgs,
+        promoConfig: DEFAULT_PROMO_CONFIG_2027,
+        authHeaders: { Authorization: 'Bearer test-admin-jwt' }
+      });
+      expect(capturedAuth).toBe('Bearer test-admin-jwt');
+      expect(pushed.ok).toBe(false);
+      expect(pushed.status).toBe(401);
+      expect(pushed.error).toMatch(/401/);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });
