@@ -44,6 +44,28 @@ import {
 import { AdminXlsImportModal } from './components/AdminXlsImportModal';
 import AdminChatInbox from './components/AdminChatInbox';
 import {
+  Activity,
+  FileQuestion,
+  Users
+} from 'lucide-react';
+import { AdminSidebarNav, AdminMobileBottomNav } from './components/admin/AdminSidebarNav';
+import { AdminStickySaveBar } from './components/admin/AdminStickySaveBar';
+import { AdminSystemHealthPanel } from './components/admin/AdminSystemHealthPanel';
+import { AdminQrisSettingsPanel } from './components/admin/AdminQrisSettingsPanel';
+import { AdminMembersPanel } from './components/admin/AdminMembersPanel';
+import {
+  AdminFaqAndGuideEditor,
+  DEFAULT_PASSING_GRADE_GUIDE
+} from './components/admin/AdminFaqAndGuideEditor';
+import { AdminToastBar } from './components/admin/AdminToastBar';
+import {
+  getAdminTabCategoryKey,
+  type AdminNavGroupId,
+  type AdminNavItem
+} from './components/admin/adminTypes';
+import type { PublicCatalogPassingGradeItem } from './engine/publicCatalogSync';
+import type { HomeFaqItem } from './data/homeFaq';
+import {
   getAdminLocalChatThreads,
   subscribeChatUpdates
 } from './engine/chatStorage';
@@ -60,6 +82,7 @@ import {
   fetchPublicCatalogFromServer,
   getAdminCatalogAuthHeaders,
   isProdMode,
+  resetRemoteCatalogBackoff,
   savePublicCatalogToServer
 } from './api';
 import {
@@ -98,6 +121,7 @@ import {
   formatRupiah,
   getCustomAdminQuestions,
   getDeletedAdminQuestionCodes,
+  getFaqItems,
   getHeroSlides,
   getLastLocalSaveError,
   getLocalHistory,
@@ -110,6 +134,7 @@ import {
   getTestimonials,
   rejectOrder,
   resetUserDeviceQuota,
+  saveFaqItems,
   saveHeroSlides,
   saveManagedUsers,
   savePromoConfig,
@@ -135,6 +160,7 @@ import {
 } from './engine/packageEntitlementsSync';
 import {
   canonicalPackageDigest,
+  diagnoseCatalogSyncError,
   fetchRemotePublicCatalog,
   isGoogleDriveOrShareUrl,
   isSafeCatalogImageUrl,
@@ -450,17 +476,42 @@ export default function Admin({
     () => getTestimonials()[0]?.id ?? null
   );
   const [expandedNavGroups, setExpandedNavGroups] = useState<Record<string, boolean>>({
-    Operasional: true,
-    'Kurikulum CAT': true,
-    'Etalase Publik': true
+    'Operasional Harian': true,
+    'Konten Publik & Katalog': true,
+    'Akademik & Bank Soal': true,
+    'Sistem & Sinkronisasi': true
   });
   const [promoForm, setPromoForm] = useState<PromoConfig2027>(() =>
     getPromoConfig()
   );
+  const [faqItems, setFaqItems] = useState<HomeFaqItem[]>(() => getFaqItems());
+  const [passingGradeInfo, setPassingGradeInfo] = useState<
+    PublicCatalogPassingGradeItem[]
+  >(() => DEFAULT_PASSING_GRADE_GUIDE);
+  const [lastPublicSyncAt, setLastPublicSyncAt] = useState<string | null>(null);
+  const [reportPackageFilter, setReportPackageFilter] = useState('ALL');
+  const [reportStatusFilter, setReportStatusFilter] = useState<
+    'ALL' | 'pass' | 'fail' | 'ranking' | 'active'
+  >('ALL');
+  const [cmsSubTab, setCmsSubTab] = useState<'hero' | 'faq'>('hero');
   const latestSalesPackagesRef = useRef<SalesPackage2027[]>(salesPackages);
   latestSalesPackagesRef.current = salesPackages;
   const latestPromoFormRef = useRef<PromoConfig2027>(promoForm);
   latestPromoFormRef.current = promoForm;
+  const latestPublicContentRef = useRef<PublicContent2027>(publicContent);
+  latestPublicContentRef.current = publicContent;
+  const latestHeroSlidesRef = useRef<HeroSlideConfig[]>(heroSlides);
+  latestHeroSlidesRef.current = heroSlides;
+  const latestTestimonialsRef = useRef<Testimonial2027[]>(testimonials);
+  latestTestimonialsRef.current = testimonials;
+  const lastFailedCatalogSyncRef = useRef<{
+    savedPkgs: SalesPackage2027[];
+    savedPromo: PromoConfig2027;
+    publicContent: PublicContent2027;
+    heroSlides: HeroSlideConfig[];
+    testimonials: Testimonial2027[];
+    successMessage: string;
+  } | null>(null);
   const [lastApprovedOrder, setLastApprovedOrder] = useState<{
     buyerName: string;
     buyerEmail: string;
@@ -521,7 +572,7 @@ export default function Admin({
   const [entitlementsSyncMessage, setEntitlementsSyncMessage] = useState('');
   const [savingEntitlements, setSavingEntitlements] = useState(false);
   const [publicSyncState, setPublicSyncState] = useState<
-    'idle' | 'syncing' | 'synced' | 'error'
+    'idle' | 'syncing' | 'synced' | 'partial' | 'error'
   >('idle');
   const [publicSyncError, setPublicSyncError] = useState('');
   const [showNewSalesPkgForm, setShowNewSalesPkgForm] = useState(false);
@@ -726,6 +777,31 @@ export default function Admin({
           setPromoForm(savedPromo);
           onPromoUpdated?.(savedPromo);
         }
+        if (remotePublic.publicContent && Object.keys(remotePublic.publicContent).length > 0) {
+          const savedContent = savePublicContent(remotePublic.publicContent);
+          setPublicContent(savedContent);
+          onPublicContentUpdated?.(savedContent);
+        }
+        if (remotePublic.heroSlides && remotePublic.heroSlides.length > 0) {
+          const savedSlides = saveHeroSlides(remotePublic.heroSlides);
+          setHeroSlides(savedSlides);
+          onHeroSlidesUpdated?.(savedSlides);
+        }
+        if (remotePublic.testimonials && remotePublic.testimonials.length > 0) {
+          const savedTestis = saveTestimonials(remotePublic.testimonials);
+          setTestimonials(savedTestis);
+          onTestimonialsUpdated?.(savedTestis);
+        }
+        if (remotePublic.faqItems && remotePublic.faqItems.length > 0) {
+          const savedFaq = saveFaqItems(remotePublic.faqItems, { silentEvent: true });
+          setFaqItems(savedFaq);
+        }
+        if (remotePublic.passingGradeInfo && remotePublic.passingGradeInfo.length > 0) {
+          setPassingGradeInfo(remotePublic.passingGradeInfo);
+        }
+        if (remotePublic.updatedAt) {
+          setLastPublicSyncAt(remotePublic.updatedAt);
+        }
       }
       const res = await api<{ packages?: ServerPackageEntitlementRow[] }>(
         'admin_list_package_entitlements'
@@ -767,7 +843,7 @@ export default function Admin({
       setEntitlementsSyncMessage('');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (/UNKNOWN_ACTION|NOT_FOUND|SERVER_ERROR/i.test(msg)) {
+      if (/UNKNOWN_ACTION|NOT_FOUND|MIGRATION_REQUIRED|SERVER_ERROR/i.test(msg)) {
         setEntitlementsSyncStatus('migration_needed');
         setEntitlementsSyncMessage(
           'Jalankan migrasi satu kali install/sql/12-dynamic-package-entitlements.sql di Supabase SQL Editor lalu deploy ulang cat-api agar perubahan paket tersinkron penuh ke database server.'
@@ -1492,7 +1568,7 @@ export default function Admin({
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (/UNKNOWN_ACTION|SERVER_ERROR/i.test(msg)) {
+      if (/UNKNOWN_ACTION|MIGRATION_REQUIRED|SERVER_ERROR/i.test(msg)) {
         setEntitlementsSyncStatus('migration_needed');
         setEntitlementsSyncMessage(
           'Perubahan tersimpan lokal. Jalankan migrasi satu kali install/sql/12-dynamic-package-entitlements.sql di Supabase lalu deploy ulang cat-api agar tersimpan ke server.'
@@ -1511,10 +1587,21 @@ export default function Admin({
   async function syncCatalogToPublicServer(
     savedPkgs: SalesPackage2027[],
     savedPromo: PromoConfig2027,
-    successMessage: string
+    successMessage: string,
+    extras?: {
+      publicContent?: PublicContent2027;
+      heroSlides?: HeroSlideConfig[];
+      testimonials?: Testimonial2027[];
+    }
   ): Promise<boolean> {
     setPublicSyncState('syncing');
     setPublicSyncError('');
+    resetRemoteCatalogBackoff();
+
+    const snapshotPublicContent = extras?.publicContent ?? latestPublicContentRef.current;
+    const snapshotHeroSlides = extras?.heroSlides ?? latestHeroSlidesRef.current;
+    const snapshotTestimonials = extras?.testimonials ?? latestTestimonialsRef.current;
+    const snapshotFaqItems = getFaqItems();
 
     const authHeaders = useRemoteAdminApi
       ? await getAdminCatalogAuthHeaders()
@@ -1523,45 +1610,121 @@ export default function Admin({
     const remoteDbPromise = useRemoteAdminApi
       ? savePublicCatalogToServer({
           salesPackages: savedPkgs,
-          promoConfig: savedPromo
+          promoConfig: savedPromo,
+          publicContent: snapshotPublicContent,
+          heroSlides: snapshotHeroSlides,
+          testimonials: snapshotTestimonials,
+          faqItems: snapshotFaqItems
         })
       : null;
 
     const endpointResult = await pushRemotePublicCatalog({
       salesPackages: savedPkgs,
       promoConfig: savedPromo,
+      publicContent: snapshotPublicContent,
+      heroSlides: snapshotHeroSlides,
+      testimonials: snapshotTestimonials,
+      faqItems: snapshotFaqItems,
       authHeaders
     });
 
     const remoteDbResult = remoteDbPromise ? await remoteDbPromise : null;
+    const authoritativeOk = useRemoteAdminApi
+      ? Boolean(remoteDbResult?.ok)
+      : Boolean(endpointResult.ok);
 
     if (!mountedRef.current) {
-      return Boolean(endpointResult.ok || remoteDbResult?.ok);
+      return authoritativeOk;
     }
 
-    if (endpointResult.ok || remoteDbResult?.ok) {
+    if (authoritativeOk) {
+      lastFailedCatalogSyncRef.current = null;
+      setLastPublicSyncAt(new Date().toISOString());
       setPublicSyncState('synced');
       setPublicSyncError('');
       setNote(successMessage);
       return true;
     }
 
-    const dbErr = remoteDbResult?.error || '';
-    const errText =
-      (useRemoteAdminApi && /UNKNOWN_ACTION/i.test(dbErr)
-        ? 'Jalankan migrasi install/sql/18-public-catalog.sql di Supabase SQL Editor lalu deploy ulang Edge Function cat-api agar katalog publik tersinkron lintas perangkat.'
-        : dbErr) ||
-      endpointResult.error ||
-      'Gagal menyinkronkan ke server publik.';
+    lastFailedCatalogSyncRef.current = {
+      savedPkgs,
+      savedPromo,
+      publicContent: snapshotPublicContent,
+      heroSlides: snapshotHeroSlides,
+      testimonials: snapshotTestimonials,
+      successMessage
+    };
 
+    if (useRemoteAdminApi) {
+      const diagnosed = diagnoseCatalogSyncError({
+        code: remoteDbResult?.code,
+        status: remoteDbResult?.status,
+        message: remoteDbResult?.error
+      });
+      if (endpointResult.ok) {
+        setPublicSyncState('partial');
+        setPublicSyncError(
+          `Pratinjau lokal berhasil diperbarui, tetapi penyimpanan database server Supabase gagal: ${diagnosed}`
+        );
+        onError(
+          `${diagnosed} Draf Anda tetap aman dan belum ditandai tersinkron di database server.`
+        );
+      } else {
+        setPublicSyncState('error');
+        setPublicSyncError(diagnosed);
+        onError(
+          `${diagnosed} Draf perubahan tetap tersimpan di browser ini sampai sinkronisasi ulang berhasil.`
+        );
+      }
+      return false;
+    }
+
+    const endpointDiagnosed = diagnoseCatalogSyncError({
+      code: endpointResult.code,
+      status: endpointResult.status,
+      message: endpointResult.error
+    });
     setPublicSyncState('error');
-    setPublicSyncError(errText);
-    onError(`${errText} Perubahan hanya tersimpan di browser ini sampai sinkronisasi berhasil.`);
+    setPublicSyncError(endpointDiagnosed);
+    onError(
+      `${endpointDiagnosed} Draf perubahan tetap tersimpan di browser ini sampai sinkronisasi ulang berhasil.`
+    );
     return false;
+  }
+
+  function handleRetryPublicCatalogSync() {
+    const draft = lastFailedCatalogSyncRef.current;
+    const pkgs = draft?.savedPkgs ?? latestSalesPackagesRef.current;
+    const promo = draft?.savedPromo ?? latestPromoFormRef.current;
+    const content = draft?.publicContent ?? latestPublicContentRef.current;
+    const slides = draft?.heroSlides ?? latestHeroSlidesRef.current;
+    const testis = draft?.testimonials ?? latestTestimonialsRef.current;
+    const msg =
+      draft?.successMessage ??
+      'Katalog publik & konten berhasil disinkronkan ulang ke server realtime.';
+    void (async () => {
+      const ok = await syncCatalogToPublicServer(pkgs, promo, msg, {
+        publicContent: content,
+        heroSlides: slides,
+        testimonials: testis
+      });
+      if (useRemoteAdminApi && ok) {
+        await syncPackageEntitlementsToServer(pkgs, msg, { suppressNote: false });
+      }
+    })();
   }
 
   function handleSavePackagesAndPromo(e: React.FormEvent) {
     e.preventDefault();
+    const invalidPrice = salesPackages.find(
+      item => Number(item.discountPrice) > Number(item.originalPrice)
+    );
+    if (invalidPrice) {
+      onError(
+        `Harga promo pada paket "${invalidPrice.title}" tidak boleh lebih besar dari harga normal.`
+      );
+      return;
+    }
     const normalizedList = salesPackages.map(item => ({
       ...item,
       qrisImageUrl: normalizeCatalogImageUrl(item.qrisImageUrl)
@@ -1570,7 +1733,7 @@ export default function Admin({
       item => item.qrisImageUrl && !isSafeCatalogImageUrl(item.qrisImageUrl)
     );
     if (invalidQris) {
-      onError(`URL gambar QRIS pada paket "${invalidQris.title}" tidak valid. Gunakan https:// atau unggah file gambar.`);
+      onError(`URL gambar QRIS pada paket "${invalidQris.title}" tidak valid. Gunakan https:// atau unggah file gambar PNG/JPG/WebP.`);
       return;
     }
     const savedPkgs = saveSalesPackages(normalizedList);
@@ -1671,18 +1834,20 @@ export default function Admin({
     if (localPkgErr || localPromoErr) {
       onError(localPkgErr || localPromoErr || '');
     }
-    setSavedSalesPkgId(pkgId);
-    window.setTimeout(() => {
-      if (mountedRef.current) {
-        setSavedSalesPkgId(curr => (curr === pkgId ? null : curr));
-      }
-    }, 2400);
     void (async () => {
       const ok = await syncCatalogToPublicServer(
         effectivePkgs,
         effectivePromo,
         `Paket "${target.title}" (${target.packageCode || target.id}) berhasil disimpan & langsung tayang realtime di publik.`
       );
+      if (ok && mountedRef.current) {
+        setSavedSalesPkgId(pkgId);
+        window.setTimeout(() => {
+          if (mountedRef.current) {
+            setSavedSalesPkgId(curr => (curr === pkgId ? null : curr));
+          }
+        }, 2400);
+      }
       if (useRemoteAdminApi) {
         await syncPackageEntitlementsToServer(
           effectivePkgs,
@@ -1863,6 +2028,11 @@ export default function Admin({
   ) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+      onError('Format SVG tidak diizinkan untuk keamanan QRIS. Gunakan gambar PNG, JPG, atau WebP.');
+      e.target.value = '';
+      return;
+    }
     if (file.size > 4_000_000) {
       onError('Ukuran gambar QRIS terlalu besar (maksimal 4 MB sebelum kompresi).');
       e.target.value = '';
@@ -1902,7 +2072,6 @@ export default function Admin({
       if (typeof reader.result !== 'string') return;
       const rawDataUrl = reader.result;
       if (
-        file.type === 'image/svg+xml' ||
         file.type === 'image/gif' ||
         rawDataUrl.length < 90_000
       ) {
@@ -1958,7 +2127,8 @@ export default function Admin({
     void syncCatalogToPublicServer(
       latestSalesPackagesRef.current,
       savedPromo,
-      'Seluruh slide Hero utama, nomor WhatsApp Admin, dan kuota promo berhasil diperbarui & disinkronkan ke publik.'
+      'Seluruh slide Hero utama, nomor WhatsApp Admin, dan kuota promo berhasil diperbarui & disinkronkan ke publik.',
+      { publicContent: savedContent, heroSlides: savedSlides }
     );
   }
 
@@ -1981,13 +2151,22 @@ export default function Admin({
       })
     );
     onHeroSlidesUpdated?.(savedSlides);
-    setSavedHeroSlideId(slideId);
-    window.setTimeout(() => {
-      if (mountedRef.current) {
-        setSavedHeroSlideId(curr => (curr === slideId ? null : curr));
+    void (async () => {
+      const ok = await syncCatalogToPublicServer(
+        latestSalesPackagesRef.current,
+        latestPromoFormRef.current,
+        `Slide Hero "${target.signatureName}" berhasil disimpan & disinkronkan realtime ke halaman depan.`,
+        { heroSlides: savedSlides }
+      );
+      if (ok && mountedRef.current) {
+        setSavedHeroSlideId(slideId);
+        window.setTimeout(() => {
+          if (mountedRef.current) {
+            setSavedHeroSlideId(curr => (curr === slideId ? null : curr));
+          }
+        }, 2400);
       }
-    }, 2400);
-    setNote(`Slide Hero "${target.signatureName}" berhasil disimpan & langsung aktif di halaman depan.`);
+    })();
   }
 
   useEffect(() => {
@@ -2009,50 +2188,221 @@ export default function Admin({
 
   const filteredMemberReportGroups = useMemo(() => {
     const q = reportSearchQuery.trim().toLowerCase();
-    if (!q) return memberReportGroups;
-    return memberReportGroups.filter(
-      group =>
+    return memberReportGroups.filter(group => {
+      if (
+        reportPackageFilter !== 'ALL' &&
+        group.packageTitle.toLowerCase() !== reportPackageFilter.toLowerCase()
+      ) {
+        return false;
+      }
+      if (reportStatusFilter !== 'ALL' && group.latestStatusTone !== reportStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         group.name.toLowerCase().includes(q) ||
         group.email.toLowerCase().includes(q) ||
         group.whatsapp.toLowerCase().includes(q) ||
         group.packageTitle.toLowerCase().includes(q) ||
         group.latestTitle.toLowerCase().includes(q) ||
         group.attempts.some(a => a.title.toLowerCase().includes(q))
-    );
-  }, [memberReportGroups, reportSearchQuery]);
+      );
+    });
+  }, [memberReportGroups, reportSearchQuery, reportPackageFilter, reportStatusFilter]);
 
-  const adminMenuItems: {
-    id: string;
-    group: 'Operasional' | 'Kurikulum CAT' | 'Etalase Publik';
-    label: string;
-    shortTitle: string;
-    subLabel: string;
-    badge?: string;
-    highlightPending?: boolean;
-    icon: React.ReactNode;
-  }[] = [
+  const reportPackageOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const group of memberReportGroups) {
+      if (group.packageTitle?.trim()) set.add(group.packageTitle.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [memberReportGroups]);
+
+  const dirtyCatalogInfo = useMemo(() => {
+    const storedPkgs = getSalesPackages();
+    const storedPromo = getPromoConfig();
+    const storedContent = getPublicContent();
+    let count = 0;
+    const pkgById = new Map(storedPkgs.map(p => [p.id, canonicalPackageDigest(p)]));
+    for (const sp of salesPackages) {
+      if (pkgById.get(sp.id) !== canonicalPackageDigest(sp)) count += 1;
+    }
+    if (salesPackages.length !== storedPkgs.length && count === 0) count += 1;
+    if (
+      (promoForm.merchantName || '').trim() !== (storedPromo.merchantName || '').trim() ||
+      (promoForm.nmid || '').trim() !== (storedPromo.nmid || '').trim() ||
+      (promoForm.whatsappNumber || '').trim() !== (storedPromo.whatsappNumber || '').trim() ||
+      normalizeCatalogImageUrl(promoForm.qrisImageUrl || '') !==
+        normalizeCatalogImageUrl(storedPromo.qrisImageUrl || '') ||
+      Number(promoForm.quotaRemaining) !== Number(storedPromo.quotaRemaining)
+    ) {
+      count += 1;
+    }
+    if (
+      (publicContent.heroFootnote || '').trim() !== (storedContent.heroFootnote || '').trim() ||
+      (publicContent.whatsappAdmin || '').trim() !== (storedContent.whatsappAdmin || '').trim()
+    ) {
+      count += 1;
+    }
+    return {
+      count,
+      label:
+        tab === 'qris_settings'
+          ? 'Pengaturan QRIS diubah'
+          : tab === 'public_cms'
+            ? 'Konten landing publik diubah'
+            : 'Katalog & paket diubah'
+    };
+  }, [salesPackages, promoForm, publicContent, savedSalesPkgId, lastPublicSyncAt, tab]);
+
+  const handleDiscardCatalogDrafts = () => {
+    setSalesPackages(getSalesPackages());
+    setPromoForm(getPromoConfig());
+    setPublicContent(getPublicContent());
+    setHeroSlides(getHeroSlides());
+    setTestimonials(getTestimonials());
+    setFaqItems(getFaqItems());
+    setNote('Draf perubahan dibatalkan dan dikembalikan ke data tersimpan terakhir.');
+  };
+
+  const handleSaveGlobalQris = (customPromo?: PromoConfig2027) => {
+    const nextPromo = customPromo ?? promoForm;
+    const normalizedQris = normalizeCatalogImageUrl(nextPromo.qrisImageUrl || '');
+    if (normalizedQris && !isSafeCatalogImageUrl(normalizedQris)) {
+      onError('Tautan gambar QRIS utama belum valid. Gunakan https:// atau unggah PNG/JPG/WebP.');
+      return;
+    }
+    const cleanPromo: PromoConfig2027 = {
+      ...nextPromo,
+      qrisImageUrl: normalizedQris
+    };
+    const savedPromo = savePromoConfig(cleanPromo);
+    setPromoForm(savedPromo);
+    onPromoUpdated?.(savedPromo);
+    void syncCatalogToPublicServer(
+      latestSalesPackagesRef.current,
+      savedPromo,
+      'Pengaturan pembayaran QRIS berhasil disimpan & disinkronkan ke publik.'
+    );
+  };
+
+  const handleUploadGlobalQrisFile = (file: File) => {
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+      onError('Format SVG tidak diizinkan untuk keamanan QRIS. Gunakan gambar PNG, JPG, atau WebP.');
+      return;
+    }
+    if (file.size > 4_000_000) {
+      onError('Ukuran gambar QRIS terlalu besar (maksimal 4 MB sebelum kompresi).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const rawDataUrl = reader.result;
+      const applyDataUrl = (url: string) => {
+        const nextPromo = { ...latestPromoFormRef.current, qrisImageUrl: url };
+        handleSaveGlobalQris(nextPromo);
+      };
+      if (file.type === 'image/gif' || rawDataUrl.length < 90_000) {
+        applyDataUrl(rawDataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxSide = 680;
+          const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            applyDataUrl(rawDataUrl);
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const webp = canvas.toDataURL('image/webp', 0.8);
+          const jpeg = canvas.toDataURL('image/jpeg', 0.82);
+          const best =
+            webp.startsWith('data:image/webp') && webp.length < jpeg.length
+              ? webp
+              : jpeg;
+          applyDataUrl(best.length < rawDataUrl.length ? best : rawDataUrl);
+        } catch {
+          applyDataUrl(rawDataUrl);
+        }
+      };
+      img.onerror = () => applyDataUrl(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleToggleMemberEnabled = (u: ManagedUser2027) => {
+    if (useRemoteAdminApi) {
+      void task(async () => {
+        await api('admin_access', {
+          user_id: u.id,
+          enabled: !u.enabled
+        });
+        await syncOrdersAndUsers(true);
+        setNote(
+          `Status akun ${u.name} diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
+        );
+      });
+      return;
+    }
+    setManagedUsers(toggleManagedUserEnabled(u.id, !u.enabled));
+    setNote(
+      `Status akun ${u.name} diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
+    );
+  };
+
+  const handleResetMemberDevice = (u: ManagedUser2027) => {
+    if (useRemoteAdminApi) {
+      void task(async () => {
+        await api('admin_reset_device', {
+          user_id: u.id
+        });
+        await syncOrdersAndUsers(true);
+        setNote(
+          `Perangkat aktif & kuota pindah perangkat ${u.name} berhasil direset (0/3).`
+        );
+      });
+      return;
+    }
+    const res = resetUserDeviceQuota(u.id);
+    setManagedUsers(res.users);
+    setNote(
+      `Perangkat aktif & kuota pindah perangkat ${res.user.name} berhasil direset (0/3).`
+    );
+  };
+
+  const adminMenuItems: AdminNavItem[] = [
     {
       id: 'orders',
-      group: 'Operasional',
+      group: 'Operasional Harian',
       label: `Order & Pengguna (${orders.length})`,
-      shortTitle: 'Order & Akun',
-      subLabel: `${pendingOrdersCount} menunggu · ${managedUsers.length} akun`,
+      shortTitle: 'Persetujuan Order',
+      subLabel: `${pendingOrdersCount} menunggu · ${approvedOrdersCount} aktif`,
       badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : String(orders.length),
       highlightPending: pendingOrdersCount > 0,
       icon: <ShoppingBag size={16} />
     },
     {
-      id: 'reports',
-      group: 'Operasional',
-      label: 'Hasil Ujian',
-      shortTitle: 'Hasil Ujian',
-      subLabel: `${memberReportGroups.length} member · ${reports.length} sesi`,
-      badge: String(memberReportGroups.length),
-      icon: <UserCheck size={16} />
+      id: 'members',
+      group: 'Operasional Harian',
+      label: `Manajemen Member (${managedUsers.length})`,
+      shortTitle: 'Manajemen Member',
+      subLabel: `${managedUsers.filter(u => u.enabled).length} aktif`,
+      badge: String(managedUsers.length),
+      icon: <Users size={16} />
     },
     {
       id: 'chat',
-      group: 'Operasional',
+      group: 'Operasional Harian',
       label: chatUnreadCount > 0 ? `Chat Member (${chatUnreadCount})` : 'Chat Member',
       shortTitle: 'Chat Member',
       subLabel: chatUnreadCount > 0 ? `${chatUnreadCount} belum dibaca` : 'Live chat realtime',
@@ -2061,58 +2411,88 @@ export default function Admin({
       icon: <MessageCircle size={16} />
     },
     {
-      id: 'questions',
-      group: 'Kurikulum CAT',
-      label: `Bank soal (${rows.length})`,
-      shortTitle: 'Bank Soal',
-      subLabel: `${rows.length} butir soal`,
-      badge: String(rows.length),
-      icon: <Database size={16} />
-    },
-    {
-      id: 'packages',
-      group: 'Kurikulum CAT',
-      label: 'Paket Ujian',
-      shortTitle: 'Modul Ujian',
-      subLabel: 'Durasi & komposisi',
-      icon: <Layers size={16} />
+      id: 'reports',
+      group: 'Operasional Harian',
+      label: 'Hasil Ujian',
+      shortTitle: 'Hasil Ujian',
+      subLabel: `${memberReportGroups.length} member · ${reports.length} sesi`,
+      badge: String(memberReportGroups.length),
+      icon: <UserCheck size={16} />
     },
     {
       id: 'sales_packages',
-      group: 'Etalase Publik',
+      group: 'Konten Publik & Katalog',
       label: 'Edit Paket & QRIS Per Paket',
-      shortTitle: 'Paket & QRIS',
+      shortTitle: 'Paket & Harga',
       subLabel: `${salesPackages.length} paket formasi`,
       badge: String(salesPackages.length),
       icon: <Tag size={16} />
     },
     {
+      id: 'qris_settings',
+      group: 'Konten Publik & Katalog',
+      label: 'Pembayaran QRIS',
+      shortTitle: 'Pembayaran QRIS',
+      subLabel: promoForm.merchantName || 'Atur merchant & NMID',
+      icon: <QrCode size={16} />
+    },
+    {
       id: 'public_cms',
-      group: 'Etalase Publik',
+      group: 'Konten Publik & Katalog',
       label: 'Edit Hero Banner & Publik',
-      shortTitle: 'Hero & Publik',
-      subLabel: 'Teks & kuota promo',
+      shortTitle: 'Konten Landing',
+      subLabel: 'Hero, FAQ & kisi-kisi',
       icon: <LayoutTemplate size={16} />
     },
     {
       id: 'testimonials',
-      group: 'Etalase Publik',
+      group: 'Konten Publik & Katalog',
       label: `Testimoni (${testimonials.length})`,
       shortTitle: 'Testimoni',
       subLabel: 'Ulasan peserta',
       badge: String(testimonials.length),
-      icon: <MessageCircle size={16} />
+      icon: <FileQuestion size={16} />
+    },
+    {
+      id: 'packages',
+      group: 'Akademik & Bank Soal',
+      label: 'Paket Ujian',
+      shortTitle: 'Modul Tryout',
+      subLabel: 'Terbit & draft modul',
+      icon: <Layers size={16} />
+    },
+    {
+      id: 'questions',
+      group: 'Akademik & Bank Soal',
+      label: `Bank soal (${rows.length})`,
+      shortTitle: 'Bank Soal & XLS',
+      subLabel: `${rows.length} butir soal`,
+      badge: String(rows.length),
+      icon: <Database size={16} />
+    },
+    {
+      id: 'system_health',
+      group: 'Sistem & Sinkronisasi',
+      label: 'Kesehatan Sinkronisasi',
+      shortTitle: 'Status & Sinkron',
+      subLabel:
+        publicSyncState === 'error' || publicSyncState === 'partial'
+          ? 'Perlu tindakan'
+          : useRemoteAdminApi
+            ? 'Supabase aktif'
+            : 'Mode lokal',
+      highlightPending: publicSyncState === 'error' || publicSyncState === 'partial',
+      badge:
+        publicSyncState === 'error' || publicSyncState === 'partial'
+          ? '!'
+          : undefined,
+      icon: <Activity size={16} />
     }
   ];
 
   const activeMenuItem =
     adminMenuItems.find(item => item.id === tab) || adminMenuItems[0];
   const activeUsersCount = managedUsers.filter(u => u.enabled).length;
-  const navGroups: ('Operasional' | 'Kurikulum CAT' | 'Etalase Publik')[] = [
-    'Operasional',
-    'Kurikulum CAT',
-    'Etalase Publik'
-  ];
 
   const activeTrackBlueprintSummary = (() => {
     switch (bankTrackFilter) {
@@ -2165,225 +2545,29 @@ export default function Admin({
   };
 
   return (
-    <div className="admin-dashboard-shell admin-workspace-shell admin-mobile-fixed">
-      {/* Bar Navigasi Mobile Admin (<= 1024px) */}
-      <div className="admin-mobile-topbar">
-        <button
-          type="button"
-          className="admin-mobile-menu-btn"
-          aria-label={
-            mobileMenuOpen
-              ? 'Tutup menu navigasi admin'
-              : 'Buka menu navigasi admin'
-          }
-          aria-expanded={mobileMenuOpen}
-          aria-controls="admin-mobile-nav-drawer"
-          data-testid="admin-mobile-menu-btn"
-          onClick={() => setMobileMenuOpen(prev => !prev)}
-        >
-          {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
-          <span>Menu</span>
-        </button>
-        <div className="admin-mobile-topbar-title">
-          <strong>{activeMenuItem.shortTitle}</strong>
-          <small>{activeMenuItem.subLabel}</small>
-        </div>
-        {pendingOrdersCount > 0 && (
-          <button
-            type="button"
-            className="admin-mobile-pending-pill tabular-num"
-            aria-label={`${pendingOrdersCount} order menunggu konfirmasi`}
-            onClick={() => {
-              selectAdminTab('orders');
-              setOrderStatusFilter('pending');
-            }}
-          >
-            {pendingOrdersCount} Pending
-          </button>
-        )}
-      </div>
-
-      {mobileMenuOpen && (
-        <div
-          className="admin-mobile-drawer-overlay"
-          role="presentation"
-          onClick={e => {
-            if (e.target === e.currentTarget) setMobileMenuOpen(false);
-          }}
-        >
-          <aside
-            id="admin-mobile-nav-drawer"
-            className="admin-mobile-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu Navigasi Panel Pengelola"
-            data-testid="admin-mobile-nav-drawer"
-          >
-            <div className="admin-mobile-drawer-head">
-              <div className="admin-sidebar-brand-title">
-                <ShieldCheck size={18} aria-hidden="true" />
-                <span>Menu Pengelola</span>
-              </div>
-              <button
-                type="button"
-                className="btn ghost small admin-mobile-drawer-close"
-                aria-label="Tutup menu navigasi admin"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <nav
-              className="admin-mobile-drawer-nav"
-              aria-label="Daftar menu pengelola"
-            >
-              {navGroups.map(groupName => (
-                <div className="admin-sidebar-group" key={`m-${groupName}`}>
-                  <span className="admin-sidebar-group-label">{groupName}</span>
-                  <div className="admin-sidebar-group-list">
-                    {adminMenuItems
-                      .filter(item => item.group === groupName)
-                      .map(item => (
-                        <button
-                          type="button"
-                          aria-current={tab === item.id ? 'page' : undefined}
-                          className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
-                          key={`m-${item.id}`}
-                          onClick={() => selectAdminTab(item.id)}
-                        >
-                          <span className="admin-nav-item-main">
-                            <span className="admin-nav-icon" aria-hidden="true">
-                              {item.icon}
-                            </span>
-                            <span className="admin-nav-label">
-                              {item.shortTitle}
-                            </span>
-                          </span>
-                          {item.badge && (
-                            <span
-                              className={`admin-nav-count tabular-num ${
-                                item.highlightPending ? 'is-alert' : ''
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              ))}
-            </nav>
-
-            {useRemoteAdminApi && (
-              <div className="admin-mobile-drawer-foot">
-                <button
-                  type="button"
-                  className="btn secondary small admin-sidebar-util-btn"
-                  disabled={busy}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    void syncOrdersAndUsers(false, true);
-                  }}
-                >
-                  <RefreshCw size={14} /> Sinkronkan Order
-                </button>
-              </div>
-            )}
-          </aside>
-        </div>
-      )}
-
-      <aside className="admin-workspace-sidebar" aria-label="Navigasi panel pengelola">
-        <div className="admin-sidebar-brand">
-          <div className="admin-sidebar-brand-title">
-            <ShieldCheck size={18} aria-hidden="true" />
-            <span>Panel Pengelola</span>
-          </div>
-          <span className="admin-sidebar-env-caption">
-            {useRemoteAdminApi ? 'Sinkronisasi Supabase Aktif' : 'Ruang Kerja Pengelola'}
-          </span>
-        </div>
-
-        <nav
-          className="admin-sidebar-nav"
-          role="tablist"
-          aria-label="Menu fitur pengelola"
-        >
-          {navGroups.map(groupName => {
-            const isExpanded = expandedNavGroups[groupName] !== false;
-            const groupItems = adminMenuItems.filter(
-              item => item.group === groupName
-            );
-            return (
-              <div className="admin-sidebar-group" key={groupName}>
-                <button
-                  type="button"
-                  className={`admin-sidebar-group-toggle${isExpanded ? ' is-open' : ''}`}
-                  aria-expanded={isExpanded}
-                  onClick={() =>
-                    setExpandedNavGroups(prev => ({
-                      ...prev,
-                      [groupName]: !isExpanded
-                    }))
-                  }
-                >
-                  <span className="admin-sidebar-group-label">{groupName}</span>
-                  <span className="admin-sidebar-group-chevron" aria-hidden="true">
-                    {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                  </span>
-                </button>
-                {isExpanded && (
-                  <div className="admin-sidebar-group-list">
-                    {groupItems.map(item => (
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === item.id}
-                        aria-label={item.label}
-                        className={`admin-nav-item ${tab === item.id ? 'active' : ''}`}
-                        data-admin-cat={getAdminTabCategory(item.id)}
-                        key={item.id}
-                        onClick={() => selectAdminTab(item.id)}
-                      >
-                        <span className="admin-nav-item-main">
-                          <span className="admin-nav-icon" aria-hidden="true">
-                            {item.icon}
-                          </span>
-                          <span className="admin-nav-label">{item.shortTitle}</span>
-                        </span>
-                        {item.badge && (
-                          <span
-                            className={`admin-nav-count tabular-num ${
-                              item.highlightPending ? 'is-alert' : ''
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-
-        {useRemoteAdminApi && (
-          <div className="admin-sidebar-footer">
-            <button
-              type="button"
-              className="btn ghost small admin-sidebar-util-btn"
-              disabled={busy}
-              onClick={() => void syncOrdersAndUsers(false, true)}
-            >
-              <RefreshCw size={14} /> Sinkronkan Order
-            </button>
-          </div>
-        )}
-      </aside>
+    <div className="admin-dashboard-shell admin-workspace-shell admin-mobile-fixed adm2-shell">
+      <AdminSidebarNav
+        activeTab={tab}
+        items={adminMenuItems}
+        expandedGroups={expandedNavGroups}
+        mobileMenuOpen={mobileMenuOpen}
+        pendingOrdersCount={pendingOrdersCount}
+        useRemoteAdminApi={useRemoteAdminApi}
+        busy={busy}
+        onSelectTab={selectAdminTab}
+        onToggleGroup={(group: AdminNavGroupId) =>
+          setExpandedNavGroups(prev => ({
+            ...prev,
+            [group]: !(prev[group] !== false)
+          }))
+        }
+        onSetMobileMenuOpen={setMobileMenuOpen}
+        onQuickPendingOrders={() => {
+          selectAdminTab('orders');
+          setOrderStatusFilter('pending');
+        }}
+        onSyncOrders={() => void syncOrdersAndUsers(false, true)}
+      />
 
       <div className="admin-workspace-main">
         {/* Sub-Menu Kontekstual & Aksi Cepat */}
@@ -2403,7 +2587,7 @@ export default function Admin({
                     key={`sub-${item.id}`}
                     type="button"
                     className={`admin-subnav-btn${tab === item.id ? ' is-active' : ''}`}
-                    data-admin-cat={getAdminTabCategory(item.id)}
+                    data-admin-cat={getAdminTabCategoryKey(item.id)}
                     aria-current={tab === item.id ? 'page' : undefined}
                     onClick={() => selectAdminTab(item.id)}
                   >
@@ -2544,30 +2728,15 @@ export default function Admin({
           aria-hidden="true"
         />
 
-      {note && (
-        <div className="notice success admin-compact-notice">
-          <CheckCircle2 size={18} />
-          <span>{note}</span>
-        </div>
-      )}
-
-      {ordersSyncWarning && (
-        <div
-          className="notice warn admin-compact-notice"
-          role="status"
-          data-testid="admin-orders-sync-warning"
-        >
-          <ShieldAlert size={18} />
-          <span>{ordersSyncWarning}</span>
-          <button
-            type="button"
-            className="btn ghost small"
-            onClick={() => void syncOrdersAndUsers(false, true)}
-          >
-            <RefreshCw size={14} /> Coba Sinkron Ulang
-          </button>
-        </div>
-      )}
+      <AdminToastBar
+        note={note}
+        publicSyncState={publicSyncState}
+        publicSyncError={publicSyncError}
+        ordersSyncWarning={ordersSyncWarning}
+        onDismissNote={() => setNote('')}
+        onRetryPublicSync={handleRetryPublicCatalogSync}
+        onRetryOrdersSync={() => void syncOrdersAndUsers(false, true)}
+      />
 
       {/* TAB 1: PENGELOLAAN ORDER BERSIH & RAPI + MANAJEMEN AKUN PENGGUNA (100% FIX PONSEL) */}
       {tab === 'orders' && (
@@ -2979,12 +3148,63 @@ export default function Admin({
         </div>
       )}
 
+      {tab === 'members' && (
+        <AdminMembersPanel
+          users={managedUsers}
+          salesPackages={salesPackages}
+          busy={busy}
+          onToggleEnabled={handleToggleMemberEnabled}
+          onResetDevice={handleResetMemberDevice}
+        />
+      )}
+
       {/* TAB CHATBOX REALTIME ADMIN <-> MEMBER */}
       {tab === 'chat' && (
         <AdminChatInbox
           adminName="Admin"
           hasServerSession={useRemoteAdminApi}
           onUnreadChange={count => setChatUnreadCount(count)}
+        />
+      )}
+
+      {tab === 'qris_settings' && (
+        <AdminQrisSettingsPanel
+          promoForm={promoForm}
+          salesPackages={salesPackages}
+          dirty={dirtyCatalogInfo.count > 0}
+          saving={publicSyncState === 'syncing'}
+          onChangePromo={patch => setPromoForm(prev => ({ ...prev, ...patch }))}
+          onUploadGlobalQris={handleUploadGlobalQrisFile}
+          onResetGlobalQris={() =>
+            handleSaveGlobalQris({ ...promoForm, qrisImageUrl: '' })
+          }
+          onSaveQris={() => handleSaveGlobalQris()}
+          onPreviewQris={onPreviewQris}
+          onSelectPackageForQris={pkgId => {
+            setExpandedSalesPkgId(pkgId);
+            selectAdminTab('sales_packages');
+          }}
+        />
+      )}
+
+      {tab === 'system_health' && (
+        <AdminSystemHealthPanel
+          useRemoteAdminApi={useRemoteAdminApi}
+          supabaseConfigured={configured}
+          publicSyncState={publicSyncState}
+          publicSyncError={publicSyncError}
+          lastPublicSyncAt={lastPublicSyncAt}
+          entitlementsSyncStatus={entitlementsSyncStatus}
+          entitlementsSyncMessage={entitlementsSyncMessage}
+          ordersSyncWarning={ordersSyncWarning}
+          packageCount={salesPackages.length}
+          questionCount={rows.length}
+          memberCount={managedUsers.length}
+          pendingOrdersCount={pendingOrdersCount}
+          busy={busy}
+          onRetryPublicSync={handleRetryPublicCatalogSync}
+          onRefreshOrders={() => void syncOrdersAndUsers(false, true)}
+          onReloadEntitlements={() => void loadServerPackageEntitlements()}
         />
       )}
 
@@ -3052,23 +3272,16 @@ export default function Admin({
           </div>
 
           {publicSyncState === 'syncing' && (
-            <div className="notice" role="status" data-testid="admin-public-sync-status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="notice" role="status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
               <Clock3 size={16} />
               <span>Menyinkronkan perubahan ke katalog publik realtime…</span>
             </div>
           )}
 
           {publicSyncState === 'synced' && (
-            <div className="notice success" role="status" data-testid="admin-public-sync-status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="notice success" role="status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
               <ShieldCheck size={16} />
               <span>Katalog publik realtime tersinkron. Tab publik terbuka otomatis ikut diperbarui.</span>
-            </div>
-          )}
-
-          {publicSyncState === 'error' && publicSyncError && (
-            <div className="notice error" role="alert" data-testid="admin-public-sync-status" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ShieldAlert size={16} />
-              <span>{publicSyncError}</span>
             </div>
           )}
 
@@ -3808,7 +4021,7 @@ export default function Admin({
                       <Upload size={14} /> Unggah Gambar QRIS {sp.title}
                       <input
                         type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml"
+                        accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                         hidden
                         onChange={e => handlePackageQrisUpload(sp.id, e)}
                       />
@@ -3825,18 +4038,22 @@ export default function Admin({
                           );
                           const saved = saveSalesPackages(updated);
                           const saveErr = getLastLocalSaveError();
-                          if (saveErr) {
-                            onError(saveErr);
-                            return;
-                          }
                           const savedPromo = savePromoConfig(promoForm);
-                          setSalesPackages(saved);
-                          setPromoForm(savedPromo);
-                          onSalesPackagesUpdated?.(saved);
-                          onPromoUpdated?.(savedPromo);
+                          const promoErr = getLastLocalSaveError();
+                          const effectivePkgs = saveErr ? updated : saved;
+                          const effectivePromo = promoErr ? promoForm : savedPromo;
+                          setSalesPackages(effectivePkgs);
+                          setPromoForm(effectivePromo);
+                          onSalesPackagesUpdated?.(effectivePkgs);
+                          onPromoUpdated?.(effectivePromo);
+                          if (saveErr || promoErr) {
+                            onError(
+                              `${saveErr || promoErr} Sistem tetap mencoba menyinkronkan ke server publik.`
+                            );
+                          }
                           void syncCatalogToPublicServer(
-                            saved,
-                            savedPromo,
+                            effectivePkgs,
+                            effectivePromo,
                             `QRIS "${sp.title}" dikembalikan ke QRIS vektor standar & disinkronkan realtime ke publik.`
                           );
                         }}
@@ -3949,13 +4166,82 @@ export default function Admin({
                 setExpandedHeroSlideId(resetSlides[0]?.id ?? null);
                 onHeroSlidesUpdated?.(resetSlides);
                 onPublicContentUpdated?.(resetContent);
-                setNote('5 slide Hero utama dan pengaturan publik dikembalikan ke standar awal.');
+                void syncCatalogToPublicServer(
+                  latestSalesPackagesRef.current,
+                  latestPromoFormRef.current,
+                  '5 slide Hero utama dan pengaturan publik dikembalikan ke standar awal & disinkronkan ke server.',
+                  { publicContent: resetContent, heroSlides: resetSlides }
+                );
               }}
             >
               <RotateCcw size={14} /> Reset 5 Slide Default
             </button>
           </div>
 
+          <div className="adm2-segmented" role="tablist" aria-label="Bagian konten landing publik">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={cmsSubTab === 'hero'}
+              className={`adm2-seg-btn${cmsSubTab === 'hero' ? ' is-active' : ''}`}
+              onClick={() => setCmsSubTab('hero')}
+            >
+              Hero &amp; Headline ({heroSlides.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={cmsSubTab === 'faq'}
+              className={`adm2-seg-btn${cmsSubTab === 'faq' ? ' is-active' : ''}`}
+              onClick={() => setCmsSubTab('faq')}
+            >
+              FAQ &amp; Ambang Batas ({faqItems.length})
+            </button>
+          </div>
+
+          {cmsSubTab === 'faq' && (
+            <AdminFaqAndGuideEditor
+              faqItems={faqItems}
+              passingGradeInfo={passingGradeInfo}
+              onSaveFaq={nextFaq => {
+                const savedFaq = saveFaqItems(nextFaq);
+                setFaqItems(savedFaq);
+                void syncCatalogToPublicServer(
+                  latestSalesPackagesRef.current,
+                  latestPromoFormRef.current,
+                  `Daftar FAQ (${savedFaq.length} item) berhasil disimpan & disinkronkan ke publik.`
+                );
+              }}
+              onSavePassingGrade={nextPg => {
+                setPassingGradeInfo(nextPg);
+                void (async () => {
+                  const ok = await savePublicCatalogToServer({
+                    salesPackages: latestSalesPackagesRef.current,
+                    promoConfig: latestPromoFormRef.current,
+                    publicContent: latestPublicContentRef.current,
+                    heroSlides: latestHeroSlidesRef.current,
+                    testimonials: latestTestimonialsRef.current,
+                    faqItems: getFaqItems(),
+                    passingGradeInfo: nextPg
+                  });
+                  if (ok.ok) {
+                    setLastPublicSyncAt(new Date().toISOString());
+                    setPublicSyncState('synced');
+                    setPublicSyncError('');
+                    setNote('Catatan ambang batas & kisi-kisi berhasil disimpan ke server publik.');
+                  } else if (!useRemoteAdminApi) {
+                    setNote('Catatan ambang batas diperbarui di draf lokal browser.');
+                  } else {
+                    setPublicSyncState('error');
+                    setPublicSyncError(ok.error || 'Gagal menyimpan catatan ambang batas ke server.');
+                    onError(ok.error || 'Gagal menyimpan catatan ambang batas ke server.');
+                  }
+                })();
+              }}
+            />
+          )}
+
+          {cmsSubTab === 'hero' && (
           <form onSubmit={handleSavePublicContent} className="package-form">
             <div className="admin-accordion-list">
               {heroSlides.map((slide, idx) => {
@@ -4264,6 +4550,7 @@ export default function Admin({
               </button>
             </div>
           </form>
+          )}
         </section>
       )}
 
@@ -4304,7 +4591,12 @@ export default function Admin({
                   setTestimonials(resetList);
                   setExpandedTestiId(resetList[0]?.id ?? null);
                   onTestimonialsUpdated?.(resetList);
-                  setNote('16 testimoni natural dikembalikan ke standar awal.');
+                  void syncCatalogToPublicServer(
+                    latestSalesPackagesRef.current,
+                    latestPromoFormRef.current,
+                    '16 testimoni natural dikembalikan ke standar awal & disinkronkan ke server.',
+                    { testimonials: resetList }
+                  );
                 }}
               >
                 <RotateCcw size={14} /> Reset Default
@@ -4330,7 +4622,12 @@ export default function Admin({
                 setNewTestiName('');
                 setNewTestiText('');
                 setShowNewTestiForm(false);
-                setNote(`Testimoni dari ${nextItem.name} berhasil ditambahkan.`);
+                void syncCatalogToPublicServer(
+                  latestSalesPackagesRef.current,
+                  latestPromoFormRef.current,
+                  `Testimoni dari ${nextItem.name} berhasil ditambahkan & disinkronkan ke server.`,
+                  { testimonials: updated }
+                );
               }}
             >
               <input
@@ -4360,7 +4657,12 @@ export default function Admin({
               const saved = saveTestimonials(testimonials);
               setTestimonials(saved);
               onTestimonialsUpdated?.(saved);
-              setNote('Seluruh daftar testimoni peserta berhasil disimpan.');
+              void syncCatalogToPublicServer(
+                latestSalesPackagesRef.current,
+                latestPromoFormRef.current,
+                'Seluruh daftar testimoni peserta berhasil disimpan & disinkronkan ke server.',
+                { testimonials: saved }
+              );
             }}
           >
             <div className="admin-accordion-list">
@@ -4415,7 +4717,12 @@ export default function Admin({
                           setExpandedTestiId(saved[0]?.id ?? null);
                         }
                         onTestimonialsUpdated?.(saved);
-                        setNote(`Testimoni #${idx + 1} dihapus.`);
+                        void syncCatalogToPublicServer(
+                          latestSalesPackagesRef.current,
+                          latestPromoFormRef.current,
+                          `Testimoni #${idx + 1} dihapus & disinkronkan ke server.`,
+                          { testimonials: saved }
+                        );
                       }}
                     >
                       <Trash2 size={14} />
@@ -5113,16 +5420,45 @@ export default function Admin({
                 {filteredMemberReportGroups.length} member · {reports.length} sesi
               </span>
             </div>
-            <label className="admin-compact-search">
-              <Search size={15} />
-              <input
-                type="search"
-                placeholder="Cari nama, email, atau modul…"
-                aria-label="Cari hasil ujian member"
-                value={reportSearchQuery}
-                onChange={e => setReportSearchQuery(e.target.value)}
-              />
-            </label>
+            <div className="adm2-filter-row">
+              <label className="admin-compact-search">
+                <Search size={15} />
+                <input
+                  type="search"
+                  placeholder="Cari nama, email, atau modul…"
+                  aria-label="Cari hasil ujian member"
+                  value={reportSearchQuery}
+                  onChange={e => setReportSearchQuery(e.target.value)}
+                />
+              </label>
+              <select
+                aria-label="Filter paket hasil ujian"
+                value={reportPackageFilter}
+                onChange={e => setReportPackageFilter(e.target.value)}
+              >
+                <option value="ALL">Semua Paket</option>
+                {reportPackageOptions.map(title => (
+                  <option key={title} value={title}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter status ambang batas"
+                value={reportStatusFilter}
+                onChange={e =>
+                  setReportStatusFilter(
+                    e.target.value as 'ALL' | 'pass' | 'fail' | 'ranking' | 'active'
+                  )
+                }
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="pass">Lulus PG</option>
+                <option value="fail">Belum Lulus</option>
+                <option value="ranking">Pemeringkatan</option>
+                <option value="active">Sedang Berjalan</option>
+              </select>
+            </div>
           </div>
           {filteredMemberReportGroups.length === 0 ? (
             <div className="adm-clean-empty">
@@ -6180,58 +6516,34 @@ export default function Admin({
           }}
         />
       )}
+      <AdminStickySaveBar
+        dirtyCount={dirtyCatalogInfo.count}
+        label={dirtyCatalogInfo.label}
+        saving={publicSyncState === 'syncing' || savingEntitlements}
+        onSave={() => {
+          if (tab === 'qris_settings') {
+            handleSaveGlobalQris();
+            return;
+          }
+          if (tab === 'public_cms') {
+            const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
+            handleSavePublicContent(fakeEvent);
+            return;
+          }
+          const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
+          handleSavePackagesAndPromo(fakeEvent);
+        }}
+        onDiscard={handleDiscardCatalogDrafts}
+      />
       </div>
 
-      {/* Navigasi Bawah Mobile-First Admin (<= 1024px) */}
-      <nav
-        className="admin-mobile-bottom-nav"
-        aria-label="Navigasi cepat pengelola"
-        data-testid="admin-mobile-bottom-nav"
-      >
-        {[
-          { id: 'orders', label: 'Order', icon: <ShoppingBag size={18} />, badge: pendingOrdersCount > 0 ? pendingOrdersCount : 0 },
-          { id: 'questions', label: 'Soal', icon: <Database size={18} />, badge: 0 },
-          { id: 'sales_packages', label: 'Paket', icon: <Tag size={18} />, badge: 0 },
-          { id: 'public_cms', label: 'Hero', icon: <LayoutTemplate size={18} />, badge: 0 }
-        ].map(navItem => {
-          const isActive = tab === navItem.id;
-          return (
-            <button
-              key={`bnav-${navItem.id}`}
-              type="button"
-              className={`admin-bnav-btn${isActive ? ' is-active' : ''}`}
-              data-admin-cat={getAdminTabCategory(navItem.id)}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => selectAdminTab(navItem.id)}
-            >
-              <span className="admin-bnav-icon-wrap" aria-hidden="true">
-                {navItem.icon}
-                {navItem.badge > 0 && (
-                  <span className="admin-bnav-badge tabular-num">{navItem.badge}</span>
-                )}
-              </span>
-              <span className="admin-bnav-label">{navItem.label}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className={`admin-bnav-btn${mobileMenuOpen || ['reports', 'packages', 'testimonials'].includes(tab) ? ' is-active' : ''}`}
-          data-admin-cat={
-            ['reports', 'packages', 'testimonials'].includes(tab)
-              ? getAdminTabCategory(tab)
-              : 'orders'
-          }
-          aria-expanded={mobileMenuOpen}
-          aria-controls="admin-mobile-nav-drawer"
-          onClick={() => setMobileMenuOpen(prev => !prev)}
-        >
-          <span className="admin-bnav-icon-wrap" aria-hidden="true">
-            <Menu size={18} />
-          </span>
-          <span className="admin-bnav-label">Menu</span>
-        </button>
-      </nav>
+      <AdminMobileBottomNav
+        activeTab={tab}
+        mobileMenuOpen={mobileMenuOpen}
+        pendingOrdersCount={pendingOrdersCount}
+        onSelectTab={selectAdminTab}
+        onToggleMenu={() => setMobileMenuOpen(prev => !prev)}
+      />
     </div>
   );
 }

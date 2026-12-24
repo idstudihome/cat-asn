@@ -92,15 +92,35 @@ const messages: Record<string, string> = {
   DEVICE_LIMIT_REACHED:
     'Kuota pindah perangkat (3x dalam 30 hari) untuk akun ini sudah habis. Hubungi Admin melalui WhatsApp untuk reset perangkat.',
   SESSION_REVOKED_OTHER_DEVICE:
-    'Sesi Anda dihentikan karena akun baru saja masuk dari perangkat lain.'
+    'Sesi Anda dihentikan karena akun baru saja masuk dari perangkat lain.',
+  MIGRATION_REQUIRED:
+    'Tabel/RPC database belum terpasang di Supabase. Jalankan migrasi SQL terkait lalu deploy ulang Edge Function cat-api.',
+  UNKNOWN_ACTION:
+    'Edge Function cat-api belum versi terbaru. Deploy ulang install/functions/index.ts di Supabase.',
+  PAYLOAD_TOO_LARGE:
+    'Ukuran data atau gambar QRIS terlalu besar. Gunakan gambar PNG/JPG/WebP lebih kecil atau tautan HTTPS langsung.',
+  BODY_TOO_LARGE:
+    'Ukuran data atau gambar QRIS terlalu besar. Gunakan gambar PNG/JPG/WebP lebih kecil atau tautan HTTPS langsung.',
+  INVALID_PRICE_RANGE:
+    'Harga promo tidak boleh lebih besar dari harga normal.',
+  INVALID_CATALOG_PAYLOAD:
+    'Format data katalog publik atau tautan gambar QRIS ditolak validasi server.',
+  DB_TIMEOUT:
+    'Koneksi database server melebihi batas waktu. Coba sinkronkan ulang beberapa saat lagi.',
+  UPSTREAM_UNREACHABLE:
+    'Server database sementara tidak terjangkau. Periksa koneksi lalu coba sinkronkan ulang.',
+  SERVER_ERROR:
+    'Server database mengembalikan SERVER_ERROR (500). Pastikan migrasi SQL terbaru sudah dijalankan dan Edge Function cat-api sudah di-deploy ulang.'
 };
 
 export class CatApiError extends Error {
   code?: string;
-  constructor(message: string, code?: string) {
+  status?: number;
+  constructor(message: string, code?: string, status?: number) {
     super(message);
     this.name = 'CatApiError';
     this.code = code;
+    this.status = status;
   }
 }
 
@@ -759,17 +779,19 @@ export async function api<T>(
     if (body.error === 'SESSION_REVOKED_OTHER_DEVICE') {
       throw new CatApiError(
         body.message || messages.SESSION_REVOKED_OTHER_DEVICE,
-        'SESSION_REVOKED_OTHER_DEVICE'
+        'SESSION_REVOKED_OTHER_DEVICE',
+        response.status
       );
     }
     if (response.status === 401 && !body.error) {
-      throw new CatApiError(messages.AUTH_REQUIRED, 'AUTH_REQUIRED');
+      throw new CatApiError(messages.AUTH_REQUIRED, 'AUTH_REQUIRED', response.status);
     }
     throw new CatApiError(
       (body.error && messages[body.error]) ||
         body.message ||
         `Permintaan belum berhasil (${body.error || response.status}).`,
-      body.error
+      body.error,
+      response.status
     );
   }
   if (!('data' in body))
@@ -826,13 +848,13 @@ export async function getAdminCatalogAuthHeaders(): Promise<Record<string, strin
 
 let remoteCatalogFallbackBackoffUntil = 0;
 
-export async function fetchPublicCatalogFromServer(): Promise<{
-  version: number;
-  revision?: number;
-  updatedAt: string;
-  salesPackages: import('./types').SalesPackage2027[];
-  promoConfig: Partial<import('./types').PromoConfig2027>;
-} | null> {
+export function resetRemoteCatalogBackoff(): void {
+  remoteCatalogFallbackBackoffUntil = 0;
+}
+
+export async function fetchPublicCatalogFromServer(): Promise<
+  import('./engine/publicCatalogSync').PublicCatalogSnapshot | null
+> {
   if (!configured || !key) return null;
   if (Date.now() < remoteCatalogFallbackBackoffUntil) return null;
   try {
@@ -862,7 +884,8 @@ export async function fetchPublicCatalogFromServer(): Promise<{
         response.status === 403 ||
         response.status === 404 ||
         response.status === 422 ||
-        response.status === 501
+        response.status === 501 ||
+        response.status === 503
       ) {
         remoteCatalogFallbackBackoffUntil = Date.now() + 5 * 60_000;
       }
@@ -873,7 +896,7 @@ export async function fetchPublicCatalogFromServer(): Promise<{
       data?: { catalog?: unknown };
       catalog?: unknown;
     } | null;
-    if (body?.error === 'UNKNOWN_ACTION') {
+    if (body?.error === 'UNKNOWN_ACTION' || body?.error === 'MIGRATION_REQUIRED') {
       remoteCatalogFallbackBackoffUntil = Date.now() + 5 * 60_000;
       return null;
     }
@@ -890,27 +913,56 @@ export async function fetchPublicCatalogFromServer(): Promise<{
 export async function savePublicCatalogToServer(params: {
   salesPackages: import('./types').SalesPackage2027[];
   promoConfig: Partial<import('./types').PromoConfig2027>;
-}): Promise<{
-  ok: boolean;
-  error?: string;
-  catalog?: import('./engine/publicCatalogSync').PublicCatalogSnapshot;
-}> {
+  publicContent?: Partial<import('./types').PublicContent2027>;
+  heroSlides?: import('./types').HeroSlideConfig[];
+  testimonials?: import('./types').Testimonial2027[];
+  faqItems?: import('./engine/publicCatalogSync').PublicCatalogFaqItem[];
+  passingGradeInfo?: import('./engine/publicCatalogSync').PublicCatalogPassingGradeItem[];
+}): Promise<import('./engine/publicCatalogSync').PushCatalogResult> {
   if (!configured) {
-    return { ok: false, error: 'SUPABASE_NOT_CONFIGURED' };
+    return {
+      ok: false,
+      code: 'SUPABASE_NOT_CONFIGURED',
+      error: 'Koneksi Supabase belum dikonfigurasi pada aplikasi ini.'
+    };
+  }
+  const { diagnoseCatalogSyncError, MAX_PUBLIC_CATALOG_BYTES } = await import(
+    './engine/publicCatalogSync'
+  );
+  const payload: Record<string, unknown> = {
+    salesPackages: params.salesPackages,
+    promoConfig: params.promoConfig,
+    ...(params.publicContent ? { publicContent: params.publicContent } : {}),
+    ...(params.heroSlides ? { heroSlides: params.heroSlides } : {}),
+    ...(params.testimonials ? { testimonials: params.testimonials } : {}),
+    ...(params.faqItems ? { faqItems: params.faqItems } : {}),
+    ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {})
+  };
+  if (JSON.stringify(payload).length > MAX_PUBLIC_CATALOG_BYTES) {
+    return {
+      ok: false,
+      status: 413,
+      code: 'PAYLOAD_TOO_LARGE',
+      error: diagnoseCatalogSyncError({ code: 'PAYLOAD_TOO_LARGE', status: 413 })
+    };
   }
   try {
     const res = await api<{
       ok?: boolean;
       catalog?: import('./engine/publicCatalogSync').PublicCatalogSnapshot;
-    }>('admin_save_public_catalog', {
-      salesPackages: params.salesPackages,
-      promoConfig: params.promoConfig
-    });
+    }>('admin_save_public_catalog', payload);
+    remoteCatalogFallbackBackoffUntil = 0;
     return { ok: Boolean(res?.ok !== false), catalog: res?.catalog };
   } catch (err) {
+    const code = err instanceof CatApiError ? err.code : undefined;
+    const status = err instanceof CatApiError ? err.status : undefined;
+    const rawMessage =
+      err instanceof Error ? err.message : 'Gagal menyimpan katalog ke database server.';
     return {
       ok: false,
-      error: err instanceof Error ? err.message : 'Gagal menyimpan katalog ke database server.'
+      status,
+      code: code || (status ? `HTTP_${status}` : undefined),
+      error: diagnoseCatalogSyncError({ code, status, message: rawMessage })
     };
   }
 }

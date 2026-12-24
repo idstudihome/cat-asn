@@ -1,4 +1,24 @@
-import type { PromoConfig2027, SalesPackage2027, TrialTrackId } from '../types';
+import type {
+  HeroSlideConfig,
+  PromoConfig2027,
+  PublicContent2027,
+  SalesPackage2027,
+  Testimonial2027,
+  TrialTrackId
+} from '../types';
+
+export interface PublicCatalogFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface PublicCatalogPassingGradeItem {
+  id: string;
+  trackLabel: string;
+  summary: string;
+  legalBasis?: string;
+}
 
 export interface PublicCatalogSnapshot {
   version: number;
@@ -6,11 +26,17 @@ export interface PublicCatalogSnapshot {
   updatedAt: string;
   salesPackages: SalesPackage2027[];
   promoConfig: Partial<PromoConfig2027>;
+  publicContent?: Partial<PublicContent2027>;
+  heroSlides?: HeroSlideConfig[];
+  testimonials?: Testimonial2027[];
+  faqItems?: PublicCatalogFaqItem[];
+  passingGradeInfo?: PublicCatalogPassingGradeItem[];
 }
 
 export interface PushCatalogResult {
   ok: boolean;
   status?: number;
+  code?: string;
   error?: string;
   catalog?: PublicCatalogSnapshot;
 }
@@ -31,8 +57,10 @@ const VALID_TRACK_TYPES = new Set<SalesPackage2027['trackType']>([
   'kedinasan'
 ]);
 
-const MAX_QRIS_DATA_URL_LENGTH = 1_200_000;
-const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpeg|jpg|webp|gif|avif|svg\+xml);base64,[a-z0-9+/=\s]+$/i;
+export const MAX_QRIS_DATA_URL_LENGTH = 550_000;
+export const MAX_PUBLIC_CATALOG_BYTES = 2_000_000;
+// Raster images only — SVG data URLs are blocked to prevent embedded script XSS.
+const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[a-z0-9+/=\s]+$/i;
 const GOOGLE_DRIVE_FILE_RE = /^https?:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})(?:\/|$|\?)/i;
 const GOOGLE_DRIVE_ID_RE = /^https?:\/\/drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]{10,})/i;
 const DROPBOX_RE = /^https?:\/\/(?:www\.)?dropbox\.com\/(s|scl\/fi)\/([^?#]+)(?:\?([^#]*))?/i;
@@ -76,6 +104,7 @@ export function isSafeCatalogImageUrl(raw: unknown): raw is string {
   if (!val) return true;
   if (val.length > MAX_QRIS_DATA_URL_LENGTH) return false;
   if (val.startsWith('/') && !val.startsWith('//')) return true;
+  if (/^data:image\/svg\+xml/i.test(val)) return false;
   if (SAFE_DATA_IMAGE_RE.test(val)) {
     return true;
   }
@@ -87,9 +116,27 @@ export function isSafeCatalogImageUrl(raw: unknown): raw is string {
   }
 }
 
+export function isSafeHeroAssetUrl(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  const val = normalizeCatalogImageUrl(raw);
+  if (!val || val.length > MAX_QRIS_DATA_URL_LENGTH) return false;
+  if (val.startsWith('/') && !val.startsWith('//')) return true;
+  if (/^data:image\/svg\+xml/i.test(val)) return false;
+  if (SAFE_DATA_IMAGE_RE.test(val)) return true;
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 function clampString(raw: unknown, maxLen: number): string {
   if (typeof raw !== 'string') return '';
-  return raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, maxLen);
+  return raw
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLen);
 }
 
 function clampStringArray(raw: unknown, maxItems: number, maxLen: number): string[] {
@@ -107,6 +154,154 @@ function clampPositiveInt(raw: unknown, fallback: number, min = 1000, max = 50_0
   const n = Math.round(Number(raw));
   if (!Number.isFinite(n) || n < min) return fallback;
   return Math.min(max, n);
+}
+
+export function diagnoseCatalogSyncError(params: {
+  code?: string;
+  status?: number;
+  message?: string;
+}): string {
+  const code = String(params.code || '').toUpperCase();
+  const msg = String(params.message || '');
+  const status = params.status;
+
+  if (code === 'MIGRATION_REQUIRED' || /MIGRATION_REQUIRED|PGRST202|42883|42P01|cat_public_catalog_rpc/i.test(`${code} ${msg}`)) {
+    return 'Tabel/RPC katalog publik belum terpasang di Supabase. Jalankan install/sql/18-public-catalog.sql di SQL Editor lalu deploy ulang Edge Function cat-api.';
+  }
+  if (code === 'UNKNOWN_ACTION' || /UNKNOWN_ACTION/i.test(`${code} ${msg}`)) {
+    return 'Edge Function cat-api di server belum versi terbaru. Deploy ulang install/functions/index.ts dan pastikan migrasi install/sql/18-public-catalog.sql sudah dijalankan.';
+  }
+  if (code === 'PAYLOAD_TOO_LARGE' || code === 'BODY_TOO_LARGE' || status === 413 || /PAYLOAD_TOO_LARGE|BODY_TOO_LARGE|INVALID_BATCH/i.test(`${code} ${msg}`)) {
+    return 'Ukuran data/gambar QRIS terlalu besar untuk dikirim ke server. Gunakan gambar lebih kecil (PNG/JPG/WebP) atau tautan HTTPS langsung.';
+  }
+  if (code === 'INVALID_PRICE_RANGE' || /INVALID_PRICE_RANGE/i.test(`${code} ${msg}`)) {
+    return 'Harga promo tidak boleh lebih besar dari harga normal. Periksa kembali nominal harga paket.';
+  }
+  if (code === 'AUTH_REQUIRED' || code === 'SESSION_REVOKED_OTHER_DEVICE' || status === 401 || /AUTH_REQUIRED|Sesi login berakhir/i.test(`${code} ${msg}`)) {
+    return 'Sesi Admin sudah berakhir atau masuk dari perangkat lain. Silakan login ulang dengan akun Admin.';
+  }
+  if (code === 'FORBIDDEN' || code === 'ORIGIN_NOT_ALLOWED' || status === 403 || /FORBIDDEN|ORIGIN_NOT_ALLOWED/i.test(`${code} ${msg}`)) {
+    return 'Server menolak akses simpan (403). Pastikan akun Anda memiliki role owner/admin aktif dan domain website terdaftar di ALLOWED_ORIGINS.';
+  }
+  if (code === 'DB_TIMEOUT' || status === 504 || /DB_TIMEOUT|57014/i.test(`${code} ${msg}`)) {
+    return 'Koneksi ke database server melebihi batas waktu (504). Tunggu sebentar lalu klik Coba Sinkronkan Ulang.';
+  }
+  if (code === 'SUPABASE_NOT_CONFIGURED' || status === 503) {
+    return 'Penyimpanan katalog publik server belum siap (503). Periksa konfigurasi Supabase serta jalankan migrasi SQL 18 & deploy ulang cat-api.';
+  }
+  if (code === 'INVALID_CATALOG_PAYLOAD' || status === 422) {
+    return 'Format data paket, teks publik, atau tautan gambar QRIS ditolak validasi server (422).';
+  }
+  if (code === 'UPSTREAM_UNREACHABLE' || status === 502) {
+    return 'Server database Supabase sementara tidak terjangkau (502). Periksa koneksi lalu klik Coba Sinkronkan Ulang.';
+  }
+  if (code === 'SERVER_ERROR' || status === 500 || /SERVER_ERROR/i.test(`${code} ${msg}`)) {
+    return 'Server database mengembalikan SERVER_ERROR (500). Kemungkinan migrasi install/sql/18-public-catalog.sql belum dijalankan atau Edge Function cat-api belum di-deploy ulang.';
+  }
+  return msg || `Gagal menyinkronkan ke server publik${code ? ` (${code})` : ''}.`;
+}
+
+function sanitizePublicContent(raw: unknown): Partial<PublicContent2027> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const c = raw as Record<string, unknown>;
+  const out: Partial<PublicContent2027> = {};
+  const setStr = (key: keyof PublicContent2027, maxLen: number) => {
+    const val = clampString(c[key], maxLen);
+    if (val) out[key] = val;
+  };
+  setStr('pageEyebrow', 180);
+  setStr('pageHeadline', 160);
+  setStr('pageSubheadline', 360);
+  setStr('heroBadge', 60);
+  setStr('heroTitle', 220);
+  setStr('heroDescription', 400);
+  setStr('heroFootnote', 240);
+  setStr('heroTargetScore', 40);
+  const wa = clampString(c.whatsappAdmin, 32).replace(/[^0-9]/g, '');
+  if (wa.length >= 8) out.whatsappAdmin = wa;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function sanitizeHeroSlides(raw: unknown): HeroSlideConfig[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out: HeroSlideConfig[] = [];
+  for (let i = 0; i < raw.length && out.length < 12; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') continue;
+    const s = item as Record<string, unknown>;
+    const signatureName = clampString(s.signatureName, 80);
+    const quote = clampString(s.quote, 420);
+    if (!signatureName || !quote) continue;
+    const id = clampString(s.id, 60).toLowerCase().replace(/[^a-z0-9_-]/g, '') || `alumni-${i + 1}`;
+    const rawImg = normalizeCatalogImageUrl(s.imageSrc);
+    const imageSrc = isSafeHeroAssetUrl(rawImg) ? rawImg : '';
+    const autoInitials = signatureName
+      .split(/\s+/)
+      .map(part => part[0] || '')
+      .join('')
+      .slice(0, 3)
+      .toUpperCase();
+    out.push({
+      id,
+      signatureName,
+      initials: (clampString(s.initials, 3).toUpperCase() || autoInitials || 'ASN').slice(0, 3),
+      quote,
+      packageId: clampString(s.packageId, 80).toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'pkg-01',
+      ctaLabel: clampString(s.ctaLabel, 60) || 'Lihat Paket',
+      uniformAlt: clampString(s.uniformAlt, 180) || `Potret ${signatureName}`,
+      imageSrc
+    });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function sanitizeTestimonials(raw: unknown): Testimonial2027[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out: Testimonial2027[] = [];
+  for (let i = 0; i < raw.length && out.length < 40; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') continue;
+    const t = item as Record<string, unknown>;
+    const name = clampString(t.name, 120);
+    const text = clampString(t.text, 420);
+    if (!name || !text) continue;
+    const id = clampString(t.id, 60).replace(/[^a-zA-Z0-9_-]/g, '') || `testi-${i + 1}`;
+    out.push({ id, name, text });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function sanitizeFaqItems(raw: unknown): PublicCatalogFaqItem[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out: PublicCatalogFaqItem[] = [];
+  for (let i = 0; i < raw.length && out.length < 24; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') continue;
+    const f = item as Record<string, unknown>;
+    const question = clampString(f.question, 220);
+    const answer = clampString(f.answer, 600);
+    if (!question || !answer) continue;
+    const id = clampString(f.id, 60).toLowerCase().replace(/[^a-z0-9_-]/g, '') || `faq-${i + 1}`;
+    out.push({ id, question, answer });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function sanitizePassingGradeInfo(raw: unknown): PublicCatalogPassingGradeItem[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out: PublicCatalogPassingGradeItem[] = [];
+  for (let i = 0; i < raw.length && out.length < 20; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') continue;
+    const g = item as Record<string, unknown>;
+    const trackLabel = clampString(g.trackLabel, 120);
+    const summary = clampString(g.summary, 400);
+    if (!trackLabel || !summary) continue;
+    const id = clampString(g.id, 60).toLowerCase().replace(/[^a-z0-9_-]/g, '') || `pg-${i + 1}`;
+    const legalBasis = clampString(g.legalBasis, 160);
+    out.push(legalBasis ? { id, trackLabel, summary, legalBasis } : { id, trackLabel, summary });
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 export function sanitizePublicCatalogPayload(raw: unknown): PublicCatalogSnapshot | null {
@@ -194,11 +389,18 @@ export function sanitizePublicCatalogPayload(raw: unknown): PublicCatalogSnapsho
     promoConfig.originalPrice = clampPositiveInt(rawPromo.originalPrice, salesPackages[0].originalPrice);
   }
   if (Number.isFinite(Number(rawPromo.discountPrice)) && Number(rawPromo.discountPrice) >= 1000) {
-    promoConfig.discountPrice = clampPositiveInt(rawPromo.discountPrice, salesPackages[0].discountPrice);
+    const cap = promoConfig.originalPrice ?? salesPackages[0].originalPrice;
+    promoConfig.discountPrice = Math.min(cap, clampPositiveInt(rawPromo.discountPrice, salesPackages[0].discountPrice));
   }
   if (Number.isFinite(Number(rawPromo.quotaRemaining)) && Number(rawPromo.quotaRemaining) >= 1) {
     promoConfig.quotaRemaining = Math.max(1, Math.min(999, Math.round(Number(rawPromo.quotaRemaining))));
   }
+
+  const publicContent = sanitizePublicContent(obj.publicContent);
+  const heroSlides = sanitizeHeroSlides(obj.heroSlides);
+  const testimonials = sanitizeTestimonials(obj.testimonials);
+  const faqItems = sanitizeFaqItems(obj.faqItems);
+  const passingGradeInfo = sanitizePassingGradeInfo(obj.passingGradeInfo);
 
   const rawRevision = Number(obj.revision);
   const revision = Number.isFinite(rawRevision) && rawRevision >= 1 ? Math.floor(rawRevision) : undefined;
@@ -211,7 +413,12 @@ export function sanitizePublicCatalogPayload(raw: unknown): PublicCatalogSnapsho
         ? obj.updatedAt
         : new Date().toISOString(),
     salesPackages,
-    promoConfig
+    promoConfig,
+    ...(publicContent ? { publicContent } : {}),
+    ...(heroSlides ? { heroSlides } : {}),
+    ...(testimonials ? { testimonials } : {}),
+    ...(faqItems ? { faqItems } : {}),
+    ...(passingGradeInfo ? { passingGradeInfo } : {})
   };
 }
 
@@ -240,7 +447,13 @@ export function canonicalPackageDigest(pkg: Partial<SalesPackage2027>): string {
 
 export function computePublicCatalogDigest(
   salesPackages: SalesPackage2027[],
-  promoConfig: Partial<PromoConfig2027>
+  promoConfig: Partial<PromoConfig2027>,
+  extras?: {
+    publicContent?: Partial<PublicContent2027>;
+    heroSlides?: HeroSlideConfig[];
+    testimonials?: Testimonial2027[];
+    faqItems?: PublicCatalogFaqItem[];
+  }
 ): string {
   return JSON.stringify({
     packages: salesPackages.map(canonicalPackageDigest),
@@ -250,7 +463,11 @@ export function computePublicCatalogDigest(
     promoQris: normalizeCatalogImageUrl(promoConfig.qrisImageUrl || ''),
     originalPrice: Math.round(Number(promoConfig.originalPrice) || 0),
     discountPrice: Math.round(Number(promoConfig.discountPrice) || 0),
-    quotaRemaining: Math.round(Number(promoConfig.quotaRemaining) || 0)
+    quotaRemaining: Math.round(Number(promoConfig.quotaRemaining) || 0),
+    ...(extras?.publicContent ? { publicContent: extras.publicContent } : {}),
+    ...(extras?.heroSlides ? { heroSlides: extras.heroSlides } : {}),
+    ...(extras?.testimonials ? { testimonials: extras.testimonials } : {}),
+    ...(extras?.faqItems ? { faqItems: extras.faqItems } : {})
   });
 }
 
@@ -296,22 +513,49 @@ export async function fetchRemotePublicCatalog(options?: {
 export async function pushRemotePublicCatalog(params: {
   salesPackages: SalesPackage2027[];
   promoConfig: Partial<PromoConfig2027>;
+  publicContent?: Partial<PublicContent2027>;
+  heroSlides?: HeroSlideConfig[];
+  testimonials?: Testimonial2027[];
+  faqItems?: PublicCatalogFaqItem[];
+  passingGradeInfo?: PublicCatalogPassingGradeItem[];
   authHeaders?: Record<string, string>;
 }): Promise<PushCatalogResult> {
   if (typeof fetch !== 'function') {
-    return { ok: false, error: 'Koneksi jaringan tidak tersedia di lingkungan ini.' };
+    return {
+      ok: false,
+      code: 'NETWORK_UNAVAILABLE',
+      error: 'Koneksi jaringan tidak tersedia di lingkungan ini.'
+    };
   }
   const payload = sanitizePublicCatalogPayload({
     version: 1,
     updatedAt: new Date().toISOString(),
     salesPackages: params.salesPackages,
-    promoConfig: params.promoConfig
+    promoConfig: params.promoConfig,
+    ...(params.publicContent ? { publicContent: params.publicContent } : {}),
+    ...(params.heroSlides ? { heroSlides: params.heroSlides } : {}),
+    ...(params.testimonials ? { testimonials: params.testimonials } : {}),
+    ...(params.faqItems ? { faqItems: params.faqItems } : {}),
+    ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {})
   });
   if (!payload) {
-    return { ok: false, error: 'Data paket atau URL gambar QRIS belum valid.' };
+    return {
+      ok: false,
+      code: 'INVALID_CATALOG_PAYLOAD',
+      error: 'Data paket atau URL gambar QRIS belum valid.'
+    };
+  }
+  const serialized = JSON.stringify(payload);
+  if (serialized.length > MAX_PUBLIC_CATALOG_BYTES) {
+    return {
+      ok: false,
+      status: 413,
+      code: 'PAYLOAD_TOO_LARGE',
+      error: diagnoseCatalogSyncError({ code: 'PAYLOAD_TOO_LARGE', status: 413 })
+    };
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 14000);
   try {
     const res = await fetch('/api/public-catalog', {
       method: 'POST',
@@ -319,19 +563,24 @@ export async function pushRemotePublicCatalog(params: {
         'Content-Type': 'application/json',
         ...(params.authHeaders || {})
       },
-      body: JSON.stringify(payload),
+      body: serialized,
       signal: controller.signal
     });
     const contentType = res.headers.get('content-type') || '';
     const json = contentType.includes('application/json')
-      ? ((await res.json().catch(() => null)) as { ok?: boolean; error?: string; catalog?: unknown } | null)
+      ? ((await res.json().catch(() => null)) as {
+          ok?: boolean;
+          error?: string;
+          message?: string;
+          catalog?: unknown;
+        } | null)
       : null;
 
     if (!res.ok) {
       const code = json?.error || `HTTP_${res.status}`;
       const errorMsg =
         res.status === 413
-          ? 'Ukuran gambar QRIS terlalu besar untuk dikirim ke server. Gunakan gambar lebih kecil atau tautan HTTPS.'
+          ? diagnoseCatalogSyncError({ code, status: 413 })
           : res.status === 401
             ? 'Sesi Admin berakhir. Silakan login ulang sebelum menyimpan katalog publik (401).'
             : res.status === 403
@@ -339,9 +588,9 @@ export async function pushRemotePublicCatalog(params: {
               : res.status === 422
                 ? 'Format data paket atau tautan QRIS ditolak server (422).'
                 : res.status === 503
-                  ? 'Penyimpanan katalog publik server belum terkonfigurasi (503). Pastikan migrasi SQL 18 & Supabase aktif.'
-                  : `Gagal menyinkronkan ke server publik (${code}).`;
-      return { ok: false, status: res.status, error: errorMsg };
+                  ? diagnoseCatalogSyncError({ code, status: 503, message: json?.message })
+                  : diagnoseCatalogSyncError({ code, status: res.status, message: json?.message });
+      return { ok: false, status: res.status, code, error: errorMsg };
     }
 
     const catalog = json?.catalog ? sanitizePublicCatalogPayload(json.catalog) || payload : payload;
@@ -350,6 +599,7 @@ export async function pushRemotePublicCatalog(params: {
     const isAbort = err instanceof Error && err.name === 'AbortError';
     return {
       ok: false,
+      code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
       error: isAbort
         ? 'Sinkronisasi ke server publik timeout. Periksa koneksi lalu coba simpan ulang.'
         : 'Server publik belum terjangkau saat menyimpan perubahan.'
@@ -383,7 +633,12 @@ export function subscribeRemotePublicCatalog(
     if (!clean) return;
     const rev = clean.revision ?? 0;
     const updatedMs = Date.parse(clean.updatedAt) || 0;
-    const digest = computePublicCatalogDigest(clean.salesPackages, clean.promoConfig);
+    const digest = computePublicCatalogDigest(clean.salesPackages, clean.promoConfig, {
+      publicContent: clean.publicContent,
+      heroSlides: clean.heroSlides,
+      testimonials: clean.testimonials,
+      faqItems: clean.faqItems
+    });
 
     // Ignore stale snapshots when revision or timestamp clearly regresses
     if (rev > 0 && lastRevision > 0 && rev < lastRevision) return;

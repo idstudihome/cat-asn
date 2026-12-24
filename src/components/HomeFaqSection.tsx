@@ -1,8 +1,13 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
-import { HOME_FAQ_ITEMS } from '../data/homeFaq';
+import { HOME_FAQ_ITEMS, type HomeFaqItem } from '../data/homeFaq';
 
-export const HomeFaqSection: React.FC = () => {
+export interface HomeFaqSectionProps {
+  items?: HomeFaqItem[];
+}
+
+export const HomeFaqSection: React.FC<HomeFaqSectionProps> = ({ items }) => {
+  const faqList = items && items.length > 0 ? items : HOME_FAQ_ITEMS;
   return (
     <section
       className="compact-faq-section home-faq-section"
@@ -19,7 +24,7 @@ export const HomeFaqSection: React.FC = () => {
       </div>
 
       <div className="compact-faq-list home-faq-grid">
-        {HOME_FAQ_ITEMS.map(item => (
+        {faqList.map(item => (
           <details
             key={item.id}
             className="compact-faq-item home-faq-card"

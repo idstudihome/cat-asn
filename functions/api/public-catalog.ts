@@ -183,11 +183,16 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   }
 
   const rawBody = await request.text().catch(() => '');
-  if (!rawBody || rawBody.length > 1_600_000) {
-    return new Response(JSON.stringify({ error: 'INVALID_CATALOG_PAYLOAD' }), {
-      status: rawBody.length > 1_600_000 ? 413 : 422,
-      headers: corsHeaders
-    });
+  if (!rawBody || rawBody.length > 2_000_000) {
+    return new Response(
+      JSON.stringify({
+        error: rawBody.length > 2_000_000 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_CATALOG_PAYLOAD'
+      }),
+      {
+        status: rawBody.length > 2_000_000 ? 413 : 422,
+        headers: corsHeaders
+      }
+    );
   }
 
   let parsed: unknown = null;
@@ -223,7 +228,12 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         action: 'admin_save_public_catalog',
         data: {
           salesPackages: sanitized.salesPackages,
-          promoConfig: sanitized.promoConfig
+          promoConfig: sanitized.promoConfig,
+          ...(sanitized.publicContent ? { publicContent: sanitized.publicContent } : {}),
+          ...(sanitized.heroSlides ? { heroSlides: sanitized.heroSlides } : {}),
+          ...(sanitized.testimonials ? { testimonials: sanitized.testimonials } : {}),
+          ...(sanitized.faqItems ? { faqItems: sanitized.faqItems } : {}),
+          ...(sanitized.passingGradeInfo ? { passingGradeInfo: sanitized.passingGradeInfo } : {})
         }
       }),
       signal: AbortSignal.timeout(14_500)

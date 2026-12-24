@@ -44,6 +44,7 @@ import type {
   TrialTrackId
 } from '../types';
 
+import { HOME_FAQ_ITEMS, type HomeFaqItem } from '../data/homeFaq';
 import {
   resolvePackageIdWithLegacy,
   SIX_SALES_PACKAGES_2027
@@ -70,6 +71,7 @@ export type LocalCatState = {
   publicContent: PublicContent2027;
   heroSlides: HeroSlideConfig[];
   testimonials: Testimonial2027[];
+  faqItems?: HomeFaqItem[];
   orders: OrderRecord2027[];
   managedUsers: ManagedUser2027[];
   activeMemberEmail: string | null;
@@ -183,7 +185,8 @@ function isSafeHeroImageUrl(raw: string): boolean {
   const val = (raw || '').trim();
   if (!val) return false;
   if (val.startsWith('/') && !val.startsWith('//')) return true;
-  if (val.startsWith('data:image/')) return true;
+  if (/^data:image\/svg\+xml/i.test(val)) return false;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,/i.test(val)) return true;
   try {
     const parsed = new URL(val);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
@@ -864,6 +867,26 @@ export function migrateState(raw: unknown): LocalCatState {
       ? obj.flagsByAttempt
       : {};
 
+  const faqItems: HomeFaqItem[] =
+    Array.isArray(obj.faqItems) && obj.faqItems.length > 0
+      ? obj.faqItems
+          .filter(
+            (f): f is HomeFaqItem =>
+              Boolean(f) &&
+              typeof f === 'object' &&
+              typeof f.question === 'string' &&
+              typeof f.answer === 'string' &&
+              f.question.trim().length > 0 &&
+              f.answer.trim().length > 0
+          )
+          .slice(0, 24)
+          .map((f, idx) => ({
+            id: (typeof f.id === 'string' && f.id.trim() ? f.id.trim() : `faq-${idx + 1}`).slice(0, 60),
+            question: f.question.trim().slice(0, 220),
+            answer: f.answer.trim().slice(0, 600)
+          }))
+      : structuredClone(HOME_FAQ_ITEMS);
+
   return {
     schemaVersion: SCHEMA_VERSION,
     profile,
@@ -872,6 +895,7 @@ export function migrateState(raw: unknown): LocalCatState {
     publicContent,
     heroSlides,
     testimonials,
+    faqItems,
     orders,
     managedUsers,
     activeMemberEmail,
@@ -902,7 +926,7 @@ export function getLastLocalSaveError(): string | null {
 }
 
 export function emitCatalogUpdated(
-  scope: 'all' | 'promo' | 'salesPackages' | 'publicContent' | 'heroSlides' | 'testimonials' = 'all'
+  scope: 'all' | 'promo' | 'salesPackages' | 'publicContent' | 'heroSlides' | 'testimonials' | 'faqItems' = 'all'
 ): void {
   try {
     if (typeof window !== 'undefined') {
@@ -961,10 +985,12 @@ export function savePromoConfig(
 ): PromoConfig2027 {
   const state = loadLocalCatState();
   const merged = { ...state.promoConfig, ...patch };
+  const orig = Math.max(1000, Math.round(Number(merged.originalPrice) || 499000));
+  const disc = Math.min(orig, Math.max(1000, Math.round(Number(merged.discountPrice) || 149000)));
   state.promoConfig = {
     ...merged,
-    originalPrice: Math.max(1000, Math.round(Number(merged.originalPrice) || 499000)),
-    discountPrice: Math.max(1000, Math.round(Number(merged.discountPrice) || 149000)),
+    originalPrice: orig,
+    discountPrice: disc,
     quotaRemaining: Math.max(1, Math.min(999, Math.round(Number(merged.quotaRemaining) || 9)))
   };
   if (saveLocalCatState(state) && !options?.silentEvent) {
@@ -984,7 +1010,7 @@ export function saveSalesPackages(
   const state = loadLocalCatState();
   state.salesPackages = packages.map(p => {
     const orig = Math.max(1000, Math.round(Number(p.originalPrice) || 499000));
-    const disc = Math.max(1000, Math.round(Number(p.discountPrice) || 149000));
+    const disc = Math.min(orig, Math.max(1000, Math.round(Number(p.discountPrice) || 149000)));
     return {
       ...p,
       originalPrice: orig,
@@ -1081,6 +1107,34 @@ export function saveTestimonials(list: Testimonial2027[]): Testimonial2027[] {
     emitCatalogUpdated('testimonials');
   }
   return state.testimonials;
+}
+
+export function getFaqItems(): HomeFaqItem[] {
+  const items = loadLocalCatState().faqItems;
+  return Array.isArray(items) && items.length > 0
+    ? items
+    : structuredClone(HOME_FAQ_ITEMS);
+}
+
+export function saveFaqItems(
+  list: HomeFaqItem[],
+  options?: { silentEvent?: boolean }
+): HomeFaqItem[] {
+  const state = loadLocalCatState();
+  const cleaned = list
+    .slice(0, 24)
+    .map((f, idx) => ({
+      id: (f.id || `faq-${idx + 1}`).trim().slice(0, 60),
+      question: (f.question || '').trim().slice(0, 220),
+      answer: (f.answer || '').trim().slice(0, 600)
+    }))
+    .filter(f => f.question.length > 0 && f.answer.length > 0);
+  state.faqItems =
+    cleaned.length > 0 ? cleaned : structuredClone(HOME_FAQ_ITEMS);
+  if (saveLocalCatState(state) && !options?.silentEvent) {
+    emitCatalogUpdated('faqItems');
+  }
+  return state.faqItems;
 }
 
 export function getOrders(): OrderRecord2027[] {

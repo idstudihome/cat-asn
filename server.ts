@@ -167,7 +167,7 @@ async function createServer() {
 
   app.post(
     '/api/cat-api',
-    express.json({ limit: '850kb' }),
+    express.json({ limit: '2mb' }),
     async (req, res) => {
       if (!isAllowedCatProxyOrigin(req)) {
         res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
@@ -320,6 +320,15 @@ async function createServer() {
     (req, res) => {
       if (!isAllowedCatProxyOrigin(req)) {
         res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
+        return;
+      }
+      if (
+        isProduction &&
+        Boolean((process.env.ALLOWED_ORIGINS || '').trim()) &&
+        Boolean((process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim()) &&
+        !String(req.headers.authorization || '').trim()
+      ) {
+        res.status(401).json({ error: 'AUTH_REQUIRED' });
         return;
       }
       const sanitized = sanitizePublicCatalogPayload(req.body);

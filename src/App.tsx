@@ -108,6 +108,7 @@ import {
   formatRupiah,
   getActiveManagedUser,
   getAttemptFlags,
+  getFaqItems,
   getHeroSlides,
   getLocalAttempt,
   getLocalHistory,
@@ -121,10 +122,14 @@ import {
   isPendingApprovalUser,
   isValidLoginIdentifier,
   resumeLocalAttemptWithRemainingSeconds,
+  saveFaqItems,
+  saveHeroSlides,
   saveLocalAnswer,
   saveParticipantProfile,
   savePromoConfig,
+  savePublicContent,
   saveSalesPackages,
+  saveTestimonials,
   setAdminPreviewPackage,
   setAttemptFlags,
   setLocalVipRole,
@@ -236,6 +241,7 @@ export default function App() {
   const [testimonials, setTestimonials] = useState<Testimonial2027[]>(() =>
     getTestimonials()
   );
+  const [faqItems, setFaqItems] = useState(() => getFaqItems());
   const [activeTestiIdx, setActiveTestiIdx] = useState(0);
   const [testiFading, setTestiFading] = useState(false);
   const [showQris, setShowQris] = useState(false);
@@ -254,6 +260,7 @@ export default function App() {
       setPublicContent(getPublicContent());
       setHeroSlides(getHeroSlides());
       setTestimonials(getTestimonials());
+      setFaqItems(getFaqItems());
     };
     const handleStorage = (e: StorageEvent) => {
       if (!e.key || e.key === 'cat_siap_asn_2027_v1') {
@@ -278,11 +285,23 @@ export default function App() {
         const rev = remote.revision ?? 0;
         const currentDigest = computePublicCatalogDigest(
           getSalesPackages(),
-          getPromoConfig()
+          getPromoConfig(),
+          {
+            publicContent: getPublicContent(),
+            heroSlides: getHeroSlides(),
+            testimonials: getTestimonials(),
+            faqItems: getFaqItems()
+          }
         );
         const nextDigest = computePublicCatalogDigest(
           remote.salesPackages,
-          remote.promoConfig
+          remote.promoConfig,
+          {
+            publicContent: remote.publicContent ?? getPublicContent(),
+            heroSlides: remote.heroSlides ?? getHeroSlides(),
+            testimonials: remote.testimonials ?? getTestimonials(),
+            faqItems: remote.faqItems ?? getFaqItems()
+          }
         );
         if (nextDigest === currentDigest && rev <= lastAppliedRevision) return;
         lastAppliedRevision = Math.max(lastAppliedRevision, rev);
@@ -293,6 +312,22 @@ export default function App() {
         if (remote.promoConfig && Object.keys(remote.promoConfig).length > 0) {
           const savedPromo = savePromoConfig(remote.promoConfig, { silentEvent: true });
           setPromo(savedPromo);
+        }
+        if (remote.publicContent && Object.keys(remote.publicContent).length > 0) {
+          const savedContent = savePublicContent(remote.publicContent);
+          setPublicContent(savedContent);
+        }
+        if (remote.heroSlides && remote.heroSlides.length > 0) {
+          const savedSlides = saveHeroSlides(remote.heroSlides);
+          setHeroSlides(savedSlides);
+        }
+        if (remote.testimonials && remote.testimonials.length > 0) {
+          const savedTestis = saveTestimonials(remote.testimonials);
+          setTestimonials(savedTestis);
+        }
+        if (remote.faqItems && remote.faqItems.length > 0) {
+          const savedFaq = saveFaqItems(remote.faqItems, { silentEvent: true });
+          setFaqItems(savedFaq);
         }
       },
       {
@@ -2773,7 +2808,7 @@ export default function App() {
 
               {/* 5. PERTANYAAN UMUM BERANDA (KHUSUS HALAMAN PUBLIK) */}
               {!isAdminUser && !isPremiumUser && !isSignedInParticipant && (
-                <HomeFaqSection />
+                <HomeFaqSection items={faqItems} />
               )}
             </>
           )}

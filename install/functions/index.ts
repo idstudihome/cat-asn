@@ -120,8 +120,34 @@ async function ensureSupabaseParticipantAuth(
   return null;
 }
 
-function mapRpcError(errorMessage: string): { code: string; status: number } {
-  const code = errorMessage.split(':')[0].trim();
+function mapRpcError(
+  errorMessage: string,
+  pgCode?: string
+): { code: string; status: number } {
+  const raw = String(errorMessage || '');
+  const pg = String(pgCode || '').toUpperCase();
+  const code = raw.split(':')[0].trim();
+
+  // Detect missing migration / schema cache mismatch cleanly instead of opaque SERVER_ERROR
+  if (
+    pg === 'PGRST202' ||
+    pg === '42883' ||
+    pg === '42P01' ||
+    pg === '42703' ||
+    /could not find the function|function .* does not exist|relation .* does not exist/i.test(raw)
+  ) {
+    return { code: 'MIGRATION_REQUIRED', status: 503 };
+  }
+  if (pg === '57014' || /statement timeout/i.test(raw)) {
+    return { code: 'DB_TIMEOUT', status: 504 };
+  }
+  if (pg === '42501' || /permission denied/i.test(raw)) {
+    return { code: 'FORBIDDEN', status: 403 };
+  }
+  if (pg === '22P02' || pg === '23502' || pg === '23514' || pg === '22001') {
+    return { code: 'INVALID_CATALOG_PAYLOAD', status: 422 };
+  }
+
   const known = [
     'ACCESS_PENDING',
     'AUTH_REQUIRED',
@@ -140,10 +166,14 @@ function mapRpcError(errorMessage: string): { code: string; status: number } {
     'INVALID_PACKAGE',
     'INVALID_CODES',
     'INVALID_OFFICIAL_FORMAT',
+    'INVALID_CATALOG_PAYLOAD',
+    'INVALID_PRICE_RANGE',
+    'PAYLOAD_TOO_LARGE',
     'PACKAGE_INCOMPLETE',
     'PACKAGE_UNAVAILABLE',
     'PROTECTED_USER',
     'UNKNOWN_ACTION',
+    'MIGRATION_REQUIRED',
     'RATE_LIMIT',
     'LOGIN_LOCKED',
     'EXAM_TIME_EXCEEDED',
@@ -162,6 +192,9 @@ function mapRpcError(errorMessage: string): { code: string; status: number } {
   )
     return { code, status: 403 };
   if (code === 'NOT_FOUND') return { code, status: 404 };
+  if (code === 'PAYLOAD_TOO_LARGE' || code === 'BODY_TOO_LARGE')
+    return { code: 'PAYLOAD_TOO_LARGE', status: 413 };
+  if (code === 'MIGRATION_REQUIRED') return { code, status: 503 };
   if (
     code.includes('CONFLICT') ||
     code === 'ACTIVE_EXISTS' ||
@@ -171,6 +204,24 @@ function mapRpcError(errorMessage: string): { code: string; status: number } {
   }
   if (known.includes(code)) return { code, status: 422 };
   return { code: 'SERVER_ERROR', status: 500 };
+}
+
+function isSafeServerImageUrl(raw: unknown): boolean {
+  if (typeof raw !== 'string') return true;
+  const val = raw.trim();
+  if (!val) return true;
+  if (val.length > 550_000) return false;
+  if (val.startsWith('/') && !val.startsWith('//')) return true;
+  if (/^data:image\/svg\+xml/i.test(val)) return false;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[a-z0-9+/=\s]+$/i.test(val)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 function extractDeviceContext(
@@ -261,10 +312,11 @@ Deno.serve(async (req: Request) => {
     return reply({ error: 'ORIGIN_NOT_ALLOWED' }, 403);
 
   try {
-    if (Number(req.headers.get('content-length') || 0) > 800000)
-      return reply({ error: 'BODY_TOO_LARGE' }, 413);
+    const contentLen = Number(req.headers.get('content-length') || 0);
+    if (contentLen > 2_050_000)
+      return reply({ error: 'PAYLOAD_TOO_LARGE' }, 413);
     const raw = await req.text();
-    if (raw.length > 800000) return reply({ error: 'BODY_TOO_LARGE' }, 413);
+    if (raw.length > 2_050_000) return reply({ error: 'PAYLOAD_TOO_LARGE' }, 413);
 
     const body = JSON.parse(raw);
     if (
@@ -276,8 +328,15 @@ Deno.serve(async (req: Request) => {
       return reply({ error: 'INVALID_REQUEST' }, 422);
     }
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    if (body.action !== 'admin_save_public_catalog' && raw.length > 850_000) {
+      return reply({ error: 'PAYLOAD_TOO_LARGE' }, 413);
+    }
+
+    const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').trim();
+    const serviceRoleKey = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '').trim();
+    if (!supabaseUrl || !serviceRoleKey) {
+      return reply({ error: 'AUTH_MISCONFIGURED' }, 503);
+    }
     const client = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
@@ -368,7 +427,7 @@ Deno.serve(async (req: Request) => {
         }
       );
       if (catErr) {
-        const mapped = mapRpcError(catErr.message);
+        const mapped = mapRpcError(catErr.message, catErr.code);
         return reply({ error: mapped.code }, mapped.status);
       }
       return reply({ data: catData ?? { catalog: null } });
@@ -784,22 +843,14 @@ Deno.serve(async (req: Request) => {
       const row = ord as {
         buyer_email: string;
         buyer_name: string;
-        login_code?: string;
       };
-      const requireLegacyCode = Boolean(body.data.generate_legacy_code);
       const authRes = await ensureSupabaseParticipantAuth(client, {
         email: row.buyer_email,
-        password: requireLegacyCode ? generateSecure8DigitCode() : undefined,
         fullName: row.buyer_name
       });
       if (!authRes) {
         return reply({ error: 'SERVER_ERROR' }, 500);
       }
-
-      const code =
-        authRes.authProvider === 'google' || !requireLegacyCode
-          ? ''
-          : generateSecure8DigitCode();
 
       const { data: finalized, error: finErr } = await client.rpc(
         'cat_orders_rpc',
@@ -809,13 +860,13 @@ Deno.serve(async (req: Request) => {
           p_data: {
             order_id: orderId,
             user_id: authRes.userId,
-            login_code: code,
+            login_code: '',
             auth_provider: authRes.authProvider
           }
         }
       );
       if (finErr || !finalized) {
-        const mapped = mapRpcError(finErr?.message || 'SERVER_ERROR');
+        const mapped = mapRpcError(finErr?.message || 'SERVER_ERROR', finErr?.code);
         return reply({ error: mapped.code }, mapped.status);
       }
       return reply({ data: finalized });
@@ -909,42 +960,6 @@ Deno.serve(async (req: Request) => {
       return reply({ data: created });
     }
 
-    // 4F. Admin Regenerate 8-Digit Login Code
-    if (body.action === 'admin_regenerate_code') {
-      const targetUserId = String(body.data.user_id || '').trim();
-      if (!targetUserId) return reply({ error: 'INVALID_REQUEST' }, 422);
-
-      const { error: checkErr } = await client.rpc('cat_orders_rpc', {
-        p_actor: user.id,
-        p_action: 'admin_check_participant',
-        p_data: { user_id: targetUserId }
-      });
-      if (checkErr) {
-        const mapped = mapRpcError(checkErr.message);
-        return reply({ error: mapped.code }, mapped.status);
-      }
-
-      const newCode = generateSecure8DigitCode();
-      await client.auth.admin.updateUserById(targetUserId, {
-        password: newCode,
-        email_confirm: true
-      });
-
-      const { data: updated, error: updErr } = await client.rpc(
-        'cat_orders_rpc',
-        {
-          p_actor: user.id,
-          p_action: 'admin_finalize_regenerate_code',
-          p_data: { user_id: targetUserId, login_code: newCode }
-        }
-      );
-      if (updErr || !updated) {
-        const mapped = mapRpcError(updErr?.message || 'SERVER_ERROR');
-        return reply({ error: mapped.code }, mapped.status);
-      }
-      return reply({ data: updated });
-    }
-
     // 4F2. Admin Dynamic Package Entitlements (Whitelist paket 100% dari Dashboard Admin)
     if (
       body.action === 'admin_list_package_entitlements' ||
@@ -960,14 +975,45 @@ Deno.serve(async (req: Request) => {
         }
       );
       if (entErr) {
-        const mapped = mapRpcError(entErr.message);
+        const mapped = mapRpcError(entErr.message, entErr.code);
         return reply({ error: mapped.code }, mapped.status);
       }
       return reply({ data: entData });
     }
 
-    // 4F2b. Admin Save Full Public Catalog Snapshot (nama, harga, QRIS, merchant, NMID)
+    // 4F2b. Admin Save Full Public Catalog Snapshot (nama, harga, QRIS, merchant, NMID, hero, testimoni, FAQ)
     if (body.action === 'admin_save_public_catalog') {
+      const rawPkgs = (body.data as Record<string, unknown>).salesPackages;
+      if (!Array.isArray(rawPkgs) || rawPkgs.length < 1 || rawPkgs.length > 40) {
+        return reply({ error: 'INVALID_CATALOG_PAYLOAD' }, 422);
+      }
+      for (const item of rawPkgs) {
+        if (!item || typeof item !== 'object') {
+          return reply({ error: 'INVALID_CATALOG_PAYLOAD' }, 422);
+        }
+        const p = item as Record<string, unknown>;
+        const orig = Number(p.originalPrice);
+        const disc = Number(p.discountPrice);
+        if (!Number.isFinite(orig) || !Number.isFinite(disc) || orig < 1000 || disc < 1000 || disc > orig) {
+          return reply({ error: 'INVALID_PRICE_RANGE' }, 422);
+        }
+        if (!isSafeServerImageUrl(p.qrisImageUrl)) {
+          return reply({ error: 'INVALID_CATALOG_PAYLOAD' }, 422);
+        }
+      }
+      const rawPromo = (body.data as Record<string, unknown>).promoConfig;
+      if (rawPromo && typeof rawPromo === 'object' && !isSafeServerImageUrl((rawPromo as Record<string, unknown>).qrisImageUrl)) {
+        return reply({ error: 'INVALID_CATALOG_PAYLOAD' }, 422);
+      }
+      const rawSlides = (body.data as Record<string, unknown>).heroSlides;
+      if (Array.isArray(rawSlides)) {
+        for (const s of rawSlides) {
+          if (s && typeof s === 'object' && !isSafeServerImageUrl((s as Record<string, unknown>).imageSrc)) {
+            return reply({ error: 'INVALID_CATALOG_PAYLOAD' }, 422);
+          }
+        }
+      }
+
       const { data: catSaveData, error: catSaveErr } = await client.rpc(
         'cat_public_catalog_rpc',
         {
@@ -977,7 +1023,7 @@ Deno.serve(async (req: Request) => {
         }
       );
       if (catSaveErr) {
-        const mapped = mapRpcError(catSaveErr.message);
+        const mapped = mapRpcError(catSaveErr.message, catSaveErr.code);
         return reply({ error: mapped.code }, mapped.status);
       }
       return reply({ data: catSaveData });
@@ -1029,11 +1075,14 @@ Deno.serve(async (req: Request) => {
     });
 
     if (error) {
-      const mapped = mapRpcError(error.message);
+      const mapped = mapRpcError(error.message, error.code);
       return reply({ error: mapped.code }, mapped.status);
     }
     return reply({ data });
-  } catch {
-    return reply({ error: 'INVALID_REQUEST' }, 422);
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      return reply({ error: 'INVALID_REQUEST' }, 422);
+    }
+    return reply({ error: 'SERVER_ERROR' }, 500);
   }
 });
