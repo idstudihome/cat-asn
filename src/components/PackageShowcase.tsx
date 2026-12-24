@@ -14,6 +14,7 @@ import {
   Flame,
   GraduationCap,
   Landmark,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -22,6 +23,11 @@ import {
   X
 } from 'lucide-react';
 import { formatRupiah, formatRupiahDot, isPackagePromoActive } from '../engine/localCatStorage';
+import {
+  formatShareCountId,
+  getPackageShareCount,
+  sharePackageLink
+} from '../engine/packageShare';
 import type { SalesPackage2027, TrialTrackId } from '../types';
 
 export const PROMO_COUNTDOWN_SECONDS = 4 * 3600 + 21 * 60 + 54; // 04:21:54 (15714 detik)
@@ -186,6 +192,10 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [detailPkg, setDetailPkg] = useState<SalesPackage2027 | null>(null);
   const [canScrollDown, setCanScrollDown] = useState(false);
+  const [shareCountMap, setShareCountMap] = useState<Record<string, number>>({});
+  const [shareNotice, setShareNotice] = useState<{ pkgId: string; message: string } | null>(null);
+  const [shareJustDoneId, setShareJustDoneId] = useState<string | null>(null);
+  const shareResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(() => {
     const deadline = getOrInitPromoDeadline();
     return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -338,7 +348,22 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
       if (rafScrollRef.current !== null) cancelAnimationFrame(rafScrollRef.current);
       if (rafDeckRef.current !== null) cancelAnimationFrame(rafDeckRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
+      if (shareResetTimerRef.current !== null) clearTimeout(shareResetTimerRef.current);
     };
+  }, []);
+
+  const handleShareDetailPackage = useCallback(async (pkg: SalesPackage2027) => {
+    const result = await sharePackageLink(pkg);
+    setShareCountMap(prev => ({ ...prev, [pkg.id]: result.count }));
+    if (result.status === 'cancelled') return;
+    setShareJustDoneId(pkg.id);
+    setShareNotice({ pkgId: pkg.id, message: result.message });
+    if (shareResetTimerRef.current !== null) {
+      clearTimeout(shareResetTimerRef.current);
+    }
+    shareResetTimerRef.current = setTimeout(() => {
+      setShareJustDoneId(prev => (prev === pkg.id ? null : prev));
+    }, 2400);
   }, []);
 
   // Helper: compute exact scrollLeft for any slide slot index
@@ -1076,6 +1101,63 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                     <p className="pkg6-detail-lead">
                       {liveDetailPkg.cardSummary || liveDetailPkg.subtitle}
                     </p>
+
+                    {(() => {
+                      const currentShareCount =
+                        shareCountMap[liveDetailPkg.id] ?? getPackageShareCount(liveDetailPkg);
+                      const isJustShared = shareJustDoneId === liveDetailPkg.id;
+                      const activeNotice =
+                        shareNotice && shareNotice.pkgId === liveDetailPkg.id
+                          ? shareNotice.message
+                          : '';
+                      return (
+                        <div className="pkg6-detail-share-wrap">
+                          <div className="pkg6-detail-share-bar">
+                            <div className="pkg6-detail-share-meta">
+                              <span
+                                className="pkg6-detail-share-count tabular-num"
+                                data-testid="pkg-detail-share-count"
+                              >
+                                <TrendingUp size={14} strokeWidth={2.2} aria-hidden="true" />
+                                <strong>{formatShareCountId(currentShareCount)}</strong>
+                                <span>kali dibagikan</span>
+                              </span>
+                              <small>Bagikan ke rekan seperjuangan agar makin siap ujian</small>
+                            </div>
+                            <button
+                              type="button"
+                              className={`pkg6-detail-share-btn${isJustShared ? ' is-shared' : ''}`}
+                              data-testid="pkg-detail-share-btn"
+                              aria-label={`Bagikan paket ${liveDetailPkg.title}`}
+                              onClick={() => void handleShareDetailPackage(liveDetailPkg)}
+                            >
+                              {isJustShared ? (
+                                <>
+                                  <Check size={15} strokeWidth={2.4} aria-hidden="true" />
+                                  <span>Tersalin</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Share2 size={15} strokeWidth={2.1} aria-hidden="true" />
+                                  <span>Bagikan</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          {activeNotice && (
+                            <div
+                              className="pkg6-detail-share-notice"
+                              role="status"
+                              aria-live="polite"
+                              data-testid="pkg-detail-share-notice"
+                            >
+                              <CheckCircle2 size={14} strokeWidth={2.1} aria-hidden="true" />
+                              <span>{activeNotice}</span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {Array.isArray(liveDetailPkg.folderSubtracks) &&
                       liveDetailPkg.folderSubtracks.length > 0 && (

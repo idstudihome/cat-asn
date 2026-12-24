@@ -37,6 +37,7 @@ import {
 } from '../data/memberPracticeBanks';
 import { matchesLatihanSourceFilter } from '../data/frRecallCpns2025Bank';
 import { subscribeQuestionsUpdated } from '../engine/localCatStorage';
+import { resolvePackageDomainId } from '../engine/bankDomains';
 import {
   checkServerTtsConfigured,
   fetchGeminiTtsAudio,
@@ -206,15 +207,21 @@ export default function MemberLatihanView({
 
   const [bankVersion, setBankVersion] = useState(0);
 
+  const activeDomainId = useMemo(
+    () => resolvePackageDomainId(activeSalesPkg),
+    [activeSalesPkg]
+  );
+
   // Full unshuffled base bank for subtest list (updates automatically when Admin adds Latihan questions)
   const fullPackageBank = useMemo(
     () =>
       getOrderedPracticeQuestions(activeSalesPkg.id, {
         shuffle: false,
-        bankTrackId: activeSalesPkg.bankTrackId
+        bankTrackId: activeSalesPkg.bankTrackId,
+        domainId: activeDomainId
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeSalesPkg.id, activeSalesPkg.bankTrackId, bankVersion]
+    [activeSalesPkg.id, activeSalesPkg.bankTrackId, activeDomainId, bankVersion]
   );
 
   const { availableSubtests, subtestCounts } = useMemo(() => {
@@ -240,7 +247,8 @@ export default function MemberLatihanView({
     const base = getOrderedPracticeQuestions(activeSalesPkg.id, {
       shuffle: false,
       subtestFilter: initialSaved?.subtestFilter || 'ALL',
-      bankTrackId: activeSalesPkg.bankTrackId
+      bankTrackId: activeSalesPkg.bankTrackId,
+      domainId: activeDomainId
     });
     const list =
       initialSaved?.questionOrder && initialSaved.questionOrder.length > 0
@@ -407,14 +415,16 @@ export default function MemberLatihanView({
           shuffleOptions: true,
           subtestFilter,
           sourceFilter,
-          bankTrackId: activeSalesPkg.bankTrackId
+          bankTrackId: activeSalesPkg.bankTrackId,
+          domainId: activeDomainId
         })
       : reconstructQuestionsWithSavedOrder(
           getOrderedPracticeQuestions(activeSalesPkg.id, {
             shuffle: false,
             subtestFilter,
             sourceFilter,
-            bankTrackId: activeSalesPkg.bankTrackId
+            bankTrackId: activeSalesPkg.bankTrackId,
+            domainId: activeDomainId
           }),
           saved?.questionOrder
         );
@@ -485,7 +495,7 @@ export default function MemberLatihanView({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSalesPkg.id, activeSalesPkg.bankTrackId, subtestFilter, sourceFilter, shuffleNonce, bankVersion]);
+  }, [activeSalesPkg.id, activeSalesPkg.bankTrackId, activeDomainId, subtestFilter, sourceFilter, shuffleNonce, bankVersion]);
 
   // Auto-bookmark current question if user stops/exits before finishing all questions
   useEffect(() => {

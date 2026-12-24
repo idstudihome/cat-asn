@@ -103,25 +103,26 @@ import {
   classifyQuestionEdition,
   classifyQuestionTrack,
   enrichQuestionMetadata,
-  getTrackLabel,
-  TRIAL_TRACKS
+  getTrackLabel
 } from './data/dualModeBanks';
 import {
   classifyQuestionPrimaryDomain,
   computeQuestionDomainStats,
+  DOMAIN_DEFAULT_MODULE_IDS,
+  DOMAIN_DEFAULT_REGULATION,
+  domainIdToTrackType,
   getDomainForPackageCode,
   getQuestionDomainLabel,
   getQuestionDomainMeta,
+  isCrossDomainModuleConflict,
   QUESTION_DOMAINS,
   questionMatchesDomain,
   resolveDomainDefaultsForCreation,
+  resolvePackageDomainId,
   toDbTrackId,
   type QuestionDomainId
 } from './engine/bankDomains';
-import {
-  getOrderedPracticeQuestions,
-  mapSalesPackageToTrack
-} from './data/memberPracticeBanks';
+import { getOrderedPracticeQuestions } from './data/memberPracticeBanks';
 import {
   approveOrder,
   buildCustomerGoogleApprovalWaUrl,
@@ -638,7 +639,7 @@ export default function Admin({
     subtitle: string;
     id: string;
     badge: string;
-    track: TrialTrackId;
+    track: QuestionDomainId;
     targetFields: string;
     originalPrice: number;
     discountPrice: number;
@@ -882,6 +883,7 @@ export default function Admin({
                 ? prevLocal.qrisImageUrl
                 : item.qrisImageUrl,
             bankTrackId: hasFullRemoteCatalog ? prevLocal.bankTrackId : item.bankTrackId,
+            trackType: hasFullRemoteCatalog ? prevLocal.trackType : item.trackType,
             regulationLabel:
               hasFullRemoteCatalog && prevLocal.regulationLabel?.trim()
                 ? prevLocal.regulationLabel
@@ -1814,12 +1816,9 @@ export default function Admin({
   }
 
   function resolveTrackPackageCode(
-    track: keyof typeof TRACK_DEFAULT_MODULE_IDS
+    track: QuestionDomainId
   ): SalesPackage2027['packageCode'] {
-    if (track === 'PPPK_GURU') return 'PKG-02';
-    if (track === 'PPPK_NAKES') return 'PKG-03';
-    if (track === 'PPPK_NONGURU_TEKNIS') return 'PKG-04';
-    return 'PKG-01';
+    return getQuestionDomainMeta(track).packageCode;
   }
 
   function buildUniquePackageSlug(baseSlug: string, list: SalesPackage2027[]): string {
@@ -1942,14 +1941,12 @@ export default function Admin({
       return;
     }
     const track = newSalesPkgDraft.track;
-    const trackType: SalesPackage2027['trackType'] =
-      track === 'PPPK_GURU'
-        ? 'pppk_guru_bidang'
-        : track === 'PPPK_NAKES'
-          ? 'pppk_nakes'
-          : track === 'PPPK_NONGURU_TEKNIS'
-            ? 'non_guru'
-            : 'cpns_teknis';
+    const dbTrack = toDbTrackId(track);
+    const trackType = domainIdToTrackType(track);
+    const defaultMods =
+      DOMAIN_DEFAULT_MODULE_IDS[track] || TRACK_DEFAULT_MODULE_IDS[dbTrack];
+    const defaultReg =
+      DOMAIN_DEFAULT_REGULATION[track] || TRACK_DEFAULT_REGULATION[dbTrack];
     const created: SalesPackage2027 = {
       id: cleanId,
       packageCode: resolveTrackPackageCode(track),
@@ -1964,7 +1961,7 @@ export default function Admin({
       originalPrice: cleanOriginal,
       discountPrice: cleanDiscount,
       qrisImageUrl: '',
-      questionCountLabel: `${TRACK_DEFAULT_MODULE_IDS[track].length} modul tryout & latihan`,
+      questionCountLabel: `${defaultMods.length} modul tryout & latihan`,
       passingGradeSummary: 'Mengikuti passing grade CAT BKN.',
       bestStrategy: 'Latihan rutin dan review pembahasan tiap soal.',
       formationResearch2027: 'Ditambahkan dari panel Admin.',
@@ -1973,9 +1970,10 @@ export default function Admin({
         'Update bank soal otomatis dari Admin',
         'Sekali bayar tanpa biaya bulanan'
       ],
-      bankTrackId: track,
-      regulationLabel: TRACK_DEFAULT_REGULATION[track],
-      examPackageIds: [...TRACK_DEFAULT_MODULE_IDS[track]]
+      bankTrackId: dbTrack,
+      demoTrackId: dbTrack,
+      regulationLabel: defaultReg,
+      examPackageIds: [...defaultMods]
     };
     const nextList = [...salesPackages, created];
     const saved = saveSalesPackages(nextList);
@@ -3414,13 +3412,13 @@ export default function Admin({
                     onChange={e =>
                       setNewSalesPkgDraft(prev => ({
                         ...prev,
-                        track: e.target.value as TrialTrackId
+                        track: e.target.value as QuestionDomainId
                       }))
                     }
                   >
-                    {TRIAL_TRACKS.map(t => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
+                    {QUESTION_DOMAINS.map(d => (
+                      <option key={d.id} value={d.id}>
+                        {d.label}
                       </option>
                     ))}
                   </select>
@@ -3871,25 +3869,18 @@ export default function Admin({
                   </label>
 
                   {(() => {
-                    const activeTrack = mapSalesPackageToTrack(sp.id, sp);
+                    const activeDomain = resolvePackageDomainId(sp);
+                    const activeTrack = toDbTrackId(activeDomain);
                     const latihanCount = getOrderedPracticeQuestions(sp.id, {
                       shuffle: false,
-                      bankTrackId: activeTrack
+                      bankTrackId: activeTrack,
+                      domainId: activeDomain
                     }).length;
                     const selectedIds = new Set(sp.examPackageIds || []);
-                    const hasCrossWarning =
-                      (activeTrack === 'CPNS_UMUM' &&
-                        [
-                          'pppk-guru-2027',
-                          'pppk-nakes-2027',
-                          'non-guru-ke-asn-2027',
-                          'teknis-lainnya-2027',
-                          'pppk-resmi-145'
-                        ].some(id => selectedIds.has(id))) ||
-                      (activeTrack !== 'CPNS_UMUM' &&
-                        ['simulasi-110', 'twk-30', 'tiu-35', 'tkp-45', 'latihan-100'].some(
-                          id => selectedIds.has(id)
-                        ));
+                    const hasCrossWarning = isCrossDomainModuleConflict(
+                      activeDomain,
+                      selectedIds
+                    );
 
                     return (
                       <div className="admin-pkg-bank-config">
@@ -3906,26 +3897,30 @@ export default function Admin({
                             <select
                               aria-label={`Kategori Bank Soal Paket ${idx + 1}`}
                               data-testid={`pkg-bank-track-${sp.id}`}
-                              value={activeTrack}
+                              value={activeDomain}
                               onChange={e => {
-                                const nextTrack = e.target.value as TrialTrackId;
+                                const nextDomain = e.target.value as QuestionDomainId;
+                                const nextDbTrack = toDbTrackId(nextDomain);
+                                const nextTrackType = domainIdToTrackType(nextDomain);
                                 setSalesPackages(prev =>
                                   prev.map(item =>
                                     item.id === sp.id
                                       ? {
                                           ...item,
-                                          bankTrackId: nextTrack,
+                                          bankTrackId: nextDbTrack,
+                                          demoTrackId: nextDbTrack,
+                                          trackType: nextTrackType,
                                           regulationLabel:
-                                            TRACK_DEFAULT_REGULATION[nextTrack]
+                                            DOMAIN_DEFAULT_REGULATION[nextDomain]
                                         }
                                       : item
                                   )
                                 );
                               }}
                             >
-                              {TRIAL_TRACKS.map(t => (
-                                <option key={t.id} value={t.id}>
-                                  {t.label}
+                              {QUESTION_DOMAINS.map(d => (
+                                <option key={d.id} value={d.id}>
+                                  {d.label}
                                 </option>
                               ))}
                             </select>
@@ -3940,10 +3935,12 @@ export default function Admin({
                                     ? {
                                         ...item,
                                         bankTrackId: activeTrack,
+                                        demoTrackId: activeTrack,
+                                        trackType: domainIdToTrackType(activeDomain),
                                         regulationLabel:
-                                          TRACK_DEFAULT_REGULATION[activeTrack],
+                                          DOMAIN_DEFAULT_REGULATION[activeDomain],
                                         examPackageIds: [
-                                          ...TRACK_DEFAULT_MODULE_IDS[activeTrack]
+                                          ...DOMAIN_DEFAULT_MODULE_IDS[activeDomain]
                                         ]
                                       }
                                     : item
@@ -3961,7 +3958,7 @@ export default function Admin({
                             aria-label={`Regulasi Paket ${idx + 1}`}
                             value={
                               sp.regulationLabel ||
-                              TRACK_DEFAULT_REGULATION[activeTrack]
+                              DOMAIN_DEFAULT_REGULATION[activeDomain]
                             }
                             onChange={e =>
                               setSalesPackages(prev =>
@@ -3980,7 +3977,7 @@ export default function Admin({
                             className="admin-pkg-cross-warning"
                             role="status"
                           >
-                            Ada modul lintas bidang (CPNS vs PPPK) yang masih
+                            Ada modul lintas bidang (CPNS/Kedinasan vs PPPK/UKOM) yang masih
                             tercentang. Klik &ldquo;Sesuaikan Modul Bidang&rdquo;
                             agar akses member tetap ketat sesuai bidang.
                           </div>
@@ -3996,19 +3993,13 @@ export default function Admin({
                           <div className="admin-pkg-modules-groups">
                             {[...EXAM_MODULE_GROUPS]
                               .sort((a, b) => {
-                                const targetDomain: QuestionDomainId =
-                                  sp.id === 'pkg-05' || sp.trackType === 'ukom_nakes'
-                                    ? 'UKOM_NAKES'
-                                    : sp.id === 'pkg-06' || sp.trackType === 'kedinasan'
-                                      ? 'SEKOLAH_KEDINASAN'
-                                      : activeTrack;
                                 const am =
-                                  a.domainHint === targetDomain ||
+                                  a.domainHint === activeDomain ||
                                   (!a.domainHint && a.trackHint === activeTrack)
                                     ? 0
                                     : 1;
                                 const bm =
-                                  b.domainHint === targetDomain ||
+                                  b.domainHint === activeDomain ||
                                   (!b.domainHint && b.trackHint === activeTrack)
                                     ? 0
                                     : 1;
@@ -4022,14 +4013,8 @@ export default function Admin({
                                     Boolean(m)
                                 );
                               if (groupMods.length === 0) return null;
-                              const targetDomain: QuestionDomainId =
-                                sp.id === 'pkg-05' || sp.trackType === 'ukom_nakes'
-                                  ? 'UKOM_NAKES'
-                                  : sp.id === 'pkg-06' || sp.trackType === 'kedinasan'
-                                    ? 'SEKOLAH_KEDINASAN'
-                                    : activeTrack;
                               const isOwnTrack =
-                                group.domainHint === targetDomain ||
+                                group.domainHint === activeDomain ||
                                 (!group.domainHint && group.trackHint === activeTrack);
                               return (
                                 <div

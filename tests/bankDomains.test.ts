@@ -2,13 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyQuestionPrimaryDomain,
   computeQuestionDomainStats,
+  DOMAIN_DEFAULT_MODULE_IDS,
+  DOMAIN_DEFAULT_REGULATION,
+  domainIdToTrackType,
   getDomainForPackageCode,
   getQuestionDomainLabel,
+  isCrossDomainModuleConflict,
   QUESTION_DOMAINS,
   questionMatchesDomain,
-  resolveDomainDefaultsForCreation
+  resolveDomainDefaultsForCreation,
+  resolvePackageDomainId,
+  toDbTrackId
 } from '../src/engine/bankDomains';
 import { ADMIN_DUAL_MODE_QUESTIONS } from '../src/data/dualModeBanks';
+import { getOrderedPracticeQuestions } from '../src/data/memberPracticeBanks';
 import { classifyQuestionSmart } from '../src/utils/questionClassifier';
 import { getXlsTemplateFilename, buildQuestionsXlsTemplate } from '../src/utils/xlsQuestions';
 import { TRACK_ANALYSIS_2027 } from '../src/data/bank2027';
@@ -137,4 +144,72 @@ describe('6 Bidang / Jenis Tes Smart Engine (termasuk UKOM Nakes & Sekolah Kedin
     expect(TRACK_ANALYSIS_2027.some(t => t.code === 'UKOM_NAKES')).toBe(true);
     expect(TRACK_ANALYSIS_2027.some(t => t.code === 'SEKOLAH_KEDINASAN')).toBe(true);
   });
+
+  it('memetakan Kategori Bank Soal (Bidang) paket 6 domain, konflik modul lintas bidang, dan filter soal latihan dengan aman SQL', () => {
+    expect(
+      resolvePackageDomainId({
+        id: 'pkg-05',
+        packageCode: 'PKG-05',
+        trackType: 'ukom_nakes',
+        bankTrackId: 'PPPK_NAKES'
+      })
+    ).toBe('UKOM_NAKES');
+    expect(
+      resolvePackageDomainId({
+        id: 'pkg-06',
+        packageCode: 'PKG-06',
+        trackType: 'kedinasan',
+        bankTrackId: 'CPNS_UMUM'
+      })
+    ).toBe('SEKOLAH_KEDINASAN');
+    expect(domainIdToTrackType('UKOM_NAKES')).toBe('ukom_nakes');
+    expect(domainIdToTrackType('SEKOLAH_KEDINASAN')).toBe('kedinasan');
+    expect(toDbTrackId('UKOM_NAKES')).toBe('PPPK_NAKES');
+    expect(toDbTrackId('SEKOLAH_KEDINASAN')).toBe('CPNS_UMUM');
+    expect(DOMAIN_DEFAULT_REGULATION.UKOM_NAKES).toContain('UKOM Nakes');
+    expect(DOMAIN_DEFAULT_REGULATION.SEKOLAH_KEDINASAN).toContain('406/2026');
+
+    expect(
+      isCrossDomainModuleConflict('UKOM_NAKES', DOMAIN_DEFAULT_MODULE_IDS.UKOM_NAKES)
+    ).toBe(false);
+    expect(isCrossDomainModuleConflict('UKOM_NAKES', ['simulasi-110'])).toBe(true);
+    expect(
+      isCrossDomainModuleConflict(
+        'SEKOLAH_KEDINASAN',
+        DOMAIN_DEFAULT_MODULE_IDS.SEKOLAH_KEDINASAN
+      )
+    ).toBe(false);
+    expect(
+      isCrossDomainModuleConflict('SEKOLAH_KEDINASAN', ['pppk-nakes-2027'])
+    ).toBe(true);
+
+    const ukomPractice = getOrderedPracticeQuestions('pkg-05', {
+      shuffle: false,
+      bankTrackId: 'PPPK_NAKES',
+      domainId: 'UKOM_NAKES'
+    });
+    expect(ukomPractice.length).toBeGreaterThan(200);
+    expect(
+      ukomPractice.some(q =>
+        ['MANAJERIAL', 'SOSIOKULTURAL', 'WAWANCARA'].includes(
+          String(q.subTrack || '').toUpperCase()
+        )
+      )
+    ).toBe(false);
+
+    const kedPractice = getOrderedPracticeQuestions('pkg-06', {
+      shuffle: false,
+      bankTrackId: 'CPNS_UMUM',
+      domainId: 'SEKOLAH_KEDINASAN'
+    });
+    expect(kedPractice.length).toBeGreaterThan(300);
+    expect(
+      kedPractice.some(q =>
+        ['TEKNIS', 'MANAJERIAL', 'SOSIOKULTURAL', 'WAWANCARA'].includes(
+          String(q.subTrack || '').toUpperCase()
+        )
+      )
+    ).toBe(false);
+  });
 });
+

@@ -2,6 +2,7 @@ import type {
   ExamEdition,
   PackageCode,
   Question,
+  SalesPackage2027,
   TrialTrackId
 } from '../types';
 import {
@@ -435,3 +436,117 @@ export function resolveDomainDefaultsForCreation(domain: QuestionDomainId): {
     regulationRef: meta.blueprintRef
   };
 }
+
+export const DOMAIN_DEFAULT_REGULATION: Record<QuestionDomainId, string> = {
+  CPNS_UMUM: 'SKD CPNS Umum · 110 Soal (100m) · PG TWK 65 / TIU 80 / TKP 166',
+  PPPK_GURU:
+    'Seleksi Kompetensi PPPK Guru · 145 Soal (120m+10m) · SJT 1–5',
+  PPPK_NAKES:
+    'Seleksi Kompetensi PPPK Tenaga Kesehatan · 145 Soal (120m+10m) · Teknis +5/0',
+  PPPK_NONGURU_TEKNIS:
+    'Seleksi Kompetensi PPPK Non-Guru & Teknis · 145 Soal (120m+10m) · Teknis +5/0',
+  UKOM_NAKES:
+    'UKOM Nakes CBT · 180 Vignette Klinis (180m) · Exit Exam Wajib STR',
+  SEKOLAH_KEDINASAN:
+    'SKD Sekolah Kedinasan · 110 Soal (100m) · PG TWK 65 / TIU 80 / TKP 156 (KepmenPANRB 406/2026)'
+};
+
+export function domainIdToTrackType(
+  domain: QuestionDomainId
+): SalesPackage2027['trackType'] {
+  switch (domain) {
+    case 'PPPK_GURU':
+      return 'pppk_guru_bidang';
+    case 'PPPK_NAKES':
+      return 'pppk_nakes';
+    case 'PPPK_NONGURU_TEKNIS':
+      return 'non_guru';
+    case 'UKOM_NAKES':
+      return 'ukom_nakes';
+    case 'SEKOLAH_KEDINASAN':
+      return 'kedinasan';
+    default:
+      return 'cpns_teknis';
+  }
+}
+
+/**
+ * Mengidentifikasi bidang aktif (dari 6 bidang) sebuah SalesPackage2027
+ * secara akurat sekaligus tetap mempertahankan `bankTrackId` 4-jalur SQL Supabase.
+ */
+export function resolvePackageDomainId(
+  pkg?: Partial<
+    Pick<SalesPackage2027, 'id' | 'packageCode' | 'trackType' | 'bankTrackId'>
+  > | null
+): QuestionDomainId {
+  if (!pkg) return 'CPNS_UMUM';
+
+  if (pkg.trackType === 'ukom_nakes') return 'UKOM_NAKES';
+  if (pkg.trackType === 'kedinasan') return 'SEKOLAH_KEDINASAN';
+
+  // Prioritaskan pilihan `trackType` bila Admin baru mengganti kategori bidang
+  // atau fallback aman ke `bankTrackId` jika `trackType` tidak diset.
+  if (pkg.bankTrackId === 'PPPK_GURU') return 'PPPK_GURU';
+  if (pkg.bankTrackId === 'PPPK_NONGURU_TEKNIS') return 'PPPK_NONGURU_TEKNIS';
+  if (pkg.bankTrackId === 'PPPK_NAKES') {
+    if (
+      !pkg.trackType &&
+      (pkg.packageCode === 'PKG-05' || pkg.id === 'pkg-05')
+    ) {
+      return 'UKOM_NAKES';
+    }
+    return 'PPPK_NAKES';
+  }
+  if (pkg.bankTrackId === 'CPNS_UMUM') {
+    if (
+      !pkg.trackType &&
+      (pkg.packageCode === 'PKG-06' || pkg.id === 'pkg-06')
+    ) {
+      return 'SEKOLAH_KEDINASAN';
+    }
+    return 'CPNS_UMUM';
+  }
+
+  if (pkg.trackType === 'pppk_guru_bidang') return 'PPPK_GURU';
+  if (pkg.trackType === 'pppk_nakes') return 'PPPK_NAKES';
+  if (pkg.trackType === 'non_guru') return 'PPPK_NONGURU_TEKNIS';
+
+  if (pkg.packageCode === 'PKG-05' || pkg.id === 'pkg-05') return 'UKOM_NAKES';
+  if (pkg.packageCode === 'PKG-06' || pkg.id === 'pkg-06') {
+    return 'SEKOLAH_KEDINASAN';
+  }
+
+  return 'CPNS_UMUM';
+}
+
+const PPPK_OR_UKOM_ONLY_MODULE_IDS = [
+  'pppk-guru-2027',
+  'pppk-nakes-2027',
+  'ukom-nakes-2024-2026-set',
+  'non-guru-ke-asn-2027',
+  'teknis-lainnya-2027',
+  'pppk-resmi-145'
+];
+
+const SKD_OR_KEDINASAN_ONLY_MODULE_IDS = [
+  'simulasi-110',
+  'twk-30',
+  'tiu-35',
+  'tkp-45',
+  'latihan-100',
+  'kedinasan-2024-2025-set',
+  'kedinasan-2026-set'
+];
+
+export function isCrossDomainModuleConflict(
+  domain: QuestionDomainId,
+  selectedModuleIds: Iterable<string>
+): boolean {
+  const selected = new Set(selectedModuleIds);
+  const isSkdFamily = domain === 'CPNS_UMUM' || domain === 'SEKOLAH_KEDINASAN';
+  if (isSkdFamily) {
+    return PPPK_OR_UKOM_ONLY_MODULE_IDS.some(id => selected.has(id));
+  }
+  return SKD_OR_KEDINASAN_ONLY_MODULE_IDS.some(id => selected.has(id));
+}
+

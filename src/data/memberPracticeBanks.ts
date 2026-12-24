@@ -27,6 +27,12 @@ import {
 } from '../engine/localCatStorage';
 import { shuffleQuestionOptionsFairly } from '../engine/questionQuality';
 import { resolvePackageIdWithLegacy } from '../engine/packageCatalog';
+import {
+  questionMatchesDomain,
+  resolvePackageDomainId,
+  toDbTrackId,
+  type QuestionDomainId
+} from '../engine/bankDomains';
 
 /**
  * Mapping resmi antara SalesPackage2027 yang diorder user dengan TrialTrackId bank soal.
@@ -431,9 +437,26 @@ export function getOrderedPracticeQuestions(
     subtestFilter?: string;
     sourceFilter?: 'ALL' | 'FR_2025' | 'POTENSI_2027';
     bankTrackId?: TrialTrackId;
+    domainId?: QuestionDomainId;
   }
 ): Question[] {
-  const track = options?.bankTrackId || mapSalesPackageToTrack(packageId);
+  const inferredPkg = (() => {
+    if (!packageId) return undefined;
+    try {
+      const resolvedId = resolvePackageIdWithLegacy(packageId);
+      return getSalesPackages().find(
+        p => p.id === packageId || p.id === resolvedId
+      );
+    } catch {
+      return undefined;
+    }
+  })();
+  const resolvedDomain: QuestionDomainId | null =
+    options?.domainId ||
+    (!options?.bankTrackId && inferredPkg ? resolvePackageDomainId(inferredPkg) : null);
+  const track =
+    options?.bankTrackId ||
+    (resolvedDomain ? toDbTrackId(resolvedDomain) : mapSalesPackageToTrack(packageId));
   const deletedCodes = new Set(
     getDeletedAdminQuestionCodes().map(c => c.toUpperCase())
   );
@@ -518,9 +541,17 @@ export function getOrderedPracticeQuestions(
   );
 
   // 5. Lengkapi dengan seluruh bank soal terklasifikasi yang cocok dengan paket
-  ADMIN_DUAL_MODE_QUESTIONS.filter(q => classifyQuestionTrack(q) === track).forEach(
-    pushUnique
-  );
+  ADMIN_DUAL_MODE_QUESTIONS.filter(q =>
+    resolvedDomain
+      ? questionMatchesDomain(q, resolvedDomain)
+      : classifyQuestionTrack(q) === track
+  ).forEach(pushUnique);
+
+  // Saring ketat khusus UKOM Nakes (tanpa ManSosWaw) & Sekolah Kedinasan (hanya SKD TWK/TIU/TKP)
+  const domainScoped =
+    resolvedDomain === 'UKOM_NAKES' || resolvedDomain === 'SEKOLAH_KEDINASAN'
+      ? combined.filter(q => questionMatchesDomain(q, resolvedDomain))
+      : combined;
 
   // Pilah berurutan per jenis soal agar grup subtes di Latihan rapi dan tidak terpecah
   const subtestOrderRank = (q: Question): number => {
@@ -538,7 +569,7 @@ export function getOrderedPracticeQuestions(
     };
     return orderMap[key] ?? 99;
   };
-  const groupedCombined = [...combined].sort(
+  const groupedCombined = [...domainScoped].sort(
     (a, b) => subtestOrderRank(a) - subtestOrderRank(b)
   );
 
