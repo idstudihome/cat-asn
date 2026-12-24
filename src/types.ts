@@ -87,6 +87,13 @@ export type PackageCode =
 
 export type PackageCodeOrUnmapped = PackageCode | 'UNMAPPED';
 
+export type QuestionSourceType =
+  | 'VERIFIED_FR_IMPORT'
+  | 'FR_PATTERN_RECONSTRUCTION'
+  | 'OFFICIAL_BLUEPRINT_2026_2027';
+
+export type QuestionExamYear = '2024' | '2025' | '2026' | '2026/2027';
+
 export type Question = {
   code: string;
   category: 'TWK' | 'TIU' | 'TKP';
@@ -94,6 +101,9 @@ export type Question = {
   examTrack?: 'CPNS' | 'PPPK' | 'PPPK_KE_ASN' | 'NON_GURU_ASN';
   testTrack?: TrialTrackId;
   examEdition?: ExamEdition;
+  examYear?: QuestionExamYear;
+  sourceType?: QuestionSourceType;
+  verifiedSourceNote?: string;
   questionPool?: 'practice' | 'tryout' | 'both';
   packageCode?: PackageCodeOrUnmapped;
   packageCodes?: PackageCode[];
@@ -220,6 +230,10 @@ export type Package = {
   passing_grade_note?: string;
   badge?: string;
   premium_highlight?: string;
+  sourceType?: QuestionSourceType;
+  examYear?: QuestionExamYear;
+  regulationRef?: string;
+  provenanceLabel?: string;
 };
 
 export type Blueprint2027Item = {
@@ -237,7 +251,13 @@ export type Blueprint2027Item = {
 
 export type TrackAnalysis2027 = {
   id: string;
-  code: 'CPNS' | 'PPPK_KE_ASN' | 'NON_GURU_ASN' | 'PPPK';
+  code:
+    | 'CPNS'
+    | 'PPPK_KE_ASN'
+    | 'NON_GURU_ASN'
+    | 'PPPK'
+    | 'UKOM_NAKES'
+    | 'SEKOLAH_KEDINASAN';
   badge: string;
   title: string;
   targetAudience: string;
@@ -288,8 +308,10 @@ export type SalesPackage2027 = {
   originalPrice: number;
   discountPrice: number;
   promoPrice?: number;
+  promoEnabled?: boolean;
   qrisImageUrl: string;
   features: string[];
+  highlights?: string[];
   folderSubtracks?: string[];
   examPackageIds: string[];
   passingGradeSummary?: string;

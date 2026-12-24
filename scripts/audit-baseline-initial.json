@@ -1,0 +1,7118 @@
+{
+  "generatedAt": "2026-12-24T17:26:40.359Z",
+  "summary": {
+    "totalFiles": 16,
+    "totalQuestions": 1349,
+    "totalProse": 1220,
+    "totalLongestKey": 884,
+    "aggregateLongestKeyPct": 72.5,
+    "totalLengthBias": 930,
+    "totalCliche": 0,
+    "totalObsolete": 7,
+    "totalIntegrity": 4,
+    "totalDupCodes": 0,
+    "totalDupStems": 0,
+    "keyDist": {
+      "A": 416,
+      "B": 269,
+      "C": 257,
+      "D": 223,
+      "E": 184
+    }
+  },
+  "reports": [
+    {
+      "file": "src/data/bank2027.ts",
+      "total": 40,
+      "proseCount": 38,
+      "longestKeyCount": 32,
+      "longestKeyPct": 84.2,
+      "keyDist": {
+        "A": 40,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0
+      },
+      "keySkew": [
+        "A:100.0%"
+      ],
+      "counts": {
+        "lengthBias": 33,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "PPPK006",
+            "bestWords": 16,
+            "avgDist": 12.3,
+            "ratio": 1.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK008",
+            "bestWords": 11,
+            "avgDist": 8.3,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK010",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK011",
+            "bestWords": 30,
+            "avgDist": 13.8,
+            "ratio": 2.18,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK012",
+            "bestWords": 23,
+            "avgDist": 12,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK013",
+            "bestWords": 26,
+            "avgDist": 13.5,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK014",
+            "bestWords": 21,
+            "avgDist": 12.3,
+            "ratio": 1.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK015",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK016",
+            "bestWords": 23,
+            "avgDist": 13.8,
+            "ratio": 1.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK017",
+            "bestWords": 24,
+            "avgDist": 12.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK018",
+            "bestWords": 25,
+            "avgDist": 14.3,
+            "ratio": 1.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK019",
+            "bestWords": 21,
+            "avgDist": 12.5,
+            "ratio": 1.68,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK020",
+            "bestWords": 24,
+            "avgDist": 14.8,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK021",
+            "bestWords": 35,
+            "avgDist": 14,
+            "ratio": 2.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK022",
+            "bestWords": 28,
+            "avgDist": 14.5,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK023",
+            "bestWords": 27,
+            "avgDist": 14,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK024",
+            "bestWords": 36,
+            "avgDist": 13.5,
+            "ratio": 2.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK025",
+            "bestWords": 33,
+            "avgDist": 15.3,
+            "ratio": 2.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK026",
+            "bestWords": 22,
+            "avgDist": 14.5,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK027",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK028",
+            "bestWords": 23,
+            "avgDist": 11,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK029",
+            "bestWords": 13,
+            "avgDist": 9.3,
+            "ratio": 1.41,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK030",
+            "bestWords": 17,
+            "avgDist": 9.8,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK031",
+            "bestWords": 33,
+            "avgDist": 15,
+            "ratio": 2.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK032",
+            "bestWords": 30,
+            "avgDist": 13,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK033",
+            "bestWords": 3,
+            "avgDist": 4,
+            "ratio": 0.75,
+            "bestIsLongest": false
+          },
+          {
+            "id": "PPPK034",
+            "bestWords": 13,
+            "avgDist": 8.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK035",
+            "bestWords": 22,
+            "avgDist": 14,
+            "ratio": 1.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK036",
+            "bestWords": 27,
+            "avgDist": 11.8,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK037",
+            "bestWords": 16,
+            "avgDist": 8.5,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK038",
+            "bestWords": 31,
+            "avgDist": 13.3,
+            "ratio": 2.34,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK039",
+            "bestWords": 34,
+            "avgDist": 15,
+            "ratio": 2.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK040",
+            "bestWords": 33,
+            "avgDist": 12.8,
+            "ratio": 2.59,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/cat2025_2026_2027Bank.ts",
+      "total": 24,
+      "proseCount": 23,
+      "longestKeyCount": 16,
+      "longestKeyPct": 69.6,
+      "keyDist": {
+        "A": 11,
+        "B": 8,
+        "C": 4,
+        "D": 1,
+        "E": 0
+      },
+      "keySkew": [
+        "A:45.8%",
+        "B:33.3%"
+      ],
+      "counts": {
+        "lengthBias": 15,
+        "cliche": 0,
+        "obsolete": 1,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "CAT26-TIU-IND1",
+            "bestWords": 17,
+            "avgDist": 11,
+            "ratio": 1.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT27-TWK-02",
+            "bestWords": 15,
+            "avgDist": 11.3,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT27-TKP-01",
+            "bestWords": 19,
+            "avgDist": 11.3,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT26-GURU-01",
+            "bestWords": 26,
+            "avgDist": 15.3,
+            "ratio": 1.7,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT26-GURU-03",
+            "bestWords": 22,
+            "avgDist": 14.3,
+            "ratio": 1.54,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT27-GURU-04",
+            "bestWords": 22,
+            "avgDist": 14,
+            "ratio": 1.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT27-GURU-05",
+            "bestWords": 22,
+            "avgDist": 14.3,
+            "ratio": 1.54,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT26-NAKES-01",
+            "bestWords": 7,
+            "avgDist": 4.5,
+            "ratio": 1.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT26-NAKES-02",
+            "bestWords": 16,
+            "avgDist": 10.3,
+            "ratio": 1.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT27-NAKES-04",
+            "bestWords": 14,
+            "avgDist": 8.3,
+            "ratio": 1.7,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT27-NAKES-05",
+            "bestWords": 19,
+            "avgDist": 12.5,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT26-NONGURU-01",
+            "bestWords": 18,
+            "avgDist": 11.8,
+            "ratio": 1.53,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT26-NONGURU-02",
+            "bestWords": 17,
+            "avgDist": 12,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT26-NONGURU-03",
+            "bestWords": 17,
+            "avgDist": 10.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT27-NONGURU-05",
+            "bestWords": 26,
+            "avgDist": 13.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [
+          {
+            "id": "CAT26-TIU-FIG4",
+            "label": "ketidaksamaan_gambar_usang",
+            "subtopic": "TIU Figural Ketidaksamaan Pola · 4 Rotasi Identik vs 1 Pencerminan (CAT 2025–2026)"
+          }
+        ],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/frPrediksi2027Bank.ts",
+      "total": 27,
+      "proseCount": 24,
+      "longestKeyCount": 9,
+      "longestKeyPct": 37.5,
+      "keyDist": {
+        "A": 18,
+        "B": 5,
+        "C": 4,
+        "D": 0,
+        "E": 0
+      },
+      "keySkew": [
+        "A:66.7%"
+      ],
+      "counts": {
+        "lengthBias": 5,
+        "cliche": 0,
+        "obsolete": 1,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "FR27-GURU-MAN01",
+            "bestWords": 17,
+            "avgDist": 14,
+            "ratio": 1.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR27-NAKES-TEK03",
+            "bestWords": 8,
+            "avgDist": 6.3,
+            "ratio": 1.28,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR27-TEKNIS-OP01",
+            "bestWords": 18,
+            "avgDist": 15,
+            "ratio": 1.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR27-TEKNIS-OP04",
+            "bestWords": 18,
+            "avgDist": 14.3,
+            "ratio": 1.26,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR27-TEKNIS-SOS01",
+            "bestWords": 19,
+            "avgDist": 14,
+            "ratio": 1.36,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [
+          {
+            "id": "FR27-CPNS-TIU01",
+            "label": "analogi_verbal_usang",
+            "subtopic": "TIU · Verbal Analogi Hubungan Bertingkat"
+          }
+        ],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/frRecallCpns2025Bank.ts",
+      "total": 60,
+      "proseCount": 52,
+      "longestKeyCount": 11,
+      "longestKeyPct": 21.2,
+      "keyDist": {
+        "A": 60,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0
+      },
+      "keySkew": [
+        "A:100.0%"
+      ],
+      "counts": {
+        "lengthBias": 10,
+        "cliche": 0,
+        "obsolete": 2,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "FR25-CPNS-TIU01",
+            "bestWords": 8,
+            "avgDist": 10,
+            "ratio": 0.8,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR25-CPNS-TIU03",
+            "bestWords": 6,
+            "avgDist": 10,
+            "ratio": 0.6,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR25-CPNS-TIU04",
+            "bestWords": 5,
+            "avgDist": 8.8,
+            "ratio": 0.57,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR25-CPNS-TIU11",
+            "bestWords": 4,
+            "avgDist": 5.8,
+            "ratio": 0.7,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR25-CPNS-TKP02",
+            "bestWords": 16,
+            "avgDist": 13.3,
+            "ratio": 1.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR25-CPNS-TKP10",
+            "bestWords": 18,
+            "avgDist": 15.3,
+            "ratio": 1.18,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR25-TEK-OP04",
+            "bestWords": 12,
+            "avgDist": 14.8,
+            "ratio": 0.81,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR25-TEK-MAN01",
+            "bestWords": 21,
+            "avgDist": 14.7,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR25-TEK-SOS01",
+            "bestWords": 19,
+            "avgDist": 14.3,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR25-TEK-WAW01",
+            "bestWords": 17,
+            "avgDist": 13.7,
+            "ratio": 1.24,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [
+          {
+            "id": "FR25-CPNS-TIU01",
+            "label": "analogi_verbal_usang",
+            "subtopic": "FR 2025 · Verbal Analogi Kalimat Setara (Potensi 2027)"
+          },
+          {
+            "id": "FR25-CPNS-TIU02",
+            "label": "analogi_verbal_usang",
+            "subtopic": "FR 2025 · Verbal Analogi Kalimat Sebab-Pencegahan (Potensi 2027)"
+          }
+        ],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/frRecallExpansion2027.ts",
+      "total": 52,
+      "proseCount": 49,
+      "longestKeyCount": 26,
+      "longestKeyPct": 53.1,
+      "keyDist": {
+        "A": 52,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0
+      },
+      "keySkew": [
+        "A:100.0%"
+      ],
+      "counts": {
+        "lengthBias": 16,
+        "cliche": 0,
+        "obsolete": 1,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "EXP27-CPNS-TIU01",
+            "bestWords": 7,
+            "avgDist": 5,
+            "ratio": 1.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-CPNS-TIU05",
+            "bestWords": 3,
+            "avgDist": 4,
+            "ratio": 0.75,
+            "bestIsLongest": false
+          },
+          {
+            "id": "EXP27-GURU-MAN01",
+            "bestWords": 17,
+            "avgDist": 13.3,
+            "ratio": 1.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-GURU-SOS02",
+            "bestWords": 20,
+            "avgDist": 14.7,
+            "ratio": 1.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-GURU-WAW02",
+            "bestWords": 19,
+            "avgDist": 14,
+            "ratio": 1.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-NAKES-TEK01",
+            "bestWords": 18,
+            "avgDist": 14.5,
+            "ratio": 1.24,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-NAKES-TEK02",
+            "bestWords": 17,
+            "avgDist": 13.8,
+            "ratio": 1.24,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-NAKES-TEK06",
+            "bestWords": 18,
+            "avgDist": 13,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-NAKES-TEK08",
+            "bestWords": 21,
+            "avgDist": 16,
+            "ratio": 1.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-NAKES-MAN02",
+            "bestWords": 19,
+            "avgDist": 14.7,
+            "ratio": 1.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-NAKES-SOS01",
+            "bestWords": 22,
+            "avgDist": 15.7,
+            "ratio": 1.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-NAKES-SOS02",
+            "bestWords": 18,
+            "avgDist": 14.7,
+            "ratio": 1.23,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-TEK-ADM05",
+            "bestWords": 15,
+            "avgDist": 12.3,
+            "ratio": 1.22,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-TEK-SOS01",
+            "bestWords": 18,
+            "avgDist": 14,
+            "ratio": 1.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-TEK-SOS02",
+            "bestWords": 18,
+            "avgDist": 14.7,
+            "ratio": 1.23,
+            "bestIsLongest": true
+          },
+          {
+            "id": "EXP27-TEK-WAW02",
+            "bestWords": 18,
+            "avgDist": 14.3,
+            "ratio": 1.26,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [
+          {
+            "id": "EXP27-CPNS-TIU01",
+            "label": "analogi_verbal_usang",
+            "subtopic": "TIU · Verbal Analogi Hubungan Profesi & Rancangan"
+          }
+        ],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/memberPracticeBanks.ts",
+      "total": 14,
+      "proseCount": 9,
+      "longestKeyCount": 5,
+      "longestKeyPct": 55.6,
+      "keyDist": {
+        "A": 2,
+        "B": 8,
+        "C": 4,
+        "D": 0,
+        "E": 0
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 8,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 4,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "FR24-CPNS-02",
+            "bestWords": 13,
+            "avgDist": 10,
+            "ratio": 1.3,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR24-CPNS-05",
+            "bestWords": 16,
+            "avgDist": 11.8,
+            "ratio": 1.36,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR24-GURU-01",
+            "bestWords": 18,
+            "avgDist": 11.5,
+            "ratio": 1.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR24-GURU-02",
+            "bestWords": 23,
+            "avgDist": 10,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR24-GURU-03",
+            "bestWords": 20,
+            "avgDist": 10,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR24-NAKES-02",
+            "bestWords": 10,
+            "avgDist": 8,
+            "ratio": 1.25,
+            "bestIsLongest": false
+          },
+          {
+            "id": "FR24-NAKES-03",
+            "bestWords": 19,
+            "avgDist": 10.3,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "FR24-TEKNIS-03",
+            "bestWords": 21,
+            "avgDist": 9.3,
+            "ratio": 2.27,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [
+          {
+            "id": "FR24-GURU-01",
+            "reason": "pppk_graded_weights_invalid:2,1,5,3,1"
+          },
+          {
+            "id": "FR24-GURU-02",
+            "reason": "pppk_graded_weights_invalid:5,2,1,1,3"
+          },
+          {
+            "id": "FR24-NAKES-03",
+            "reason": "pppk_graded_weights_invalid:1,5,1,2,3"
+          },
+          {
+            "id": "FR24-TEKNIS-03",
+            "reason": "pppk_graded_weights_invalid:5,2,1,1,3"
+          }
+        ],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/pppkGuru2027PaketBBank.ts",
+      "total": 145,
+      "proseCount": 145,
+      "longestKeyCount": 145,
+      "longestKeyPct": 100,
+      "keyDist": {
+        "A": 33,
+        "B": 32,
+        "C": 31,
+        "D": 31,
+        "E": 18
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 145,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "PPPK27B-GURU-TEK-001",
+            "bestWords": 31,
+            "avgDist": 16,
+            "ratio": 1.94,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-002",
+            "bestWords": 22,
+            "avgDist": 15,
+            "ratio": 1.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-003",
+            "bestWords": 28,
+            "avgDist": 15,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-004",
+            "bestWords": 25,
+            "avgDist": 13.3,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-005",
+            "bestWords": 21,
+            "avgDist": 11.5,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-006",
+            "bestWords": 17,
+            "avgDist": 14,
+            "ratio": 1.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-007",
+            "bestWords": 20,
+            "avgDist": 12.3,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-008",
+            "bestWords": 21,
+            "avgDist": 12.8,
+            "ratio": 1.65,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-009",
+            "bestWords": 28,
+            "avgDist": 13.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-010",
+            "bestWords": 21,
+            "avgDist": 11.3,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-011",
+            "bestWords": 21,
+            "avgDist": 13.8,
+            "ratio": 1.53,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-012",
+            "bestWords": 23,
+            "avgDist": 11,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-013",
+            "bestWords": 23,
+            "avgDist": 12.8,
+            "ratio": 1.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-014",
+            "bestWords": 21,
+            "avgDist": 11.5,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-015",
+            "bestWords": 25,
+            "avgDist": 13,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-016",
+            "bestWords": 28,
+            "avgDist": 12.3,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-017",
+            "bestWords": 25,
+            "avgDist": 11.3,
+            "ratio": 2.22,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-018",
+            "bestWords": 27,
+            "avgDist": 11.5,
+            "ratio": 2.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-019",
+            "bestWords": 21,
+            "avgDist": 11.3,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-020",
+            "bestWords": 25,
+            "avgDist": 12,
+            "ratio": 2.08,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-021",
+            "bestWords": 21,
+            "avgDist": 10.8,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-022",
+            "bestWords": 22,
+            "avgDist": 10.3,
+            "ratio": 2.15,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-023",
+            "bestWords": 28,
+            "avgDist": 10.8,
+            "ratio": 2.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-024",
+            "bestWords": 29,
+            "avgDist": 12.8,
+            "ratio": 2.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-025",
+            "bestWords": 19,
+            "avgDist": 15,
+            "ratio": 1.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-026",
+            "bestWords": 23,
+            "avgDist": 11.3,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-027",
+            "bestWords": 26,
+            "avgDist": 12.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-028",
+            "bestWords": 30,
+            "avgDist": 13.8,
+            "ratio": 2.18,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-029",
+            "bestWords": 29,
+            "avgDist": 14.3,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-030",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-031",
+            "bestWords": 22,
+            "avgDist": 13.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-032",
+            "bestWords": 28,
+            "avgDist": 10,
+            "ratio": 2.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-033",
+            "bestWords": 16,
+            "avgDist": 10,
+            "ratio": 1.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-034",
+            "bestWords": 31,
+            "avgDist": 13.3,
+            "ratio": 2.34,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-035",
+            "bestWords": 32,
+            "avgDist": 12.5,
+            "ratio": 2.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-036",
+            "bestWords": 25,
+            "avgDist": 10.8,
+            "ratio": 2.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-037",
+            "bestWords": 17,
+            "avgDist": 11.5,
+            "ratio": 1.48,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-038",
+            "bestWords": 21,
+            "avgDist": 14,
+            "ratio": 1.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-039",
+            "bestWords": 25,
+            "avgDist": 11.8,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-040",
+            "bestWords": 26,
+            "avgDist": 13.5,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-041",
+            "bestWords": 27,
+            "avgDist": 11.3,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-042",
+            "bestWords": 24,
+            "avgDist": 11.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-043",
+            "bestWords": 22,
+            "avgDist": 11.8,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-044",
+            "bestWords": 30,
+            "avgDist": 12.5,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-045",
+            "bestWords": 25,
+            "avgDist": 11.3,
+            "ratio": 2.22,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-046",
+            "bestWords": 27,
+            "avgDist": 10.8,
+            "ratio": 2.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-047",
+            "bestWords": 21,
+            "avgDist": 11.8,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-048",
+            "bestWords": 24,
+            "avgDist": 11.3,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-049",
+            "bestWords": 28,
+            "avgDist": 13,
+            "ratio": 2.15,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-050",
+            "bestWords": 25,
+            "avgDist": 12,
+            "ratio": 2.08,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-051",
+            "bestWords": 30,
+            "avgDist": 10.5,
+            "ratio": 2.86,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-052",
+            "bestWords": 28,
+            "avgDist": 13.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-053",
+            "bestWords": 26,
+            "avgDist": 11.8,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-054",
+            "bestWords": 27,
+            "avgDist": 12.3,
+            "ratio": 2.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-055",
+            "bestWords": 26,
+            "avgDist": 12.3,
+            "ratio": 2.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-056",
+            "bestWords": 27,
+            "avgDist": 12.5,
+            "ratio": 2.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-057",
+            "bestWords": 19,
+            "avgDist": 10.5,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-058",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-059",
+            "bestWords": 21,
+            "avgDist": 12.3,
+            "ratio": 1.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-060",
+            "bestWords": 22,
+            "avgDist": 11.5,
+            "ratio": 1.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-061",
+            "bestWords": 27,
+            "avgDist": 12.3,
+            "ratio": 2.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-062",
+            "bestWords": 31,
+            "avgDist": 14,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-063",
+            "bestWords": 29,
+            "avgDist": 13.3,
+            "ratio": 2.19,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-064",
+            "bestWords": 29,
+            "avgDist": 11,
+            "ratio": 2.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-065",
+            "bestWords": 19,
+            "avgDist": 11.3,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-066",
+            "bestWords": 31,
+            "avgDist": 12.3,
+            "ratio": 2.53,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-067",
+            "bestWords": 24,
+            "avgDist": 14.5,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-068",
+            "bestWords": 24,
+            "avgDist": 11,
+            "ratio": 2.18,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-069",
+            "bestWords": 26,
+            "avgDist": 12,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-070",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-071",
+            "bestWords": 26,
+            "avgDist": 12.3,
+            "ratio": 2.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-072",
+            "bestWords": 22,
+            "avgDist": 11.5,
+            "ratio": 1.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-073",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-074",
+            "bestWords": 25,
+            "avgDist": 12,
+            "ratio": 2.08,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-075",
+            "bestWords": 27,
+            "avgDist": 12.8,
+            "ratio": 2.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-076",
+            "bestWords": 27,
+            "avgDist": 11,
+            "ratio": 2.45,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-077",
+            "bestWords": 31,
+            "avgDist": 15.8,
+            "ratio": 1.97,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-078",
+            "bestWords": 27,
+            "avgDist": 12.5,
+            "ratio": 2.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-079",
+            "bestWords": 25,
+            "avgDist": 11.8,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-080",
+            "bestWords": 30,
+            "avgDist": 14.3,
+            "ratio": 2.11,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-081",
+            "bestWords": 33,
+            "avgDist": 12.3,
+            "ratio": 2.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-082",
+            "bestWords": 27,
+            "avgDist": 11.5,
+            "ratio": 2.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-083",
+            "bestWords": 28,
+            "avgDist": 11,
+            "ratio": 2.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-084",
+            "bestWords": 23,
+            "avgDist": 12.3,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-085",
+            "bestWords": 22,
+            "avgDist": 14,
+            "ratio": 1.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-086",
+            "bestWords": 24,
+            "avgDist": 13.5,
+            "ratio": 1.78,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-087",
+            "bestWords": 37,
+            "avgDist": 12.8,
+            "ratio": 2.9,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-088",
+            "bestWords": 27,
+            "avgDist": 11.8,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-089",
+            "bestWords": 24,
+            "avgDist": 11.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-TEK-090",
+            "bestWords": 29,
+            "avgDist": 12.3,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-001",
+            "bestWords": 18,
+            "avgDist": 13.3,
+            "ratio": 1.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-002",
+            "bestWords": 26,
+            "avgDist": 11.3,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-003",
+            "bestWords": 18,
+            "avgDist": 11.7,
+            "ratio": 1.54,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-004",
+            "bestWords": 25,
+            "avgDist": 11.3,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-005",
+            "bestWords": 27,
+            "avgDist": 13.7,
+            "ratio": 1.98,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-006",
+            "bestWords": 26,
+            "avgDist": 12.7,
+            "ratio": 2.05,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-007",
+            "bestWords": 22,
+            "avgDist": 10.7,
+            "ratio": 2.06,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-008",
+            "bestWords": 25,
+            "avgDist": 12,
+            "ratio": 2.08,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-009",
+            "bestWords": 29,
+            "avgDist": 13.3,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-010",
+            "bestWords": 29,
+            "avgDist": 13.3,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-011",
+            "bestWords": 26,
+            "avgDist": 11.7,
+            "ratio": 2.23,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-012",
+            "bestWords": 27,
+            "avgDist": 12.3,
+            "ratio": 2.19,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-013",
+            "bestWords": 24,
+            "avgDist": 12.7,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-014",
+            "bestWords": 31,
+            "avgDist": 14,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-015",
+            "bestWords": 31,
+            "avgDist": 14.3,
+            "ratio": 2.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-016",
+            "bestWords": 23,
+            "avgDist": 11.7,
+            "ratio": 1.97,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-017",
+            "bestWords": 25,
+            "avgDist": 11.7,
+            "ratio": 2.14,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-018",
+            "bestWords": 24,
+            "avgDist": 12,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-019",
+            "bestWords": 25,
+            "avgDist": 12.3,
+            "ratio": 2.03,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-020",
+            "bestWords": 28,
+            "avgDist": 14.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-021",
+            "bestWords": 25,
+            "avgDist": 13,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-022",
+            "bestWords": 27,
+            "avgDist": 12.7,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-023",
+            "bestWords": 33,
+            "avgDist": 11.3,
+            "ratio": 2.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-024",
+            "bestWords": 29,
+            "avgDist": 11.7,
+            "ratio": 2.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-MAN-025",
+            "bestWords": 28,
+            "avgDist": 15,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-001",
+            "bestWords": 27,
+            "avgDist": 11.7,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-002",
+            "bestWords": 28,
+            "avgDist": 13.3,
+            "ratio": 2.1,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-003",
+            "bestWords": 26,
+            "avgDist": 13.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-004",
+            "bestWords": 27,
+            "avgDist": 11.7,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-005",
+            "bestWords": 26,
+            "avgDist": 13.7,
+            "ratio": 1.9,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-006",
+            "bestWords": 30,
+            "avgDist": 12,
+            "ratio": 2.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-007",
+            "bestWords": 24,
+            "avgDist": 11,
+            "ratio": 2.18,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-008",
+            "bestWords": 28,
+            "avgDist": 11.3,
+            "ratio": 2.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-009",
+            "bestWords": 29,
+            "avgDist": 12,
+            "ratio": 2.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-010",
+            "bestWords": 29,
+            "avgDist": 12.3,
+            "ratio": 2.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-011",
+            "bestWords": 30,
+            "avgDist": 13,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-012",
+            "bestWords": 25,
+            "avgDist": 11,
+            "ratio": 2.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-013",
+            "bestWords": 26,
+            "avgDist": 11,
+            "ratio": 2.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-014",
+            "bestWords": 26,
+            "avgDist": 11.3,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-015",
+            "bestWords": 29,
+            "avgDist": 13.3,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-016",
+            "bestWords": 29,
+            "avgDist": 12.3,
+            "ratio": 2.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-017",
+            "bestWords": 28,
+            "avgDist": 10.7,
+            "ratio": 2.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-018",
+            "bestWords": 29,
+            "avgDist": 13,
+            "ratio": 2.23,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-019",
+            "bestWords": 28,
+            "avgDist": 12.7,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-SOS-020",
+            "bestWords": 28,
+            "avgDist": 10.7,
+            "ratio": 2.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-001",
+            "bestWords": 25,
+            "avgDist": 13,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-002",
+            "bestWords": 28,
+            "avgDist": 13,
+            "ratio": 2.15,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-003",
+            "bestWords": 21,
+            "avgDist": 11.3,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-004",
+            "bestWords": 22,
+            "avgDist": 12.7,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-005",
+            "bestWords": 29,
+            "avgDist": 12.7,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-006",
+            "bestWords": 19,
+            "avgDist": 12,
+            "ratio": 1.58,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-007",
+            "bestWords": 27,
+            "avgDist": 13.3,
+            "ratio": 2.02,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-008",
+            "bestWords": 24,
+            "avgDist": 12.7,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-009",
+            "bestWords": 28,
+            "avgDist": 14.7,
+            "ratio": 1.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27B-GURU-WAW-010",
+            "bestWords": 22,
+            "avgDist": 13,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/pppkKepmen2027Bank.ts",
+      "total": 62,
+      "proseCount": 60,
+      "longestKeyCount": 22,
+      "longestKeyPct": 36.7,
+      "keyDist": {
+        "A": 18,
+        "B": 17,
+        "C": 15,
+        "D": 12,
+        "E": 0
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 38,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "LAT27-PPPK-MAN-001",
+            "bestWords": 13,
+            "avgDist": 9.3,
+            "ratio": 1.39,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-002",
+            "bestWords": 8,
+            "avgDist": 6.3,
+            "ratio": 1.26,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-003",
+            "bestWords": 15,
+            "avgDist": 12,
+            "ratio": 1.25,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-004",
+            "bestWords": 15,
+            "avgDist": 8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-007",
+            "bestWords": 5,
+            "avgDist": 8.3,
+            "ratio": 0.6,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-010",
+            "bestWords": 7,
+            "avgDist": 9.7,
+            "ratio": 0.72,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-011",
+            "bestWords": 9,
+            "avgDist": 3.7,
+            "ratio": 2.45,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-012",
+            "bestWords": 7,
+            "avgDist": 5.7,
+            "ratio": 1.24,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-017",
+            "bestWords": 10,
+            "avgDist": 7,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-018",
+            "bestWords": 14,
+            "avgDist": 9,
+            "ratio": 1.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-019",
+            "bestWords": 4,
+            "avgDist": 6.3,
+            "ratio": 0.63,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-020",
+            "bestWords": 7,
+            "avgDist": 4.3,
+            "ratio": 1.62,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-021",
+            "bestWords": 10,
+            "avgDist": 5.7,
+            "ratio": 1.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-025",
+            "bestWords": 11,
+            "avgDist": 8,
+            "ratio": 1.38,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-026",
+            "bestWords": 8,
+            "avgDist": 5.3,
+            "ratio": 1.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-028",
+            "bestWords": 6,
+            "avgDist": 4,
+            "ratio": 1.5,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-029",
+            "bestWords": 9,
+            "avgDist": 5.7,
+            "ratio": 1.59,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-MAN-030",
+            "bestWords": 13,
+            "avgDist": 10.3,
+            "ratio": 1.26,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-031",
+            "bestWords": 4,
+            "avgDist": 6.7,
+            "ratio": 0.6,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-SOS-032",
+            "bestWords": 13,
+            "avgDist": 5,
+            "ratio": 2.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-SOS-033",
+            "bestWords": 6,
+            "avgDist": 4.3,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-SOS-035",
+            "bestWords": 6,
+            "avgDist": 10.3,
+            "ratio": 0.58,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-SOS-038",
+            "bestWords": 6,
+            "avgDist": 8.3,
+            "ratio": 0.72,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-SOS-040",
+            "bestWords": 5,
+            "avgDist": 3.3,
+            "ratio": 1.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-SOS-044",
+            "bestWords": 12,
+            "avgDist": 8.7,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-SOS-045",
+            "bestWords": 9,
+            "avgDist": 6.3,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-WAW-046",
+            "bestWords": 10,
+            "avgDist": 5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-WAW-048",
+            "bestWords": 2,
+            "avgDist": 4,
+            "ratio": 0.5,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-WAW-051",
+            "bestWords": 11,
+            "avgDist": 7.7,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-WAW-052",
+            "bestWords": 11,
+            "avgDist": 5.3,
+            "ratio": 2.06,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-WAW-053",
+            "bestWords": 4,
+            "avgDist": 6.3,
+            "ratio": 0.63,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-WAW-054",
+            "bestWords": 16,
+            "avgDist": 11.3,
+            "ratio": 1.41,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-WAW-055",
+            "bestWords": 12,
+            "avgDist": 8.3,
+            "ratio": 1.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-WAW-056",
+            "bestWords": 4,
+            "avgDist": 5.3,
+            "ratio": 0.75,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-WAW-058",
+            "bestWords": 6,
+            "avgDist": 7.7,
+            "ratio": 0.78,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-059",
+            "bestWords": 9,
+            "avgDist": 6,
+            "ratio": 1.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "LAT27-PPPK-WAW-061",
+            "bestWords": 8,
+            "avgDist": 6.7,
+            "ratio": 1.2,
+            "bestIsLongest": false
+          },
+          {
+            "id": "LAT27-PPPK-MAN-062",
+            "bestWords": 10,
+            "avgDist": 7.3,
+            "ratio": 1.36,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/pppkNakesManSosWaw2026Bank.ts",
+      "total": 55,
+      "proseCount": 55,
+      "longestKeyCount": 55,
+      "longestKeyPct": 100,
+      "keyDist": {
+        "A": 15,
+        "B": 14,
+        "C": 13,
+        "D": 13,
+        "E": 0
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 55,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "PPPK27-NAKES-MAN-001",
+            "bestWords": 33,
+            "avgDist": 18.7,
+            "ratio": 1.77,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-002",
+            "bestWords": 33,
+            "avgDist": 17,
+            "ratio": 1.94,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-003",
+            "bestWords": 28,
+            "avgDist": 14.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-004",
+            "bestWords": 31,
+            "avgDist": 14.3,
+            "ratio": 2.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-005",
+            "bestWords": 24,
+            "avgDist": 14,
+            "ratio": 1.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-006",
+            "bestWords": 28,
+            "avgDist": 16.3,
+            "ratio": 1.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-007",
+            "bestWords": 28,
+            "avgDist": 14,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-008",
+            "bestWords": 27,
+            "avgDist": 15.3,
+            "ratio": 1.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-009",
+            "bestWords": 30,
+            "avgDist": 13.3,
+            "ratio": 2.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-010",
+            "bestWords": 31,
+            "avgDist": 13,
+            "ratio": 2.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-011",
+            "bestWords": 31,
+            "avgDist": 15,
+            "ratio": 2.07,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-012",
+            "bestWords": 30,
+            "avgDist": 14.3,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-013",
+            "bestWords": 27,
+            "avgDist": 13.7,
+            "ratio": 1.98,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-014",
+            "bestWords": 26,
+            "avgDist": 15,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-015",
+            "bestWords": 34,
+            "avgDist": 14.7,
+            "ratio": 2.32,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-016",
+            "bestWords": 28,
+            "avgDist": 15.3,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-017",
+            "bestWords": 29,
+            "avgDist": 15,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-018",
+            "bestWords": 29,
+            "avgDist": 15,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-019",
+            "bestWords": 25,
+            "avgDist": 14.7,
+            "ratio": 1.7,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-020",
+            "bestWords": 33,
+            "avgDist": 15.3,
+            "ratio": 2.15,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-021",
+            "bestWords": 28,
+            "avgDist": 15.3,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-022",
+            "bestWords": 29,
+            "avgDist": 13.7,
+            "ratio": 2.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-023",
+            "bestWords": 34,
+            "avgDist": 14.3,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-024",
+            "bestWords": 37,
+            "avgDist": 14,
+            "ratio": 2.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-MAN-025",
+            "bestWords": 32,
+            "avgDist": 16.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-001",
+            "bestWords": 33,
+            "avgDist": 13.7,
+            "ratio": 2.41,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-002",
+            "bestWords": 28,
+            "avgDist": 13.7,
+            "ratio": 2.05,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-003",
+            "bestWords": 37,
+            "avgDist": 13.7,
+            "ratio": 2.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-004",
+            "bestWords": 27,
+            "avgDist": 13.3,
+            "ratio": 2.02,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-005",
+            "bestWords": 40,
+            "avgDist": 12,
+            "ratio": 3.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-006",
+            "bestWords": 33,
+            "avgDist": 14.3,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-007",
+            "bestWords": 30,
+            "avgDist": 14,
+            "ratio": 2.14,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-008",
+            "bestWords": 37,
+            "avgDist": 14.3,
+            "ratio": 2.58,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-009",
+            "bestWords": 32,
+            "avgDist": 12,
+            "ratio": 2.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-010",
+            "bestWords": 30,
+            "avgDist": 14,
+            "ratio": 2.14,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-011",
+            "bestWords": 29,
+            "avgDist": 11.7,
+            "ratio": 2.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-012",
+            "bestWords": 35,
+            "avgDist": 14.3,
+            "ratio": 2.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-013",
+            "bestWords": 22,
+            "avgDist": 12.3,
+            "ratio": 1.78,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-014",
+            "bestWords": 41,
+            "avgDist": 15,
+            "ratio": 2.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-015",
+            "bestWords": 34,
+            "avgDist": 14.3,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-016",
+            "bestWords": 29,
+            "avgDist": 15,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-017",
+            "bestWords": 30,
+            "avgDist": 12.7,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-018",
+            "bestWords": 40,
+            "avgDist": 12.7,
+            "ratio": 3.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-019",
+            "bestWords": 36,
+            "avgDist": 13.7,
+            "ratio": 2.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-SOS-020",
+            "bestWords": 36,
+            "avgDist": 13.3,
+            "ratio": 2.7,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-001",
+            "bestWords": 27,
+            "avgDist": 14,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-002",
+            "bestWords": 28,
+            "avgDist": 13.7,
+            "ratio": 2.05,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-003",
+            "bestWords": 30,
+            "avgDist": 14.3,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-004",
+            "bestWords": 32,
+            "avgDist": 15.3,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-005",
+            "bestWords": 29,
+            "avgDist": 16,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-006",
+            "bestWords": 30,
+            "avgDist": 12,
+            "ratio": 2.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-007",
+            "bestWords": 23,
+            "avgDist": 14,
+            "ratio": 1.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-008",
+            "bestWords": 23,
+            "avgDist": 13.3,
+            "ratio": 1.72,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-009",
+            "bestWords": 29,
+            "avgDist": 13.3,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "PPPK27-NAKES-WAW-010",
+            "bestWords": 31,
+            "avgDist": 14.3,
+            "ratio": 2.16,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbCpnsGuru2026Bank.ts",
+      "total": 200,
+      "proseCount": 173,
+      "longestKeyCount": 119,
+      "longestKeyPct": 68.8,
+      "keyDist": {
+        "A": 40,
+        "B": 40,
+        "C": 40,
+        "D": 40,
+        "E": 40
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 138,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "SKB26-GURU-003",
+            "bestWords": 6,
+            "avgDist": 4.8,
+            "ratio": 1.26,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-006",
+            "bestWords": 10,
+            "avgDist": 7.3,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-008",
+            "bestWords": 21,
+            "avgDist": 11.5,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-009",
+            "bestWords": 21,
+            "avgDist": 11,
+            "ratio": 1.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-011",
+            "bestWords": 3,
+            "avgDist": 3.8,
+            "ratio": 0.8,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-013",
+            "bestWords": 7,
+            "avgDist": 5.8,
+            "ratio": 1.22,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-014",
+            "bestWords": 21,
+            "avgDist": 9.5,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-016",
+            "bestWords": 18,
+            "avgDist": 9.8,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-019",
+            "bestWords": 20,
+            "avgDist": 10.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-020",
+            "bestWords": 11,
+            "avgDist": 7.5,
+            "ratio": 1.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-022",
+            "bestWords": 19,
+            "avgDist": 14.3,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-027",
+            "bestWords": 15,
+            "avgDist": 10.3,
+            "ratio": 1.46,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-028",
+            "bestWords": 14,
+            "avgDist": 9.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-029",
+            "bestWords": 9,
+            "avgDist": 6.5,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-030",
+            "bestWords": 9,
+            "avgDist": 7.3,
+            "ratio": 1.24,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-032",
+            "bestWords": 17,
+            "avgDist": 12.8,
+            "ratio": 1.33,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-033",
+            "bestWords": 16,
+            "avgDist": 10.3,
+            "ratio": 1.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-035",
+            "bestWords": 23,
+            "avgDist": 12.8,
+            "ratio": 1.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-036",
+            "bestWords": 17,
+            "avgDist": 8.3,
+            "ratio": 2.06,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-039",
+            "bestWords": 23,
+            "avgDist": 10,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-040",
+            "bestWords": 25,
+            "avgDist": 10.3,
+            "ratio": 2.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-041",
+            "bestWords": 6,
+            "avgDist": 8.3,
+            "ratio": 0.73,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-044",
+            "bestWords": 10,
+            "avgDist": 7.3,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-046",
+            "bestWords": 26,
+            "avgDist": 14.5,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-047",
+            "bestWords": 25,
+            "avgDist": 14.3,
+            "ratio": 1.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-048",
+            "bestWords": 22,
+            "avgDist": 11.8,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-049",
+            "bestWords": 18,
+            "avgDist": 9,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-051",
+            "bestWords": 8,
+            "avgDist": 5.8,
+            "ratio": 1.39,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-052",
+            "bestWords": 22,
+            "avgDist": 13,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-053",
+            "bestWords": 15,
+            "avgDist": 9.8,
+            "ratio": 1.54,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-055",
+            "bestWords": 17,
+            "avgDist": 9.5,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-056",
+            "bestWords": 24,
+            "avgDist": 11.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-057",
+            "bestWords": 8,
+            "avgDist": 5.3,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-058",
+            "bestWords": 14,
+            "avgDist": 10.8,
+            "ratio": 1.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-059",
+            "bestWords": 23,
+            "avgDist": 11,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-061",
+            "bestWords": 8,
+            "avgDist": 4,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-062",
+            "bestWords": 10,
+            "avgDist": 5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-063",
+            "bestWords": 12,
+            "avgDist": 8.5,
+            "ratio": 1.41,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-065",
+            "bestWords": 15,
+            "avgDist": 9.5,
+            "ratio": 1.58,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-067",
+            "bestWords": 7,
+            "avgDist": 3.8,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-069",
+            "bestWords": 30,
+            "avgDist": 10.8,
+            "ratio": 2.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-070",
+            "bestWords": 9,
+            "avgDist": 6,
+            "ratio": 1.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-071",
+            "bestWords": 21,
+            "avgDist": 9.5,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-073",
+            "bestWords": 15,
+            "avgDist": 9.5,
+            "ratio": 1.58,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-074",
+            "bestWords": 21,
+            "avgDist": 12.3,
+            "ratio": 1.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-075",
+            "bestWords": 10,
+            "avgDist": 6.8,
+            "ratio": 1.48,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-076",
+            "bestWords": 25,
+            "avgDist": 13.3,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-077",
+            "bestWords": 30,
+            "avgDist": 13.5,
+            "ratio": 2.22,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-078",
+            "bestWords": 22,
+            "avgDist": 12.8,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-079",
+            "bestWords": 12,
+            "avgDist": 9.8,
+            "ratio": 1.23,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-080",
+            "bestWords": 17,
+            "avgDist": 9.5,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-084",
+            "bestWords": 7,
+            "avgDist": 5.5,
+            "ratio": 1.27,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-085",
+            "bestWords": 29,
+            "avgDist": 13.8,
+            "ratio": 2.11,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-086",
+            "bestWords": 6,
+            "avgDist": 5,
+            "ratio": 1.2,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-087",
+            "bestWords": 3,
+            "avgDist": 4,
+            "ratio": 0.75,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-089",
+            "bestWords": 19,
+            "avgDist": 13.3,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-092",
+            "bestWords": 27,
+            "avgDist": 13.3,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-093",
+            "bestWords": 4,
+            "avgDist": 6.5,
+            "ratio": 0.62,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-094",
+            "bestWords": 16,
+            "avgDist": 11.3,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-095",
+            "bestWords": 22,
+            "avgDist": 12,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-097",
+            "bestWords": 30,
+            "avgDist": 13.8,
+            "ratio": 2.18,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26-GURU-099",
+            "bestWords": 15,
+            "avgDist": 12.5,
+            "ratio": 1.2,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26-GURU-100",
+            "bestWords": 17,
+            "avgDist": 12,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-001",
+            "bestWords": 7,
+            "avgDist": 5,
+            "ratio": 1.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-004",
+            "bestWords": 25,
+            "avgDist": 12.3,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-005",
+            "bestWords": 12,
+            "avgDist": 9.5,
+            "ratio": 1.26,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-007",
+            "bestWords": 26,
+            "avgDist": 11.8,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-008",
+            "bestWords": 21,
+            "avgDist": 8.3,
+            "ratio": 2.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-010",
+            "bestWords": 25,
+            "avgDist": 11.8,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-011",
+            "bestWords": 7,
+            "avgDist": 3.8,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-013",
+            "bestWords": 3,
+            "avgDist": 3.8,
+            "ratio": 0.8,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-014",
+            "bestWords": 15,
+            "avgDist": 7.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-015",
+            "bestWords": 29,
+            "avgDist": 13,
+            "ratio": 2.23,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-016",
+            "bestWords": 6,
+            "avgDist": 4.5,
+            "ratio": 1.33,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-017",
+            "bestWords": 12,
+            "avgDist": 9,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-018",
+            "bestWords": 14,
+            "avgDist": 8.5,
+            "ratio": 1.65,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-019",
+            "bestWords": 6,
+            "avgDist": 5,
+            "ratio": 1.2,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-022",
+            "bestWords": 12,
+            "avgDist": 6.5,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-023",
+            "bestWords": 31,
+            "avgDist": 11.8,
+            "ratio": 2.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-024",
+            "bestWords": 21,
+            "avgDist": 8.8,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-025",
+            "bestWords": 38,
+            "avgDist": 11.3,
+            "ratio": 3.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-026",
+            "bestWords": 6,
+            "avgDist": 3.8,
+            "ratio": 1.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-027",
+            "bestWords": 18,
+            "avgDist": 9.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-028",
+            "bestWords": 6,
+            "avgDist": 4.5,
+            "ratio": 1.33,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-029",
+            "bestWords": 22,
+            "avgDist": 7,
+            "ratio": 3.14,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-030",
+            "bestWords": 3,
+            "avgDist": 7.3,
+            "ratio": 0.41,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-032",
+            "bestWords": 10,
+            "avgDist": 5.8,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-033",
+            "bestWords": 11,
+            "avgDist": 7.5,
+            "ratio": 1.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-034",
+            "bestWords": 16,
+            "avgDist": 8.3,
+            "ratio": 1.94,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-035",
+            "bestWords": 19,
+            "avgDist": 10,
+            "ratio": 1.9,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-040",
+            "bestWords": 29,
+            "avgDist": 12,
+            "ratio": 2.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-041",
+            "bestWords": 25,
+            "avgDist": 11.5,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-043",
+            "bestWords": 22,
+            "avgDist": 14,
+            "ratio": 1.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-045",
+            "bestWords": 23,
+            "avgDist": 12,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-046",
+            "bestWords": 19,
+            "avgDist": 12.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-047",
+            "bestWords": 26,
+            "avgDist": 13.5,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-048",
+            "bestWords": 20,
+            "avgDist": 10.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-049",
+            "bestWords": 13,
+            "avgDist": 3.5,
+            "ratio": 3.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-050",
+            "bestWords": 25,
+            "avgDist": 12.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-052",
+            "bestWords": 4,
+            "avgDist": 6.3,
+            "ratio": 0.64,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-053",
+            "bestWords": 4,
+            "avgDist": 9,
+            "ratio": 0.44,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-054",
+            "bestWords": 8,
+            "avgDist": 3.3,
+            "ratio": 2.46,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-055",
+            "bestWords": 19,
+            "avgDist": 11.8,
+            "ratio": 1.62,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-056",
+            "bestWords": 21,
+            "avgDist": 10.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-057",
+            "bestWords": 15,
+            "avgDist": 8.3,
+            "ratio": 1.82,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-059",
+            "bestWords": 18,
+            "avgDist": 8.5,
+            "ratio": 2.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-060",
+            "bestWords": 20,
+            "avgDist": 9.5,
+            "ratio": 2.11,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-063",
+            "bestWords": 5,
+            "avgDist": 3.5,
+            "ratio": 1.43,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-065",
+            "bestWords": 21,
+            "avgDist": 8.3,
+            "ratio": 2.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-066",
+            "bestWords": 12,
+            "avgDist": 3.3,
+            "ratio": 3.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-068",
+            "bestWords": 28,
+            "avgDist": 9.8,
+            "ratio": 2.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-069",
+            "bestWords": 22,
+            "avgDist": 10,
+            "ratio": 2.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-070",
+            "bestWords": 23,
+            "avgDist": 11.8,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-072",
+            "bestWords": 26,
+            "avgDist": 11,
+            "ratio": 2.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-073",
+            "bestWords": 18,
+            "avgDist": 10,
+            "ratio": 1.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-074",
+            "bestWords": 25,
+            "avgDist": 11,
+            "ratio": 2.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-075",
+            "bestWords": 22,
+            "avgDist": 8.5,
+            "ratio": 2.59,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-076",
+            "bestWords": 26,
+            "avgDist": 12,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-077",
+            "bestWords": 14,
+            "avgDist": 3.5,
+            "ratio": 4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-078",
+            "bestWords": 17,
+            "avgDist": 5.3,
+            "ratio": 3.24,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-079",
+            "bestWords": 25,
+            "avgDist": 10.5,
+            "ratio": 2.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-081",
+            "bestWords": 14,
+            "avgDist": 10,
+            "ratio": 1.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-082",
+            "bestWords": 30,
+            "avgDist": 8,
+            "ratio": 3.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-083",
+            "bestWords": 22,
+            "avgDist": 10.8,
+            "ratio": 2.05,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-084",
+            "bestWords": 24,
+            "avgDist": 9.3,
+            "ratio": 2.59,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-085",
+            "bestWords": 23,
+            "avgDist": 9.8,
+            "ratio": 2.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-086",
+            "bestWords": 27,
+            "avgDist": 10.8,
+            "ratio": 2.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-087",
+            "bestWords": 24,
+            "avgDist": 3.8,
+            "ratio": 6.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-088",
+            "bestWords": 15,
+            "avgDist": 3,
+            "ratio": 5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-089",
+            "bestWords": 23,
+            "avgDist": 11.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-091",
+            "bestWords": 13,
+            "avgDist": 9.5,
+            "ratio": 1.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-093",
+            "bestWords": 28,
+            "avgDist": 11.5,
+            "ratio": 2.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-094",
+            "bestWords": 17,
+            "avgDist": 9.5,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-095",
+            "bestWords": 14,
+            "avgDist": 10.5,
+            "ratio": 1.33,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKB26B-GURU-096",
+            "bestWords": 27,
+            "avgDist": 11.8,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-097",
+            "bestWords": 29,
+            "avgDist": 13.5,
+            "ratio": 2.15,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-098",
+            "bestWords": 28,
+            "avgDist": 14.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKB26B-GURU-100",
+            "bestWords": 22,
+            "avgDist": 12,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbNakesBidan2026Bank.ts",
+      "total": 100,
+      "proseCount": 96,
+      "longestKeyCount": 76,
+      "longestKeyPct": 79.2,
+      "keyDist": {
+        "A": 20,
+        "B": 20,
+        "C": 20,
+        "D": 20,
+        "E": 20
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 85,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "BIDAN26-UMUM-001",
+            "bestWords": 24,
+            "avgDist": 13.3,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-003",
+            "bestWords": 41,
+            "avgDist": 13.5,
+            "ratio": 3.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-004",
+            "bestWords": 18,
+            "avgDist": 8.8,
+            "ratio": 2.06,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-005",
+            "bestWords": 4,
+            "avgDist": 6.3,
+            "ratio": 0.64,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-UMUM-007",
+            "bestWords": 28,
+            "avgDist": 10.8,
+            "ratio": 2.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-008",
+            "bestWords": 23,
+            "avgDist": 11.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-009",
+            "bestWords": 22,
+            "avgDist": 14.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-010",
+            "bestWords": 44,
+            "avgDist": 14.8,
+            "ratio": 2.98,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-011",
+            "bestWords": 35,
+            "avgDist": 11.3,
+            "ratio": 3.11,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-012",
+            "bestWords": 36,
+            "avgDist": 13.3,
+            "ratio": 2.72,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-013",
+            "bestWords": 20,
+            "avgDist": 10.8,
+            "ratio": 1.86,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-014",
+            "bestWords": 25,
+            "avgDist": 10.8,
+            "ratio": 2.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-015",
+            "bestWords": 26,
+            "avgDist": 11.5,
+            "ratio": 2.26,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-016",
+            "bestWords": 13,
+            "avgDist": 4,
+            "ratio": 3.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-017",
+            "bestWords": 7,
+            "avgDist": 5.8,
+            "ratio": 1.22,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-UMUM-018",
+            "bestWords": 3,
+            "avgDist": 6.3,
+            "ratio": 0.48,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-UMUM-019",
+            "bestWords": 3,
+            "avgDist": 8,
+            "ratio": 0.38,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-UMUM-020",
+            "bestWords": 22,
+            "avgDist": 11,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-022",
+            "bestWords": 12,
+            "avgDist": 8,
+            "ratio": 1.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-023",
+            "bestWords": 12,
+            "avgDist": 5,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-UMUM-024",
+            "bestWords": 20,
+            "avgDist": 10.8,
+            "ratio": 1.86,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-001",
+            "bestWords": 40,
+            "avgDist": 14.3,
+            "ratio": 2.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-002",
+            "bestWords": 7,
+            "avgDist": 4,
+            "ratio": 1.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-007",
+            "bestWords": 20,
+            "avgDist": 11.5,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-009",
+            "bestWords": 21,
+            "avgDist": 9,
+            "ratio": 2.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-010",
+            "bestWords": 27,
+            "avgDist": 10.8,
+            "ratio": 2.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-011",
+            "bestWords": 19,
+            "avgDist": 9.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-012",
+            "bestWords": 4,
+            "avgDist": 8.8,
+            "ratio": 0.46,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-KHS-013",
+            "bestWords": 18,
+            "avgDist": 12.3,
+            "ratio": 1.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-014",
+            "bestWords": 19,
+            "avgDist": 12.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-015",
+            "bestWords": 11,
+            "avgDist": 8.5,
+            "ratio": 1.29,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-KHS-016",
+            "bestWords": 26,
+            "avgDist": 15,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-017",
+            "bestWords": 19,
+            "avgDist": 7,
+            "ratio": 2.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-018",
+            "bestWords": 27,
+            "avgDist": 11.3,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-019",
+            "bestWords": 14,
+            "avgDist": 8.5,
+            "ratio": 1.65,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-020",
+            "bestWords": 35,
+            "avgDist": 10.3,
+            "ratio": 3.41,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-021",
+            "bestWords": 27,
+            "avgDist": 10.5,
+            "ratio": 2.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-022",
+            "bestWords": 21,
+            "avgDist": 15,
+            "ratio": 1.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-023",
+            "bestWords": 19,
+            "avgDist": 11.5,
+            "ratio": 1.65,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-024",
+            "bestWords": 11,
+            "avgDist": 7.8,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-025",
+            "bestWords": 17,
+            "avgDist": 9.8,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-026",
+            "bestWords": 17,
+            "avgDist": 5.5,
+            "ratio": 3.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-029",
+            "bestWords": 31,
+            "avgDist": 11.3,
+            "ratio": 2.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-030",
+            "bestWords": 17,
+            "avgDist": 3.5,
+            "ratio": 4.86,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-031",
+            "bestWords": 33,
+            "avgDist": 9,
+            "ratio": 3.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-032",
+            "bestWords": 27,
+            "avgDist": 13.8,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-034",
+            "bestWords": 28,
+            "avgDist": 11,
+            "ratio": 2.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-035",
+            "bestWords": 16,
+            "avgDist": 9.5,
+            "ratio": 1.68,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-KHS-036",
+            "bestWords": 10,
+            "avgDist": 6,
+            "ratio": 1.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-037",
+            "bestWords": 24,
+            "avgDist": 9.3,
+            "ratio": 2.59,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-038",
+            "bestWords": 23,
+            "avgDist": 11.8,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-039",
+            "bestWords": 39,
+            "avgDist": 14,
+            "ratio": 2.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-041",
+            "bestWords": 16,
+            "avgDist": 11.5,
+            "ratio": 1.39,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-KHS-042",
+            "bestWords": 8,
+            "avgDist": 5.3,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-043",
+            "bestWords": 1,
+            "avgDist": 9.8,
+            "ratio": 0.1,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-KHS-044",
+            "bestWords": 30,
+            "avgDist": 14.5,
+            "ratio": 2.07,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-046",
+            "bestWords": 13,
+            "avgDist": 6.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-047",
+            "bestWords": 25,
+            "avgDist": 12.3,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-048",
+            "bestWords": 23,
+            "avgDist": 13.3,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-049",
+            "bestWords": 28,
+            "avgDist": 10.5,
+            "ratio": 2.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-050",
+            "bestWords": 25,
+            "avgDist": 12,
+            "ratio": 2.08,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-051",
+            "bestWords": 20,
+            "avgDist": 12.3,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-053",
+            "bestWords": 17,
+            "avgDist": 8,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-054",
+            "bestWords": 23,
+            "avgDist": 13.8,
+            "ratio": 1.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-055",
+            "bestWords": 35,
+            "avgDist": 12.3,
+            "ratio": 2.86,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-056",
+            "bestWords": 36,
+            "avgDist": 12.5,
+            "ratio": 2.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-057",
+            "bestWords": 23,
+            "avgDist": 9.3,
+            "ratio": 2.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-058",
+            "bestWords": 30,
+            "avgDist": 11.5,
+            "ratio": 2.61,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-059",
+            "bestWords": 22,
+            "avgDist": 10.3,
+            "ratio": 2.15,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-060",
+            "bestWords": 18,
+            "avgDist": 9.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-061",
+            "bestWords": 5,
+            "avgDist": 11.3,
+            "ratio": 0.44,
+            "bestIsLongest": false
+          },
+          {
+            "id": "BIDAN26-KHS-062",
+            "bestWords": 16,
+            "avgDist": 9.5,
+            "ratio": 1.68,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-063",
+            "bestWords": 50,
+            "avgDist": 12.5,
+            "ratio": 4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-064",
+            "bestWords": 40,
+            "avgDist": 12.5,
+            "ratio": 3.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-065",
+            "bestWords": 27,
+            "avgDist": 17,
+            "ratio": 1.59,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-066",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-067",
+            "bestWords": 26,
+            "avgDist": 11,
+            "ratio": 2.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-068",
+            "bestWords": 27,
+            "avgDist": 13.3,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-069",
+            "bestWords": 20,
+            "avgDist": 15.5,
+            "ratio": 1.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-070",
+            "bestWords": 31,
+            "avgDist": 12.3,
+            "ratio": 2.53,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-072",
+            "bestWords": 20,
+            "avgDist": 9,
+            "ratio": 2.22,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-073",
+            "bestWords": 30,
+            "avgDist": 10.5,
+            "ratio": 2.86,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-074",
+            "bestWords": 29,
+            "avgDist": 10.5,
+            "ratio": 2.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-075",
+            "bestWords": 31,
+            "avgDist": 10,
+            "ratio": 3.1,
+            "bestIsLongest": true
+          },
+          {
+            "id": "BIDAN26-KHS-076",
+            "bestWords": 17,
+            "avgDist": 7.8,
+            "ratio": 2.19,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbNakesPerawat2026Bank.ts",
+      "total": 100,
+      "proseCount": 90,
+      "longestKeyCount": 58,
+      "longestKeyPct": 64.4,
+      "keyDist": {
+        "A": 20,
+        "B": 20,
+        "C": 20,
+        "D": 20,
+        "E": 20
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 68,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "NAKES26-UMUM-001",
+            "bestWords": 3,
+            "avgDist": 4.3,
+            "ratio": 0.71,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-UMUM-002",
+            "bestWords": 25,
+            "avgDist": 16.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-003",
+            "bestWords": 16,
+            "avgDist": 11.8,
+            "ratio": 1.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-004",
+            "bestWords": 18,
+            "avgDist": 10,
+            "ratio": 1.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-005",
+            "bestWords": 16,
+            "avgDist": 8.5,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-007",
+            "bestWords": 14,
+            "avgDist": 10.5,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-011",
+            "bestWords": 19,
+            "avgDist": 6.5,
+            "ratio": 2.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-012",
+            "bestWords": 13,
+            "avgDist": 11,
+            "ratio": 1.18,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-UMUM-015",
+            "bestWords": 10,
+            "avgDist": 5.5,
+            "ratio": 1.82,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-016",
+            "bestWords": 9,
+            "avgDist": 6,
+            "ratio": 1.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-017",
+            "bestWords": 14,
+            "avgDist": 11,
+            "ratio": 1.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-018",
+            "bestWords": 14,
+            "avgDist": 7.8,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-020",
+            "bestWords": 16,
+            "avgDist": 9,
+            "ratio": 1.78,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-021",
+            "bestWords": 25,
+            "avgDist": 14,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-022",
+            "bestWords": 20,
+            "avgDist": 14.5,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-023",
+            "bestWords": 22,
+            "avgDist": 12.5,
+            "ratio": 1.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-UMUM-026",
+            "bestWords": 7,
+            "avgDist": 9.8,
+            "ratio": 0.72,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-UMUM-028",
+            "bestWords": 3,
+            "avgDist": 7,
+            "ratio": 0.43,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-UMUM-029",
+            "bestWords": 6,
+            "avgDist": 3.8,
+            "ratio": 1.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-001",
+            "bestWords": 33,
+            "avgDist": 14,
+            "ratio": 2.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-002",
+            "bestWords": 13,
+            "avgDist": 9,
+            "ratio": 1.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-003",
+            "bestWords": 9,
+            "avgDist": 3.8,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-004",
+            "bestWords": 6,
+            "avgDist": 4.3,
+            "ratio": 1.41,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-005",
+            "bestWords": 5,
+            "avgDist": 3.8,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-007",
+            "bestWords": 14,
+            "avgDist": 6.3,
+            "ratio": 2.24,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-008",
+            "bestWords": 6,
+            "avgDist": 3.8,
+            "ratio": 1.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-014",
+            "bestWords": 27,
+            "avgDist": 13.8,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-015",
+            "bestWords": 12,
+            "avgDist": 6.3,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-016",
+            "bestWords": 13,
+            "avgDist": 10,
+            "ratio": 1.3,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-017",
+            "bestWords": 15,
+            "avgDist": 9,
+            "ratio": 1.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-018",
+            "bestWords": 12,
+            "avgDist": 6,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-019",
+            "bestWords": 21,
+            "avgDist": 12.3,
+            "ratio": 1.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-020",
+            "bestWords": 25,
+            "avgDist": 9.8,
+            "ratio": 2.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-026",
+            "bestWords": 11,
+            "avgDist": 6.5,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-029",
+            "bestWords": 8,
+            "avgDist": 6.5,
+            "ratio": 1.23,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-030",
+            "bestWords": 33,
+            "avgDist": 12,
+            "ratio": 2.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-032",
+            "bestWords": 31,
+            "avgDist": 12.8,
+            "ratio": 2.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-033",
+            "bestWords": 9,
+            "avgDist": 5.8,
+            "ratio": 1.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-035",
+            "bestWords": 12,
+            "avgDist": 9,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-036",
+            "bestWords": 18,
+            "avgDist": 6,
+            "ratio": 3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-037",
+            "bestWords": 19,
+            "avgDist": 11.8,
+            "ratio": 1.62,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-039",
+            "bestWords": 10,
+            "avgDist": 6.5,
+            "ratio": 1.54,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-040",
+            "bestWords": 27,
+            "avgDist": 10.5,
+            "ratio": 2.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-041",
+            "bestWords": 23,
+            "avgDist": 10.3,
+            "ratio": 2.24,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-042",
+            "bestWords": 34,
+            "avgDist": 11.3,
+            "ratio": 3.02,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-043",
+            "bestWords": 8,
+            "avgDist": 6.3,
+            "ratio": 1.28,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-044",
+            "bestWords": 22,
+            "avgDist": 13,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-046",
+            "bestWords": 25,
+            "avgDist": 14.3,
+            "ratio": 1.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-047",
+            "bestWords": 2,
+            "avgDist": 8.5,
+            "ratio": 0.24,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-048",
+            "bestWords": 21,
+            "avgDist": 7.5,
+            "ratio": 2.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-049",
+            "bestWords": 24,
+            "avgDist": 12.5,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-050",
+            "bestWords": 18,
+            "avgDist": 9.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-051",
+            "bestWords": 3,
+            "avgDist": 6.3,
+            "ratio": 0.48,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-052",
+            "bestWords": 35,
+            "avgDist": 11.5,
+            "ratio": 3.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-055",
+            "bestWords": 7,
+            "avgDist": 3.3,
+            "ratio": 2.15,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-056",
+            "bestWords": 23,
+            "avgDist": 10,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-057",
+            "bestWords": 14,
+            "avgDist": 9.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-058",
+            "bestWords": 40,
+            "avgDist": 12,
+            "ratio": 3.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-059",
+            "bestWords": 24,
+            "avgDist": 11.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-060",
+            "bestWords": 23,
+            "avgDist": 10.8,
+            "ratio": 2.14,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-061",
+            "bestWords": 28,
+            "avgDist": 11,
+            "ratio": 2.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-062",
+            "bestWords": 28,
+            "avgDist": 11.3,
+            "ratio": 2.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-063",
+            "bestWords": 28,
+            "avgDist": 11.3,
+            "ratio": 2.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-064",
+            "bestWords": 23,
+            "avgDist": 11.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-065",
+            "bestWords": 33,
+            "avgDist": 10.5,
+            "ratio": 3.14,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-068",
+            "bestWords": 26,
+            "avgDist": 11.3,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "NAKES26-PRW-069",
+            "bestWords": 5,
+            "avgDist": 6.5,
+            "ratio": 0.77,
+            "bestIsLongest": false
+          },
+          {
+            "id": "NAKES26-PRW-070",
+            "bestWords": 40,
+            "avgDist": 13.8,
+            "ratio": 2.91,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbNakesRadiografer2026Bank.ts",
+      "total": 100,
+      "proseCount": 97,
+      "longestKeyCount": 85,
+      "longestKeyPct": 87.6,
+      "keyDist": {
+        "A": 20,
+        "B": 20,
+        "C": 20,
+        "D": 20,
+        "E": 20
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 91,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "RAD26-UMUM-002",
+            "bestWords": 4,
+            "avgDist": 5.8,
+            "ratio": 0.7,
+            "bestIsLongest": false
+          },
+          {
+            "id": "RAD26-UMUM-003",
+            "bestWords": 26,
+            "avgDist": 11.8,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-004",
+            "bestWords": 24,
+            "avgDist": 10.5,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-005",
+            "bestWords": 33,
+            "avgDist": 10.5,
+            "ratio": 3.14,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-006",
+            "bestWords": 29,
+            "avgDist": 12.3,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-007",
+            "bestWords": 23,
+            "avgDist": 10.3,
+            "ratio": 2.24,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-008",
+            "bestWords": 31,
+            "avgDist": 13,
+            "ratio": 2.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-009",
+            "bestWords": 30,
+            "avgDist": 11.5,
+            "ratio": 2.61,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-010",
+            "bestWords": 24,
+            "avgDist": 13,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-011",
+            "bestWords": 24,
+            "avgDist": 12,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-013",
+            "bestWords": 14,
+            "avgDist": 8.5,
+            "ratio": 1.65,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-014",
+            "bestWords": 26,
+            "avgDist": 11.5,
+            "ratio": 2.26,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-016",
+            "bestWords": 29,
+            "avgDist": 9.8,
+            "ratio": 2.97,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-017",
+            "bestWords": 30,
+            "avgDist": 13,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-UMUM-018",
+            "bestWords": 3,
+            "avgDist": 4.8,
+            "ratio": 0.63,
+            "bestIsLongest": false
+          },
+          {
+            "id": "RAD26-KHS-001",
+            "bestWords": 32,
+            "avgDist": 5.3,
+            "ratio": 6.1,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-002",
+            "bestWords": 20,
+            "avgDist": 10,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-003",
+            "bestWords": 23,
+            "avgDist": 12.3,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-004",
+            "bestWords": 19,
+            "avgDist": 10.3,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-005",
+            "bestWords": 34,
+            "avgDist": 11.3,
+            "ratio": 3.02,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-007",
+            "bestWords": 26,
+            "avgDist": 13.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-008",
+            "bestWords": 24,
+            "avgDist": 11,
+            "ratio": 2.18,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-009",
+            "bestWords": 32,
+            "avgDist": 10.3,
+            "ratio": 3.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-010",
+            "bestWords": 4,
+            "avgDist": 8.8,
+            "ratio": 0.46,
+            "bestIsLongest": false
+          },
+          {
+            "id": "RAD26-KHS-011",
+            "bestWords": 21,
+            "avgDist": 11,
+            "ratio": 1.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-012",
+            "bestWords": 30,
+            "avgDist": 9.5,
+            "ratio": 3.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-013",
+            "bestWords": 27,
+            "avgDist": 12.3,
+            "ratio": 2.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-014",
+            "bestWords": 20,
+            "avgDist": 12.3,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-015",
+            "bestWords": 25,
+            "avgDist": 8.5,
+            "ratio": 2.94,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-016",
+            "bestWords": 44,
+            "avgDist": 12.5,
+            "ratio": 3.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-017",
+            "bestWords": 27,
+            "avgDist": 12,
+            "ratio": 2.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-018",
+            "bestWords": 17,
+            "avgDist": 5.5,
+            "ratio": 3.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-019",
+            "bestWords": 4,
+            "avgDist": 11.5,
+            "ratio": 0.35,
+            "bestIsLongest": false
+          },
+          {
+            "id": "RAD26-KHS-020",
+            "bestWords": 44,
+            "avgDist": 11.3,
+            "ratio": 3.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-021",
+            "bestWords": 27,
+            "avgDist": 11.5,
+            "ratio": 2.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-026",
+            "bestWords": 23,
+            "avgDist": 6.3,
+            "ratio": 3.68,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-027",
+            "bestWords": 10,
+            "avgDist": 8,
+            "ratio": 1.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-028",
+            "bestWords": 14,
+            "avgDist": 9,
+            "ratio": 1.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-029",
+            "bestWords": 22,
+            "avgDist": 8,
+            "ratio": 2.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-030",
+            "bestWords": 42,
+            "avgDist": 12,
+            "ratio": 3.5,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-031",
+            "bestWords": 29,
+            "avgDist": 6,
+            "ratio": 4.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-032",
+            "bestWords": 18,
+            "avgDist": 11.3,
+            "ratio": 1.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-033",
+            "bestWords": 37,
+            "avgDist": 15,
+            "ratio": 2.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-034",
+            "bestWords": 24,
+            "avgDist": 10,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-035",
+            "bestWords": 33,
+            "avgDist": 6.5,
+            "ratio": 5.08,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-036",
+            "bestWords": 26,
+            "avgDist": 7.3,
+            "ratio": 3.59,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-037",
+            "bestWords": 28,
+            "avgDist": 9.3,
+            "ratio": 3.03,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-038",
+            "bestWords": 19,
+            "avgDist": 7,
+            "ratio": 2.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-039",
+            "bestWords": 15,
+            "avgDist": 7.3,
+            "ratio": 2.07,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-040",
+            "bestWords": 21,
+            "avgDist": 8.5,
+            "ratio": 2.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-041",
+            "bestWords": 21,
+            "avgDist": 8.5,
+            "ratio": 2.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-042",
+            "bestWords": 20,
+            "avgDist": 5,
+            "ratio": 4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-043",
+            "bestWords": 30,
+            "avgDist": 11.5,
+            "ratio": 2.61,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-044",
+            "bestWords": 15,
+            "avgDist": 5,
+            "ratio": 3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-045",
+            "bestWords": 25,
+            "avgDist": 4.8,
+            "ratio": 5.26,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-046",
+            "bestWords": 13,
+            "avgDist": 8.5,
+            "ratio": 1.53,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-047",
+            "bestWords": 23,
+            "avgDist": 8.3,
+            "ratio": 2.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-048",
+            "bestWords": 15,
+            "avgDist": 9.5,
+            "ratio": 1.58,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-049",
+            "bestWords": 33,
+            "avgDist": 7.5,
+            "ratio": 4.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-050",
+            "bestWords": 13,
+            "avgDist": 2.8,
+            "ratio": 4.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-051",
+            "bestWords": 17,
+            "avgDist": 5.8,
+            "ratio": 2.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-052",
+            "bestWords": 17,
+            "avgDist": 7.3,
+            "ratio": 2.34,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-053",
+            "bestWords": 10,
+            "avgDist": 6.5,
+            "ratio": 1.54,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-054",
+            "bestWords": 8,
+            "avgDist": 6.8,
+            "ratio": 1.19,
+            "bestIsLongest": false
+          },
+          {
+            "id": "RAD26-KHS-055",
+            "bestWords": 20,
+            "avgDist": 10.3,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-056",
+            "bestWords": 31,
+            "avgDist": 8.3,
+            "ratio": 3.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-057",
+            "bestWords": 37,
+            "avgDist": 9.8,
+            "ratio": 3.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-058",
+            "bestWords": 33,
+            "avgDist": 8.5,
+            "ratio": 3.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-059",
+            "bestWords": 23,
+            "avgDist": 8.5,
+            "ratio": 2.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-060",
+            "bestWords": 27,
+            "avgDist": 6.5,
+            "ratio": 4.15,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-061",
+            "bestWords": 26,
+            "avgDist": 7.8,
+            "ratio": 3.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-062",
+            "bestWords": 33,
+            "avgDist": 10,
+            "ratio": 3.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-063",
+            "bestWords": 26,
+            "avgDist": 7,
+            "ratio": 3.71,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-064",
+            "bestWords": 33,
+            "avgDist": 12,
+            "ratio": 2.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-065",
+            "bestWords": 46,
+            "avgDist": 11.5,
+            "ratio": 4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-066",
+            "bestWords": 5,
+            "avgDist": 3.5,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-067",
+            "bestWords": 20,
+            "avgDist": 11.5,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-068",
+            "bestWords": 19,
+            "avgDist": 5,
+            "ratio": 3.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-069",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-070",
+            "bestWords": 27,
+            "avgDist": 8,
+            "ratio": 3.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-071",
+            "bestWords": 11,
+            "avgDist": 8.5,
+            "ratio": 1.29,
+            "bestIsLongest": false
+          },
+          {
+            "id": "RAD26-KHS-073",
+            "bestWords": 20,
+            "avgDist": 9,
+            "ratio": 2.22,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-074",
+            "bestWords": 18,
+            "avgDist": 11.3,
+            "ratio": 1.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-075",
+            "bestWords": 21,
+            "avgDist": 11.5,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-076",
+            "bestWords": 23,
+            "avgDist": 10,
+            "ratio": 2.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-077",
+            "bestWords": 26,
+            "avgDist": 5.8,
+            "ratio": 4.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-078",
+            "bestWords": 26,
+            "avgDist": 9,
+            "ratio": 2.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-079",
+            "bestWords": 22,
+            "avgDist": 5.8,
+            "ratio": 3.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-080",
+            "bestWords": 13,
+            "avgDist": 10,
+            "ratio": 1.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-081",
+            "bestWords": 27,
+            "avgDist": 6.3,
+            "ratio": 4.32,
+            "bestIsLongest": true
+          },
+          {
+            "id": "RAD26-KHS-082",
+            "bestWords": 23,
+            "avgDist": 9,
+            "ratio": 2.56,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skdCpnsKepmen674Bank.ts",
+      "total": 220,
+      "proseCount": 189,
+      "longestKeyCount": 145,
+      "longestKeyPct": 76.7,
+      "keyDist": {
+        "A": 44,
+        "B": 44,
+        "C": 44,
+        "D": 44,
+        "E": 44
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 153,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "SKD26-TWK-001",
+            "bestWords": 22,
+            "avgDist": 13,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-002",
+            "bestWords": 15,
+            "avgDist": 11.3,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-003",
+            "bestWords": 19,
+            "avgDist": 10.5,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-004",
+            "bestWords": 14,
+            "avgDist": 8,
+            "ratio": 1.75,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-005",
+            "bestWords": 16,
+            "avgDist": 9.8,
+            "ratio": 1.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-006",
+            "bestWords": 17,
+            "avgDist": 11,
+            "ratio": 1.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-008",
+            "bestWords": 11,
+            "avgDist": 7.3,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-009",
+            "bestWords": 19,
+            "avgDist": 14.5,
+            "ratio": 1.31,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26-TWK-010",
+            "bestWords": 18,
+            "avgDist": 12.5,
+            "ratio": 1.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-011",
+            "bestWords": 14,
+            "avgDist": 10.8,
+            "ratio": 1.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-012",
+            "bestWords": 23,
+            "avgDist": 12.8,
+            "ratio": 1.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-013",
+            "bestWords": 16,
+            "avgDist": 11.3,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-014",
+            "bestWords": 16,
+            "avgDist": 9.8,
+            "ratio": 1.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-015",
+            "bestWords": 6,
+            "avgDist": 8.3,
+            "ratio": 0.73,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26-TWK-016",
+            "bestWords": 16,
+            "avgDist": 8.3,
+            "ratio": 1.94,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-018",
+            "bestWords": 16,
+            "avgDist": 10.3,
+            "ratio": 1.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-019",
+            "bestWords": 16,
+            "avgDist": 8.5,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-020",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-021",
+            "bestWords": 17,
+            "avgDist": 9,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-022",
+            "bestWords": 32,
+            "avgDist": 13.5,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-023",
+            "bestWords": 21,
+            "avgDist": 11.5,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-024",
+            "bestWords": 29,
+            "avgDist": 14.3,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-027",
+            "bestWords": 13,
+            "avgDist": 11,
+            "ratio": 1.18,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26-TWK-028",
+            "bestWords": 15,
+            "avgDist": 8.3,
+            "ratio": 1.82,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TWK-030",
+            "bestWords": 15,
+            "avgDist": 12,
+            "ratio": 1.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TIU-002",
+            "bestWords": 6,
+            "avgDist": 8.8,
+            "ratio": 0.69,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26-TIU-003",
+            "bestWords": 11,
+            "avgDist": 8.5,
+            "ratio": 1.29,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26-TIU-005",
+            "bestWords": 15,
+            "avgDist": 12.5,
+            "ratio": 1.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TIU-006",
+            "bestWords": 18,
+            "avgDist": 12.5,
+            "ratio": 1.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TIU-007",
+            "bestWords": 20,
+            "avgDist": 10.8,
+            "ratio": 1.86,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TIU-008",
+            "bestWords": 19,
+            "avgDist": 12.3,
+            "ratio": 1.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TIU-009",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TIU-026",
+            "bestWords": 3,
+            "avgDist": 4,
+            "ratio": 0.75,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26-TKP-001",
+            "bestWords": 20,
+            "avgDist": 14,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-002",
+            "bestWords": 20,
+            "avgDist": 11.5,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-003",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-004",
+            "bestWords": 22,
+            "avgDist": 11.8,
+            "ratio": 1.87,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-005",
+            "bestWords": 23,
+            "avgDist": 13.3,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-006",
+            "bestWords": 26,
+            "avgDist": 10.8,
+            "ratio": 2.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-007",
+            "bestWords": 24,
+            "avgDist": 12.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-008",
+            "bestWords": 27,
+            "avgDist": 12.8,
+            "ratio": 2.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-009",
+            "bestWords": 24,
+            "avgDist": 13.3,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-010",
+            "bestWords": 22,
+            "avgDist": 13,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-011",
+            "bestWords": 22,
+            "avgDist": 11.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-012",
+            "bestWords": 22,
+            "avgDist": 12,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-013",
+            "bestWords": 27,
+            "avgDist": 11.3,
+            "ratio": 2.4,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-014",
+            "bestWords": 23,
+            "avgDist": 11,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-015",
+            "bestWords": 19,
+            "avgDist": 12.5,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-016",
+            "bestWords": 24,
+            "avgDist": 11.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-017",
+            "bestWords": 20,
+            "avgDist": 13.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-018",
+            "bestWords": 20,
+            "avgDist": 11.8,
+            "ratio": 1.7,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-019",
+            "bestWords": 23,
+            "avgDist": 12,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-020",
+            "bestWords": 18,
+            "avgDist": 12.5,
+            "ratio": 1.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-021",
+            "bestWords": 24,
+            "avgDist": 13,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-022",
+            "bestWords": 25,
+            "avgDist": 11,
+            "ratio": 2.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-023",
+            "bestWords": 22,
+            "avgDist": 12.8,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-024",
+            "bestWords": 27,
+            "avgDist": 15,
+            "ratio": 1.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-025",
+            "bestWords": 23,
+            "avgDist": 12,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-026",
+            "bestWords": 23,
+            "avgDist": 13,
+            "ratio": 1.77,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-027",
+            "bestWords": 26,
+            "avgDist": 11,
+            "ratio": 2.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-028",
+            "bestWords": 19,
+            "avgDist": 13.3,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-029",
+            "bestWords": 21,
+            "avgDist": 12.5,
+            "ratio": 1.68,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-030",
+            "bestWords": 28,
+            "avgDist": 13.5,
+            "ratio": 2.07,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-031",
+            "bestWords": 28,
+            "avgDist": 12.3,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-032",
+            "bestWords": 23,
+            "avgDist": 12.5,
+            "ratio": 1.84,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-033",
+            "bestWords": 27,
+            "avgDist": 12.8,
+            "ratio": 2.12,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-034",
+            "bestWords": 22,
+            "avgDist": 12,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-035",
+            "bestWords": 24,
+            "avgDist": 12,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-036",
+            "bestWords": 20,
+            "avgDist": 12,
+            "ratio": 1.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-037",
+            "bestWords": 23,
+            "avgDist": 11,
+            "ratio": 2.09,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-038",
+            "bestWords": 19,
+            "avgDist": 12.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-039",
+            "bestWords": 28,
+            "avgDist": 12.3,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-040",
+            "bestWords": 32,
+            "avgDist": 11.8,
+            "ratio": 2.72,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-041",
+            "bestWords": 28,
+            "avgDist": 11,
+            "ratio": 2.55,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-042",
+            "bestWords": 25,
+            "avgDist": 9.5,
+            "ratio": 2.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-043",
+            "bestWords": 23,
+            "avgDist": 11.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-044",
+            "bestWords": 24,
+            "avgDist": 11.3,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26-TKP-045",
+            "bestWords": 27,
+            "avgDist": 10.8,
+            "ratio": 2.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-001",
+            "bestWords": 19,
+            "avgDist": 13.5,
+            "ratio": 1.41,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-003",
+            "bestWords": 16,
+            "avgDist": 12.3,
+            "ratio": 1.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-004",
+            "bestWords": 17,
+            "avgDist": 10,
+            "ratio": 1.7,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-005",
+            "bestWords": 24,
+            "avgDist": 11.8,
+            "ratio": 2.04,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-006",
+            "bestWords": 25,
+            "avgDist": 13,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-007",
+            "bestWords": 18,
+            "avgDist": 10.3,
+            "ratio": 1.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-008",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-009",
+            "bestWords": 20,
+            "avgDist": 11,
+            "ratio": 1.82,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-010",
+            "bestWords": 25,
+            "avgDist": 13.5,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-011",
+            "bestWords": 22,
+            "avgDist": 10.5,
+            "ratio": 2.1,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-012",
+            "bestWords": 20,
+            "avgDist": 11.3,
+            "ratio": 1.78,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-013",
+            "bestWords": 20,
+            "avgDist": 10,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-014",
+            "bestWords": 17,
+            "avgDist": 10.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-015",
+            "bestWords": 15,
+            "avgDist": 9.8,
+            "ratio": 1.54,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-016",
+            "bestWords": 20,
+            "avgDist": 8.8,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-017",
+            "bestWords": 17,
+            "avgDist": 10.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-018",
+            "bestWords": 20,
+            "avgDist": 12.3,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-019",
+            "bestWords": 18,
+            "avgDist": 11,
+            "ratio": 1.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-021",
+            "bestWords": 16,
+            "avgDist": 10.3,
+            "ratio": 1.56,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-022",
+            "bestWords": 14,
+            "avgDist": 10.3,
+            "ratio": 1.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-023",
+            "bestWords": 20,
+            "avgDist": 9.3,
+            "ratio": 2.16,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-024",
+            "bestWords": 24,
+            "avgDist": 12.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-028",
+            "bestWords": 19,
+            "avgDist": 12.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TWK-030",
+            "bestWords": 16,
+            "avgDist": 11.3,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TIU-001",
+            "bestWords": 5,
+            "avgDist": 8.3,
+            "ratio": 0.61,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26B-TIU-002",
+            "bestWords": 7,
+            "avgDist": 9.3,
+            "ratio": 0.76,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26B-TIU-006",
+            "bestWords": 21,
+            "avgDist": 11.5,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TIU-007",
+            "bestWords": 22,
+            "avgDist": 12,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TIU-008",
+            "bestWords": 17,
+            "avgDist": 13,
+            "ratio": 1.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TIU-009",
+            "bestWords": 21,
+            "avgDist": 10.8,
+            "ratio": 1.95,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TIU-026",
+            "bestWords": 3,
+            "avgDist": 4,
+            "ratio": 0.75,
+            "bestIsLongest": false
+          },
+          {
+            "id": "SKD26B-TKP-001",
+            "bestWords": 25,
+            "avgDist": 14,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-002",
+            "bestWords": 22,
+            "avgDist": 13.5,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-003",
+            "bestWords": 21,
+            "avgDist": 13.3,
+            "ratio": 1.58,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-004",
+            "bestWords": 23,
+            "avgDist": 12.5,
+            "ratio": 1.84,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-005",
+            "bestWords": 29,
+            "avgDist": 11.8,
+            "ratio": 2.47,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-006",
+            "bestWords": 26,
+            "avgDist": 11.3,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-007",
+            "bestWords": 28,
+            "avgDist": 12.8,
+            "ratio": 2.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-008",
+            "bestWords": 24,
+            "avgDist": 12.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-009",
+            "bestWords": 21,
+            "avgDist": 13,
+            "ratio": 1.62,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-010",
+            "bestWords": 22,
+            "avgDist": 11.5,
+            "ratio": 1.91,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-011",
+            "bestWords": 24,
+            "avgDist": 14.8,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-012",
+            "bestWords": 25,
+            "avgDist": 11,
+            "ratio": 2.27,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-013",
+            "bestWords": 23,
+            "avgDist": 12.3,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-014",
+            "bestWords": 24,
+            "avgDist": 13.3,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-015",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-017",
+            "bestWords": 16,
+            "avgDist": 10.5,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-018",
+            "bestWords": 22,
+            "avgDist": 12,
+            "ratio": 1.83,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-019",
+            "bestWords": 20,
+            "avgDist": 12,
+            "ratio": 1.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-020",
+            "bestWords": 23,
+            "avgDist": 12.3,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-021",
+            "bestWords": 25,
+            "avgDist": 11.3,
+            "ratio": 2.22,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-022",
+            "bestWords": 17,
+            "avgDist": 13.3,
+            "ratio": 1.28,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-023",
+            "bestWords": 24,
+            "avgDist": 14.3,
+            "ratio": 1.68,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-024",
+            "bestWords": 26,
+            "avgDist": 13.8,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-025",
+            "bestWords": 26,
+            "avgDist": 11.8,
+            "ratio": 2.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-026",
+            "bestWords": 24,
+            "avgDist": 12.8,
+            "ratio": 1.88,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-027",
+            "bestWords": 32,
+            "avgDist": 13.5,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-028",
+            "bestWords": 28,
+            "avgDist": 14,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-029",
+            "bestWords": 23,
+            "avgDist": 12.5,
+            "ratio": 1.84,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-030",
+            "bestWords": 25,
+            "avgDist": 13.3,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-031",
+            "bestWords": 22,
+            "avgDist": 12.8,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-032",
+            "bestWords": 23,
+            "avgDist": 12.8,
+            "ratio": 1.8,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-033",
+            "bestWords": 23,
+            "avgDist": 11.5,
+            "ratio": 2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-034",
+            "bestWords": 33,
+            "avgDist": 12.3,
+            "ratio": 2.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-035",
+            "bestWords": 23,
+            "avgDist": 13.3,
+            "ratio": 1.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-036",
+            "bestWords": 26,
+            "avgDist": 9.5,
+            "ratio": 2.74,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-037",
+            "bestWords": 19,
+            "avgDist": 13.5,
+            "ratio": 1.41,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-038",
+            "bestWords": 28,
+            "avgDist": 12.3,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-039",
+            "bestWords": 24,
+            "avgDist": 14.3,
+            "ratio": 1.68,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-040",
+            "bestWords": 30,
+            "avgDist": 13,
+            "ratio": 2.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-041",
+            "bestWords": 31,
+            "avgDist": 12.3,
+            "ratio": 2.53,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-042",
+            "bestWords": 28,
+            "avgDist": 10.5,
+            "ratio": 2.67,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-043",
+            "bestWords": 31,
+            "avgDist": 11,
+            "ratio": 2.82,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-044",
+            "bestWords": 24,
+            "avgDist": 11.3,
+            "ratio": 2.13,
+            "bestIsLongest": true
+          },
+          {
+            "id": "SKD26B-TKP-045",
+            "bestWords": 29,
+            "avgDist": 12.5,
+            "ratio": 2.32,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/trialBank2027.ts",
+      "total": 40,
+      "proseCount": 40,
+      "longestKeyCount": 15,
+      "longestKeyPct": 37.5,
+      "keyDist": {
+        "A": 1,
+        "B": 19,
+        "C": 20,
+        "D": 0,
+        "E": 0
+      },
+      "keySkew": [
+        "B:47.5%",
+        "C:50.0%"
+      ],
+      "counts": {
+        "lengthBias": 3,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "UC-GURU-26-03",
+            "bestWords": 19,
+            "avgDist": 15.8,
+            "ratio": 1.21,
+            "bestIsLongest": true
+          },
+          {
+            "id": "UC-NAKES-25-04",
+            "bestWords": 20,
+            "avgDist": 16,
+            "ratio": 1.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "UC-NAKES-27-03",
+            "bestWords": 20,
+            "avgDist": 15.8,
+            "ratio": 1.27,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "install/bank-soal.json",
+      "total": 110,
+      "proseCount": 80,
+      "longestKeyCount": 65,
+      "longestKeyPct": 81.3,
+      "keyDist": {
+        "A": 22,
+        "B": 22,
+        "C": 22,
+        "D": 22,
+        "E": 22
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 67,
+        "cliche": 0,
+        "obsolete": 2,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [
+          {
+            "id": "CAT001",
+            "bestWords": 15,
+            "avgDist": 12.5,
+            "ratio": 1.2,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT003",
+            "bestWords": 17,
+            "avgDist": 14.3,
+            "ratio": 1.19,
+            "bestIsLongest": false
+          },
+          {
+            "id": "CAT007",
+            "bestWords": 16,
+            "avgDist": 13,
+            "ratio": 1.23,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT008",
+            "bestWords": 16,
+            "avgDist": 13.5,
+            "ratio": 1.19,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT009",
+            "bestWords": 16,
+            "avgDist": 13.5,
+            "ratio": 1.19,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT010",
+            "bestWords": 16,
+            "avgDist": 12.5,
+            "ratio": 1.28,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT013",
+            "bestWords": 4,
+            "avgDist": 7.8,
+            "ratio": 0.52,
+            "bestIsLongest": false
+          },
+          {
+            "id": "CAT014",
+            "bestWords": 16,
+            "avgDist": 11.3,
+            "ratio": 1.42,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT015",
+            "bestWords": 13,
+            "avgDist": 9.5,
+            "ratio": 1.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT016",
+            "bestWords": 20,
+            "avgDist": 13.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT017",
+            "bestWords": 16,
+            "avgDist": 12.8,
+            "ratio": 1.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT021",
+            "bestWords": 14,
+            "avgDist": 10.3,
+            "ratio": 1.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT022",
+            "bestWords": 16,
+            "avgDist": 11.5,
+            "ratio": 1.39,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT023",
+            "bestWords": 9,
+            "avgDist": 7,
+            "ratio": 1.29,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT024",
+            "bestWords": 22,
+            "avgDist": 13.8,
+            "ratio": 1.6,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT025",
+            "bestWords": 15,
+            "avgDist": 11.5,
+            "ratio": 1.3,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT026",
+            "bestWords": 16,
+            "avgDist": 12.3,
+            "ratio": 1.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT027",
+            "bestWords": 15,
+            "avgDist": 11,
+            "ratio": 1.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT028",
+            "bestWords": 17,
+            "avgDist": 11.3,
+            "ratio": 1.51,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT029",
+            "bestWords": 16,
+            "avgDist": 12.5,
+            "ratio": 1.28,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT030",
+            "bestWords": 16,
+            "avgDist": 12.3,
+            "ratio": 1.31,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT038",
+            "bestWords": 13,
+            "avgDist": 10.8,
+            "ratio": 1.21,
+            "bestIsLongest": false
+          },
+          {
+            "id": "CAT066",
+            "bestWords": 23,
+            "avgDist": 17.3,
+            "ratio": 1.33,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT067",
+            "bestWords": 21,
+            "avgDist": 15.5,
+            "ratio": 1.35,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT068",
+            "bestWords": 23,
+            "avgDist": 14,
+            "ratio": 1.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT069",
+            "bestWords": 19,
+            "avgDist": 13,
+            "ratio": 1.46,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT070",
+            "bestWords": 22,
+            "avgDist": 14.5,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT071",
+            "bestWords": 23,
+            "avgDist": 14.3,
+            "ratio": 1.61,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT072",
+            "bestWords": 21,
+            "avgDist": 13,
+            "ratio": 1.62,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT073",
+            "bestWords": 20,
+            "avgDist": 14,
+            "ratio": 1.43,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT074",
+            "bestWords": 19,
+            "avgDist": 15.3,
+            "ratio": 1.25,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT075",
+            "bestWords": 22,
+            "avgDist": 13.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT076",
+            "bestWords": 22,
+            "avgDist": 12.8,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT077",
+            "bestWords": 21,
+            "avgDist": 13.3,
+            "ratio": 1.58,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT078",
+            "bestWords": 18,
+            "avgDist": 13,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT079",
+            "bestWords": 22,
+            "avgDist": 13.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT080",
+            "bestWords": 20,
+            "avgDist": 14.5,
+            "ratio": 1.38,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT081",
+            "bestWords": 22,
+            "avgDist": 14.5,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT082",
+            "bestWords": 24,
+            "avgDist": 13.3,
+            "ratio": 1.81,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT083",
+            "bestWords": 27,
+            "avgDist": 13.8,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT084",
+            "bestWords": 27,
+            "avgDist": 14.3,
+            "ratio": 1.89,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT085",
+            "bestWords": 22,
+            "avgDist": 13.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT086",
+            "bestWords": 22,
+            "avgDist": 14,
+            "ratio": 1.57,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT087",
+            "bestWords": 25,
+            "avgDist": 14.5,
+            "ratio": 1.72,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT088",
+            "bestWords": 25,
+            "avgDist": 14,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT089",
+            "bestWords": 27,
+            "avgDist": 16,
+            "ratio": 1.69,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT090",
+            "bestWords": 26,
+            "avgDist": 13.5,
+            "ratio": 1.93,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT091",
+            "bestWords": 24,
+            "avgDist": 12.5,
+            "ratio": 1.92,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT092",
+            "bestWords": 21,
+            "avgDist": 12.8,
+            "ratio": 1.65,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT093",
+            "bestWords": 18,
+            "avgDist": 13.3,
+            "ratio": 1.36,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT094",
+            "bestWords": 26,
+            "avgDist": 15,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT095",
+            "bestWords": 19,
+            "avgDist": 12.5,
+            "ratio": 1.52,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT096",
+            "bestWords": 23,
+            "avgDist": 13,
+            "ratio": 1.77,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT097",
+            "bestWords": 25,
+            "avgDist": 10.3,
+            "ratio": 2.44,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT098",
+            "bestWords": 19,
+            "avgDist": 12.8,
+            "ratio": 1.49,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT099",
+            "bestWords": 22,
+            "avgDist": 12.5,
+            "ratio": 1.76,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT100",
+            "bestWords": 22,
+            "avgDist": 13.3,
+            "ratio": 1.66,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT101",
+            "bestWords": 29,
+            "avgDist": 12.3,
+            "ratio": 2.37,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT102",
+            "bestWords": 22,
+            "avgDist": 12.8,
+            "ratio": 1.73,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT103",
+            "bestWords": 21,
+            "avgDist": 14.5,
+            "ratio": 1.45,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT104",
+            "bestWords": 26,
+            "avgDist": 13.3,
+            "ratio": 1.96,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT105",
+            "bestWords": 32,
+            "avgDist": 14.8,
+            "ratio": 2.17,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT106",
+            "bestWords": 20,
+            "avgDist": 12.3,
+            "ratio": 1.63,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT107",
+            "bestWords": 25,
+            "avgDist": 13.5,
+            "ratio": 1.85,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT108",
+            "bestWords": 25,
+            "avgDist": 14,
+            "ratio": 1.79,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT109",
+            "bestWords": 23,
+            "avgDist": 14,
+            "ratio": 1.64,
+            "bestIsLongest": true
+          },
+          {
+            "id": "CAT110",
+            "bestWords": 28,
+            "avgDist": 12.3,
+            "ratio": 2.29,
+            "bestIsLongest": true
+          }
+        ],
+        "cliche": [],
+        "obsolete": [
+          {
+            "id": "CAT031",
+            "label": "analogi_verbal_usang",
+            "subtopic": "Analogi Korelasi Profesi"
+          },
+          {
+            "id": "CAT032",
+            "label": "analogi_verbal_usang",
+            "subtopic": "Analogi Fungsi Instrumen"
+          }
+        ],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    }
+  ]
+}

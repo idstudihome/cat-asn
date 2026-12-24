@@ -18,6 +18,10 @@ import {
   getShowcaseQuestionsForProduct
 } from '../data/bank2027';
 import { SIX_SALES_PACKAGES_2027 } from '../engine/packageCatalog';
+import {
+  PROVENANCE_DISCLAIMER_SHORT,
+  resolveQuestionProvenance
+} from '../engine/provenance';
 import type {
   Package,
   ParticipantProfile2027,
@@ -70,21 +74,21 @@ function getProductThresholdMeta(pkg: SalesPackage2027 | null): {
     return {
       title: 'Ringkasan Ambang Batas & Kelulusan Resmi',
       rule: 'SKD CPNS: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 (Total ≥ 311) · Kedinasan: TKP ≥ 156 · PPPK: Sistem Peringkat Terbaik (tanpa ambang absolut).',
-      regulation: 'KepmenPANRB No. 321/2024 (CPNS), KepmenPANRB No. 347/348/349 Tahun 2024 (PPPK) & UU No. 20/2023'
+      regulation: 'KepmenPANRB No. 674 Tahun 2026 (CPNS), KepmenPANRB No. 406 Tahun 2026 (Kedinasan), KepmenPANRB No. 347/348/349 Tahun 2024 (PPPK) & UU No. 20/2023'
     };
   }
   if (pkg.id === 'pkg-06' || pkg.trackType === 'kedinasan') {
     return {
       title: `Standar Kelulusan · ${pkg.title}`,
       rule: 'TWK ≥ 65 (30 soal) · TIU ≥ 80 (35 soal) · TKP ≥ 156 (45 soal) · Total 110 soal / 100 menit.',
-      regulation: pkg.regulationLabel || 'Ketentuan SKD Sekolah Kedinasan KemenPANRB & BKN'
+      regulation: pkg.regulationLabel || 'KepmenPANRB No. 406 Tahun 2026 · SKD Sekolah Kedinasan (TWK 65 / TIU 80 / TKP 156)'
     };
   }
   if (pkg.id === 'pkg-01' || pkg.trackType === 'cpns_teknis') {
     return {
       title: `Standar Kelulusan · ${pkg.title}`,
       rule: 'Umum: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 (Total ≥ 311). Cumlaude/Diaspora: TIU ≥ 85 (Total ≥ 311). Disabilitas/Papua/Daerah Tertinggal: TIU ≥ 60 (Total ≥ 286).',
-      regulation: pkg.regulationLabel || 'KepmenPANRB No. 321/2024 · CAT BKN (110 soal · 100 menit)'
+      regulation: pkg.regulationLabel || 'KepmenPANRB No. 674 Tahun 2026 · CAT BKN (110 soal · 100 menit)'
     };
   }
   if (pkg.id === 'pkg-05' || pkg.trackType === 'ukom_nakes') {
@@ -544,6 +548,12 @@ export default function BankExplorer2027({
             <small style={{ fontSize: 11.5, color: '#64748b' }}>
               Acuan regulasi: {productThresholdMeta.regulation}
             </small>
+            <small
+              data-testid="modul-provenance-disclaimer"
+              style={{ fontSize: 11, color: '#475569', lineHeight: 1.45 }}
+            >
+              {PROVENANCE_DISCLAIMER_SHORT}
+            </small>
           </div>
 
           <div className="review-list explorer-question-list">
@@ -551,6 +561,7 @@ export default function BankExplorer2027({
               const best = item.options.find(o => o.score === 5);
               const isGraduated = item.category === 'TKP';
               const isLockedForGuest = !isPremiumUser && idx >= 3;
+              const provenance = resolveQuestionProvenance(item);
 
               if (isLockedForGuest) {
                 return (
@@ -583,6 +594,12 @@ export default function BankExplorer2027({
                       </span>
                       <span className="locked-topic-tag" itemProp="name">
                         {item.topic}
+                      </span>
+                      <span
+                        className="locked-reg-tag"
+                        data-testid="question-provenance-tag"
+                      >
+                        {provenance.badgeLabel}
                       </span>
                     </div>
 
@@ -633,6 +650,13 @@ export default function BankExplorer2027({
 
                     <div className="explorer-meta-row explorer-meta-clean explorer-meta-desc">
                       <span>{item.topic}</span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className="explorer-reg-quiet"
+                        data-testid="question-provenance-tag"
+                      >
+                        {provenance.badgeLabel}
+                      </span>
                       {item.regulationRef && (
                         <>
                           <span aria-hidden="true">·</span>

@@ -25,7 +25,7 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     examEdition: '2026',
     questionPool: 'both',
     topic: 'TWK · Nasionalisme & Pengamalan Sila ke-3 di Ruang Digital',
-    regulationRef: 'KepmenPANRB No. 321/2024 & Kisi-kisi TWK Penalaran 2027',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 & Kisi-kisi TWK Penalaran 2027',
     difficulty: 'HOTS',
     stem: 'Menjelang pemilihan kepala daerah, beredar potongan video provokatif yang menyudutkan budaya daerah tertentu di grup percakapan warga. Tindakan ASN yang paling mencerminkan semangat nasionalisme dan Sila ke-3 Pancasila adalah ...',
     options: [
@@ -79,33 +79,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Presiden, Badan Pengawasan Keuangan dan Pembangunan, serta Inspektorat.',
+        score: 0,
+        reason: 'BPKP dan Inspektorat adalah aparat pengawas intern pemerintah (APIP), bukan penerima laporan Pasal 23E.'
+      },
+      {
+        id: 'B',
         text: 'DPR, DPD, dan DPRD sesuai dengan kewenangan masing-masing.',
         score: 5,
         reason: 'Tepat. Pasal 23E ayat (2) menetapkan hasil pemeriksaan BPK diserahkan kepada DPR, DPD, dan DPRD sesuai kewenangannya.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Presiden, Menteri Keuangan, dan DPR sebagai bahan penyusunan APBN.',
         score: 0,
         reason: 'BPK menyerahkan hasil pemeriksaan kepada lembaga perwakilan (DPR, DPD, DPRD), bukan Presiden dan Menkeu.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Mahkamah Agung, Kejaksaan Agung, dan Komisi Pemberantasan Korupsi.',
         score: 0,
         reason: 'Penyerahan ke penegak hukum hanya bila ada indikasi tindak pidana, bukan bunyi Pasal 23E ayat (2).'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'MPR, DPR, dan Mahkamah Konstitusi secara bersamaan tiap semester.',
         score: 0,
         reason: 'MPR dan MK bukan penerima utama laporan hasil pemeriksaan keuangan negara menurut Pasal 23E.'
-      },
-      {
-        id: 'E',
-        text: 'Presiden, Badan Pengawasan Keuangan dan Pembangunan, serta Inspektorat.',
-        score: 0,
-        reason: 'BPKP dan Inspektorat adalah aparat pengawas intern pemerintah (APIP), bukan penerima laporan Pasal 23E.'
       }
     ],
     explanation:
@@ -127,33 +127,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melanggar asas netralitas ASN karena memberi dukungan terbuka kepada peserta pemilihan meskipun dilakukan di luar jam kerja.',
-        score: 5,
-        reason: 'Tepat. Kewajiban netralitas ASN melekat penuh termasuk di media sosial pribadi dan di luar jam dinas.'
-      },
-      {
-        id: 'B',
-        text: 'Diperbolehkan sepenuhnya selama yang bersangkutan tidak mengenakan seragam dinas dan tidak memakai fasilitas kantor.',
-        score: 0,
-        reason: 'Ketentuan netralitas melarang dukungan terbuka ASN baik di dalam maupun di luar jam kerja.'
-      },
-      {
-        id: 'C',
-        text: 'Hanya dianggap pelanggaran etika ringan jika unggahan media sosial tersebut menggunakan pengaturan privasi khusus teman.',
-        score: 0,
-        reason: 'Pengaturan privasi akun tidak menghapus pelanggaran netralitas ASN dalam kampanye.'
-      },
-      {
-        id: 'D',
         text: 'Sah secara hukum sepanjang ASN tersebut telah mengajukan izin cuti tahunan pada hari pelaksanaan kegiatan.',
         score: 0,
         reason: 'Status cuti tidak melepaskan kewajiban netralitas sebagai Aparatur Sipil Negara.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Dapat dibenarkan sebagai hak kebebasan berpendapat warga negara apabila tidak mencantumkan nama instansi kerja.',
         score: 0,
         reason: 'Hak pilih ASN hanya disalurkan secara rahasia di bilik suara, bukan melalui ajakan terbuka.'
+      },
+      {
+        id: 'C',
+        text: 'Melanggar asas netralitas ASN karena memberi dukungan terbuka meski dilakukan di luar jam kerja.',
+        score: 5,
+        reason: 'Tepat. Kewajiban netralitas ASN melekat penuh termasuk di media sosial pribadi dan di luar jam dinas.'
+      },
+      {
+        id: 'D',
+        text: 'Diperbolehkan sepenuhnya selama yang bersangkutan tidak mengenakan seragam dinas dan tidak memakai fasilitas kantor.',
+        score: 0,
+        reason: 'Ketentuan netralitas melarang dukungan terbuka ASN baik di dalam maupun di luar jam kerja.'
+      },
+      {
+        id: 'E',
+        text: 'Hanya dianggap pelanggaran etika ringan jika unggahan media sosial tersebut menggunakan pengaturan privasi khusus teman.',
+        score: 0,
+        reason: 'Pengaturan privasi akun tidak menghapus pelanggaran netralitas ASN dalam kampanye.'
       }
     ],
     explanation:
@@ -175,33 +175,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Manfaat integrasi identitas digital dalam layanan publik beserta prasyarat keberhasilannya.',
-        score: 5,
-        reason: 'Tepat. Merangkum secara utuh pokok bahasan manfaat percepatan/akurasi sekaligus prasyarat literasi dan perlindungan data.'
-      },
-      {
-        id: 'B',
-        text: 'Penghapusan seluruh loket layanan tatap muka kependudukan akibat rendahnya literasi warga.',
-        score: 0,
-        reason: 'Teks tidak menyebutkan penghapusan loket tatap muka.'
-      },
-      {
-        id: 'C',
         text: 'Kegagalan program bantuan sosial karena tingginya angka duplikasi data di daerah terpencil.',
         score: 0,
         reason: 'Teks membahas potensi pencegahan duplikasi, bukan kegagalan program.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Perbandingan kecepatan layanan kependudukan antara pemerintah pusat dan pemerintah daerah.',
         score: 0,
         reason: 'Tidak ada perbandingan antara pusat dan daerah dalam paragraf.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Aturan pidana bagi pelaku kebocoran basis data kependudukan pada instansi pemerintah.',
         score: 0,
         reason: 'Paragraf tidak membahas sanksi pidana secara spesifik.'
+      },
+      {
+        id: 'D',
+        text: 'Manfaat integrasi identitas digital dalam layanan publik beserta prasyarat keberhasilannya.',
+        score: 5,
+        reason: 'Tepat. Merangkum secara utuh pokok bahasan manfaat percepatan/akurasi sekaligus prasyarat literasi dan perlindungan data.'
+      },
+      {
+        id: 'E',
+        text: 'Penghapusan seluruh loket layanan tatap muka kependudukan akibat rendahnya literasi warga.',
+        score: 0,
+        reason: 'Teks tidak menyebutkan penghapusan loket tatap muka.'
       }
     ],
     explanation:
@@ -216,45 +216,45 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2026',
     questionPool: 'both',
-    topic: 'TIU · Verbal Analogi Hubungan Profesi & Rancangan',
-    regulationRef: 'KepmenPANRB No. 321/2024 (FR TIU Analogi 2025–2026)',
+    topic: 'TIU · Penalaran Induktif Kepatuhan Standar Layanan (KepmenPANRB 674/2026)',
+    regulationRef: 'KepmenPANRB No. 674/2026 · Kisi-Kisi TIU Penalaran Induktif',
     difficulty: 'Sedang',
-    stem: 'ARSITEK : DENAH : GEDUNG memiliki hubungan makna yang paling setara dengan pasangan kata ...',
+    stem: 'Survei triwulan di delapan puskesmas menunjukkan seluruh unit yang memasang papan alur layanan bergambar mengalami penurunan pertanyaan berulang di loket sebesar 35% sampai 50%, sementara satu unit tanpa papan alur mencatat keluhan antrean serupa setiap pekan. Simpulan induktif paling tepat adalah ...',
     options: [
       {
         id: 'A',
-        text: 'KOREOGRAFER : POLA GERAK : PENTAS TARI',
-        score: 5,
-        reason: 'Tepat. Arsitek merancang denah untuk mewujudkan gedung, setara dengan koreografer merancang pola gerak untuk mewujudkan pentas tari.'
+        text: 'Papan alur bergambar menghapus kebutuhan petugas informasi di seluruh puskesmas.',
+        score: 0,
+        reason: 'Pertanyaan hanya turun 35%–50%, bukan hilang total.'
       },
       {
         id: 'B',
-        text: 'HAKIM : PALU : PENGADILAN',
+        text: 'Warga di unit tanpa papan alur terbukti tidak mampu membaca petunjuk.',
         score: 0,
-        reason: 'Palu adalah alat fisik hakim di ruang pengadilan, bukan rancangan yang diwujudkan menjadi pengadilan.'
+        reason: 'Menyalahkan warga tanpa dasar fakta dalam survei.'
       },
       {
         id: 'C',
-        text: 'PETANI : CANGKUL : PASAR',
+        text: 'Seluruh keluhan warga di daerah pasti bersumber dari minimnya papan informasi.',
         score: 0,
-        reason: 'Cangkul adalah alat kerja dan pasar adalah tempat jual beli, bukan karya rancangan.'
+        reason: 'Generalisasi berlebihan melampaui sampel 8 puskesmas.'
       },
       {
         id: 'D',
-        text: 'APOTEKER : OBAT : APOTEK',
-        score: 0,
-        reason: 'Apotek adalah tempat praktik, bukan hasil akhir yang dibangun berdasarkan obat.'
+        text: 'Visualisasi alur layanan cenderung membantu mengurangi pertanyaan berulang di loket.',
+        score: 5,
+        reason: 'Tepat: proporsional, sesuai fakta survei, tanpa klaim mutlak.'
       },
       {
         id: 'E',
-        text: 'NAKHODA : KOMPAS : PELABUHAN',
+        text: 'Pemerintah wajib mengganti seluruh formulir tertulis menjadi gambar semata.',
         score: 0,
-        reason: 'Kompas adalah alat navigasi menuju pelabuhan, bukan rancangan pembuat pelabuhan.'
+        reason: 'Opini kebijakan ekstrem, bukan simpulan dari data.'
       }
     ],
     explanation:
-      'Pola hubungannya adalah [Perancang] membuat [Rancangan] untuk menghasilkan [Karya Akhir]. Arsitek membuat denah untuk membangun gedung; koreografer menyusun pola gerak untuk menghasilkan pentas tari.',
-    tip: 'Buat kalimat penghubung satu arah yang ketat: "[X] merancang [Y] untuk mewujudkan [Z]".'
+      'Cara Cepat: Penalaran induktif → coret opsi mutlak ("menghapus", "seluruh", "wajib"), pilih kata terukur ("cenderung"). Penjelasan Sederhana: Karena papan bergambar menurunkan pertanyaan berulang hingga setengahnya, visual alur memang membantu warga lebih paham. Klaim petugas tidak dibutuhkan keliru karena pendampingan langsung tetap diperlukan.',
+    tip: 'Penalaran Induktif: Selalu cocokkan klaim jawaban dengan angka asli di soal.'
   },
   {
     code: 'EXP27-CPNS-TIU02',
@@ -271,33 +271,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Unit P',
-        score: 5,
-        reason: 'Tepat. Urutan pasti adalah Senin T, Selasa R, Rabu P, Kamis S, Jumat Q sehingga hari Rabu adalah Unit P.'
-      },
-      {
-        id: 'B',
         text: 'Unit R',
         score: 0,
         reason: 'Unit R harus sebelum pasangan berurutan P–S, sehingga R wajib berada di hari Selasa.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Unit S',
         score: 0,
         reason: 'Unit S tepat setelah Unit P, sehingga S jatuh pada hari Kamis.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Unit Q',
         score: 0,
         reason: 'Unit Q sudah ditetapkan pada hari Jumat.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Unit T',
         score: 0,
         reason: 'Unit T sudah ditetapkan pada hari Senin.'
+      },
+      {
+        id: 'E',
+        text: 'Unit P',
+        score: 5,
+        reason: 'Tepat. Urutan pasti adalah Senin T, Selasa R, Rabu P, Kamis S, Jumat Q sehingga hari Rabu adalah Unit P.'
       }
     ],
     explanation:
@@ -340,11 +340,11 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     difficulty: 'Sedang',
     stem: 'Sebuah perangkat pemindai arsip berharga Rp1.500.000 memperoleh potongan harga pertama sebesar 20%, lalu dari harga setelah potongan tersebut diberikan tambahan diskon tunai 10%. Harga akhir yang harus dibayar adalah ...',
     options: [
-      { id: 'A', text: 'Rp1.080.000', score: 5, reason: 'Tepat. Setelah diskon 20% = Rp1.200.000; setelah diskon tambahan 10% = 0,9 × Rp1.200.000 = Rp1.080.000.' },
-      { id: 'B', text: 'Rp1.050.000', score: 0, reason: 'Jebakan klasik menjumlahkan langsung 20% + 10% = 30%.' },
-      { id: 'C', text: 'Rp1.100.000', score: 0, reason: 'Kurang tepat dalam menghitung 10% dari Rp1.200.000.' },
-      { id: 'D', text: 'Rp1.120.000', score: 0, reason: 'Tidak sesuai hasil perkalian berjenjang 0,8 × 0,9.' },
-      { id: 'E', text: 'Rp1.150.000', score: 0, reason: 'Selisih potongan belum dikurangkan secara penuh.' }
+      { id: 'A', text: 'Rp1.150.000', score: 0, reason: 'Selisih potongan belum dikurangkan secara penuh.' },
+      { id: 'B', text: 'Rp1.080.000', score: 5, reason: 'Tepat. Setelah diskon 20% = Rp1.200.000; setelah diskon tambahan 10% = 0,9 × Rp1.200.000 = Rp1.080.000.' },
+      { id: 'C', text: 'Rp1.050.000', score: 0, reason: 'Jebakan klasik menjumlahkan langsung 20% + 10% = 30%.' },
+      { id: 'D', text: 'Rp1.100.000', score: 0, reason: 'Kurang tepat dalam menghitung 10% dari Rp1.200.000.' },
+      { id: 'E', text: 'Rp1.120.000', score: 0, reason: 'Tidak sesuai hasil perkalian berjenjang 0,8 × 0,9.' }
     ],
     explanation:
       'Diskon bertingkat tidak boleh dijumlahkan langsung. Harga tahap pertama = 80% × Rp1.500.000 = Rp1.200.000. Harga akhir = 90% × Rp1.200.000 = Rp1.080.000 (diskon efektif 28%, bukan 30%).',
@@ -363,11 +363,11 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     difficulty: 'Sedang',
     stem: 'Diketahui X adalah 2/3 dari 180, sedangkan Y adalah 35% dari 360. Hubungan yang tepat antara nilai X dan Y adalah ...',
     options: [
-      { id: 'A', text: 'X < Y', score: 5, reason: 'Tepat. X = (2/3) × 180 = 120, sedangkan Y = 35% × 360 = 126, sehingga X < Y.' },
-      { id: 'B', text: 'X > Y', score: 0, reason: 'Nilai 120 lebih kecil daripada 126.' },
-      { id: 'C', text: 'X = Y', score: 0, reason: 'Terdapat selisih 6 poin antara X dan Y.' },
-      { id: 'D', text: '2X = Y', score: 0, reason: '2X = 240, tidak sama dengan 126.' },
-      { id: 'E', text: 'Hubungan X dan Y tidak dapat ditentukan', score: 0, reason: 'Kedua kuantitas bernilai pasti.' }
+      { id: 'A', text: 'Dua kali X sama dengan Y', score: 0, reason: '2X = 240, tidak sama dengan 126.' },
+      { id: 'B', text: 'Hubungan X dan Y belum pasti', score: 0, reason: 'Kedua kuantitas bernilai pasti.' },
+      { id: 'C', text: 'Nilai X lebih kecil dari Y', score: 5, reason: 'Tepat. X = (2/3) × 180 = 120, sedangkan Y = 35% × 360 = 126, sehingga X < Y.' },
+      { id: 'D', text: 'Nilai X lebih besar dari Y', score: 0, reason: 'Nilai 120 lebih kecil daripada 126.' },
+      { id: 'E', text: 'Nilai X sama besar dengan Y', score: 0, reason: 'Terdapat selisih 6 poin antara X dan Y.' }
     ],
     explanation:
       'Hitung cepat: X = (2/3) × 180 = 2 × 60 = 120. Untuk Y = 35% × 360 = (30% × 360) + (5% × 360) = 108 + 18 = 126. Karena 120 < 126, maka X < Y.',
@@ -382,39 +382,39 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     examEdition: '2027',
     questionPool: 'both',
     topic: 'TKP · Jejaring Kerja & Koordinasi Lintas Instansi',
-    regulationRef: 'KepmenPANRB No. 321/2024 & Kisi-kisi TKP 2027',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 & Kisi-kisi TKP 2027',
     difficulty: 'HOTS',
     stem: 'Tim Anda sedang menyusun dashboard data terpadu bersama dua dinas lain, namun terjadi perbedaan format kolom data sehingga proses integrasi terhambat mendekati tenggat pimpinan. Langkah yang paling efektif Anda lakukan adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Menginisiasi rapat koordinasi singkat untuk menyepakati kamus data bersama lalu membagi peran penyesuaian format secara jelas.',
-        score: 5,
-        reason: 'Bobot 5/5. Proaktif membangun kesepakatan standar lintas unit dan kolaborasi terukur agar tenggat tercapai.'
-      },
-      {
-        id: 'B',
-        text: 'Mengirimkan surat resmi ke dua dinas tersebut agar segera mengubah format datanya mengikuti standar unit Anda.',
-        score: 4,
-        reason: 'Bobot 4/5. Tegas dan formal, namun kurang kolaboratif dalam mencari kesepakatan cepat bersama.'
-      },
-      {
-        id: 'C',
         text: 'Mengolah seluruh data dari dua dinas lain secara manual oleh tim Anda sendiri tanpa melibatkan petugas dinas terkait.',
         score: 3,
         reason: 'Bobot 3/5. Inisiatif tinggi tetapi berisiko salah tafsir data dan tidak membangun sinergi kerja.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Menunda proses integrasi sambil menunggu arahan tertulis pimpinan mengenai format baku yang wajib dipakai.',
         score: 2,
         reason: 'Bobot 2/5. Pasif menunggu sehingga berisiko melampaui tenggat penyelesaian.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Melaporkan kepada pimpinan bahwa keterlambatan proyek disebabkan ketidaksiapan dua dinas mitra tersebut.',
         score: 1,
         reason: 'Bobot 1/5. Menyalahkan mitra kerja merusak jejaring kolaborasi antarinstansi.'
+      },
+      {
+        id: 'D',
+        text: 'Menginisiasi rapat koordinasi singkat untuk menyepakati kamus data bersama lalu membagi peran penyesuaian format secara jelas.',
+        score: 5,
+        reason: 'Bobot 5/5. Proaktif membangun kesepakatan standar lintas unit dan kolaborasi terukur agar tenggat tercapai.'
+      },
+      {
+        id: 'E',
+        text: 'Mengirimkan surat resmi ke dua dinas tersebut agar segera mengubah format datanya mengikuti standar unit Anda.',
+        score: 4,
+        reason: 'Bobot 4/5. Tegas dan formal, namun kurang kolaboratif dalam mencari kesepakatan cepat bersama.'
       }
     ],
     explanation:
@@ -436,33 +436,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Tidak mengeklik tautan tersebut, memverifikasi alamat pengirim, lalu melaporkan indikasi phishing ke tim keamanan TI instansi.',
-        score: 5,
-        reason: 'Bobot 5/5. Melindungi kredensial pribadi sekaligus mencegah rekan kerja lain menjadi korban serangan siber.'
-      },
-      {
-        id: 'B',
         text: 'Langsung menghapus surel mencurigakan tersebut dari kotak masuk tanpa membukanya dan melanjutkan pekerjaan rutin.',
         score: 4,
         reason: 'Bobot 4/5. Aman untuk diri sendiri, tetapi belum melaporkan potensi ancaman kepada tim TI untuk proteksi massal.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Menanyakan kebenaran surel itu di grup kantor dengan melampirkan tautan lengkap agar rekan lain ikut mengecek.',
         score: 3,
         reason: 'Bobot 3/5. Berniat konfirmasi, namun menyebarkan tautan phishing berisiko diklik rekan kerja.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Membuka tautannya melalui ponsel pribadi terlebih dahulu untuk memastikan apakah halaman loginnya tampak resmi.',
         score: 2,
         reason: 'Bobot 2/5. Mengeklik tautan phishing tetap membahayakan keamanan perangkat.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Segera mengisi kata sandi akun SSO pada tautan tersebut lalu mengganti sandi di portal resmi setelah selesai.',
         score: 1,
         reason: 'Bobot 1/5. Menyerahkan kredensial dinas langsung membuka akses peretasan sistem instansi.'
+      },
+      {
+        id: 'E',
+        text: 'Tidak mengeklik tautan tersebut, memverifikasi alamat pengirim, lalu melaporkan indikasi phishing ke tim keamanan TI instansi.',
+        score: 5,
+        reason: 'Bobot 5/5. Melindungi kredensial pribadi sekaligus mencegah rekan kerja lain menjadi korban serangan siber.'
       }
     ],
     explanation:
@@ -478,7 +478,7 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     examEdition: '2026',
     questionPool: 'both',
     topic: 'TKP · Anti-Radikalisme & Penguatan Wawasan Kebangsaan',
-    regulationRef: 'KepmenPANRB No. 321/2024 (Subtes TKP Anti-Radikalisme)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 (Subtes TKP Anti-Radikalisme)',
     difficulty: 'HOTS',
     stem: 'Di sela jam istirahat kantor, seorang rekan kerja baru secara rutin mengajak pegawai muda mengikuti kajian tertutup yang terang-terangan menolak dasar negara Pancasila dan menyarankan tidak menghormati bendera saat upacara. Respons terbaik Anda adalah ...',
     options: [
@@ -536,33 +536,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Meminta murid membaca ulang bab perubahan iklim di rumah lalu langsung mengadakan ulangan harian pada pertemuan berikutnya.',
+        score: 1,
+        reason: 'Bobot 1/5. Tidak memfasilitasi proses memahami, mengaplikasi, dan merefleksi.'
+      },
+      {
+        id: 'B',
         text: 'Mengajak murid menginvestigasi isu sampah dan suhu lokal, mendiskusikan akar penyebabnya, lalu merancang aksi nyata hemat energi di sekolah.',
         score: 5,
         reason: 'Bobot 5/5. Mewujudkan pembelajaran berkesadaran, bermakna, dan aplikatif melalui inkuiri kontekstual serta refleksi aksi.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menayangkan video dokumenter perubahan iklim global lalu meminta murid merangkum poin penting ke dalam buku catatan masing-masing.',
         score: 4,
         reason: 'Bobot 4/5. Meningkatkan visualisasi, namun masih kurang melibatkan pengalaman kontekstual dan transfer aplikasi murid.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Menyusun kuis pilihan ganda interaktif berbasis gim daring agar murid antusias menghafal istilah perubahan iklim di kelas.',
         score: 3,
         reason: 'Bobot 3/5. Menyenangkan, tetapi masih berfokus pada hafalan permukaan (surface learning).'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Menambah latihan soal esai definisi dari buku paket supaya seluruh murid terbiasa menjawab ujian tulis dengan tepat.',
         score: 2,
         reason: 'Bobot 2/5. Hanya memperkuat hafalan tanpa membangun pemahaman mendalam.'
-      },
-      {
-        id: 'E',
-        text: 'Meminta murid membaca ulang bab perubahan iklim di rumah lalu langsung mengadakan ulangan harian pada pertemuan berikutnya.',
-        score: 1,
-        reason: 'Bobot 1/5. Tidak memfasilitasi proses memahami, mengaplikasi, dan merefleksi.'
       }
     ],
     explanation:
@@ -584,33 +584,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengelompokkan kegiatan membaca sesuai kesiapan belajar, memberi pendampingan fonik pada kelompok pemula, dan tantangan analisis bagi kelompok mahir.',
-        score: 5,
-        reason: 'Bobot 5/5. Inti Teaching at the Right Level (TaRL): menyesuaikan layanan ajar berdasarkan tingkat capaian aktual setiap kelompok.'
-      },
-      {
-        id: 'B',
-        text: 'Menggunakan teks bacaan standar kelas IV untuk seluruh murid sambil menyisihkan waktu sepuluh menit akhir bagi enam anak pemula.',
-        score: 4,
-        reason: 'Bobot 4/5. Ada upaya pendampingan tambahan, namun materi inti belum terdiferensiasi sesuai kebutuhan tiga tingkat.'
-      },
-      {
-        id: 'C',
-        text: 'Memasangkan murid mahir dengan murid pemula di setiap bangku tanpa menyiapkan lembar kerja bertingkat khusus.',
-        score: 3,
-        reason: 'Bobot 3/5. Tutor sebaya membantu, tetapi tanpa instrumen terstruktur murid mahir kurang tertantang dan guru lepas kontrol.'
-      },
-      {
-        id: 'D',
         text: 'Menurunkan target bacaan seluruh kelas ke level paling dasar agar enam anak yang masih mengeja tidak tertinggal.',
         score: 2,
         reason: 'Bobot 2/5. Mengorbankan hak berkembang 22 murid lain yang sudah siap melangkah lebih jauh.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Tetap mengajar sesuai urutan buku paket kelas IV sambil meminta orang tua enam anak pemula melatih membaca di rumah.',
         score: 1,
         reason: 'Bobot 1/5. Mengabaikan hasil asesmen awal dan melempar tanggung jawab belajar.'
+      },
+      {
+        id: 'C',
+        text: 'Mengelompokkan kegiatan membaca sesuai kesiapan belajar, memberi pendampingan fonik pada kelompok pemula, dan tantangan analisis bagi kelompok mahir.',
+        score: 5,
+        reason: 'Bobot 5/5. Inti Teaching at the Right Level (TaRL): menyesuaikan layanan ajar berdasarkan tingkat capaian aktual setiap kelompok.'
+      },
+      {
+        id: 'D',
+        text: 'Menggunakan teks bacaan standar kelas IV untuk seluruh murid sambil menyisihkan waktu sepuluh menit akhir bagi enam anak pemula.',
+        score: 4,
+        reason: 'Bobot 4/5. Ada upaya pendampingan tambahan, namun materi inti belum terdiferensiasi sesuai kebutuhan tiga tingkat.'
+      },
+      {
+        id: 'E',
+        text: 'Memasangkan murid mahir dengan murid pemula di setiap bangku tanpa menyiapkan lembar kerja bertingkat khusus.',
+        score: 3,
+        reason: 'Bobot 3/5. Tutor sebaya membantu, tetapi tanpa instrumen terstruktur murid mahir kurang tertantang dan guru lepas kontrol.'
       }
     ],
     explanation:
@@ -632,33 +632,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menempatkannya di bangku depan, menyediakan bahan ajar cetak huruf besar berkontras tinggi, serta memverifikasi pemahamannya secara berkala.',
-        score: 5,
-        reason: 'Bobot 5/5. Memberikan akomodasi layak konkret sesuai kebutuhan khusus secara bermartabat dan inklusif.'
-      },
-      {
-        id: 'B',
-        text: 'Memindahkan tempat duduknya ke baris paling depan dan membacakan tulisan papan tulis dengan suara lebih lantang.',
-        score: 4,
-        reason: 'Bobot 4/5. Membantu, tetapi belum menyediakan adaptasi bahan ajar tertulis yang mudah diakses mandiri.'
-      },
-      {
-        id: 'C',
         text: 'Meminta teman sebangkunya meminjamkan buku catatan setiap selesai jam pelajaran agar ia dapat menyalin di rumah.',
         score: 3,
         reason: 'Bobot 3/5. Membebani siswa dan membuat murid PDBK tertinggal saat proses belajar berlangsung.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Mengurangi separuh jumlah tugas tertulisnya dibandingkan teman sekelas supaya ia tidak mengalami kelelahan mata.',
         score: 2,
         reason: 'Bobot 2/5. Memangkas target tanpa adaptasi media justru membatasi potensi belajarnya.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Menyarankan orang tuanya memindahkan anak tersebut ke sekolah luar biasa agar mendapatkan fasilitas yang lebih sesuai.',
         score: 1,
         reason: 'Bobot 1/5. Bertentangan dengan prinsip pendidikan inklusif dan hak PDBK di sekolah reguler.'
+      },
+      {
+        id: 'D',
+        text: 'Menempatkannya di bangku depan, menyediakan bahan ajar cetak huruf besar berkontras tinggi, serta memverifikasi pemahamannya secara berkala.',
+        score: 5,
+        reason: 'Bobot 5/5. Memberikan akomodasi layak konkret sesuai kebutuhan khusus secara bermartabat dan inklusif.'
+      },
+      {
+        id: 'E',
+        text: 'Memindahkan tempat duduknya ke baris paling depan dan membacakan tulisan papan tulis dengan suara lebih lantang.',
+        score: 4,
+        reason: 'Bobot 4/5. Membantu, tetapi belum menyediakan adaptasi bahan ajar tertulis yang mudah diakses mandiri.'
       }
     ],
     explanation:
@@ -680,33 +680,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Berdialog reflektif soal kejujuran akademik, mengajarkan cara pakai AI sebagai teman curah gagasan, lalu meminta revisi disertai presentasi lisan.',
-        score: 5,
-        reason: 'Bobot 5/5. Menguatkan integritas akademik, melatih literasi AI secara etis, dan memastikan pemahaman otentik murid.'
-      },
-      {
-        id: 'B',
         text: 'Mengembalikan tugas tersebut untuk ditulis ulang dengan tangan di kelas agar murid tidak lagi menyalin dari perangkat digital.',
         score: 4,
         reason: 'Bobot 4/5. Mencegah plagiarisme sesaat, namun belum mengajarkan literasi pemanfaatan AI yang bertanggung jawab.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Memberi nilai batas minimal lalu memperingatkan seluruh kelas bahwa penggunaan alat bantu digital dilarang pada tugas berikutnya.',
         score: 3,
         reason: 'Bobot 3/5. Melarang total teknologi tanpa edukasi literasi digital kurang adaptif dengan tantangan zaman.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Langsung memberi nilai nol permanen dan mengumumkan nama murid tersebut di grup kelas supaya menjadi pelajaran bagi lainnya.',
         score: 2,
         reason: 'Bobot 2/5. Mempermalukan murid di depan umum merusak kepercayaan dan motivasi perbaikan.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Tetap menilai esai tersebut apa adanya sesuai kelengkapan struktur tulisan karena hasil akhirnya terbaca rapi dan sistematis.',
         score: 1,
         reason: 'Bobot 1/5. Membiarkan plagiarisme mencederai integritas dan tujuan asesmen otentik.'
+      },
+      {
+        id: 'E',
+        text: 'Berdialog reflektif soal kejujuran akademik, mengajarkan cara pakai AI sebagai teman curah gagasan, lalu meminta revisi disertai presentasi lisan.',
+        score: 5,
+        reason: 'Bobot 5/5. Menguatkan integritas akademik, melatih literasi AI secara etis, dan memastikan pemahaman otentik murid.'
       }
     ],
     explanation:
@@ -776,33 +776,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Menyerahkan perbaikan skor numerasi sepenuhnya kepada tim guru matematika agar fokus kurikulum mapel Anda tidak terganggu.',
+        score: 1,
+        reason: 'Bobot 1/5. Keliru menganggap numerasi hanya tugas guru matematika.'
+      },
+      {
+        id: 'B',
         text: 'Mengintegrasikan aktivitas membaca grafik, tabel, dan perbandingan data nyata sesuai konteks mata pelajaran Anda secara rutin.',
         score: 5,
         reason: 'Bobot 5/5. Numerasi adalah tanggung jawab lintas mata pelajaran yang paling kuat bila diterapkan pada konteks autentik.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Mengusulkan penambahan jam bimbingan khusus berhitung bersama guru matematika sebelum pelaksanaan asesmen nasional.',
         score: 4,
         reason: 'Bobot 4/5. Mendukung perbaikan, tetapi belum mengoptimalkan penguatan numerasi lintas pelajaran di kelas sendiri.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Menempelkan poster rumus statistika dasar di dinding kelas agar murid terbiasa melihat simbol perhitungan setiap hari.',
         score: 3,
         reason: 'Bobot 3/5. Membantu pengenalan visual, namun tidak melatih penalaran interpretasi data.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Memberikan soal latihan hitungan cepat selama lima menit awal pelajaran meskipun tidak berhubungan dengan topik ajar.',
         score: 2,
         reason: 'Bobot 2/5. Hitung mekanis lepas konteks tidak membangun kecakapan numerasi pemecahan masalah.'
-      },
-      {
-        id: 'E',
-        text: 'Menyerahkan perbaikan skor numerasi sepenuhnya kepada tim guru matematika agar fokus kurikulum mapel Anda tidak terganggu.',
-        score: 1,
-        reason: 'Bobot 1/5. Keliru menganggap numerasi hanya tugas guru matematika.'
       }
     ],
     explanation:
@@ -824,33 +824,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menghubungi wali murid secara pribadi dengan tenang, mendengarkan keluhannya, menjelaskan tujuan belajar projek, serta menyesuaikan porsi pengerjaan di sekolah.',
-        score: 5,
-        reason: 'Bobot 5/5. Meredam eskalasi di grup publik, menghormati suara orang tua, dan memastikan projek tetap berpusat pada murid di sekolah.'
-      },
-      {
-        id: 'B',
-        text: 'Membalas di grup WhatsApp dengan bahasa sopan bahwa tugas projek tersebut merupakan kewajiban kurikulum yang harus diselesaikan bersama.',
-        score: 4,
-        reason: 'Bobot 4/5. Santun, namun kurang menggali kendala konkret orang tua dan belum mengevaluasi beban rumah.'
-      },
-      {
-        id: 'C',
-        text: 'Meminta ketua paguyuban kelas menjelaskan maksud tugas projek tersebut kepada wali murid agar tidak terjadi salah paham.',
-        score: 3,
-        reason: 'Bobot 3/5. Mengalihkan komunikasi yang seharusnya ditangani langsung oleh guru.'
-      },
-      {
-        id: 'D',
         text: 'Langsung membatalkan tugas projek untuk seluruh kelas dan menggantinya dengan soal latihan buku paket agar semua pihak tenang.',
         score: 2,
         reason: 'Bobot 2/5. Menghilangkan kesempatan belajar kolaboratif tanpa meninjau solusi proporsional.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Mengabaikan pesan tersebut di grup agar tidak memperpanjang perdebatan dengan orang tua yang dianggap kurang kooperatif.',
         score: 1,
         reason: 'Bobot 1/5. Mengabaikan keluhan merusak kepercayaan dan kemitraan sekolah–keluarga.'
+      },
+      {
+        id: 'C',
+        text: 'Menghubungi wali murid secara pribadi dengan tenang, mendengarkan keluhannya, menjelaskan tujuan belajar projek, serta menyesuaikan porsi pengerjaan di sekolah.',
+        score: 5,
+        reason: 'Bobot 5/5. Meredam eskalasi di grup publik, menghormati suara orang tua, dan memastikan projek tetap berpusat pada murid di sekolah.'
+      },
+      {
+        id: 'D',
+        text: 'Membalas di grup WhatsApp dengan bahasa sopan bahwa tugas projek tersebut merupakan kewajiban kurikulum yang harus diselesaikan bersama.',
+        score: 4,
+        reason: 'Bobot 4/5. Santun, namun kurang menggali kendala konkret orang tua dan belum mengevaluasi beban rumah.'
+      },
+      {
+        id: 'E',
+        text: 'Meminta ketua paguyuban kelas menjelaskan maksud tugas projek tersebut kepada wali murid agar tidak terjadi salah paham.',
+        score: 3,
+        reason: 'Bobot 3/5. Mengalihkan komunikasi yang seharusnya ditangani langsung oleh guru.'
       }
     ],
     explanation:
@@ -872,33 +872,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Segera menghentikan aktivitas di meja tersebut, menjauhkan keduanya dari bahan berbahaya, lalu mengingatkan kembali prosedur keselamatan laboratorium.',
-        score: 5,
-        reason: 'Bobot 5/5. Keselamatan fisik peserta didik selalu menjadi prioritas pertama sebelum pembinaan disiplin.'
-      },
-      {
-        id: 'B',
-        text: 'Menegur keduanya dari depan kelas dengan suara lantang agar langsung berhenti bercanda sebelum ada alat yang pecah.',
-        score: 4,
-        reason: 'Bobot 4/5. Cepat memperingatkan, namun lebih aman memastikan jarak fisik mereka dari bahan kimia secara langsung.'
-      },
-      {
-        id: 'C',
         text: 'Meminta ketua kelompok keduanya mencatat nama mereka untuk diberikan pengurangan nilai sikap seusai praktikum.',
         score: 3,
         reason: 'Bobot 3/5. Terlambat mencegah potensi kecelakaan kerja yang sedang berlangsung.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Menunggu selesai menjelaskan petunjuk percobaan baru menghampiri meja kedua siswa tersebut untuk menasihatinya.',
         score: 2,
         reason: 'Bobot 2/5. Menunda intervensi di dekat bahan kimia sangat membahayakan keselamatan.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Membiarkan dulu karena keduanya biasanya hanya bergurau sebentar dan belum memecahkan peralatan apa pun.',
         score: 1,
         reason: 'Bobot 1/5. Lalai terhadap kewajiban perlindungan keselamatan murid.'
+      },
+      {
+        id: 'D',
+        text: 'Menghentikan aktivitas meja itu, menjauhkan keduanya dari bahan berbahaya, lalu mengingatkan prosedur keselamatan.',
+        score: 5,
+        reason: 'Bobot 5/5. Keselamatan fisik peserta didik selalu menjadi prioritas pertama sebelum pembinaan disiplin.'
+      },
+      {
+        id: 'E',
+        text: 'Menegur keduanya dari depan kelas dengan suara lantang agar langsung berhenti bercanda sebelum ada alat yang pecah.',
+        score: 4,
+        reason: 'Bobot 4/5. Cepat memperingatkan, namun lebih aman memastikan jarak fisik mereka dari bahan kimia secara langsung.'
       }
     ],
     explanation:
@@ -920,27 +920,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Memfasilitasi keduanya melihat kapasitas perangkat dan menyusun skema sesi bergilir yang adil sesuai jumlah peserta tiap mapel.',
-        score: 4,
-        reason: 'Bobot 4/4. Objektif berbasis data, menengahi konflik secara konstruktif, dan menghasilkan solusi menang-menang.'
-      },
-      {
-        id: 'B',
         text: 'Memutuskan jadwal melalui undian terbuka di ruang rapat agar tidak ada pihak yang merasa diistimewakan.',
         score: 3,
         reason: 'Bobot 3/4. Netral, namun belum mempertimbangkan rasionalitas kapasitas ruang dan jumlah peserta.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Menyerahkan keputusan sepenuhnya kepada kepala sekolah karena kedua koordinator sama-sama senior.',
         score: 2,
         reason: 'Bobot 2/4. Menghindari tanggung jawab pengambilan keputusan sebagai ketua panitia.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menunda rapat hingga kedua koordinator sepakat sendiri di luar forum agar suasana tidak memanas.',
         score: 1,
         reason: 'Bobot 1/4. Membiarkan masalah berlarut dan menghambat kesiapan jadwal ujian.'
+      },
+      {
+        id: 'D',
+        text: 'Memfasilitasi kedua pihak memeriksa kapasitas perangkat dan menyepakati jadwal sesi bergilir bersama.',
+        score: 4,
+        reason: 'Bobot 4/4. Objektif berbasis data, menengahi konflik secara konstruktif, dan menghasilkan solusi menang-menang.'
       }
     ],
     explanation:
@@ -962,7 +962,7 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mempelajari panduan sistem baru secara mandiri, menyusun target ajar terukur, lalu berbagi praktik baik di komunitas belajar sekolah.',
+        text: 'Mempelajari panduan sistem baru mandiri, menyusun target ajar terukur, lalu berbagi praktik baik sekolah.',
         score: 4,
         reason: 'Bobot 4/4. Adaptif terhadap perubahan, berorientasi hasil terukur, sekaligus menggerakkan rekan sejawat.'
       },
@@ -1004,27 +1004,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Memberikan keringanan kepada siswa baru itu untuk tidak perlu tampil presentasi lisan sampai ia merasa nyaman.',
+        score: 1,
+        reason: 'Bobot 1/4. Tidak menyelesaikan akar diskriminasi dan membatasi partisipasi siswa.'
+      },
+      {
+        id: 'B',
         text: 'Menguatkan rasa percaya diri siswa tersebut, menegur ejekan secara edukatif, dan mengangkat kekayaan bahasa daerah dalam pembelajaran kelas.',
         score: 4,
         reason: 'Bobot 4/4. Aktif melindungi keberagaman, membina empati kelas, dan mengubah perbedaan menjadi kekuatan belajar.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menegur siswa yang mengejek saat itu juga dan meminta seluruh kelas menghormati teman baru tanpa membeda-bedakan.',
         score: 3,
         reason: 'Bobot 3/4. Tegas menghentikan ejekan, namun belum membangun apresiasi budaya secara berkelanjutan.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Menyarankan siswa pindahan tersebut berlatih berbicara menggunakan logat setempat agar lebih cepat diterima teman sekelas.',
         score: 2,
         reason: 'Bobot 2/4. Membebankan penyesuaian sepihak pada korban tanpa mendidik sikap inklusif kelas.'
-      },
-      {
-        id: 'D',
-        text: 'Memberikan keringanan kepada siswa baru itu untuk tidak perlu tampil presentasi lisan sampai ia merasa nyaman.',
-        score: 1,
-        reason: 'Bobot 1/4. Tidak menyelesaikan akar diskriminasi dan membatasi partisipasi siswa.'
       }
     ],
     explanation:
@@ -1046,27 +1046,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Memilih jadwal yang menghormati waktu ibadah semua agama, biaya nol rupiah bagi murid, serta ruang tampil setara bagi ragam budaya.',
-        score: 4,
-        reason: 'Bobot 4/4. Menjamin keadilan akses ekonomi, toleransi beragama, dan kesetaraan ekspresi budaya.'
-      },
-      {
-        id: 'B',
-        text: 'Menetapkan jadwal di hari libur nasional dan meminta iuran sukarela dari orang tua untuk menyewa kostum seragam.',
-        score: 3,
-        reason: 'Bobot 3/4. Cukup baik, tetapi tetap berpotensi menimbulkan kecanggungan sosial bagi keluarga kurang mampu.'
-      },
-      {
-        id: 'C',
-        text: 'Menyerahkan konsep acara sepenuhnya kepada pengurus OSIS agar sesuai minat sebagian besar murid.',
+        text: 'Menyerahkan konsep acara kepada OSIS agar mengikuti minat sebagian besar murid.',
         score: 2,
         reason: 'Bobot 2/4. Tanpa pendampingan inklusivitas, kebutuhan kelompok minoritas rentan terabaikan.'
       },
       {
-        id: 'D',
-        text: 'Membatasi peserta pentas seni hanya bagi murid yang mampu menyediakan perlengkapan tampil secara mandiri.',
+        id: 'B',
+        text: 'Membatasi peserta bagi murid yang mampu membawa perlengkapan tampil secara mandiri.',
         score: 1,
         reason: 'Bobot 1/4. Diskriminatif berdasarkan kemampuan ekonomi.'
+      },
+      {
+        id: 'C',
+        text: 'Menyesuaikan jadwal ibadah semua agama, tanpa biaya, serta ruang tampil setara.',
+        score: 4,
+        reason: 'Bobot 4/4. Menjamin keadilan akses ekonomi, toleransi beragama, dan kesetaraan ekspresi budaya.'
+      },
+      {
+        id: 'D',
+        text: 'Menetapkan jadwal hari libur dan meminta iuran sukarela untuk sewa kostum.',
+        score: 3,
+        reason: 'Bobot 3/4. Cukup baik, tetapi tetap berpotensi menimbulkan kecanggungan sosial bagi keluarga kurang mampu.'
       }
     ],
     explanation:
@@ -1088,27 +1088,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak bingkisan secara santun namun tegas, menjelaskan bahwa nilai berbasis capaian objektif, dan menawarkan jadwal remedial sesuai aturan.',
-        score: 4,
-        reason: 'Bobot 4/4. Menjaga integritas mutlak tanpa kompromi, tetap santun, serta memberi solusi perbaikan belajar yang sah.'
-      },
-      {
-        id: 'B',
         text: 'Menolak bingkisan tersebut dan langsung mengakhiri pertemuan agar tidak muncul salah tafsir dari rekan guru lain.',
         score: 3,
         reason: 'Bobot 3/4. Berintegritas menolak gratifikasi, namun belum memberikan edukasi konstruktif kepada orang tua.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Menerima bingkisan sekadar menghormati tamu, tetapi tetap memberikan nilai asli siswa apa adanya pada rapor.',
         score: 2,
         reason: 'Bobot 2/4. Menerima pemberian terkait jabatan tetap melanggar kode etik dan aturan gratifikasi.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menyetujui menaikkan sedikit nilai siswa demi menjaga hubungan baik dengan orang tua tanpa menerima bingkisannya.',
         score: 1,
         reason: 'Bobot 1/4. Memanipulasi nilai mencederai kejujuran akademik dan keadilan bagi siswa lain.'
+      },
+      {
+        id: 'D',
+        text: 'Menolak bingkisan santun namun tegas, menjelaskan capaian objektif, dan menawarkan jadwal remedial sesuai aturan.',
+        score: 4,
+        reason: 'Bobot 4/4. Menjaga integritas mutlak tanpa kompromi, tetap santun, serta memberi solusi perbaikan belajar yang sah.'
       }
     ],
     explanation:
@@ -1130,7 +1130,7 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menerima penempatan dengan penuh tanggung jawab, beradaptasi dengan budaya warga setempat, dan merancang media ajar kontekstual tanpa bergantung internet.',
+        text: 'Menerima penempatan penuh tanggung jawab, beradaptasi lokal, dan merancang media ajar kontekstual.',
         score: 4,
         reason: 'Bobot 4/4. Menunjukkan komitmen pengabdian ASN yang tulus, ketangguhan adaptasi, dan kreativitas melayani murid.'
       },
@@ -1176,25 +1176,25 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'STR berlaku seumur hidup, sedangkan SIP berlaku lima tahun dan diperpanjang melalui pemenuhan kecukupan SKP serta tempat praktik.',
+        text: 'STR berlaku seumur hidup; SIP berlaku lima tahun berbasis kecukupan SKP.',
         score: 5,
         reason: 'Tepat. UU No. 17/2023 menetapkan STR berlaku seumur hidup dan SIP diperpanjang setiap 5 tahun dengan pemenuhan SKP.'
       },
       {
         id: 'B',
-        text: 'STR wajib diperpanjang setiap lima tahun dengan rekomendasi organisasi profesi, sedangkan SIP berlaku seumur hidup.',
+        text: 'STR diperpanjang tiap lima tahun, sedangkan SIP berlaku seumur hidup.',
         score: 0,
         reason: 'Terbalik. Dalam UU 17/2023 justru STR berlaku seumur hidup dan SIP diperpanjang tiap 5 tahun.'
       },
       {
         id: 'C',
-        text: 'Baik STR maupun SIP berlaku seumur hidup tanpa kewajiban pemenuhan Satuan Kredit Profesi berkala.',
+        text: 'STR dan SIP berlaku seumur hidup tanpa kewajiban memenuhi SKP.',
         score: 0,
         reason: 'SIP tetap memiliki masa berlaku 5 tahun dan mensyaratkan pemenuhan kecukupan SKP.'
       },
       {
         id: 'D',
-        text: 'STR dan SIP sama-sama diperpanjang setiap tiga tahun sekali melalui uji kompetensi ulang nasional.',
+        text: 'STR dan SIP diperpanjang tiap tiga tahun lewat uji ulang.',
         score: 0,
         reason: 'Tidak sesuai ketentuan masa berlaku pada UU Kesehatan No. 17/2023.'
       },
@@ -1224,33 +1224,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menulis instruksi di rekam medis, membacakan ulang lengkap termasuk ejaan obat LASA, lalu meminta konfirmasi dokter (TBaK).',
+        text: 'Menunda seluruh terapi darurat sampai dokter jaga datang langsung menandatangani resep keesokan paginya.',
+        score: 0,
+        reason: 'Penundaan terapi darurat membahayakan pasien; instruksi verbal sah dilakukan dengan TBaK dan stempel verifikasi ≤24 jam.'
+      },
+      {
+        id: 'B',
+        text: 'Menulis instruksi, membacakan ulang ejaan obat LASA, lalu konfirmasi dokter (TBaK).',
         score: 5,
         reason: 'Tepat. Protokol TBaK (Tulis, Baca ulang, Konfirmasi kembali) mencegah kesalahan instruksi verbal.'
       },
       {
-        id: 'B',
-        text: 'Langsung menyiapkan dan memberikan obat kepada pasien agar cepat, lalu mencatat instruksi setelah shift berakhir.',
+        id: 'C',
+        text: 'Langsung memberikan obat agar cepat lalu mencatat instruksi setelah shift selesai.',
         score: 0,
         reason: 'Melanggar prinsip verifikasi TBaK dan berisiko tinggi menimbulkan medication error.'
       },
       {
-        id: 'C',
-        text: 'Merekam percakapan telepon di ponsel pribadi tanpa perlu membacakan ulang dosis kepada dokter pengirim instruksi.',
+        id: 'D',
+        text: 'Merekam telepon di ponsel pribadi tanpa membacakan ulang dosis ke dokter.',
         score: 0,
         reason: 'Tidak menggantikan kewajiban baca ulang dan konfirmasi langsung serta berisiko privasi pasien.'
       },
       {
-        id: 'D',
-        text: 'Meminta keluarga pasien ikut mendengarkan sambungan telepon sebagai saksi pemberian obat injeksi.',
+        id: 'E',
+        text: 'Meminta keluarga pasien mendengarkan telepon sebagai saksi instruksi obat injeksi dokter.',
         score: 0,
         reason: 'Bukan prosedur standar verifikasi klinis SKP 2.'
-      },
-      {
-        id: 'E',
-        text: 'Menunda seluruh terapi darurat sampai dokter jaga datang langsung menandatangani resep keesokan paginya.',
-        score: 0,
-        reason: 'Penundaan terapi darurat membahayakan pasien; instruksi verbal sah dilakukan dengan TBaK dan stempel verifikasi ≤24 jam.'
       }
     ],
     explanation:
@@ -1272,33 +1272,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Kecepatan 100–120 kali per menit, kedalaman 5–6 cm, recoil dada penuh, dan rasio kompresi–ventilasi 30:2.',
-        score: 5,
-        reason: 'Tepat. Standar High-Quality CPR dewasa: 100–120x/menit, kedalaman 5–6 cm, complete chest recoil, minim interupsi, rasio 30:2.'
-      },
-      {
-        id: 'B',
-        text: 'Kecepatan 80–100 kali per menit, kedalaman 3–4 cm, tanpa jeda ventilasi, dan rasio 15:2 untuk satu penolong.',
-        score: 0,
-        reason: 'Terlalu lambat dan terlalu dangkal; rasio 15:2 hanya untuk 2 penolong pada anak/bayi.'
-      },
-      {
-        id: 'C',
-        text: 'Kecepatan 120–140 kali per menit, kedalaman lebih dari 7 cm, dengan jeda kompresi 15 detik tiap siklus.',
-        score: 0,
-        reason: 'Kedalaman >6 cm berisiko cedera toraks dan jeda kompresi >10 detik menurunkan perfusi koroner.'
-      },
-      {
-        id: 'D',
         text: 'Kecepatan 60–80 kali per menit, kedalaman 4–5 cm, didahului pemberian dua napas bantuan sebelum kompresi.',
         score: 0,
         reason: 'Algoritma AHA menggunakan C-A-B (Compression first), bukan A-B-C, serta kecepatan wajib 100–120/menit.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Kecepatan 100–120 kali per menit, kedalaman 2–3 cm, dan rasio 5:1 sambil menunggu tim medis lanjutan.',
         score: 0,
         reason: 'Kedalaman 2–3 cm tidak memadai untuk perfusi pasien dewasa dan rasio 5:1 keliru.'
+      },
+      {
+        id: 'C',
+        text: 'Kecepatan 100–120 kali per menit, kedalaman 5–6 cm, recoil dada penuh, dan rasio kompresi–ventilasi 30:2.',
+        score: 5,
+        reason: 'Tepat. Standar High-Quality CPR dewasa: 100–120x/menit, kedalaman 5–6 cm, complete chest recoil, minim interupsi, rasio 30:2.'
+      },
+      {
+        id: 'D',
+        text: 'Kecepatan 80–100 kali per menit, kedalaman 3–4 cm, tanpa jeda ventilasi, dan rasio 15:2 untuk satu penolong.',
+        score: 0,
+        reason: 'Terlalu lambat dan terlalu dangkal; rasio 15:2 hanya untuk 2 penolong pada anak/bayi.'
+      },
+      {
+        id: 'E',
+        text: 'Kecepatan 120–140 kali per menit, kedalaman lebih dari 7 cm, dengan jeda kompresi 15 detik tiap siklus.',
+        score: 0,
+        reason: 'Kedalaman >6 cm berisiko cedera toraks dan jeda kompresi >10 detik menurunkan perfusi koroner.'
       }
     ],
     explanation:
@@ -1320,33 +1320,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Klaster 2 (Kesehatan Ibu dan Anak) yang melayani siklus hidup ibu hingga remaja.',
-        score: 5,
-        reason: 'Tepat. Klaster 1 Manajemen, Klaster 2 Ibu & Anak, Klaster 3 Usia Dewasa & Lansia, Klaster 4 Penanggulangan Penyakit Menular, Klaster 5 Lintas Klaster.'
-      },
-      {
-        id: 'B',
-        text: 'Klaster 1 (Manajemen Puskesmas) yang menaungi seluruh pelayanan poli KIA dan remaja.',
-        score: 0,
-        reason: 'Klaster 1 berfokus pada manajemen ketatausahaan, sumber daya, mutu, dan sistem informasi Puskesmas.'
-      },
-      {
-        id: 'C',
         text: 'Klaster 3 (Kesehatan Usia Dewasa dan Lanjut Usia) yang mencakup seluruh pelayanan keluarga.',
         score: 0,
         reason: 'Klaster 3 khusus untuk sasaran usia dewasa/produktif dan lanjut usia.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Klaster 4 (Penanggulangan Penyakit Menular) karena berkaitan dengan imunisasi dasar balita.',
         score: 0,
         reason: 'Klaster 4 berfokus pada pencegahan, kewaspadaan dini, dan respons penyakit menular serta kesehatan lingkungan.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Klaster 5 (Lintas Klaster) karena mencakup pemeriksaan laboratorium dan kegawatdaruratan ibu.',
         score: 0,
         reason: 'Klaster 5 adalah layanan penunjang lintas klaster seperti UGD, farmasi, laboratorium, dan rawat inap.'
+      },
+      {
+        id: 'D',
+        text: 'Klaster 2 (Kesehatan Ibu dan Anak) yang melayani siklus hidup ibu hingga remaja.',
+        score: 5,
+        reason: 'Tepat. Klaster 1 Manajemen, Klaster 2 Ibu & Anak, Klaster 3 Usia Dewasa & Lansia, Klaster 4 Penanggulangan Penyakit Menular, Klaster 5 Lintas Klaster.'
+      },
+      {
+        id: 'E',
+        text: 'Klaster 1 (Manajemen Puskesmas) yang menaungi seluruh pelayanan poli KIA dan remaja.',
+        score: 0,
+        reason: 'Klaster 1 berfokus pada manajemen ketatausahaan, sumber daya, mutu, dan sistem informasi Puskesmas.'
       }
     ],
     explanation:
@@ -1368,33 +1368,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Kuning untuk limbah infeksius dan ungu untuk limbah sitotoksik.',
-        score: 5,
-        reason: 'Tepat. Kode warna baku: Kuning = infeksius/patologis, Ungu = sitotoksik, Cokelat = farmasi/kimia, Merah = radioaktif, Hitam = domestik non-medis.'
-      },
-      {
-        id: 'B',
         text: 'Merah untuk limbah infeksius dan kuning untuk limbah sitotoksik.',
         score: 0,
         reason: 'Kantong merah diperuntukkan bagi limbah radioaktif, bukan limbah infeksius.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Kuning untuk limbah infeksius dan hitam untuk limbah sitotoksik.',
         score: 0,
         reason: 'Kantong hitam khusus untuk sampah domestik non-medis.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Cokelat untuk limbah infeksius dan ungu untuk limbah sitotoksik.',
         score: 0,
         reason: 'Kantong cokelat khusus untuk limbah farmasi/bahan kimia kedaluwarsa.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Ungu untuk limbah infeksius dan kuning untuk limbah benda tajam.',
         score: 0,
         reason: 'Limbah benda tajam wajib masuk safety box tahan tusuk, bukan kantong plastik biasa.'
+      },
+      {
+        id: 'E',
+        text: 'Kuning untuk limbah infeksius dan ungu untuk limbah sitotoksik.',
+        score: 5,
+        reason: 'Tepat. Kode warna baku: Kuning = infeksius/patologis, Ungu = sitotoksik, Cokelat = farmasi/kimia, Merah = radioaktif, Hitam = domestik non-medis.'
       }
     ],
     explanation:
@@ -1416,7 +1416,7 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Pemberian tablet tambah darah remaja putri/ibu hamil, promosi ASI eksklusif, MP-ASI kaya protein hewani, dan pemantauan tumbuh kembang.',
+        text: 'Tablet tambah darah, ASI eksklusif, MP-ASI protein hewani, dan pantau tumbuh kembang.',
         score: 5,
         reason: 'Tepat. Intervensi spesifik menyasar langsung penyebab gizi dan infeksi pada ibu hamil, menyusui, dan balita (sektor kesehatan).'
       },
@@ -1464,33 +1464,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Memposisikan pasien duduk tegak penuh sambil menunggu hasil pemeriksaan laboratorium darah lengkap keluar.',
+        score: 0,
+        reason: 'Pasien hipotensi berat harus dibaringkan (posisi syok/tungkai sedikit ditinggikan) dan ditangani segera tanpa menunggu lab.'
+      },
+      {
+        id: 'B',
         text: 'Injeksi Epinefrin (Adrenalin) 1:1000 secara intramuskular pada paha anterolateral segera diikuti oksigenasi dan cairan kristaloid.',
         score: 5,
         reason: 'Tepat. Epinefrin IM paha anterolateral (vastus lateralis) adalah obat lini pertama penyelamat nyawa pada syok anafilaktik.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Pemberian antihistamin oral dan kortikosteroid tablet lalu mengobservasi pasien selama tiga puluh menit di ruang tunggu.',
         score: 0,
         reason: 'Antihistamin dan steroid adalah terapi tambahan onset lambat, tidak boleh menunda Epinefrin IM pada syok anafilaktik.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Pemberian salep hidrokortison topikal pada area ruam kulit sambil memasang kompres dingin di leher pasien.',
         score: 0,
         reason: 'Tidak mengatasi obstruksi jalan napas dan kolaps hemodinamik.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Pemberian parasetamol infus cepat untuk meredakan reaksi inflamasi sebelum mengevaluasi jalan napas pasien.',
         score: 0,
         reason: 'Parasetamol bukan terapi syok anafilaktik.'
-      },
-      {
-        id: 'E',
-        text: 'Memposisikan pasien duduk tegak penuh sambil menunggu hasil pemeriksaan laboratorium darah lengkap keluar.',
-        score: 0,
-        reason: 'Pasien hipotensi berat harus dibaringkan (posisi syok/tungkai sedikit ditinggikan) dan ditangani segera tanpa menunggu lab.'
       }
     ],
     explanation:
@@ -1512,33 +1512,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Dokumen RME milik faskes, isi rekam medis milik pasien yang wajib dijaga kerahasiaannya, dan disimpan minimal 25 tahun sejak kunjungan terakhir.',
-        score: 5,
-        reason: 'Tepat. Permenkes 24/2022 menetapkan penyimpanan data RME minimal 25 tahun sejak tanggal kunjungan terakhir pasien.'
-      },
-      {
-        id: 'B',
-        text: 'Dokumen maupun isi RME sepenuhnya milik dokter pemeriksa dan boleh dihapus otomatis setelah dua tahun tidak aktif.',
-        score: 0,
-        reason: 'Isi rekam medis adalah milik pasien dan masa penyimpanan RME minimal 25 tahun.'
-      },
-      {
-        id: 'C',
-        text: 'Isi RME boleh dibagikan terbuka kepada pihak asuransi atau atasan kantor pasien tanpa persetujuan tertulis pasien.',
-        score: 0,
-        reason: 'Pelepasan informasi medis wajib berdasarkan persetujuan pasien atau ketentuan peraturan perundang-undangan.'
-      },
-      {
-        id: 'D',
-        text: 'Faskes hanya wajib menyimpan RME selama lima tahun sebelum seluruh datanya dimusnahkan dari server SATUSEHAT.',
+        text: 'Faskes menyimpan RME lima tahun lalu datanya dimusnahkan dari server SATUSEHAT.',
         score: 0,
         reason: 'Lima tahun adalah aturan lama rekam medis kertas non-RS tertentu; pada Permenkes 24/2022 RME minimal 25 tahun.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Pasien tidak memiliki hak meminta ringkasan isi rekam medisnya karena seluruh data sudah terenkripsi di sistem.',
         score: 0,
         reason: 'Pasien berhak mengakses dan memperoleh salinan ringkasan isi rekam medisnya.'
+      },
+      {
+        id: 'C',
+        text: 'Dokumen milik faskes, isi milik pasien rahasia, disimpan minimal 25 tahun.',
+        score: 5,
+        reason: 'Tepat. Permenkes 24/2022 menetapkan penyimpanan data RME minimal 25 tahun sejak tanggal kunjungan terakhir pasien.'
+      },
+      {
+        id: 'D',
+        text: 'Dokumen dan isi milik dokter, boleh dihapus otomatis setelah dua tahun.',
+        score: 0,
+        reason: 'Isi rekam medis adalah milik pasien dan masa penyimpanan RME minimal 25 tahun.'
+      },
+      {
+        id: 'E',
+        text: 'Isi boleh dibagikan ke asuransi atau atasan tanpa persetujuan tertulis pasien.',
+        score: 0,
+        reason: 'Pelepasan informasi medis wajib berdasarkan persetujuan pasien atau ketentuan peraturan perundang-undangan.'
       }
     ],
     explanation:
@@ -1560,27 +1560,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Segera mengambil alih pemantauan pasien prioritas berikutnya, mengatur alur triase cepat, dan mengabarkan koordinator jaga untuk dukungan tenaga.',
+        text: 'Menyarankan pasien non-kritis yang baru datang untuk berpindah ke rumah sakit lain karena ruang IGD sedang penuh.',
+        score: 1,
+        reason: 'Bobot 1/4. Menolak pasien tanpa skrining triase melanggar standar layanan kegawatdaruratan.'
+      },
+      {
+        id: 'B',
+        text: 'Mengambil alih pemantauan pasien prioritas berikutnya, mengatur alur triase cepat, dan menghubungi koordinator jaga.',
         score: 4,
         reason: 'Bobot 4/4. Tanggap darurat, menjaga kesinambungan layanan aman, dan mengaktifkan eskalasi tim tepat waktu.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Tetap fokus menyelesaikan administrasi rekam medis pasien yang sudah ditangani agar tidak menumpuk saat operan pagi.',
         score: 2,
         reason: 'Bobot 2/4. Kurang peka terhadap prioritas keselamatan pasien saat lonjakan kasus.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Membantu menjaga ketenangan ruang tunggu sambil menunggu perawat senior selesai menangani pasien resusitasi.',
         score: 3,
         reason: 'Bobot 3/4. Membantu situasi, namun kurang proaktif mengambil peran klinis dan eskalasi sumber daya.'
-      },
-      {
-        id: 'D',
-        text: 'Menyarankan pasien non-kritis yang baru datang untuk berpindah ke rumah sakit lain karena ruang IGD sedang penuh.',
-        score: 1,
-        reason: 'Bobot 1/4. Menolak pasien tanpa skrining triase melanggar standar layanan kegawatdaruratan.'
       }
     ],
     explanation:
@@ -1602,27 +1602,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menganalisis titik hambatan alur resep, memisahkan loket obat racikan dan non-racikan, serta menata ulang jadwal petugas di jam puncak.',
-        score: 4,
-        reason: 'Bobot 4/4. Berbasis analisis akar masalah dan memberikan perbaikan sistem layanan yang langsung terasa pasien.'
-      },
-      {
-        id: 'B',
-        text: 'Memasang papan pemberitahuan di ruang tunggu agar pasien bersabar menunggu panggilan obat sesuai urutan antrean.',
-        score: 2,
-        reason: 'Bobot 2/4. Tidak memperbaiki akar keterlambatan layanan.'
-      },
-      {
-        id: 'C',
-        text: 'Mengusulkan penambahan jumlah kursi tunggu dan pendingin ruangan supaya pasien lebih nyaman saat menunggu lama.',
+        text: 'Menambah kursi tunggu dan pendingin agar pasien nyaman saat menunggu.',
         score: 3,
         reason: 'Bobot 3/4. Meningkatkan kenyamanan, tetapi belum memangkas waktu tunggu pelayanan.'
       },
       {
-        id: 'D',
-        text: 'Membatasi kuota pendaftaran pasien harian agar beban kerja loket farmasi tidak melampaui kapasitas normal.',
+        id: 'B',
+        text: 'Membatasi kuota pendaftaran harian agar beban farmasi tidak melebihi kapasitas.',
         score: 1,
         reason: 'Bobot 1/4. Mengurangi akses layanan kesehatan masyarakat.'
+      },
+      {
+        id: 'C',
+        text: 'Menganalisis hambatan resep, memisahkan loket racikan, dan menata jadwal jam puncak.',
+        score: 4,
+        reason: 'Bobot 4/4. Berbasis analisis akar masalah dan memberikan perbaikan sistem layanan yang langsung terasa pasien.'
+      },
+      {
+        id: 'D',
+        text: 'Memasang papan pemberitahuan agar pasien sabar menunggu panggilan sesuai urutan.',
+        score: 2,
+        reason: 'Bobot 2/4. Tidak memperbaiki akar keterlambatan layanan.'
       }
     ],
     explanation:
@@ -1644,27 +1644,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menghormati niat baik keluarga menjaga ibu, lalu menjelaskan dengan bahasa sederhana manfaat protein bagi penyembuhan luka bersama bidan desa dan tokoh adat.',
-        score: 4,
-        reason: 'Bobot 4/4. Empatik terhadap niat budaya setempat, komunikatif, dan kolaboratif bersama tokoh lokal.'
-      },
-      {
-        id: 'B',
-        text: 'Memberikan selebaran menu gizi ibu nifas dan meminta ibu tersebut mengonsumsi telur secara diam-diam tanpa sepengetahuan keluarga.',
+        text: 'Memberi selebaran menu gizi agar ibu makan telur diam-diam dari keluarga.',
         score: 2,
         reason: 'Bobot 2/4. Memicu konflik keluarga dan tidak membangun pemahaman bersama.'
       },
       {
-        id: 'C',
-        text: 'Menjelaskan langsung bukti medis di ruang periksa bahwa pantangan ikan dan telur hanyalah mitos keliru yang harus ditinggalkan.',
+        id: 'B',
+        text: 'Menyatakan langsung di ruang periksa bahwa pantangan ikan adalah mitos keliru.',
         score: 3,
         reason: 'Bobot 3/4. Benar secara medis, tetapi gaya bahasa yang menghakimi tradisi berisiko memicu penolakan.'
       },
       {
-        id: 'D',
-        text: 'Membiarkan pantangan tersebut berjalan apa adanya karena menyangkut keyakinan turun-temurun warga desa.',
+        id: 'C',
+        text: 'Membiarkan pantangan berjalan apa adanya demi menghormati keyakinan turun-temurun warga desa.',
         score: 1,
         reason: 'Bobot 1/4. Mengabaikan risiko malnutrisi ibu nifas dan keterlambatan penyembuhan luka.'
+      },
+      {
+        id: 'D',
+        text: 'Menghormati keluarga lalu menjelaskan manfaat protein bersama bidan dan tokoh adat.',
+        score: 4,
+        reason: 'Bobot 4/4. Empatik terhadap niat budaya setempat, komunikatif, dan kolaboratif bersama tokoh lokal.'
       }
     ],
     explanation:
@@ -1686,25 +1686,25 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menenangkan pasien dengan sikap ramah, menggunakan alat bantu visual sederhana, serta meminta bantuan rekan petugas yang memahami bahasanya.',
+        text: 'Menenangkan pasien ramah, memakai visual sederhana, dan mengajak rekan berbahasa lokal.',
         score: 4,
         reason: 'Bobot 4/4. Menjamin hak layanan kesehatan setara, empatik, dan akurat dalam menggali anamnesis.'
       },
       {
         id: 'B',
-        text: 'Berbicara dengan suara lebih keras dan pelan dalam bahasa Indonesia sambil menunjuk bagian tubuh pasien.',
+        text: 'Berbicara lebih keras dalam bahasa Indonesia sambil menunjuk bagian tubuh pasien.',
         score: 3,
         reason: 'Bobot 3/4. Berusaha membantu, tetapi kurang efektif dan berisiko salah tangkap gejala klinis.'
       },
       {
         id: 'C',
-        text: 'Meminta pasien pulang terlebih dahulu agar kembali besok bersama anggota keluarga yang bisa berbahasa Indonesia.',
+        text: 'Meminta pasien pulang dahulu lalu kembali besok bersama pendamping berbahasa Indonesia.',
         score: 2,
         reason: 'Bobot 2/4. Menunda layanan kesehatan bagi pasien lansia rentan.'
       },
       {
         id: 'D',
-        text: 'Langsung meresepkan obat pereda nyeri umum agar pasien segera selesai diperiksa tanpa hambatan bahasa.',
+        text: 'Langsung meresepkan pereda nyeri umum agar pasien cepat selesai tanpa kendala.',
         score: 1,
         reason: 'Bobot 1/4. Sangat berbahaya memberikan terapi tanpa anamnesis akurat.'
       }
@@ -1728,27 +1728,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Ikut membantu merekam dengan syarat konten tersebut ditujukan murni untuk edukasi kesehatan masyarakat.',
+        score: 1,
+        reason: 'Bobot 1/4. Tujuan edukasi tidak membenarkan pelanggaran rahasia dan martabat pasien.'
+      },
+      {
+        id: 'B',
         text: 'Menolak pengambilan gambar yang memperlihatkan pasien dan mengingatkan kewajiban hukum menjaga kerahasiaan medis serta privasi pasien.',
         score: 4,
         reason: 'Bobot 4/4. Menegakkan etika profesi, hak privasi pasien, dan kepatuhan hukum secara tegas.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menyarankan untuk tetap merekam video tersebut lalu memburamkan bagian wajah pasien sebelum diunggah ke media sosial.',
         score: 3,
         reason: 'Bobot 3/4. Berusaha melindungi wajah, namun merekam pasien tanpa persetujuan tertulis tetap melanggar etika privasi.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Memilih tidak ikut tampil di kamera tetapi membiarkan rekan tersebut melanjutkan perekaman di ruang perawatan.',
         score: 2,
         reason: 'Bobot 2/4. Membiarkan pelanggaran privasi pasien terjadi di lingkungan kerja.'
-      },
-      {
-        id: 'D',
-        text: 'Ikut membantu merekam dengan syarat konten tersebut ditujukan murni untuk edukasi kesehatan masyarakat.',
-        score: 1,
-        reason: 'Bobot 1/4. Tujuan edukasi tidak membenarkan pelanggaran rahasia dan martabat pasien.'
       }
     ],
     explanation:
@@ -1770,27 +1770,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Segera melaporkannya melalui sistem pelaporan insiden keselamatan pasien secara jujur agar menjadi bahan evaluasi perbaikan sistem.',
-        score: 4,
-        reason: 'Bobot 4/4. Menjalankan budaya keselamatan pasien (just culture) dan kejujuran profesi tanpa menyembunyikan risiko.'
-      },
-      {
-        id: 'B',
-        text: 'Mencatat kejadian tersebut di buku catatan pribadi untuk mengingatkan diri sendiri agar lebih teliti pada shift berikutnya.',
-        score: 3,
-        reason: 'Bobot 3/4. Reflektif secara pribadi, namun tidak membantu perbaikan sistem keselamatan bagi seluruh tim.'
-      },
-      {
-        id: 'C',
         text: 'Membicarakannya secara lisan hanya kepada rekan satu shift tanpa mengisi formulir laporan insiden resmi.',
         score: 2,
         reason: 'Bobot 2/4. Menghindari pelaporan resmi sehingga pola kesalahan sistemik tidak terdeteksi komite mutu.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Tidak perlu melaporkan karena obat belum sempat diberikan kepada pasien dan tidak menimbulkan kerugian apa pun.',
         score: 1,
         reason: 'Bobot 1/4. Menyembunyikan KNC berisiko menyebabkan kejadian serupa terulang hingga mencelakai pasien.'
+      },
+      {
+        id: 'C',
+        text: 'Segera melaporkannya melalui sistem pelaporan insiden keselamatan pasien secara jujur agar menjadi bahan evaluasi perbaikan sistem.',
+        score: 4,
+        reason: 'Bobot 4/4. Menjalankan budaya keselamatan pasien (just culture) dan kejujuran profesi tanpa menyembunyikan risiko.'
+      },
+      {
+        id: 'D',
+        text: 'Mencatat kejadian tersebut di buku catatan pribadi untuk mengingatkan diri sendiri agar lebih teliti pada shift berikutnya.',
+        score: 3,
+        reason: 'Bobot 3/4. Reflektif secara pribadi, namun tidak membantu perbaikan sistem keselamatan bagi seluruh tim.'
       }
     ],
     explanation:
@@ -1816,33 +1816,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Tanda Tangan Elektronik (TTE) tersertifikasi dari penyelenggara sertifikasi elektronik resmi seperti BSrE BSSN.',
-        score: 5,
-        reason: 'Tepat. Naskah dinas elektronik SRIKANDI sah secara hukum bila ditandatangani dengan TTE tersertifikasi (BSrE).'
-      },
-      {
-        id: 'B',
         text: 'Gambar pindaian tanda tangan basah dan stempel instansi yang ditempelkan pada berkas PDF surat.',
         score: 0,
         reason: 'Pindaian gambar tanda tangan bukan TTE tersertifikasi dan tidak menjamin keutuhan integritas dokumen.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Persetujuan pesan singkat WhatsApp dari pimpinan unit kerja yang dilampirkan pada arsip surat.',
         score: 0,
         reason: 'Pesan singkat tidak menggantikan mekanisme pengesahan naskah dinas elektronik.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Nomor registrasi manual yang ditulis tangan setelah surat dicetak dan difotokopi rangkap tiga.',
         score: 0,
         reason: 'Tidak sesuai konsep tata naskah dinas elektronik SRIKANDI.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Keterangan nama pejabat pada kaki halaman dokumen tanpa perlu sertifikat elektronik resmi.',
         score: 0,
         reason: 'Tanpa TTE tersertifikasi, autentikasi penandatangan dan keutuhan dokumen tidak terverifikasi.'
+      },
+      {
+        id: 'E',
+        text: 'Tanda Tangan Elektronik (TTE) tersertifikasi dari penyelenggara sertifikasi elektronik resmi seperti BSrE BSSN.',
+        score: 5,
+        reason: 'Tepat. Naskah dinas elektronik SRIKANDI sah secara hukum bila ditandatangani dengan TTE tersertifikasi (BSrE).'
       }
     ],
     explanation:
@@ -1912,33 +1912,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Swakelola Tipe IV yang seluruh pelaksanaannya diserahkan penuh kepada kelompok masyarakat tanpa PPK.',
+        score: 0,
+        reason: 'Swakelola bukan metode pemilihan penyedia komersial dan tetap berada dalam kendali PPK/PA.'
+      },
+      {
+        id: 'B',
         text: 'Pengadaan Langsung melalui pembelian atau permintaan penawaran kepada penyedia yang memenuhi kualifikasi.',
         score: 5,
         reason: 'Tepat. Batas nilai Pengadaan Langsung untuk barang/konstruksi/jasa lainnya adalah paling banyak Rp200 juta (jasa konsultansi Rp100 juta).'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Tender Terbuka Internasional yang wajib diumumkan pada portal pengadaan lintas negara.',
         score: 0,
         reason: 'Tender internasional hanya untuk nilai sangat besar (konstruksi >Rp1 triliun, barang/jasa lainnya >Rp50 miliar).'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Seleksi Umum dua tahap sebagaimana pengadaan jasa konsultansi strategis bernilai miliaran rupiah.',
         score: 0,
         reason: 'Seleksi merupakan metode untuk jasa konsultansi bernilai di atas Rp100 juta.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Penunjukan Langsung darurat yang hanya boleh digunakan saat terjadi bencana alam nasional.',
         score: 0,
         reason: 'Penunjukan langsung mensyaratkan keadaan tertentu, berbeda dengan Pengadaan Langsung berdasarkan batas nilai.'
-      },
-      {
-        id: 'E',
-        text: 'Swakelola Tipe IV yang seluruh pelaksanaannya diserahkan penuh kepada kelompok masyarakat tanpa PPK.',
-        score: 0,
-        reason: 'Swakelola bukan metode pemilihan penyedia komersial dan tetap berada dalam kendali PPK/PA.'
       }
     ],
     explanation:
@@ -1960,33 +1960,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Penyusutan arsip yang wajib berpedoman pada Jadwal Retensi Arsip (JRA).',
-        score: 5,
-        reason: 'Tepat. Penyusutan arsip terdiri dari 3 kegiatan baku: pemindahan arsip inaktif, pemusnahan arsip, dan penyerahan arsip statis berdasarkan JRA.'
-      },
-      {
-        id: 'B',
-        text: 'Penciptaan arsip yang dilakukan sejak tahap pengetikan konsep hingga pengiriman surat keluar.',
-        score: 0,
-        reason: 'Penciptaan arsip adalah tahap awal siklus hidup arsip, bukan pengurangan jumlah arsip.'
-      },
-      {
-        id: 'C',
-        text: 'Pemberkasan arsip aktif yang hanya dilakukan di unit pengolah berdasarkan klasifikasi masalah.',
-        score: 0,
-        reason: 'Pemberkasan adalah penataan arsip aktif, bukan penyusutan.'
-      },
-      {
-        id: 'D',
         text: 'Preservasi preventif arsip yang bertujuan memperpanjang usia fisik kertas dan media simpan.',
         score: 0,
         reason: 'Preservasi adalah upaya pemeliharaan dan pelestarian, bukan penyusutan.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Autentikasi salinan arsip yang dilakukan untuk menerbitkan duplikat resmi bagi pemohon.',
         score: 0,
         reason: 'Autentikasi berkaitan dengan keabsahan salinan arsip, bukan pemindahan/pemusnahan/penyerahan.'
+      },
+      {
+        id: 'C',
+        text: 'Penyusutan arsip yang wajib berpedoman pada Jadwal Retensi Arsip (JRA).',
+        score: 5,
+        reason: 'Tepat. Penyusutan arsip terdiri dari 3 kegiatan baku: pemindahan arsip inaktif, pemusnahan arsip, dan penyerahan arsip statis berdasarkan JRA.'
+      },
+      {
+        id: 'D',
+        text: 'Penciptaan arsip yang dilakukan sejak tahap pengetikan konsep hingga pengiriman surat keluar.',
+        score: 0,
+        reason: 'Penciptaan arsip adalah tahap awal siklus hidup arsip, bukan pengurangan jumlah arsip.'
+      },
+      {
+        id: 'E',
+        text: 'Pemberkasan arsip aktif yang hanya dilakukan di unit pengolah berdasarkan klasifikasi masalah.',
+        score: 0,
+        reason: 'Pemberkasan adalah penataan arsip aktif, bukan penyusutan.'
       }
     ],
     explanation:
@@ -2008,33 +2008,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menyatukan layanan prioritas agar warga cukup mengisi data sekali (once-only) dengan pertukaran data aman antarinstansi.',
-        score: 5,
-        reason: 'Tepat. Interoperabilitas SPBE/INA Digital menghapus silo aplikasi dan beban warga mengunggah ulang berkas identik di banyak instansi.'
-      },
-      {
-        id: 'B',
-        text: 'Mewajibkan setiap dinas daerah membangun aplikasi seluler sendiri-sendiri agar inovasi daerah meningkat.',
-        score: 0,
-        reason: 'Justru kebijakan SPBE 2024–2027 menghentikan duplikasi ribuan aplikasi terpisah menuju keterpaduan.'
-      },
-      {
-        id: 'C',
         text: 'Menghapus seluruh kewenangan pemerintah daerah dalam memverifikasi berkas layanan masyarakat setempat.',
         score: 0,
         reason: 'Interoperabilitas mempermudah pertukaran data, bukan menghapus kewenangan substantif daerah.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Membuka seluruh data kependudukan warga secara publik tanpa autentikasi agar mudah diakses semua pihak.',
         score: 0,
         reason: 'Pertukaran data wajib menerapkan prinsip keamanan, persetujuan, dan perlindungan data pribadi.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Menggantikan seluruh petugas loket administrasi dengan jawaban otomatis tanpa jalur pengaduan manusia.',
         score: 0,
         reason: 'Transformasi digital tetap menjamin layanan inklusif dan dukungan manusia bagi warga membutuhkan.'
+      },
+      {
+        id: 'D',
+        text: 'Menyatukan layanan prioritas agar warga cukup mengisi data sekali secara aman.',
+        score: 5,
+        reason: 'Tepat. Interoperabilitas SPBE/INA Digital menghapus silo aplikasi dan beban warga mengunggah ulang berkas identik di banyak instansi.'
+      },
+      {
+        id: 'E',
+        text: 'Mewajibkan setiap dinas daerah membangun aplikasi seluler sendiri-sendiri agar inovasi daerah meningkat.',
+        score: 0,
+        reason: 'Justru kebijakan SPBE 2024–2027 menghentikan duplikasi ribuan aplikasi terpisah menuju keterpaduan.'
       }
     ],
     explanation:
@@ -2056,33 +2056,33 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Pemanfaatan tidak mengubah status kepemilikan negara (sewa/pinjam pakai/KSP), sedangkan pemindahtanganan mengalihkan kepemilikan (penjualan/hibah).',
-        score: 5,
-        reason: 'Tepat. Pemanfaatan mendayagunakan BMN idle tanpa melepas kepemilikan; pemindahtanganan mengalihkan hak milik negara.'
-      },
-      {
-        id: 'B',
         text: 'Pemanfaatan hanya berlaku untuk barang bergerak seperti kendaraan, sedangkan pemindahtanganan khusus tanah dan gedung.',
         score: 0,
         reason: 'Keduanya dapat berlaku untuk tanah/bangunan maupun selain tanah/bangunan sesuai ketentuan.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Pemanfaatan wajib dilelang melalui KPKNL setiap tahun, sedangkan pemindahtanganan cukup disetujui kepala bidang.',
         score: 0,
         reason: 'Pemindahtanganan justru mensyaratkan persetujuan ketat pengelola barang/Presiden/DPR sesuai nilai.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Pemanfaatan berarti memusnahkan barang rusak berat, sedangkan pemindahtanganan berarti memindahkan barang antar ruangan.',
         score: 0,
         reason: 'Pemusnahan adalah penghapusan fisik, dan pemindahan antar ruangan hanyalah mutasi penggunaan internal.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Pemanfaatan tidak perlu dicatat dalam laporan keuangan, sedangkan pemindahtanganan wajib diinventarisasi lima tahunan.',
         score: 0,
         reason: 'Seluruh transaksi BMN wajib tercatat akuntabel dalam penatausahaan dan pelaporan.'
+      },
+      {
+        id: 'E',
+        text: 'Pemanfaatan tidak mengubah status kepemilikan negara (sewa/pinjam pakai/KSP), sedangkan pemindahtanganan mengalihkan kepemilikan (penjualan/hibah).',
+        score: 5,
+        reason: 'Tepat. Pemanfaatan mendayagunakan BMN idle tanpa melepas kepemilikan; pemindahtanganan mengalihkan hak milik negara.'
       }
     ],
     explanation:
@@ -2104,27 +2104,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menyampaikan permohonan maaf dan estimasi perbaikan secara terbuka, mengaktifkan pencatatan antrean manual sementara, serta berkoordinasi dengan tim TI.',
+        text: 'Meminta seluruh pemohon pulang dan datang kembali esok hari karena komputer loket tidak dapat diakses.',
+        score: 1,
+        reason: 'Bobot 1/4. Merugikan warga yang sudah meluangkan waktu tanpa upaya solusi sementara.'
+      },
+      {
+        id: 'B',
+        text: 'Menyampaikan permohonan maaf dan estimasi perbaikan, mengaktifkan antrean manual sementara, serta menghubungi tim TI.',
         score: 4,
         reason: 'Bobot 4/4. Transparan, menjaga ketertiban layanan lewat rencana kontingensi manual, dan aktif mendorong pemulihan.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menempelkan pengumuman gangguan sistem di kaca loket lalu menunggu jaringan kembali normal di ruang belakang.',
         score: 2,
         reason: 'Bobot 2/4. Kurang empatik dan meninggalkan pemohon tanpa kejelasan komunikasi langsung.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Meminta pemohon tetap duduk tenang sambil mengabari tim TI melalui pesan singkat tanpa membuka alternatif pencatatan.',
         score: 3,
         reason: 'Bobot 3/4. Cukup sopan, namun belum menjalankan prosedur layanan cadangan agar antrean tidak menumpuk.'
-      },
-      {
-        id: 'D',
-        text: 'Meminta seluruh pemohon pulang dan datang kembali esok hari karena komputer loket tidak dapat diakses.',
-        score: 1,
-        reason: 'Bobot 1/4. Merugikan warga yang sudah meluangkan waktu tanpa upaya solusi sementara.'
       }
     ],
     explanation:
@@ -2146,27 +2146,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Segera menelusuri sumber selisih bersama staf keuangan, memperbaiki lampiran secara akurat, dan mengirim laporan tepat waktu.',
-        score: 4,
-        reason: 'Bobot 4/4. Menjaga akurasi data tanpa mengorbankan ketepatan waktu pengiriman.'
-      },
-      {
-        id: 'B',
-        text: 'Tetap mengirim laporan apa adanya lebih dulu agar tidak terlambat lalu berencana membuat surat ralat minggu depan.',
-        score: 2,
-        reason: 'Bobot 2/4. Mengorbankan integritas data padahal masih tersedia dua jam untuk rekonsiliasi.'
-      },
-      {
-        id: 'C',
         text: 'Mengembalikan seluruh berkas kepada staf keuangan agar mereka memperbaikinya sendiri sebelum dikirimkan.',
         score: 3,
         reason: 'Bobot 3/4. Menjaga ketelitian, tetapi kurang kolaboratif dalam mengejar tenggat ketat.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Menyesuaikan angka lampiran secara sepihak agar cocok dengan rekapitulasi utama tanpa mengecek kuitansi asli.',
         score: 1,
         reason: 'Bobot 1/4. Memanipulasi data laporan keuangan melanggar integritas dan akuntabilitas.'
+      },
+      {
+        id: 'C',
+        text: 'Segera menelusuri sumber selisih bersama staf keuangan, memperbaiki lampiran secara akurat, dan mengirim laporan tepat waktu.',
+        score: 4,
+        reason: 'Bobot 4/4. Menjaga akurasi data tanpa mengorbankan ketepatan waktu pengiriman.'
+      },
+      {
+        id: 'D',
+        text: 'Tetap mengirim laporan apa adanya lebih dulu agar tidak terlambat lalu berencana membuat surat ralat minggu depan.',
+        score: 2,
+        reason: 'Bobot 2/4. Mengorbankan integritas data padahal masih tersedia dua jam untuk rekonsiliasi.'
       }
     ],
     explanation:
@@ -2188,27 +2188,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menjadi penengah yang netral, menjelaskan perbedaan gaya komunikasi budaya masing-masing, dan mendorong keduanya fokus pada target layanan tim.',
-        score: 4,
-        reason: 'Bobot 4/4. Aktif membangun saling pengertian lintas budaya dan memulihkan harmoni kerja.'
-      },
-      {
-        id: 'B',
-        text: 'Menasihati rekan yang bersuara keras secara pribadi agar menyesuaikan intonasinya di lingkungan kantor.',
+        text: 'Menasihati rekan bersuara keras secara pribadi agar menyesuaikan intonasi bicaranya.',
         score: 3,
         reason: 'Bobot 3/4. Berniat baik, namun kurang berimbang karena tidak meluruskan persepsi kedua belah pihak.'
       },
       {
-        id: 'C',
-        text: 'Memilih tidak ikut campur karena menganggap salah paham pribadi tersebut akan mereda sendiri seiring waktu.',
+        id: 'B',
+        text: 'Memilih tidak ikut campur karena salah paham dianggap akan mereda sendiri.',
         score: 2,
         reason: 'Bobot 2/4. Pasif saat keharmonisan dan kinerja tim sedang terganggu.'
       },
       {
-        id: 'D',
-        text: 'Memihak rekan yang gaya bicaranya lebih lembut karena dinilai lebih sesuai dengan etika perkantoran.',
+        id: 'C',
+        text: 'Memihak rekan berintonasi lembut karena dinilai lebih sesuai etika perkantoran.',
         score: 1,
         reason: 'Bobot 1/4. Bersikap berat sebelah memperuncing konflik antarbudaya.'
+      },
+      {
+        id: 'D',
+        text: 'Menjadi penengah netral, menjelaskan perbedaan gaya budaya, dan memfokuskan target tim.',
+        score: 4,
+        reason: 'Bobot 4/4. Aktif membangun saling pengertian lintas budaya dan memulihkan harmoni kerja.'
       }
     ],
     explanation:
@@ -2230,25 +2230,25 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menghampiri keduanya dengan ramah, mengarahkan ke jalur prioritas kelompok rentan, dan membantu proses pendaftaran langsung dari kursi mereka.',
+        text: 'Menghampiri ramah, mengarahkan ke jalur prioritas, dan membantu pendaftaran di tempat.',
         score: 4,
         reason: 'Bobot 4/4. Mengimplementasikan asas perlakuan khusus kelompok rentan secara sigap, bermartabat, dan solutif.'
       },
       {
         id: 'B',
-        text: 'Meminta petugas keamanan mencarikan kursi kosong lalu tetap meminta mereka menunggu giliran nomor antrean reguler.',
+        text: 'Meminta petugas mencarikan kursi lalu tetap menunggu giliran antrean reguler.',
         score: 3,
         reason: 'Bobot 3/4. Membantu tempat duduk, namun belum menerapkan hak layanan prioritas kelompok rentan.'
       },
       {
         id: 'C',
-        text: 'Menyarankan keduanya mengajukan permohonan melalui layanan daring dari rumah agar tidak perlu datang ke kantor.',
+        text: 'Menyarankan keduanya mengajukan permohonan daring agar tidak datang ke kantor.',
         score: 2,
         reason: 'Bobot 2/4. Tidak menyelesaikan kebutuhan warga yang sudah hadir langsung di loket.'
       },
       {
         id: 'D',
-        text: 'Tetap memanggil antrean sesuai urutan angka komputer agar warga lain tidak merasa diperlakukan berbeda.',
+        text: 'Tetap memanggil antrean sesuai komputer agar warga lain tidak merasa dibedakan.',
         score: 1,
         reason: 'Bobot 1/4. Mengabaikan kewajiban hukum pelayanan khusus bagi penyandang disabilitas dan ibu menyusui.'
       }
@@ -2272,27 +2272,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Tetap memproses verifikasi seperti biasa selama kelengkapan administrasi perusahaan saudara tersebut memenuhi syarat.',
+        score: 1,
+        reason: 'Bobot 1/4. Mengabaikan larangan benturan kepentingan dalam tata kelola pemerintahan bersih.'
+      },
+      {
+        id: 'B',
         text: 'Melaporkan adanya hubungan keluarga secara tertulis kepada pimpinan dan mengundurkan diri dari tim verifikasi paket tersebut.',
         score: 4,
         reason: 'Bobot 4/4. Mencegah konflik kepentingan secara transparan dan menjaga objektivitas pengadaan pemerintah.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Tetap berada dalam tim verifikasi namun berjanji memeriksa berkas saudara sendiri secara lebih ketat dari peserta lain.',
         score: 3,
         reason: 'Bobot 3/4. Berniat objektif, tetapi secara hukum potensi konflik kepentingan tetap melekat dan mencederai kepercayaan.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Meminta saudara kandung menarik berkasnya secara diam-diam tanpa memberitahu ketua tim verifikasi.',
         score: 2,
         reason: 'Bobot 2/4. Tidak transparan terhadap mekanisme deklarasi konflik kepentingan instansi.'
-      },
-      {
-        id: 'D',
-        text: 'Tetap memproses verifikasi seperti biasa selama kelengkapan administrasi perusahaan saudara tersebut memenuhi syarat.',
-        score: 1,
-        reason: 'Bobot 1/4. Mengabaikan larangan benturan kepentingan dalam tata kelola pemerintahan bersih.'
       }
     ],
     explanation:
@@ -2314,27 +2314,27 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak permintaan tersebut dengan sopan karena kendaraan dinas adalah aset negara yang hanya boleh digunakan untuk tugas kedinasan.',
-        score: 4,
-        reason: 'Bobot 4/4. Teguh menjaga integritas pemanfaatan aset negara dan kepatuhan aturan tanpa kompromi.'
-      },
-      {
-        id: 'B',
-        text: 'Menolak dengan alasan kendaraan sedang dalam jadwal perawatan bengkel agar tidak menyinggung perasaan kerabat.',
-        score: 3,
-        reason: 'Bobot 3/4. Mencegah penyalahgunaan aset, namun kurang jujur mengedukasi prinsip aturan kedinasan.'
-      },
-      {
-        id: 'C',
-        text: 'Mengizinkan pemakaian hanya di dalam kota selama tidak memakai atribut instansi dan segera dikembalikan sore hari.',
+        text: 'Mengizinkan pemakaian dalam kota tanpa atribut dan dikembalikan sore.',
         score: 2,
         reason: 'Bobot 2/4. Tetap melanggar ketentuan penggunaan Barang Milik Negara untuk kepentingan pribadi.'
       },
       {
-        id: 'D',
-        text: 'Meminjamkannya karena kerabat bersedia menanggung seluruh biaya bahan bakar dan menjaga kondisi kendaraan.',
+        id: 'B',
+        text: 'Meminjamkannya karena kerabat menanggung biaya bahan bakar serta perawatan.',
         score: 1,
         reason: 'Bobot 1/4. Penyalahgunaan aset negara merupakan pelanggaran disiplin serius.'
+      },
+      {
+        id: 'C',
+        text: 'Menolak sopan karena kendaraan dinas khusus tugas kedinasan.',
+        score: 4,
+        reason: 'Bobot 4/4. Teguh menjaga integritas pemanfaatan aset negara dan kepatuhan aturan tanpa kompromi.'
+      },
+      {
+        id: 'D',
+        text: 'Menolak beralasan kendaraan sedang dirawat agar tidak menyinggung kerabat.',
+        score: 3,
+        reason: 'Bobot 3/4. Mencegah penyalahgunaan aset, namun kurang jujur mengedukasi prinsip aturan kedinasan.'
       }
     ],
     explanation:

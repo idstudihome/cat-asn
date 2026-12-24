@@ -25,7 +25,7 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     examEdition: '2027',
     questionPool: 'both',
     topic: 'TWK · Penalaran Pancasila & Konflik Kepentingan Publik',
-    regulationRef: 'KepmenPANRB No. 321/2024 & Kisi-kisi TWK Penalaran 2027',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 & Kisi-kisi TWK Penalaran 2027',
     difficulty: 'HOTS',
     stem: 'Pemerintah kabupaten merencanakan pembangunan embung untuk menyelamatkan sawah warga dari kekeringan, namun lokasi yang paling efisien memotong sebagian lahan adat masyarakat setempat. Pengambilan keputusan yang paling selaras dengan pengamalan Sila ke-4 dan ke-5 Pancasila adalah ...',
     options: [
@@ -175,33 +175,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Diperbolehkan karena hak berekspresi di luar jam kantor tidak terikat kode etik kepegawaian selama tidak memakai seragam.',
-        score: 0,
-        reason: 'Asas netralitas ASN melekat penuh 24 jam termasuk di ruang digital pribadi.'
-      },
-      {
-        id: 'B',
-        text: 'Melanggar asas netralitas ASN karena menyebarkan dukungan politik di media digital dilarang baik di dalam maupun luar jam kerja.',
-        score: 5,
-        reason: 'Tepat. UU No. 20/2023 dan SKB Netralitas ASN melarang ASN mengunggah, menyukai, berkomentar, atau membagikan konten kampanye.'
-      },
-      {
-        id: 'C',
-        text: 'Hanya dianggap pelanggaran apabila pasangan calon tersebut berasal dari wilayah kabupaten yang sama dengan unit kerjanya.',
-        score: 0,
-        reason: 'Larangan keberpihakan politik berlaku nasional tanpa batasan wilayah kerja.'
-      },
-      {
-        id: 'D',
         text: 'Dapat dibenarkan secara etis apabila di akhir unggahan diberi keterangan bahwa pendapat tersebut bersifat pribadi semata.',
         score: 0,
         reason: 'Keterangan disclaimer pribadi tidak menghapus pelanggaran netralitas ASN.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Hanya menjadi pelanggaran disiplin berat jika ASN tersebut turut menyumbangkan dana pribadi untuk tim sukses pasangan calon.',
         score: 0,
         reason: 'Tindakan menyebarkan konten kampanye sendiri sudah merupakan pelanggaran kode etik/disiplin.'
+      },
+      {
+        id: 'C',
+        text: 'Diperbolehkan karena hak berekspresi di luar jam kantor tidak terikat kode etik kepegawaian selama tidak memakai seragam.',
+        score: 0,
+        reason: 'Asas netralitas ASN melekat penuh 24 jam termasuk di ruang digital pribadi.'
+      },
+      {
+        id: 'D',
+        text: 'Melanggar asas netralitas ASN karena menyebarkan dukungan politik di media digital dilarang baik di dalam maupun luar jam kerja.',
+        score: 5,
+        reason: 'Tepat. UU No. 20/2023 dan SKB Netralitas ASN melarang ASN mengunggah, menyukai, berkomentar, atau membagikan konten kampanye.'
+      },
+      {
+        id: 'E',
+        text: 'Hanya dianggap pelanggaran apabila pasangan calon tersebut berasal dari wilayah kabupaten yang sama dengan unit kerjanya.',
+        score: 0,
+        reason: 'Larangan keberpihakan politik berlaku nasional tanpa batasan wilayah kerja.'
       }
     ],
     explanation:
@@ -223,33 +223,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Seluruh peserta seleksi yang namanya tercantum dalam lampiran wajib mendaftar ulang segera.',
-        score: 5,
-        reason: 'Tepat. Menghilangkan kata depan "Bagi" sehingga subjek jelas, serta mengganti bentuk boros "diwajibkan untuk melakukan daftar ulang" menjadi ringkas dan baku.'
-      },
-      {
-        id: 'B',
         text: 'Untuk seluruh peserta seleksi yang namanya tercantum dalam lampiran diwajibkan daftar ulang.',
         score: 0,
         reason: 'Penggunaan preposisi "Untuk" di awal kalimat tetap menghilangkan fungsi subjek.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Kepada seluruh peserta seleksi yang namanya tercantum dalam lampiran agar segera daftar ulang.',
         score: 0,
         reason: 'Tidak memiliki subjek yang jelas karena diawali preposisi "Kepada".'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Bagi para seluruh peserta seleksi yang namanya tercantum di lampiran wajib untuk daftar ulang.',
         score: 0,
         reason: 'Mengandung preposisi di awal subjek dan pleonasme "para seluruh".'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Dengan seluruh peserta seleksi yang namanya tercantum pada lampiran diwajibkan mendaftar ulang.',
         score: 0,
         reason: 'Preposisi "Dengan" mengaburkan subjek kalimat.'
+      },
+      {
+        id: 'E',
+        text: 'Seluruh peserta seleksi yang namanya tercantum dalam lampiran wajib mendaftar ulang segera.',
+        score: 5,
+        reason: 'Tepat. Menghilangkan kata depan "Bagi" sehingga subjek jelas, serta mengganti bentuk boros "diwajibkan untuk melakukan daftar ulang" menjadi ringkas dan baku.'
       }
     ],
     explanation:
@@ -264,20 +264,20 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2026',
     questionPool: 'both',
-    topic: 'TIU · Verbal Analogi Hubungan Bertingkat',
-    regulationRef: 'KepmenPANRB No. 321/2024 (FR Analogi Kalimat 2025–2026)',
+    topic: 'TIU · Penalaran Induktif Evaluasi Kebijakan Digital (KepmenPANRB 674/2026)',
+    regulationRef: 'KepmenPANRB No. 674/2026 · Kisi-Kisi TIU Penalaran Induktif',
     difficulty: 'Sedang',
-    stem: 'Hubungan kata yang paling setara dengan pasangan "ARSIPARIS : DOKUMEN : PERPUSTAKAAN" dalam pola profesi – objek kerja – tempat tugas yang presisi adalah ...',
+    stem: 'Laporan semester I mencatat empat dari lima kecamatan yang memakai layanan surat daring mengalami kenaikan kepuasan warga, sementara satu kecamatan tetap stagnan karena keterbatasan sinyal seluler. Simpulan induktif yang paling didukung data adalah ...',
     options: [
-      { id: 'A', text: 'APOTEKER : RESEP : FARMASI', score: 0, reason: 'Farmasi adalah bidang ilmu/unit, sedangkan apoteker meracik obat di apotek.' },
-      { id: 'B', text: 'KURATOR : KOLEKSI : MUSEUM', score: 5, reason: 'Tepat. Kurator mengelola koleksi di museum, setara dengan arsiparis mengelola dokumen di perpustakaan/depo arsip.' },
-      { id: 'C', text: 'NELAYAN : JARING : LAUTAN', score: 0, reason: 'Jaring adalah alat tangkap, bukan objek yang dikelola/dirawat seperti dokumen.' },
-      { id: 'D', text: 'HAKIM : PALU : PENGADILAN', score: 0, reason: 'Palu adalah alat sidang, bukan objek kerja utama (perkara).' },
-      { id: 'E', text: 'PENULIS : PENA : PENERBIT', score: 0, reason: 'Pena adalah alat tulis, bukan objek yang dikelola di penerbit.' }
+      { id: 'A', text: 'Seluruh warga di semua kecamatan sudah puas memakai layanan surat daring.', score: 0, reason: 'Terlalu ekstrem: 1 kecamatan masih stagnan.' },
+      { id: 'B', text: 'Layanan surat daring cenderung meningkatkan kepuasan warga di mayoritas kecamatan.', score: 5, reason: 'Tepat: proporsional, sesuai fakta 4 dari 5 kecamatan.' },
+      { id: 'C', text: 'Petugas kecamatan yang stagnan terbukti malas mengoperasikan aplikasi surat daring.', score: 0, reason: 'Menyalahkan petugas tanpa bukti; penyebab tercatat adalah sinyal.' },
+      { id: 'D', text: 'Kenaikan kepuasan warga pasti bertahan sama tinggi selama sepuluh tahun.', score: 0, reason: 'Memprediksi jangka panjang tanpa dasar data.' },
+      { id: 'E', text: 'Layanan tatap muka wajib dihapus penuh di seluruh wilayah kecamatan.', score: 0, reason: 'Opini normatif, bukan simpulan dari data.' }
     ],
     explanation:
-      'Buat jembatan kalimat tegas: "Arsiparis mengelola dokumen di perpustakaan" ↔ "Kurator mengelola koleksi di museum". Pengecoh lain memakai alat kerja (jaring, palu, pena), bukan objek yang dikelola.',
-    tip: 'Trik Analogi 3 Kata: Buat 1 kalimat aktif pendek dengan kata kerja spesifik, lalu cek apakah kata ke-2 itu OBJEK atau ALAT.'
+      'Cara Cepat: Penalaran induktif → coret kata mutlak ("seluruh", "pasti", "wajib"), pilih kata terukur ("cenderung", "mayoritas"). Penjelasan Sederhana: Dari 5 kecamatan, 4 naik dan 1 belum; jadi simpulan aman hanya menyebut "cenderung naik di mayoritas kecamatan". Pilihan yang menuduh petugas keliru karena kendala sebenarnya ada pada sinyal.',
+    tip: 'Trik Penalaran Induktif: Pegang erat batas data, jangan lompat ke kesimpulan ekstrem!'
   },
   {
     code: 'FR27-CPNS-TIU02',
@@ -292,11 +292,11 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     difficulty: 'HOTS',
     stem: 'Lima peserta (A, B, C, D, E) akan presentasi bergantian pada urutan 1 sampai 5. Diketahui: (1) C tampil tepat sebelum E; (2) A tidak tampil di urutan pertama maupun terakhir; (3) B tampil pada urutan ke-2; (4) D tampil lebih awal daripada C. Siapakah yang tampil pada urutan ke-4?',
     options: [
-      { id: 'A', text: 'Peserta A', score: 0, reason: 'Jika B di urutan 2 dan C-E berurutan di 4-5, maka A di urutan 3 dan D di urutan 1.' },
-      { id: 'B', text: 'Peserta B', score: 0, reason: 'B sudah pasti di urutan ke-2.' },
-      { id: 'C', text: 'Peserta C', score: 5, reason: 'Tepat. Satu-satunya susunan valid adalah 1:D, 2:B, 3:A, 4:C, 5:E sehingga urutan ke-4 pasti C.' },
-      { id: 'D', text: 'Peserta D', score: 0, reason: 'D harus di urutan ke-1 karena A tidak boleh di 1 atau 5 dan B sudah di 2.' },
-      { id: 'E', text: 'Peserta E', score: 0, reason: 'E tampil tepat setelah C yaitu pada urutan ke-5.' }
+      { id: 'A', text: 'Peserta C', score: 5, reason: 'Tepat. Satu-satunya susunan valid adalah 1:D, 2:B, 3:A, 4:C, 5:E sehingga urutan ke-4 pasti C.' },
+      { id: 'B', text: 'Peserta D', score: 0, reason: 'D harus di urutan ke-1 karena A tidak boleh di 1 atau 5 dan B sudah di 2.' },
+      { id: 'C', text: 'Peserta E', score: 0, reason: 'E tampil tepat setelah C yaitu pada urutan ke-5.' },
+      { id: 'D', text: 'Peserta A', score: 0, reason: 'Jika B di urutan 2 dan C-E berurutan di 4-5, maka A di urutan 3 dan D di urutan 1.' },
+      { id: 'E', text: 'Peserta B', score: 0, reason: 'B sudah pasti di urutan ke-2.' }
     ],
     explanation:
       'Posisi 2 = B. Pasangan berurutan (C, E) hanya mungkin di (3,4) atau (4,5). Jika (C,E) di (3,4), tersisa posisi 1 dan 5 untuk A dan D — mustahil karena A tidak boleh di 1 maupun 5. Jadi (C,E) WAJIB di (4,5), A di posisi 3, dan D di posisi 1 (syarat D sebelum C terpenuhi). Urutan lengkap: D–B–A–C–E sehingga urutan ke-4 adalah Peserta C.',
@@ -315,11 +315,11 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Tentukan dua bilangan berikutnya dari pola deret: 3, 5, 9, 15, 23, 33, ..., ...',
     options: [
-      { id: 'A', text: '43 dan 55', score: 0, reason: 'Selisih setelah +10 adalah +12 (33 + 12 = 45), bukan +10.' },
-      { id: 'B', text: '45 dan 57', score: 0, reason: 'Selisih setelah +12 adalah +14 (45 + 14 = 59), bukan +12.' },
-      { id: 'C', text: '45 dan 59', score: 5, reason: 'Tepat. Beda antar suku naik +2: +2, +4, +6, +8, +10, +12 (45), +14 (59).' },
-      { id: 'D', text: '44 dan 58', score: 0, reason: '33 + 12 = 45, bukan 44.' },
-      { id: 'E', text: '47 dan 61', score: 0, reason: 'Selisih melompat menjadi +14 terlalu cepat.' }
+      { id: 'A', text: '45 dan 57', score: 0, reason: 'Selisih setelah +12 adalah +14 (45 + 14 = 59), bukan +12.' },
+      { id: 'B', text: '45 dan 59', score: 5, reason: 'Tepat. Beda antar suku naik +2: +2, +4, +6, +8, +10, +12 (45), +14 (59).' },
+      { id: 'C', text: '44 dan 58', score: 0, reason: '33 + 12 = 45, bukan 44.' },
+      { id: 'D', text: '47 dan 61', score: 0, reason: 'Selisih melompat menjadi +14 terlalu cepat.' },
+      { id: 'E', text: '43 dan 55', score: 0, reason: 'Selisih setelah +10 adalah +12 (33 + 12 = 45), bukan +10.' }
     ],
     explanation:
       'Hitung selisih antar suku berurutan: 5−3 = +2; 9−5 = +4; 15−9 = +6; 23−15 = +8; 33−23 = +10. Maka selisih selanjutnya adalah +12 dan +14: 33 + 12 = 45, lalu 45 + 14 = 59.',
@@ -338,11 +338,11 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Sebuah toko memberikan diskon 20% untuk pembelian buku persiapan tes seharga Rp250.000, lalu memberikan tambahan diskon 10% dari harga setelah diskon pertama bagi pembeli daring. Berapakah harga akhir yang harus dibayar?',
     options: [
-      { id: 'A', text: 'Rp175.000', score: 0, reason: 'Rp175.000 keliru karena menjumlahkan diskon 20% + 10% = 30% langsung dari harga awal.' },
-      { id: 'B', text: 'Rp180.000', score: 5, reason: 'Tepat. Setelah diskon 20% = Rp200.000; diskon tambahan 10% × Rp200.000 = Rp20.000 → Rp180.000.' },
-      { id: 'C', text: 'Rp185.000', score: 0, reason: 'Tidak sesuai perhitungan 0,8 × 0,9 × Rp250.000.' },
-      { id: 'D', text: 'Rp190.000', score: 0, reason: 'Hanya mengurangi Rp10.000 pada diskon kedua.' },
-      { id: 'E', text: 'Rp170.000', score: 0, reason: 'Diskon efektif total adalah 28%, bukan 32%.' }
+      { id: 'A', text: 'Rp170.000', score: 0, reason: 'Diskon efektif total adalah 28%, bukan 32%.' },
+      { id: 'B', text: 'Rp175.000', score: 0, reason: 'Rp175.000 keliru karena menjumlahkan diskon 20% + 10% = 30% langsung dari harga awal.' },
+      { id: 'C', text: 'Rp180.000', score: 5, reason: 'Tepat. Setelah diskon 20% = Rp200.000; diskon tambahan 10% × Rp200.000 = Rp20.000 → Rp180.000.' },
+      { id: 'D', text: 'Rp185.000', score: 0, reason: 'Tidak sesuai perhitungan 0,8 × 0,9 × Rp250.000.' },
+      { id: 'E', text: 'Rp190.000', score: 0, reason: 'Hanya mengurangi Rp10.000 pada diskon kedua.' }
     ],
     explanation:
       'Diskon bertingkat TIDAK dijumlahkan langsung (20%+10% ≠ 30%). Kalikan faktor bayarnya: 80% × 90% = 72%. Jadi harga bayar = 72% × Rp250.000 = Rp180.000.',
@@ -373,38 +373,38 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Panah menunjuk ke kiri (270°) dengan titik hitam di sudut kiri bawah.',
-        score: 5,
-        reason: 'Tepat. Panah berotasi 90° searah jarum jam (0°→90°→180°→270°) dan titik hitam bergeser searah jarum jam (kiri atas→kanan atas→kanan bawah→kiri bawah).',
-        visualTile: { outer: 'square', arrowAngle: 270, dotPos: 'bl', dotFill: 'solid' }
-      },
-      {
-        id: 'B',
-        text: 'Panah menunjuk ke kiri (270°) dengan titik hitam di sudut kanan atas.',
-        score: 0,
-        reason: 'Arah panah benar, tetapi posisi titik hitam tidak melanjutkan pergeseran sudut ke kiri bawah.',
-        visualTile: { outer: 'square', arrowAngle: 270, dotPos: 'tr', dotFill: 'solid' }
-      },
-      {
-        id: 'C',
         text: 'Panah menunjuk ke atas (0°) dengan titik hitam di sudut kiri bawah.',
         score: 0,
         reason: 'Posisi titik benar, namun panah melompat 180° bukan 90°.',
         visualTile: { outer: 'square', arrowAngle: 0, dotPos: 'bl', dotFill: 'solid' }
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Panah menunjuk ke kanan (90°) dengan titik hitam di sudut kanan bawah.',
         score: 0,
         reason: 'Mengulang arah gambar ke-2 dan posisi titik gambar ke-3.',
         visualTile: { outer: 'square', arrowAngle: 90, dotPos: 'br', dotFill: 'solid' }
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Panah menunjuk ke kiri (270°) dengan titik putih berongga di kiri bawah.',
         score: 0,
         reason: 'Warna titik berubah menjadi berongga padahal di seluruh pola selalu hitam penuh.',
         visualTile: { outer: 'square', arrowAngle: 270, dotPos: 'bl', dotFill: 'hollow' }
+      },
+      {
+        id: 'D',
+        text: 'Panah menunjuk ke kiri (270°) dengan titik hitam di sudut kiri bawah.',
+        score: 5,
+        reason: 'Tepat. Panah berotasi 90° searah jarum jam (0°→90°→180°→270°) dan titik hitam bergeser searah jarum jam (kiri atas→kanan atas→kanan bawah→kiri bawah).',
+        visualTile: { outer: 'square', arrowAngle: 270, dotPos: 'bl', dotFill: 'solid' }
+      },
+      {
+        id: 'E',
+        text: 'Panah menunjuk ke kiri (270°) dengan titik hitam di sudut kanan atas.',
+        score: 0,
+        reason: 'Arah panah benar, tetapi posisi titik hitam tidak melanjutkan pergeseran sudut ke kiri bawah.',
+        visualTile: { outer: 'square', arrowAngle: 270, dotPos: 'tr', dotFill: 'solid' }
       }
     ],
     explanation:
@@ -426,33 +426,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak pengiriman lewat chat pribadi dan mengarahkan akses resmi lewat sistem internal terenkripsi sesuai izin data.',
-        score: 5,
-        reason: 'Skor 5: Menjaga kepatuhan UU PDP & keamanan data sekaligus tetap memfasilitasi kebutuhan kerja lewat jalur resmi.'
-      },
-      {
-        id: 'B',
         text: 'Mengirimkan file rekap tanpa kolom NIK melalui email dinas setelah memastikan izin atasan unit terkait.',
         score: 4,
         reason: 'Skor 4: Meminimalkan data sensitif dan meminta izin, namun tetap lebih tepat memakai jalur akses sistem resmi.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Menolak permintaan rekan tersebut secara tegas dan memintanya menyusun ulang pendataan warga secara mandiri.',
         score: 3,
         reason: 'Skor 3: Aman dari sisi data, namun kurang kolaboratif untuk membantu kelancaran laporan lintas bidang.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Mengirimkan file melalui chat pribadi dengan kata sandi lalu mengingatkan rekan agar segera menghapusnya setelah selesai.',
         score: 2,
         reason: 'Skor 2: Chat pribadi tetap melanggar tata kelola keamanan data sensitif pemerintah.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Langsung mengirimkan file lengkap lewat chat pribadi karena sesama pegawai satu instansi dianggap saling percaya.',
         score: 1,
         reason: 'Skor 1: Berisiko tinggi kebocoran data pribadi warga dan melanggar UU PDP.'
+      },
+      {
+        id: 'E',
+        text: 'Menolak pengiriman lewat chat pribadi dan mengarahkan akses resmi lewat sistem internal terenkripsi sesuai izin data.',
+        score: 5,
+        reason: 'Skor 5: Menjaga kepatuhan UU PDP & keamanan data sekaligus tetap memfasilitasi kebutuhan kerja lewat jalur resmi.'
       }
     ],
     explanation:
@@ -468,7 +468,7 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     examEdition: '2027',
     questionPool: 'both',
     topic: 'TKP · Anti-Radikalisme & Moderasi Lingkungan Kerja',
-    regulationRef: 'KepmenPANRB No. 321/2024 (FR TKP Anti-Radikalisme 2025–2027)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 (FR TKP Anti-Radikalisme 2025–2027)',
     difficulty: 'HOTS',
     stem: 'Di grup percakapan informal pegawai unit Anda, seorang rekan mengunggah tautan artikel yang merendahkan kelompok agama tertentu dan mengajak menolak aturan upacara bendera. Langkah paling tepat Anda adalah ...',
     options: [
@@ -526,33 +526,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Meminta siswa menghafal lima penyebab pemanasan global secara bergiliran di depan kelas sebelum jam pelajaran berakhir.',
+        score: 1,
+        reason: 'Skor 1: Hafalan mekanis yang jauh dari prinsip pembelajaran mendalam.'
+      },
+      {
+        id: 'B',
         text: 'Mengajak siswa menyelidiki penyebab banjir lokal, menganalisis datanya, lalu merancang proyek aksi kecil pengurangan sampah sekolah.',
         score: 5,
         reason: 'Skor 5: Menghadirkan pembelajaran berkesadaran (mindful), bermakna (meaningful), dan aplikatif kontekstual.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menayangkan video dokumenter dampak perubahan iklim dunia lalu meminta siswa menuliskan ringkasan poin penting di buku catatan.',
         score: 4,
         reason: 'Skor 4: Lebih visual dan menarik, namun keterlibatan aktif murid memecahkan masalah nyata sekitar belum optimal.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Memberikan latihan soal pilihan ganda tambahan mengenai definisi efek rumah kaca agar nilai ulangan harian siswa meningkat.',
         score: 3,
         reason: 'Skor 3: Masih menekankan hafalan prosedural (surface learning).'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Menjelaskan ulang isi bab buku paket dengan suara lebih lantang sambil meminta seluruh siswa mencatat setiap istilah penting.',
         score: 2,
         reason: 'Skor 2: Berpusat pada guru dan kurang menumbuhkan daya nalar kritis murid.'
-      },
-      {
-        id: 'E',
-        text: 'Meminta siswa menghafal lima penyebab pemanasan global secara bergiliran di depan kelas sebelum jam pelajaran berakhir.',
-        score: 1,
-        reason: 'Skor 1: Hafalan mekanis yang jauh dari prinsip pembelajaran mendalam.'
       }
     ],
     explanation:
@@ -574,33 +574,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menyesuaikan instruksi lebih ringkas, memberi perpanjangan waktu proporsional, serta menyediakan opsi penjelasan lisan sesuai profil belajarnya.',
-        score: 5,
-        reason: 'Skor 5: Menerapkan akomodasi layak (modifikasi proses & asesmen) tanpa menurunkan martabat atau hak belajar anak.'
-      },
-      {
-        id: 'B',
-        text: 'Memberikan tambahan waktu pengerjaan sepuluh menit namun tetap menggunakan lembar soal bacaan panjang yang sama persis.',
-        score: 4,
-        reason: 'Skor 4: Sudah membantu dari sisi waktu, tetapi belum memodifikasi aksesibilitas format teks soal.'
-      },
-      {
-        id: 'C',
-        text: 'Menugaskan teman sebangkunya untuk membantu menuliskan jawaban selama ulangan berlangsung agar nilainya tidak tertinggal.',
-        score: 3,
-        reason: 'Skor 3: Kurang mengukur capaian mandiri peserta didik tersebut.'
-      },
-      {
-        id: 'D',
         text: 'Memberikan nilai standar ketuntasan secara otomatis tanpa mengikutsertakannya dalam asesmen agar ia tidak merasa tertekan.',
         score: 2,
         reason: 'Skor 2: Menghilangkan hak asesmen yang adil dan umpan balik perkembangan belajar.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Menyarankan orang tua segera memindahkan siswa tersebut ke sekolah luar biasa karena kelas reguler memiliki target kurikulum ketat.',
         score: 1,
         reason: 'Skor 1: Diskriminatif dan bertentangan dengan mandat pendidikan inklusif.'
+      },
+      {
+        id: 'C',
+        text: 'Menyesuaikan instruksi lebih ringkas, memberi perpanjangan waktu proporsional, serta menyediakan opsi penjelasan lisan sesuai profil belajarnya.',
+        score: 5,
+        reason: 'Skor 5: Menerapkan akomodasi layak (modifikasi proses & asesmen) tanpa menurunkan martabat atau hak belajar anak.'
+      },
+      {
+        id: 'D',
+        text: 'Memberikan tambahan waktu pengerjaan sepuluh menit namun tetap menggunakan lembar soal bacaan panjang yang sama persis.',
+        score: 4,
+        reason: 'Skor 4: Sudah membantu dari sisi waktu, tetapi belum memodifikasi aksesibilitas format teks soal.'
+      },
+      {
+        id: 'E',
+        text: 'Menugaskan teman sebangkunya untuk membantu menuliskan jawaban selama ulangan berlangsung agar nilainya tidak tertinggal.',
+        score: 3,
+        reason: 'Skor 3: Kurang mengukur capaian mandiri peserta didik tersebut.'
       }
     ],
     explanation:
@@ -622,33 +622,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengadakan sesi literasi etika AI, merancang ulang tugas berbasis pengalaman lokal, serta menyertakan tanya-jawab lisan singkat.',
-        score: 5,
-        reason: 'Skor 5: Edukatif, adaptif teknologi, menumbuhkan integritas akademik, dan memverifikasi pemahaman autentik.'
-      },
-      {
-        id: 'B',
-        text: 'Meminta siswa mengulang penulisan esai secara tulis tangan di kelas tanpa menjelaskan batas etika pemanfaatan teknologi.',
-        score: 4,
-        reason: 'Skor 4: Menjamin keaslian sementara, tetapi belum membangun literasi etika penggunaan AI.'
-      },
-      {
-        id: 'C',
         text: 'Memberikan peringatan lisan kepada seluruh kelas agar tidak memakai aplikasi AI lagi saat mengerjakan pekerjaan rumah.',
         score: 3,
         reason: 'Skor 3: Hanya larangan normatif tanpa perbaikan desain asesmen.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Langsung memberi nilai nol kepada seluruh siswa yang dicurigai memakai AI tanpa memberi kesempatan klarifikasi proses belajar.',
         score: 2,
         reason: 'Skor 2: Terlalu menghukum tanpa pembinaan integritas akademik.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Tetap menilai hasil esai sesuai kerapian bahasa karena kemampuan memakai teknologi dianggap bagian dari kecakapan abad 21.',
         score: 1,
         reason: 'Skor 1: Membiarkan plagiarisme dan menggugurkan tujuan pemahaman materi.'
+      },
+      {
+        id: 'D',
+        text: 'Mengadakan sesi literasi etika AI, merancang ulang tugas berbasis pengalaman lokal, serta menyertakan tanya-jawab lisan singkat.',
+        score: 5,
+        reason: 'Skor 5: Edukatif, adaptif teknologi, menumbuhkan integritas akademik, dan memverifikasi pemahaman autentik.'
+      },
+      {
+        id: 'E',
+        text: 'Meminta siswa mengulang penulisan esai secara tulis tangan di kelas tanpa menjelaskan batas etika pemanfaatan teknologi.',
+        score: 4,
+        reason: 'Skor 4: Menjamin keaslian sementara, tetapi belum membangun literasi etika penggunaan AI.'
       }
     ],
     explanation:
@@ -670,31 +670,31 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Memfasilitasi dialog berbasis data hasil belajar siswa agar kedua pihak menyepakati jadwal proyek yang realistis dan efektif.',
+        text: 'Memfasilitasi dialog berbasis data belajar untuk menyepakati jadwal proyek bersama.',
         score: 4,
         reason: 'Skor 4/4 (tertinggi Manajerial): Objektif berbasis data, inklusif, dan berorientasi mutu hasil belajar.'
       },
       {
         id: 'B',
-        text: 'Meminta kedua kubu menyusun draf masing-masing lalu menyerahkan keputusan akhirnya kepada kepala sekolah.',
+        text: 'Meminta kedua kubu menyusun draf masing-masing lalu menyerahkan keputusan ke kepala sekolah.',
         score: 3,
         reason: 'Skor 3/4: Netral, tetapi koordinator kurang memaksimalkan peran mediasi solusi bersama.'
       },
       {
         id: 'C',
-        text: 'Mengikuti seluruh usulan guru senior demi menjaga keharmonisan suasana kerja dan mencegah perdebatan berlarut.',
+        text: 'Mengikuti seluruh usulan guru senior demi menjaga suasana kerja dan mencegah perdebatan.',
         score: 2,
         reason: 'Skor 2/4: Mengabaikan inovasi dan tidak berbasis analisis kebutuhan murid.'
       },
       {
         id: 'D',
-        text: 'Menetapkan langsung jadwal versi Anda sendiri sebagai koordinator agar rapat selesai cepat sesuai target waktu.',
+        text: 'Menetapkan langsung jadwal versi sendiri sebagai koordinator agar rapat selesai cepat.',
         score: 1,
         reason: 'Skor 1/4: Otoriter dan tidak membangun komitmen tim.'
       }
     ],
     explanation:
-      'Pada Manajerial PPPK (4 opsi skala 1–4), penyelesaian perbedaan pendapat di tim selalu dimenangkan oleh fasilitasi dialog berbasis DATA + orientasi pada hasil/murid.',
+      'Cara Cepat: Konflik jadwal tim → pilih mediasi berbasis data + kesepakatan bersama. Penjelasan Sederhana: Supaya senior dan muda sama-sama legawa, kita lihat data belajar siswa lalu sepakati jadwal bersama. Pilihan melempar keputusan ke kepala sekolah kurang kolaboratif.',
     tip: 'Ingat format asli BKN: Manajerial, Sosiokultural, dan Wawancara PPPK memakai 4 opsi skala 1–4. Pilih fasilitasi berbasis data!'
   },
   {
@@ -712,27 +712,27 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak halus tawaran dan permintaan perubahan nilai, lalu menawarkan program remedial terstruktur agar anak berproses objektif.',
-        score: 4,
-        reason: 'Skor 4/4: Menjaga integritas penilaian, menolak gratifikasi secara santun, dan tetap memberi solusi pedagogis sah.'
-      },
-      {
-        id: 'B',
-        text: 'Menolak permintaan menaikkan nilai secara tegas namun menerima bantuan perlengkapan kelas karena ditujukan untuk kepentingan sekolah.',
-        score: 2,
-        reason: 'Skor 2/4: Menerima bantuan di tengah permintaan khusus tetap menciptakan benturan kepentingan.'
-      },
-      {
-        id: 'C',
         text: 'Menjelaskan aturan penilaian sekolah dan mengarahkan wali murid tersebut untuk berdiskusi langsung dengan kepala sekolah.',
         score: 3,
         reason: 'Skor 3/4: Cukup berhati-hati, namun guru seharusnya berani bersikap tegas sekaligus menawarkan jalur remedial resmi.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Menambah nilai secukupnya pada aspek sikap agar tidak mengecewakan donatur sekaligus membantu masa depan siswa.',
         score: 1,
         reason: 'Skor 1/4: Melanggar kode etik profesi dan kejujuran akademik.'
+      },
+      {
+        id: 'C',
+        text: 'Menolak halus tawaran dan permintaan perubahan nilai, lalu menawarkan program remedial terstruktur agar anak berproses objektif.',
+        score: 4,
+        reason: 'Skor 4/4: Menjaga integritas penilaian, menolak gratifikasi secara santun, dan tetap memberi solusi pedagogis sah.'
+      },
+      {
+        id: 'D',
+        text: 'Menolak permintaan menaikkan nilai secara tegas namun menerima bantuan perlengkapan kelas karena ditujukan untuk kepentingan sekolah.',
+        score: 2,
+        reason: 'Skor 2/4: Menerima bantuan di tengah permintaan khusus tetap menciptakan benturan kepentingan.'
       }
     ],
     explanation:
@@ -852,11 +852,11 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     difficulty: 'HOTS',
     stem: 'Dalam tata kelola Integrasi Layanan Primer (ILP) di Puskesmas, pembagian pelayanan dilakukan berdasarkan siklus hidup dalam 5 klaster. Pelayanan skrining hipertensi, diabetes melitus, dan kesehatan lansia berada pada ...',
     options: [
-      { id: 'A', text: 'Klaster 1 (Manajemen Puskesmas dan Ketatausahaan)', score: 0, reason: 'Klaster 1 menangani manajemen, SDM, sarana prasarana, dan mutu.' },
+      { id: 'A', text: 'Klaster 1 (Manajemen Puskesmas dan Tata Usaha)', score: 0, reason: 'Klaster 1 menangani manajemen, SDM, sarana prasarana, dan mutu.' },
       { id: 'B', text: 'Klaster 2 (Kesehatan Ibu, Anak, dan Remaja)', score: 0, reason: 'Klaster 2 fokus pada ibu hamil, bersalin, nifas, balita, anak prasekolah, usia sekolah, dan remaja.' },
-      { id: 'C', text: 'Klaster 3 (Kesehatan Usia Dewasa dan Lanjut Usia)', score: 5, reason: 'Tepat. Klaster 3 ILP menangani layanan siklus hidup usia dewasa (18–59 tahun) dan lanjut usia (≥60 tahun), termasuk PTM.' },
+      { id: 'C', text: 'Klaster 3 (Usia Dewasa dan Lansia)', score: 5, reason: 'Tepat. Klaster 3 ILP menangani layanan siklus hidup usia dewasa (18–59 tahun) dan lanjut usia (≥60 tahun), termasuk PTM.' },
       { id: 'D', text: 'Klaster 4 (Penanggulangan Penyakit Menular)', score: 0, reason: 'Klaster 4 menangani surveilans, pencegahan, dan pengendalian penyakit menular serta kesehatan lingkungan.' },
-      { id: 'E', text: 'Klaster 5 (Lintas Klaster Kegawatdaruratan dan Laboratorium)', score: 0, reason: 'Klaster 5 melayani unit lintas klaster seperti UGD, farmasi, laboratorium, dan rawat inap.' }
+      { id: 'E', text: 'Klaster 5 (Lintas Klaster Kegawatdaruratan & Lab)', score: 0, reason: 'Klaster 5 melayani unit lintas klaster seperti UGD, farmasi, laboratorium, dan rawat inap.' }
     ],
     explanation:
       'Hafalkan 5 Klaster ILP Puskesmas (wajib keluar di CAT Nakes 2025–2027): Klaster 1 Manajemen; Klaster 2 Ibu & Anak/Remaja; Klaster 3 Usia Dewasa & Lansia; Klaster 4 Penanggulangan Penyakit Menular; Klaster 5 Lintas Klaster (UGD, Lab, Farmasi).',
@@ -877,33 +877,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Sebelum kontak pasien, sebelum tindakan aseptik, sesudah terkena cairan tubuh, sesudah kontak pasien, dan sesudah kontak lingkungan pasien.',
-        score: 5,
-        reason: 'Tepat. Dua momen "sebelum" melindungi pasien, dan tiga momen "sesudah" melindungi petugas serta lingkungan.'
-      },
-      {
-        id: 'B',
-        text: 'Saat tiba di ruangan, sebelum makan siang, sebelum menyentuh pasien, sesudah menyentuh pasien, dan saat pulang dinas.',
-        score: 0,
-        reason: 'Bukan formulasi 5 Moments for Hand Hygiene WHO.'
-      },
-      {
-        id: 'C',
         text: 'Sebelum memakai masker, sebelum menyentuh pasien, sebelum menulis rekam medis, sesudah menyentuh pasien, dan sesudah melepas sepatu.',
         score: 0,
         reason: 'Tidak sesuai standar 5 momen klinis WHO.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Sebelum tindakan aseptik, sebelum menyentuh alat makan, sesudah kontak keluarga pasien, sesudah kontak pasien, dan sesudah dinas.',
         score: 0,
         reason: 'Urutan dan indikator momen tidak tepat.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Sebelum membuka pintu bangsal, sebelum kontak pasien, sesudah menyentuh meja perawat, sesudah kontak pasien, dan sebelum pulang.',
         score: 0,
         reason: 'Tidak mencantumkan tindakan aseptik dan risiko paparan cairan tubuh.'
+      },
+      {
+        id: 'D',
+        text: 'Sebelum kontak pasien, sebelum tindakan aseptik, sesudah terkena cairan tubuh, sesudah kontak pasien, dan sesudah kontak lingkungan pasien.',
+        score: 5,
+        reason: 'Tepat. Dua momen "sebelum" melindungi pasien, dan tiga momen "sesudah" melindungi petugas serta lingkungan.'
+      },
+      {
+        id: 'E',
+        text: 'Saat tiba di ruangan, sebelum makan siang, sebelum menyentuh pasien, sesudah menyentuh pasien, dan saat pulang dinas.',
+        score: 0,
+        reason: 'Bukan formulasi 5 Moments for Hand Hygiene WHO.'
       }
     ],
     explanation:
@@ -925,27 +925,27 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengatur ulang pembagian tugas berbasis prioritas triase, berkoordinasi meminta bantuan perawat on-call, dan menjaga protokol keselamatan.',
-        score: 4,
-        reason: 'Skor 4/4: Mengelola sumber daya secara terukur, mengutamakan keselamatan pasien kritis, dan proaktif berkoordinasi.'
-      },
-      {
-        id: 'B',
         text: 'Mengerjakan sendiri seluruh tindakan pasien prioritas sambil membiarkan pasien kategori ringan menunggu hingga shift pagi.',
         score: 2,
         reason: 'Skor 2/4: Berisiko kelelahan kerja (fatigue) dan kurang memanfaatkan koordinasi tim/on-call.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Melaporkan kekurangan petugas kepada kepala ruangan lalu menunggu arahan sebelum menyusun pembagian tugas pasien baru.',
         score: 3,
         reason: 'Skor 3/4: Komunikatif, tetapi penanganan triase di IGD tidak boleh tertunda menunggu arahan.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menolak sementara seluruh pasien baru di pintu masuk IGD sampai jumlah tenaga perawat kembali sesuai rasio normal.',
         score: 1,
         reason: 'Skor 1/4: Melanggar kewajiban layanan kegawatdaruratan.'
+      },
+      {
+        id: 'D',
+        text: 'Mengatur ulang pembagian tugas berbasis prioritas triase, berkoordinasi meminta bantuan perawat on-call, dan menjaga protokol keselamatan.',
+        score: 4,
+        reason: 'Skor 4/4: Mengelola sumber daya secara terukur, mengutamakan keselamatan pasien kritis, dan proaktif berkoordinasi.'
       }
     ],
     explanation:
@@ -971,7 +971,7 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menjamin keaslian identitas penanda tangan serta keutuhan isi naskah dinas agar memiliki kekuatan hukum setara tanda tangan basah.',
+        text: 'Menjamin keaslian identitas penanda tangan serta keutuhan isi naskah dinas elektronik secara hukum.',
         score: 5,
         reason: 'Tepat. TTE tersertifikasi (BSrE) menjamin autentikasi penanda tangan, integritas dokumen, dan nir-penyangkalan secara hukum.'
       },
@@ -1017,11 +1017,11 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Untuk pengadaan perangkat komputer operasional senilai Rp180.000.000 yang spesifikasi dan penyedianya sudah tercantum dalam Katalog Elektronik (e-Katalog LKPP), metode pemilihan penyedia yang paling tepat dan diutamakan adalah ...',
     options: [
-      { id: 'A', text: 'E-Purchasing melalui Katalog Elektronik sesuai kebutuhan spesifikasi dan nilai manfaat terbaik.', score: 5, reason: 'Tepat. Jika barang/jasa tersedia di Katalog Elektronik, metode E-Purchasing diutamakan karena transparan, cepat, dan akuntabel.' },
-      { id: 'B', text: 'Tender Cepat dengan mengundang minimal sepuluh penyedia secara manual melalui surat dinas.', score: 0, reason: 'Tender cepat dilakukan secara elektronik bila tidak memakai e-purchasing dan spesifikasi sudah terstandar.' },
-      { id: 'C', text: 'Penunjukan Langsung karena nilai pengadaan di bawah dua ratus juta rupiah selalu bebas kompetisi.', score: 0, reason: 'Penunjukan langsung hanya untuk kondisi tertentu/darurat; batas Rp200 juta adalah Pengadaan Langsung bila tidak tersedia di e-Katalog.' },
-      { id: 'D', text: 'Seleksi Umum dua tahap yang dikhususkan bagi pengadaan jasa konsultansi non-konstruksi.', score: 0, reason: 'Seleksi adalah metode untuk jasa konsultansi, bukan pengadaan barang.' },
-      { id: 'E', text: 'Swakelola Tipe I dengan meminta pegawai tata usaha merakit sendiri seluruh perangkat komputer.', score: 0, reason: 'Perangkat komputer pabrikan merupakan pengadaan barang melalui penyedia, bukan swakelola.' }
+      { id: 'A', text: 'Swakelola Tipe I dengan meminta pegawai tata usaha merakit sendiri seluruh perangkat komputer.', score: 0, reason: 'Perangkat komputer pabrikan merupakan pengadaan barang melalui penyedia, bukan swakelola.' },
+      { id: 'B', text: 'E-Purchasing melalui Katalog Elektronik sesuai kebutuhan spesifikasi dan nilai manfaat terbaik.', score: 5, reason: 'Tepat. Jika barang/jasa tersedia di Katalog Elektronik, metode E-Purchasing diutamakan karena transparan, cepat, dan akuntabel.' },
+      { id: 'C', text: 'Tender Cepat dengan mengundang minimal sepuluh penyedia secara manual melalui surat dinas.', score: 0, reason: 'Tender cepat dilakukan secara elektronik bila tidak memakai e-purchasing dan spesifikasi sudah terstandar.' },
+      { id: 'D', text: 'Penunjukan Langsung karena nilai pengadaan di bawah dua ratus juta rupiah selalu bebas kompetisi.', score: 0, reason: 'Penunjukan langsung hanya untuk kondisi tertentu/darurat; batas Rp200 juta adalah Pengadaan Langsung bila tidak tersedia di e-Katalog.' },
+      { id: 'E', text: 'Seleksi Umum dua tahap yang dikhususkan bagi pengadaan jasa konsultansi non-konstruksi.', score: 0, reason: 'Seleksi adalah metode untuk jasa konsultansi, bukan pengadaan barang.' }
     ],
     explanation:
       'Berdasarkan Perpres 16/2018 jo. 12/2021, E-Purchasing menjadi metode prioritas apabila barang/jasa sudah tersedia di Katalog Elektronik (tidak ada batas atas nilai). Pengadaan Langsung dipakai untuk barang/konstruksi/jasa lainnya ≤Rp200 juta bila tidak lewat e-Katalog.',
@@ -1042,33 +1042,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Persyaratan, sistem mekanisme dan prosedur, jangka waktu penyelesaian, biaya/tarif, produk pelayanan, serta penanganan pengaduan.',
-        score: 5,
-        reason: 'Tepat. Itulah tepat 6 komponen Service Delivery yang wajib diumumkan kepada masyarakat.'
-      },
-      {
-        id: 'B',
-        text: 'Dasar hukum internal, struktur organisasi dinas, daftar hadir pegawai, rincian gaji petugas, serta rencana belanja tahunan.',
-        score: 0,
-        reason: 'Bukan merupakan 6 komponen service delivery; dasar hukum masuk komponen manufacturing.'
-      },
-      {
-        id: 'C',
-        text: 'Jumlah komputer loket, kompetensi pendidikan petugas, pengawasan internal atasan, jaminan keamanan gedung, serta evaluasi kinerja.',
-        score: 0,
-        reason: 'Seluruh poin tersebut masuk kelompok pengelolaan internal (manufacturing), bukan service delivery.'
-      },
-      {
-        id: 'D',
         text: 'Daftar nama pejabat struktural, peta zonasi parkir kantor, jadwal rapat mingguan, serta laporan inventaris aset daerah.',
         score: 0,
         reason: 'Bukan komponen standar pelayanan publik PermenPANRB 15/2014.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Hanya rincian biaya resmi dan jam buka loket, sedangkan alur prosedur cukup diketahui internal petugas pelayanan.',
         score: 0,
         reason: 'Prosedur dan jangka waktu penyelesaian wajib transparan kepada pemohon layanan.'
+      },
+      {
+        id: 'C',
+        text: 'Persyaratan, sistem mekanisme dan prosedur, jangka waktu penyelesaian, biaya/tarif, produk pelayanan, serta penanganan pengaduan.',
+        score: 5,
+        reason: 'Tepat. Itulah tepat 6 komponen Service Delivery yang wajib diumumkan kepada masyarakat.'
+      },
+      {
+        id: 'D',
+        text: 'Dasar hukum internal, struktur organisasi dinas, daftar hadir pegawai, rincian gaji petugas, serta rencana belanja tahunan.',
+        score: 0,
+        reason: 'Bukan merupakan 6 komponen service delivery; dasar hukum masuk komponen manufacturing.'
+      },
+      {
+        id: 'E',
+        text: 'Jumlah komputer loket, kompetensi pendidikan petugas, pengawasan internal atasan, jaminan keamanan gedung, serta evaluasi kinerja.',
+        score: 0,
+        reason: 'Seluruh poin tersebut masuk kelompok pengelolaan internal (manufacturing), bukan service delivery.'
       }
     ],
     explanation:
@@ -1090,33 +1090,33 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengintegrasikan layanan prioritas berbasis identitas digital tunggal dan pertukaran data agar warga tidak berulang kali mengisi berkas sama.',
-        score: 5,
-        reason: 'Tepat. Prinsip "once-only", Single Sign-On identitas digital nasional, dan interoperabilitas data adalah inti Perpres 82/2023.'
-      },
-      {
-        id: 'B',
-        text: 'Mewajibkan setiap dinas daerah membangun aplikasi seluler baru sendiri-sendiri agar inovasi daerah makin beragam.',
-        score: 0,
-        reason: 'Justru kebijakan SPBE/INA Digital melarang proliferasi aplikasi baru yang terpisah-pisah (silo).'
-      },
-      {
-        id: 'C',
         text: 'Menghapus seluruh loket layanan tatap muka bagi warga lansia dan daerah terpencil mulai tahun anggaran berjalan.',
         score: 0,
         reason: 'Layanan inklusif tetap menyediakan pendampingan/loket bagi warga yang belum terjangkau digital.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Mengalihkan kepemilikan penuh basis data kependudukan negara kepada vendor swasta pengembang perangkat lunak.',
         score: 0,
         reason: 'Kedaulatan data negara tetap berada di bawah pemerintah.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Membatasi pertukaran data antar-kementerian supaya setiap instansi menyimpan salinan fisik berkas warga secara terpisah.',
         score: 0,
         reason: 'Bertentangan dengan asas interoperabilitas dan Satu Data Indonesia.'
+      },
+      {
+        id: 'D',
+        text: 'Mengintegrasikan layanan prioritas berbasis identitas digital tunggal agar warga cukup mengisi sekali.',
+        score: 5,
+        reason: 'Tepat. Prinsip "once-only", Single Sign-On identitas digital nasional, dan interoperabilitas data adalah inti Perpres 82/2023.'
+      },
+      {
+        id: 'E',
+        text: 'Mewajibkan setiap dinas daerah membangun aplikasi seluler baru sendiri-sendiri agar inovasi daerah makin beragam.',
+        score: 0,
+        reason: 'Justru kebijakan SPBE/INA Digital melarang proliferasi aplikasi baru yang terpisah-pisah (silo).'
       }
     ],
     explanation:
@@ -1138,31 +1138,31 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menyambut hangat, menjelaskan isi formulir secara perlahan, dan meminta bantuan rekan lokal agar warga terbantu tanpa merasa rendah diri.',
+        text: 'Menyambut hangat, menjelaskan isi formulir perlahan, dan meminta bantuan rekan lokal.',
         score: 4,
         reason: 'Skor 4/4: Peka budaya, empatik, inklusif, dan menyelesaikan hambatan komunikasi dengan tepat.'
       },
       {
         id: 'B',
-        text: 'Menunjukkan contoh pengisian formulir di papan pengumuman dan memintanya membaca pelan-pelan di kursi tunggu.',
+        text: 'Menunjukkan contoh pengisian formulir di papan dan memintanya membaca pelan-pelan.',
         score: 3,
         reason: 'Skor 3/4: Sopan, tetapi kurang efektif membantu warga yang terkendala bahasa.'
       },
       {
         id: 'C',
-        text: 'Meminta warga tersebut kembali lain hari sambil membawa anggota keluarga yang mampu berbahasa Indonesia lancar.',
+        text: 'Meminta warga kembali lain hari bersama keluarga yang berbahasa Indonesia.',
         score: 2,
         reason: 'Skor 2/4: Menunda hak pelayanan warga padahal solusi pendampingan tersedia.'
       },
       {
         id: 'D',
-        text: 'Melanjutkan antrean pemohon berikutnya terlebih dahulu agar durasi pelayanan rata-rata loket tidak melambat.',
+        text: 'Melanjutkan antrean pemohon berikutnya terlebih dahulu agar durasi loket tidak melambat.',
         score: 1,
         reason: 'Skor 1/4: Diskriminatif dan mengabaikan asas keadilan pelayanan publik.'
       }
     ],
     explanation:
-      'Kompetensi Sosiokultural (Perekat Bangsa) menguji kepekaan terhadap keberagaman bahasa/budaya dan kemampuan melayani secara setara serta bermartabat.',
+      'Cara Cepat: Kendala bahasa warga → bantu aktif + libatkan penerjemah/rekan lokal. Penjelasan Sederhana: Jangan menyuruh warga pulang apalagi melewati antreannya; dampingi pelan-pelan supaya semua warga dilayani setara.',
     tip: 'Sosiokultural PPPK (skala 1–4): Pilih sikap inklusif + bantu langsung / gandeng penerjemah rekan kerja tanpa membedakan.'
   }
 ];

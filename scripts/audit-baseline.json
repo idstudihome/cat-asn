@@ -1,0 +1,521 @@
+{
+  "generatedAt": "2026-12-24T18:02:36.552Z",
+  "summary": {
+    "totalFiles": 16,
+    "totalQuestions": 1349,
+    "totalProse": 1200,
+    "totalLongestKey": 61,
+    "aggregateLongestKeyPct": 5.1,
+    "totalLengthBias": 0,
+    "totalCliche": 0,
+    "totalObsolete": 0,
+    "totalIntegrity": 0,
+    "totalDupCodes": 0,
+    "totalDupStems": 0,
+    "keyDist": {
+      "A": 286,
+      "B": 287,
+      "C": 279,
+      "D": 274,
+      "E": 223
+    }
+  },
+  "reports": [
+    {
+      "file": "src/data/bank2027.ts",
+      "total": 40,
+      "proseCount": 38,
+      "longestKeyCount": 0,
+      "longestKeyPct": 0,
+      "keyDist": {
+        "A": 9,
+        "B": 8,
+        "C": 8,
+        "D": 8,
+        "E": 7
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/cat2025_2026_2027Bank.ts",
+      "total": 24,
+      "proseCount": 23,
+      "longestKeyCount": 3,
+      "longestKeyPct": 13,
+      "keyDist": {
+        "A": 5,
+        "B": 5,
+        "C": 6,
+        "D": 4,
+        "E": 4
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/frPrediksi2027Bank.ts",
+      "total": 27,
+      "proseCount": 24,
+      "longestKeyCount": 4,
+      "longestKeyPct": 16.7,
+      "keyDist": {
+        "A": 7,
+        "B": 6,
+        "C": 6,
+        "D": 6,
+        "E": 2
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/frRecallCpns2025Bank.ts",
+      "total": 60,
+      "proseCount": 52,
+      "longestKeyCount": 7,
+      "longestKeyPct": 13.5,
+      "keyDist": {
+        "A": 13,
+        "B": 14,
+        "C": 11,
+        "D": 13,
+        "E": 9
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/frRecallExpansion2027.ts",
+      "total": 52,
+      "proseCount": 49,
+      "longestKeyCount": 7,
+      "longestKeyPct": 14.3,
+      "keyDist": {
+        "A": 11,
+        "B": 12,
+        "C": 12,
+        "D": 11,
+        "E": 6
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/memberPracticeBanks.ts",
+      "total": 14,
+      "proseCount": 9,
+      "longestKeyCount": 0,
+      "longestKeyPct": 0,
+      "keyDist": {
+        "A": 1,
+        "B": 5,
+        "C": 3,
+        "D": 2,
+        "E": 3
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/pppkGuru2027PaketBBank.ts",
+      "total": 145,
+      "proseCount": 145,
+      "longestKeyCount": 7,
+      "longestKeyPct": 4.8,
+      "keyDist": {
+        "A": 33,
+        "B": 32,
+        "C": 31,
+        "D": 31,
+        "E": 18
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/pppkKepmen2027Bank.ts",
+      "total": 62,
+      "proseCount": 57,
+      "longestKeyCount": 0,
+      "longestKeyPct": 0,
+      "keyDist": {
+        "A": 18,
+        "B": 17,
+        "C": 15,
+        "D": 12,
+        "E": 0
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/pppkNakesManSosWaw2026Bank.ts",
+      "total": 55,
+      "proseCount": 55,
+      "longestKeyCount": 2,
+      "longestKeyPct": 3.6,
+      "keyDist": {
+        "A": 15,
+        "B": 14,
+        "C": 13,
+        "D": 13,
+        "E": 0
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbCpnsGuru2026Bank.ts",
+      "total": 200,
+      "proseCount": 165,
+      "longestKeyCount": 6,
+      "longestKeyPct": 3.6,
+      "keyDist": {
+        "A": 40,
+        "B": 40,
+        "C": 40,
+        "D": 40,
+        "E": 40
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbNakesBidan2026Bank.ts",
+      "total": 100,
+      "proseCount": 95,
+      "longestKeyCount": 2,
+      "longestKeyPct": 2.1,
+      "keyDist": {
+        "A": 20,
+        "B": 20,
+        "C": 20,
+        "D": 20,
+        "E": 20
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbNakesPerawat2026Bank.ts",
+      "total": 100,
+      "proseCount": 86,
+      "longestKeyCount": 2,
+      "longestKeyPct": 2.3,
+      "keyDist": {
+        "A": 20,
+        "B": 20,
+        "C": 20,
+        "D": 20,
+        "E": 20
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skbNakesRadiografer2026Bank.ts",
+      "total": 100,
+      "proseCount": 94,
+      "longestKeyCount": 3,
+      "longestKeyPct": 3.2,
+      "keyDist": {
+        "A": 20,
+        "B": 20,
+        "C": 20,
+        "D": 20,
+        "E": 20
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/skdCpnsKepmen674Bank.ts",
+      "total": 220,
+      "proseCount": 187,
+      "longestKeyCount": 4,
+      "longestKeyPct": 2.1,
+      "keyDist": {
+        "A": 44,
+        "B": 44,
+        "C": 44,
+        "D": 44,
+        "E": 44
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "src/data/trialBank2027.ts",
+      "total": 40,
+      "proseCount": 40,
+      "longestKeyCount": 8,
+      "longestKeyPct": 20,
+      "keyDist": {
+        "A": 8,
+        "B": 8,
+        "C": 8,
+        "D": 8,
+        "E": 8
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    },
+    {
+      "file": "install/bank-soal.json",
+      "total": 110,
+      "proseCount": 81,
+      "longestKeyCount": 6,
+      "longestKeyPct": 7.4,
+      "keyDist": {
+        "A": 22,
+        "B": 22,
+        "C": 22,
+        "D": 22,
+        "E": 22
+      },
+      "keySkew": [],
+      "counts": {
+        "lengthBias": 0,
+        "cliche": 0,
+        "obsolete": 0,
+        "integrity": 0,
+        "duplicateCodes": 0,
+        "duplicateStems": 0
+      },
+      "issues": {
+        "lengthBias": [],
+        "cliche": [],
+        "obsolete": [],
+        "integrity": [],
+        "duplicateCodes": [],
+        "duplicateStems": []
+      }
+    }
+  ]
+}

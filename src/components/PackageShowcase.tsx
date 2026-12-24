@@ -6,6 +6,7 @@ import {
   BookOpen,
   BriefcaseMedical,
   Building2,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -20,7 +21,7 @@ import {
   TrendingUp,
   X
 } from 'lucide-react';
-import { formatRupiah } from '../engine/localCatStorage';
+import { formatRupiah, formatRupiahDot, isPackagePromoActive } from '../engine/localCatStorage';
 import type { SalesPackage2027, TrialTrackId } from '../types';
 
 export const PROMO_COUNTDOWN_SECONDS = 4 * 3600 + 21 * 60 + 54; // 04:21:54 (15714 detik)
@@ -117,6 +118,38 @@ function calcSavePercent(original: number, current: number): number {
     return 0;
   }
   return Math.round(((original - current) / original) * 100);
+}
+
+function isFeaturedPackage(pkg: SalesPackage2027): boolean {
+  return /laris|favorit|unggulan|terbaik/i.test(pkg.badge || '');
+}
+
+function getPackageHighlights(pkg: SalesPackage2027): string[] {
+  if (Array.isArray(pkg.highlights) && pkg.highlights.length >= 5) {
+    return pkg.highlights.slice(0, 5);
+  }
+  const commonTail = [
+    'Update soal realtime kisi-kisi terbaru',
+    'Sekali bayar, akses materi selamanya',
+    'Simulasi CAT standar BKN & bobot akurat',
+    'Pembahasan lengkap & evaluasi skor otomatis'
+  ];
+  switch (pkg.trackType) {
+    case 'cpns_teknis':
+      return ['Bank soal TWK, TIU, TKP & SKB terkurasi', ...commonTail];
+    case 'pppk_guru_bidang':
+      return ['SJT Pedagogik 1–5, Manajerial & Wawancara', ...commonTail];
+    case 'pppk_nakes':
+      return ['Kompetensi Nakes, Manajerial & Wawancara', ...commonTail];
+    case 'non_guru':
+      return ['Teknis Jabatan, Administrasi & Sosial Kultural', ...commonTail];
+    case 'ukom_nakes':
+      return ['Bank kasus UKOM Perawat, Bidan & Apoteker', ...commonTail];
+    case 'kedinasan':
+      return ['SKD Kedinasan TWK, TIU, TKP berwaktu nyata', ...commonTail];
+    default:
+      return ['Bank soal lengkap sesuai formasi resmi', ...commonTail];
+  }
 }
 
 interface SlideEntry {
@@ -659,8 +692,8 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
         if (isInside && !disableTilt && rect.width > 0 && rect.height > 0) {
           const normX = relX / rect.width - 0.5;
           const normY = relY / rect.height - 0.5;
-          const tiltY = Math.max(-3.5, Math.min(3.5, normX * 7));
-          const tiltX = Math.max(-3.5, Math.min(3.5, -normY * 7));
+          const tiltY = Math.max(-2.4, Math.min(2.4, normX * 4.8));
+          const tiltX = Math.max(-2.4, Math.min(2.4, -normY * 4.8));
           cardEl.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
           cardEl.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
         } else {
@@ -741,13 +774,17 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
             const isActiveSlide = realIndex === activeIndex;
             const stackOffset = isClone ? 3 : getCircularOffset(realIndex, activeIndex, packages.length);
             const isHighlighted = !isClone && highlightedPkgId === sp.id;
-            const savePct = calcSavePercent(sp.originalPrice, sp.discountPrice);
+            const isFeatured = isFeaturedPackage(sp);
+            const promoActive = isPackagePromoActive(sp);
+            const savePct = promoActive ? calcSavePercent(sp.originalPrice, sp.discountPrice) : 0;
+            const displayPrice = promoActive ? sp.discountPrice : sp.originalPrice;
+            const highlights = getPackageHighlights(sp);
             const demoTrack = sp.demoTrackId || sp.bankTrackId || 'CPNS_UMUM';
 
             // Keep exact 6 `.pkg6-card` / `.pkg6-card-top` DOM nodes for zero regression
             const articleClass = isClone
-              ? `pkg6-deck-clone pkg6-track-${sp.trackType}${isActiveSlide ? ' is-carousel-center' : ' is-carousel-peek'}`
-              : `pkg6-card pkg6-track-${sp.trackType}${isHighlighted ? ' is-hero-focused' : ''}${isActiveSlide ? ' is-carousel-center' : ' is-carousel-peek'}`;
+              ? `pkg6-deck-clone pkg6-track-${sp.trackType}${isFeatured ? ' is-featured' : ''}${isActiveSlide ? ' is-carousel-center' : ' is-carousel-peek'}`
+              : `pkg6-card pkg6-track-${sp.trackType}${isFeatured ? ' is-featured' : ''}${isHighlighted ? ' is-hero-focused' : ''}${isActiveSlide ? ' is-carousel-center' : ' is-carousel-peek'}`;
             const topClass = isClone ? 'pkg6-deck-clone-top' : 'pkg6-card-top';
 
             return (
@@ -779,16 +816,44 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                   id={isClone ? undefined : `pkg-card-${sp.id}`}
                   data-package-id={sp.id}
                   data-package-code={sp.packageCode || sp.id.toUpperCase()}
+                  data-featured={isFeatured ? 'true' : undefined}
                   tabIndex={isClone ? -1 : 0}
                   className={articleClass}
                 >
-                  {/* Subtle top accent rail per track (replaces generic conic neon border beam) */}
+                  {/* Top border rail matching bottom lip gradient + Animated Conic Border Beam on hover */}
                   <div className="pkg6-border-beam" aria-hidden="true" />
+                  <div className="pkg6-conic-beam" aria-hidden="true" />
                   {/* Proximity Border Glow Layer (masked subtle radial highlight on pointer move) */}
                   <div className="pkg6-proximity-glow" aria-hidden="true" />
 
                   <div className="pkg6-card-inner">
-                    {/* Clean Editorial Masthead (Desktop transparent / Mobile crisp hairline) */}
+                    {/* Desktop-Only Clean Header: Single-Line Timer / Akses Permanen + Classic Top-Right Icon */}
+                    <div className="pkg6-desktop-header">
+                      <div
+                        className={`pkg6-desktop-timer-box${promoActive && remainingSeconds > 0 ? ' is-live' : ' is-static'}`}
+                        data-testid={isClone ? undefined : `pkg-desktop-timer-${sp.id}`}
+                      >
+                        {promoActive && remainingSeconds > 0 ? (
+                          <>
+                            <span className="pkg6-timer-pulse-dot" aria-hidden="true" />
+                            <span className="pkg6-desktop-timer-label">Promo Berakhir</span>
+                            <span className="pkg6-desktop-timer-value tabular-nums">
+                              {formattedCountdown}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="pkg6-desktop-timer-value is-permanent">
+                            Akses Permanen
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="pkg6-icon-badge pkg6-desktop-icon-badge" aria-hidden="true">
+                        <IconComp size={19} strokeWidth={1.85} />
+                      </div>
+                    </div>
+
+                    {/* Clean Editorial Masthead (Mobile View only via desktop CSS override) */}
                     <div className={topClass}>
                       <div className="pkg6-masthead-meta">
                         <span className={`pkg6-badge-chip ${badgeMeta.toneClass}`}>
@@ -810,24 +875,61 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       <h3 className="pkg6-title">{sp.title}</h3>
                       <p className="pkg6-summary">{sp.cardSummary || sp.subtitle}</p>
 
-                      {/* Clean Hairline-Separated Price Anchor with Live Countdown Timer */}
+                      {/* Desktop-Only 5 Crisp Checkmark Highlights */}
+                      <ul
+                        className="pkg6-desktop-highlights"
+                        aria-label={isClone ? undefined : `Keunggulan ${sp.title}`}
+                      >
+                        {highlights.map((item, hIdx) => (
+                          <li key={hIdx}>
+                            <span className="pkg6-check-bullet" aria-hidden="true">
+                              <Check size={11} strokeWidth={3} />
+                            </span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/* Desktop-Only Machined Price Well (strict promo logic + Rp. format) */}
+                      <div
+                        className="pkg6-price-desktop"
+                        data-testid={isClone ? undefined : `pkg-desktop-price-${sp.id}`}
+                        data-promo-active={promoActive ? 'true' : 'false'}
+                      >
+                        {promoActive && (
+                          <div className="pkg6-price-desktop-top">
+                            <del className="tabular-nums">{formatRupiahDot(sp.originalPrice)}</del>
+                            {savePct > 0 && (
+                              <span className="pkg6-save-chip tabular-nums">Hemat {savePct}%</span>
+                            )}
+                          </div>
+                        )}
+                        <div className="pkg6-price-desktop-main">
+                          <strong className="pkg6-price-desktop-value tabular-nums">
+                            {formatRupiahDot(displayPrice)}
+                          </strong>
+                          <span className="pkg6-price-desktop-once">Sekali bayar</span>
+                        </div>
+                      </div>
+
+                      {/* Clean Hairline-Separated Price Anchor with Live Countdown Timer (Mobile) */}
                       <div className="pkg6-price-block">
                         <div className="pkg6-price-strike-row">
-                          <del className="tabular-num">{formatRupiah(sp.originalPrice)}</del>
-                          {savePct > 0 && (
+                          {promoActive && <del className="tabular-num">{formatRupiah(sp.originalPrice)}</del>}
+                          {promoActive && savePct > 0 && (
                             <span className="pkg6-save-text tabular-num">Hemat {savePct}%</span>
                           )}
                         </div>
                         <div className="pkg6-price-main-row">
                           <strong className="pkg6-price-normal tabular-num">
-                            {formatRupiah(sp.discountPrice)}
+                            {formatRupiah(displayPrice)}
                           </strong>
                           <span className="pkg6-price-once">Sekali bayar</span>
                         </div>
                         <div className="pkg6-promo-line" data-testid={isClone ? undefined : `pkg-promo-timer-${sp.id}`}>
                           <Clock3 size={13} strokeWidth={2} aria-hidden="true" />
                           <span className="pkg6-promo-timer-copy">
-                            {remainingSeconds > 0 ? (
+                            {promoActive && remainingSeconds > 0 ? (
                               <>
                                 Berakhir dalam{' '}
                                 <span className="pkg6-countdown-pill tabular-num">
@@ -835,7 +937,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                                 </span>
                               </>
                             ) : (
-                              <>Promo sesi selesai</>
+                              <>Harga resmi aktif</>
                             )}
                           </span>
                         </div>
@@ -863,7 +965,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       </div>
                     </div>
 
-                    {/* Desktop Action Footer (Always visible, calm authoritative hierarchy) */}
+                    {/* Desktop Action Footer: Single-Row Beli Paket + Detail (both hover Gold Amber) */}
                     <div
                       className={isClone ? 'pkg6-clone-glass-overlay' : 'pkg6-glass-overlay'}
                       aria-label={isClone ? undefined : `Aksi cepat ${sp.title}`}
@@ -874,8 +976,8 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                         className={isClone ? 'pkg6-clone-btn-overlay-primary' : 'pkg6-btn-overlay-primary'}
                         onClick={() => onBuyPackage(sp.id)}
                       >
-                        <ShoppingBag size={15} strokeWidth={2} aria-hidden="true" />
-                        <span>Pilih &amp; Aktifkan Paket</span>
+                        <ShoppingBag size={15} strokeWidth={2.1} aria-hidden="true" />
+                        <span>Beli Paket</span>
                       </button>
                       <button
                         type="button"
@@ -883,8 +985,8 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                         className={isClone ? 'pkg6-clone-btn-overlay-secondary' : 'pkg6-btn-overlay-secondary'}
                         onClick={() => setDetailPkg(sp)}
                       >
-                        <BookOpen size={14} strokeWidth={1.9} aria-hidden="true" />
-                        <span>Lihat Daftar Materi / Coba Gratis</span>
+                        <BookOpen size={14} strokeWidth={2} aria-hidden="true" />
+                        <span>Detail</span>
                       </button>
                     </div>
 
@@ -1008,17 +1110,29 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
 
               <footer className="pkg6-detail-footer">
                 <div className="pkg6-detail-footer-inner">
-                  <div className="pkg6-detail-price">
-                    <div className="pkg6-detail-price-top">
-                      <del className="tabular-num">{formatRupiah(liveDetailPkg.originalPrice)}</del>
-                      <span className="pkg6-detail-timer tabular-num">
-                        {remainingSeconds > 0
-                          ? `Berakhir ${formattedCountdown}`
-                          : 'Promo sesi selesai'}
-                      </span>
-                    </div>
-                    <strong className="tabular-num">{formatRupiah(liveDetailPkg.discountPrice)}</strong>
-                  </div>
+                  {(() => {
+                    const detailPromoOn = isPackagePromoActive(liveDetailPkg);
+                    const detailPrice = detailPromoOn ? liveDetailPkg.discountPrice : liveDetailPkg.originalPrice;
+                    return (
+                      <div className="pkg6-detail-price">
+                        <div className="pkg6-detail-price-top">
+                          {detailPromoOn ? (
+                            <>
+                              <del className="tabular-num">{formatRupiahDot(liveDetailPkg.originalPrice)}</del>
+                              <span className="pkg6-detail-timer tabular-num">
+                                {remainingSeconds > 0
+                                  ? `Berakhir ${formattedCountdown}`
+                                  : 'Promo sesi selesai'}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="pkg6-detail-timer">Harga resmi · Akses permanen</span>
+                          )}
+                        </div>
+                        <strong className="tabular-num">{formatRupiahDot(detailPrice)}</strong>
+                      </div>
+                    );
+                  })()}
                   <div className="pkg6-detail-actions">
                     {onTryFreeDemo && (
                       <button

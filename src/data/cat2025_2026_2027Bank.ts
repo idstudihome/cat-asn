@@ -3,7 +3,7 @@ import type { Question } from '../types';
 /**
  * Bank Soal Terkurasi Hasil Riset Mendalam CAT ASN BKN Tahun 2025, 2026 & 2027:
  * - SKD CPNS Umum: mencakup TIU Figural bergambar (Serial Rotasi, Analogi Pencerminan,
- *   Penalaran Matriks 3x3 9-Kotak terbaru 2026-2027, Ketidaksamaan Pola), TIU Penalaran Induktif,
+ *   Penalaran Matriks 3x3 9-Kotak terbaru 2026-2027), TIU Penalaran Induktif,
  *   TWK Empat Konsensus Kebangsaan & EYD V, dan TKP Adaptasi TIK/INA Digital/Netralitas.
  * - PPPK Guru: Deep Learning (Pembelajaran Mendalam Kemendikdasmen 2025-2026), UbD/Backward Design,
  *   Student Agency, Manajerial Ruang GTK/e-Kinerja, Wawancara Integritas.
@@ -212,50 +212,65 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     examTrack: 'CPNS',
     testTrack: 'CPNS_UMUM',
     examEdition: '2026',
-    topic: 'TIU Figural Ketidaksamaan Pola · 4 Rotasi Identik vs 1 Pencerminan (CAT 2025–2026)',
-    regulationRef: 'FR TIU Figural Ketidaksamaan CAT BKN 2025–2026',
+    topic: 'TIU Figural Penalaran Matriks 3×3 · Permutasi Bentuk Luar & Jumlah Elemen (KepmenPANRB 674/2026)',
+    regulationRef: 'KepmenPANRB No. 674/2026 · Kisi-Kisi TIU Penalaran Matriks 3×3',
     difficulty: 'HOTS',
-    stem: 'Empat dari lima gambar huruf L berpanah di bawah ini merupakan hasil ROTASI (perputaran) dari objek yang sama, sedangkan satu gambar merupakan hasil PENCERMINAN (terbalik). Pilih satu gambar yang BERBEDA:',
+    stem: 'Perhatikan matriks 9 kotak di bawah ini. Setiap baris dan kolom memuat tepat satu segitiga, persegi, dan lingkaran. Gambar manakah yang tepat mengisi kotak bertanda tanya (?)?',
+    visual: {
+      kind: 'matrix3x3',
+      caption: 'Lacak 3 aturan terpisah: bentuk luar (permutasi baris-kolom), bentuk dalam (baris), dan jumlah elemen (kolom).',
+      cells: [
+        { outer: 'triangle', outerFill: 'none', innerShape: 'cross', innerFill: 'solid', innerCount: 1 },
+        { outer: 'square', outerFill: 'none', innerShape: 'cross', innerFill: 'solid', innerCount: 2 },
+        { outer: 'circle', outerFill: 'none', innerShape: 'cross', innerFill: 'solid', innerCount: 3 },
+        { outer: 'square', outerFill: 'striped', innerShape: 'bars', innerFill: 'solid', innerCount: 1 },
+        { outer: 'circle', outerFill: 'striped', innerShape: 'bars', innerFill: 'solid', innerCount: 2 },
+        { outer: 'triangle', outerFill: 'striped', innerShape: 'bars', innerFill: 'solid', innerCount: 3 },
+        { outer: 'circle', outerFill: 'none', innerShape: 'diamond', innerFill: 'solid', innerCount: 1 },
+        { outer: 'triangle', outerFill: 'none', innerShape: 'diamond', innerFill: 'solid', innerCount: 2 },
+        { isUnknown: true }
+      ]
+    },
     options: [
       {
         id: 'A',
-        text: 'Gambar A (posisi dasar 0°)',
+        text: 'Persegi arsir dengan 3 belah ketupat hitam di dalamnya',
         score: 0,
-        visualTile: { arrowAngle: 0, arrowStyle: 'l-bar' },
-        reason: 'Merupakan objek asli: dari titik bulat ke sudut, belok KANAN ke arah panah.'
+        visualTile: { outer: 'square', outerFill: 'striped', innerShape: 'diamond', innerFill: 'solid', innerCount: 3 },
+        reason: 'Baris 3 berpola isian luar polos (none), bukan arsir (striped).'
       },
       {
         id: 'B',
-        text: 'Gambar B (rotasi 90° searah jarum jam)',
+        text: 'Persegi polos dengan 2 belah ketupat hitam di dalamnya',
         score: 0,
-        visualTile: { arrowAngle: 90, arrowStyle: 'l-bar' },
-        reason: 'Hasil rotasi 90° searah jarum jam dari A (tetap belok kanan ke panah).'
+        visualTile: { outer: 'square', outerFill: 'none', innerShape: 'diamond', innerFill: 'solid', innerCount: 2 },
+        reason: 'Kolom 3 wajib berisi 3 elemen, bukan 2 elemen.'
       },
       {
         id: 'C',
-        text: 'Gambar C (rotasi 180°)',
+        text: 'Lingkaran polos dengan 3 belah ketupat hitam di dalamnya',
         score: 0,
-        visualTile: { arrowAngle: 180, arrowStyle: 'l-bar' },
-        reason: 'Hasil rotasi 180° dari A (tetap belok kanan ke panah).'
+        visualTile: { outer: 'circle', outerFill: 'none', innerShape: 'diamond', innerFill: 'solid', innerCount: 3 },
+        reason: 'Lingkaran sudah dipakai pada kolom 1 baris 3, yang belum ada adalah persegi.'
       },
       {
         id: 'D',
-        text: 'Gambar D (hasil pencerminan horizontal)',
+        text: 'Persegi polos dengan 3 belah ketupat hitam di dalamnya',
         score: 5,
-        visualTile: { arrowAngle: 0, arrowStyle: 'l-bar', flipX: true },
-        reason: 'Tepat: D adalah pencerminan! Jika berjalan dari titik bulat menuju sudut, D berbelok ke KIRI, sedangkan A, B, C, E semuanya berbelok ke KANAN.'
+        visualTile: { outer: 'square', outerFill: 'none', innerShape: 'diamond', innerFill: 'solid', innerCount: 3 },
+        reason: 'Tepat: melengkapi bentuk luar persegi pada baris 3, isian luar polos, simbol belah ketupat, dan 3 elemen.'
       },
       {
         id: 'E',
-        text: 'Gambar E (rotasi 270° searah jarum jam)',
+        text: 'Persegi polos dengan 3 tanda silang hitam di dalamnya',
         score: 0,
-        visualTile: { arrowAngle: 270, arrowStyle: 'l-bar' },
-        reason: 'Hasil rotasi 270° dari A (tetap belok kanan ke panah).'
+        visualTile: { outer: 'square', outerFill: 'none', innerShape: 'cross', innerFill: 'solid', innerCount: 3 },
+        reason: 'Tanda silang milik baris 1, sedangkan baris 3 memakai belah ketupat.'
       }
     ],
     explanation:
-      'Kunci D. Pada soal figural rotasi vs pencerminan, gunakan teknik "Jalan dari Pangkal ke Ujung": bayangkan Anda berjalan dari titik bulat menyusuri garis menuju siku, lalu melihat arah panah. Pada A, B, C, dan E, belokan menuju panah selalu ke arah KANAN. Hanya pada D belokannya ke arah KIRI (hasil pencerminan).',
-    tip: 'Trik Anti-Pusing Rotasi Asimetris: Jangan putar kepala! Cukup telusuri dari titik bulat → siku → cek panah belok KANAN atau KIRI. Yang arah beloknya sendirian pasti jawabannya.'
+      'Cara Cepat: Cek satu per satu dari baris 3 — bentuk luar yang belum muncul adalah persegi (coret C), polos bukan arsir (coret A), simbol belah ketupat (coret E), dan kolom 3 = 3 buah (coret B). Penjelasan Sederhana: Anggap tiap baris seperti set piring lengkap isi segitiga, persegi, dan lingkaran; baris bawah baru punya lingkaran dan segitiga, jadi pasti kurang persegi polos isi 3 belah ketupat hitam (D).',
+    tip: 'Trik Matriks 3×3: Cek bentuk luar yang "belum muncul" di baris 3, langsung buang 3 opsi dalam 5 detik.'
   },
   {
     code: 'CAT27-TIU-FIG5',
@@ -334,37 +349,37 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Antrean daring pasti menghilangkan seluruh keluhan masyarakat di semua instansi pemerintah.',
+        text: 'Antrean daring pasti menghapus seluruh keluhan masyarakat di semua instansi pemerintah daerah.',
         score: 0,
         reason: 'Terlalu ekstrem ("pasti", "seluruh", "semua") — tidak didukung data.'
       },
       {
         id: 'B',
-        text: 'Penerapan sistem antrean daring cenderung berkorelasi dengan percepatan waktu tunggu layanan pada sebagian besar unit yang diamati.',
+        text: 'Antrean daring cenderung mempercepat waktu tunggu di sebagian besar kantor.',
         score: 5,
         reason: 'Tepat: proporsional, berbasis bukti data (3 dari 4 unit), dan tidak melebih-lebihkan generalisasi.'
       },
       {
         id: 'C',
-        text: 'Pegawai di kantor berantrean kertas terbukti tidak disiplin dalam melayani warga.',
+        text: 'Pegawai kantor berantrean kertas terbukti kurang disiplin saat melayani warga.',
         score: 0,
         reason: 'Asumsi di luar data; data tidak menyebut kedisiplinan pegawai.'
       },
       {
         id: 'D',
-        text: 'Satu kantor pengguna antrean daring yang tidak mengalami penurunan pasti mengalami gangguan listrik.',
+        text: 'Satu kantor yang belum menurun pasti mengalami gangguan jaringan listrik.',
         score: 0,
         reason: 'Menebak penyebab tanpa bukti dalam teks.'
       },
       {
         id: 'E',
-        text: 'Kantor yang memakai antrean kertas harus segera ditutup permanen.',
+        text: 'Seluruh kantor berantrean kertas wajib segera ditutup secara permanen sekarang.',
         score: 0,
         reason: 'Opini normatif, bukan kesimpulan induktif.'
       }
     ],
     explanation:
-      'Kunci B. Pada submateri Penalaran Induktif TIU terbaru (2025–2026), simpulan induktif yang benar harus terukur, menggunakan kata probabilistik/proporsional ("cenderung", "sebagian besar"), dan tidak melampaui ruang lingkup data.',
+      'Cara Cepat: Penalaran induktif → coret kata mutlak ("pasti", "seluruh", "wajib"), pilih yang terukur ("cenderung", "sebagian besar"). Penjelasan Sederhana: Dari 4 kantor, 3 membaik dan 1 belum; jadi kita cuma boleh bilang "cenderung mempercepat di sebagian besar kantor" (B). Opsi A kalah karena berlebihan menyebut "seluruh keluhan hilang".',
     tip: 'Trik 5 detik Penalaran Induktif: Coret semua opsi yang mengandung kata mutlak ("pasti", "seluruh", "harus", "terbukti") jika data hanya berupa sampel. Pilih kalimat yang terukur dan setia pada data.'
   },
   {
@@ -428,37 +443,37 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Membagikan poster tersebut hanya di grup tertutup karena dilakukan di luar jam dinas.',
+        text: 'Membagikan poster tersebut di grup alumni tertutup di luar jam dinas.',
         score: 0,
         reason: 'Larangan keberpihakan ASN berlaku 24 jam termasuk di media sosial dan grup daring.'
       },
       {
         id: 'B',
-        text: 'Menekan tombol "suka" (like) saja tanpa membagikan ulang agar tetap menghargai teman.',
+        text: 'Menekan tombol suka tanpa membagikan ulang agar tetap menghargai pertemanan.',
         score: 0,
         reason: 'Memberi tanda suka/komentar dukungan pada akun paslon termasuk pelanggaran netralitas ASN.'
       },
       {
         id: 'C',
-        text: 'Menolak secara santun dengan menjelaskan kewajiban netralitas ASN dan tetap menjaga hubungan baik secara profesional.',
+        text: 'Menolak santun sambil menjelaskan netralitas ASN dan tetap bersikap profesional.',
         score: 5,
         reason: 'Tepat: tegas menjaga asas netralitas UU ASN 20/2023 tanpa merusak etika pergaulan sosial.'
       },
       {
         id: 'D',
-        text: 'Menggunakan akun media sosial anonim agar identitas ASN tidak diketahui publik.',
+        text: 'Menggunakan akun media sosial anonim agar identitas ASN tidak diketahui.',
         score: 0,
         reason: 'Melanggar integritas dan tetap termasuk keberpihakan politik praktis.'
       },
       {
         id: 'E',
-        text: 'Memblokir kontak teman tersebut dan melaporkan ke media massa.',
+        text: 'Memblokir kontak teman kuliah lalu melaporkannya ke media massa lokal.',
         score: 0,
         reason: 'Reaktif berlebihan padahal penolakan tegas nan santun sudah memadai.'
       }
     ],
     explanation:
-      'Kunci C. Sesuai UU No. 20 Tahun 2023 dan SKB Netralitas ASN, setiap pegawai ASN dilarang berpihak, berkampanye, membagikan, maupun menekan tombol suka/dukungan terhadap pasangan calon di media sosial, baik pada jam kerja maupun di luar jam kerja.',
+      'Cara Cepat: Netralitas ASN berlaku 24 jam—like, share, komentar dukung, atau akun anonim semuanya dilarang. Penjelasan Sederhana: Cukup tolak baik-baik dan jelaskan aturan ASN tanpa memutus pertemanan (C). Opsi B adalah jebakan paling sering karena dikira "cuma tekan like".',
     tip: 'Pola TWK Netralitas: Like, share, komen dukung, atau pakai akun anonim = SEMUA DILARANG. Pilih menolak santun + tetap profesional.'
   },
   {
@@ -475,37 +490,37 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Tidak mengeklik tautan, memverifikasi kebenaran info melalui kanal resmi pengelola TIK instansi, lalu memperingatkan rekan kerja agar waspada phishing.',
-        score: 5,
-        reason: 'Skor 5: Paham keamanan siber, melakukan verifikasi resmi, dan melindungi ekosistem kerja instansi.'
-      },
-      {
-        id: 'B',
-        text: 'Mengabaikan pesan dan langsung menghapusnya tanpa memberi tahu siapa pun.',
+        text: 'Mengabaikan pesan itu dan menghapusnya tanpa memberi tahu rekan kerja.',
         score: 4,
         reason: 'Skor 4: Aman secara pribadi, tetapi belum melindungi rekan lain dari potensi serangan.'
       },
       {
-        id: 'C',
-        text: 'Membuka tautannya dulu di ponsel pribadi untuk melihat tampilannya asli atau tidak.',
+        id: 'B',
+        text: 'Membuka tautannya di ponsel pribadi sekadar memastikan tampilannya asli.',
         score: 2,
         reason: 'Skor 2: Mengeklik tautan phishing berisiko mengunduh malware/pencurian sesi.'
       },
       {
-        id: 'D',
-        text: 'Meneruskan pesan tersebut ke grup kantor sambil bertanya apakah tautannya asli.',
+        id: 'C',
+        text: 'Meneruskan pesan tersebut ke grup kantor sambil menanyakan keaslian tautannya.',
         score: 3,
         reason: 'Skor 3: Niat memverifikasi baik, namun meneruskan tautan aktif berisiko diklik rekan lain.'
       },
       {
+        id: 'D',
+        text: 'Menahan klik, konfirmasi resmi ke unit TIK, dan ingatkan rekan kerja.',
+        score: 5,
+        reason: 'Skor 5: Paham keamanan siber, melakukan verifikasi resmi, dan melindungi ekosistem kerja instansi.'
+      },
+      {
         id: 'E',
-        text: 'Segera mengisi NIP dan kata sandi agar tidak terlambat batas 30 menit.',
+        text: 'Segera mengisi NIP dan kata sandi sebelum batas waktu berakhir.',
         score: 1,
         reason: 'Skor 1: Terjebak social engineering/phishing dan membahayakan sistem instansi.'
       }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Dalam TKP Adaptasi TIK 2026–2027, standar literasi keamanan siber ASN adalah: jangan klik tautan mencurigakan, jangan serahkan kredensial SSO, konfirmasi lewat kanal resmi unit TIK/CSIRT instansi, dan cegah penyebaran ke rekan kerja.',
+      'Cara Cepat: Pesan mendesak minta sandi/NIP → jangan klik + cek unit TIK + ingatkan tim. Penjelasan Sederhana: Ibarat orang asing mengetuk pintu minta kunci rumah, kita pastikan dulu ke satpam resmi lalu beri tahu tetangga supaya waspada (D). Opsi A kalah tipis karena diam saja tidak melindungi rekan lain.',
     tip: 'Pola Skor 5 TKP Siber: Jangan klik + Verifikasi kanal resmi TIK + Edukasi/peringatkan tim. Jangan pernah teruskan tautan aktifnya ke grup!'
   },
 
@@ -526,37 +541,37 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengajak siswa mengamati langsung persoalan sampah dan suhu mikro di sekitar sekolah, menganalisis data sederhana secara kolaboratif, lalu merancang aksi nyata hemat energi yang dipresentasikan kreatif.',
-        score: 5,
-        reason: 'Skor 5: Mengintegrasikan kesadaran kontekstual (mindful), kebermaknaan hidup nyata (meaningful), kolaborasi kritis, dan pengalaman belajar menggembirakan (joyful).'
-      },
-      {
-        id: 'B',
-        text: 'Meminta siswa merangkum ulang seluruh bab perubahan iklim dan menambah kuis hafalan istilah setiap pekan.',
+        text: 'Meminta siswa merangkum ulang seluruh bab iklim dan menambah kuis hafalan istilah mingguan.',
         score: 1,
         reason: 'Skor 1: Masih sebatas surface learning (hafalan dangkal).'
       },
       {
-        id: 'C',
-        text: 'Menayangkan video dokumenter iklim selama satu jam pelajaran penuh lalu meminta siswa menulis ringkasan individu.',
+        id: 'B',
+        text: 'Menayangkan video dokumenter iklim satu jam penuh lalu meminta ringkasan singkat tertulis.',
         score: 3,
         reason: 'Skor 3: Lebih visual, tetapi belum membangun inkuiri aktif dan transfer ke konteks nyata.'
       },
       {
-        id: 'D',
-        text: 'Mengadakan permainan tebak kata tentang iklim agar suasana kelas ramai tanpa mengaitkannya dengan proyek pemecahan masalah.',
+        id: 'C',
+        text: 'Mengadakan tebak kata iklim supaya suasana ramai tanpa mengaitkannya dengan pemecahan masalah.',
         score: 2,
         reason: 'Skor 2: Hanya mengejar aspek hiburan (joyful semu) tanpa kedalaman konsep (meaningful).'
       },
       {
-        id: 'E',
-        text: 'Memberikan studi kasus tertulis tentang pemanasan global untuk didiskusikan kelompok lalu dinilai dengan tes uraian.',
+        id: 'D',
+        text: 'Membagikan studi kasus pemanasan global untuk diskusi kelompok dan dinilai lewat tes uraian.',
         score: 4,
         reason: 'Skor 4: Sudah mendorong diskusi bermakna, namun belum sekuat penyelidikan kontekstual dan aksi nyata siswa.'
+      },
+      {
+        id: 'E',
+        text: 'Mengajak siswa mengamati sekolah, mengolah data, dan mempresentasikan aksi hemat energi.',
+        score: 5,
+        reason: 'Skor 5: Mengintegrasikan kesadaran kontekstual (mindful), kebermaknaan hidup nyata (meaningful), kolaborasi kritis, dan pengalaman belajar menggembirakan (joyful).'
       }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Pembelajaran Mendalam (Deep Learning) Kemendikdasmen 2025–2026 bertumpu pada 3 prinsip (berkesadaran/mindful, bermakna/meaningful, menggembirakan/joyful) dan 3 pengalaman belajar: Memahami → Mengaplikasikan di konteks nyata → Merefleksikan.',
+      'Cara Cepat: Deep Learning = Konteks Nyata + Olah Data/Kolaborasi + Aksi Refleksi. Penjelasan Sederhana: Anak lebih paham iklim jika langsung melihat sampah dan panas di halaman sekolah lalu membuat solusi nyata dibanding menghafal buku (E). Opsi D kalah tipis karena masih sebatas teks di atas meja.',
     tip: 'Kunci SJT Deep Learning Guru: Cari opsi yang memuat Konteks Nyata + Kolaborasi/Inkuiri + Aksi/Refleksi murid. Hindari opsi hafalan murni atau game tanpa makna konsep.'
   },
   {
@@ -620,37 +635,37 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melibatkan siswa berdiskusi menentukan tema proyek, memberi pilihan format karya (poster, podcast, atau esai), dan membimbing mereka memantau target serta refleksi mandiri.',
-        score: 5,
-        reason: 'Skor 5: Memenuhi ketiga pilar student agency: Voice (diskusi tema), Choice (pilihan format karya), dan Ownership (pemantauan target & refleksi).'
-      },
-      {
-        id: 'B',
-        text: 'Menyerahkan sepenuhnya proyek kepada siswa tanpa rubrik, bimbingan, maupun batasan waktu.',
+        text: 'Menyerahkan proyek kepada siswa tanpa rubrik, bimbingan guru, atau tenggat.',
         score: 2,
         reason: 'Skor 2: Melepas kendali pedagogis bukan student agency.'
       },
       {
-        id: 'C',
-        text: 'Menentukan sendiri seluruh topik, format poster, dan warna huruf agar seluruh hasil karya kelas seragam.',
+        id: 'B',
+        text: 'Menentukan sendiri topik, format poster, dan warna agar seragam.',
         score: 1,
         reason: 'Skor 1: Teacher-centered penuh, menutup ruang suara dan pilihan murid.'
       },
       {
-        id: 'D',
-        text: 'Memberi kebebasan siswa memilih kelompok sendiri, sementara topik dan format karya sepenuhnya ditetapkan guru.',
+        id: 'C',
+        text: 'Membebaskan pemilihan kelompok namun topik dan format ditetapkan guru.',
         score: 3,
         reason: 'Skor 3: Hanya memberi sedikit pilihan teknis, belum membangun kepemilikan belajar.'
       },
       {
+        id: 'D',
+        text: 'Meminta siswa memilih tema proyek, format karya, dan merefleksikan targetnya.',
+        score: 5,
+        reason: 'Skor 5: Memenuhi ketiga pilar student agency: Voice (tema), Choice (format karya), dan Ownership (target & refleksi).'
+      },
+      {
         id: 'E',
-        text: 'Meminta siswa memilih satu dari tiga topik yang disiapkan guru lalu mengumpulkan laporan tertulis di akhir bulan.',
+        text: 'Meminta siswa memilih satu topik guru lalu menulis laporan.',
         score: 4,
         reason: 'Skor 4: Sudah memberi pilihan topik, namun belum memfasilitasi suara gagasan dan format produk beragam.'
       }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Student agency (kepemimpinan murid) bukan berarti guru lepas tangan, melainkan guru berperan sebagai fasilitator yang memberi ruang Voice (suara ide), Choice (pilihan cara/produk), dan Ownership (tanggung jawab memantau progres & refleksi).',
+      'Cara Cepat: Student Agency wajib lengkap 3 kata: Voice (tema) + Choice (format) + Ownership (refleksi target). Penjelasan Sederhana: Guru bukan melepas kelas seenaknya (A), melainkan memberi pilihan terarah agar anak merasa memiliki karyanya (D). Opsi E kalah karena format produk masih dikunci guru.',
     tip: 'Pola Skor 5 Student Agency: Diskusi ide (Voice) + Pilihan produk (Choice) + Refleksi/pantau target dibimbing guru (Ownership).'
   },
   {
@@ -667,37 +682,37 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mempelajari alur platform hingga tuntas, lalu menginisiasi sesi pendampingan santai langkah demi langkah bersama guru senior agar mereka bisa mengunggah secara mandiri.',
-        score: 5,
-        reason: 'Skor 5: Kompetensi Mengelola Perubahan + Pengembangan Orang Lain + Kolaborasi — memberdayakan agar mandiri, bukan menggantikan.'
-      },
-      {
-        id: 'B',
-        text: 'Meminta akun dan kata sandi para guru senior lalu mengunggah semua dokumen mereka agar cepat beres.',
+        text: 'Meminta akun dan sandi guru senior lalu mengunggah dokumen mereka.',
         score: 2,
         reason: 'Skor 2: Melanggar keamanan akun dan tidak memberdayakan kompetensi guru.'
       },
       {
-        id: 'C',
-        text: 'Mengusulkan ke kepala sekolah agar guru senior dibebaskan dari kewajiban pelaporan digital.',
+        id: 'B',
+        text: 'Mengusulkan ke kepala sekolah agar guru senior dibebaskan laporan digital.',
         score: 1,
         reason: 'Skor 1: Menghindari perubahan dan melanggar ketentuan standar dinas.'
       },
       {
+        id: 'C',
+        text: 'Mempelajari platform lalu mendampingi guru senior praktik hingga mandiri mengunggah.',
+        score: 5,
+        reason: 'Skor 5: Kompetensi Mengelola Perubahan + Pengembangan Orang Lain + Kolaborasi — memberdayakan agar mandiri, bukan menggantikan.'
+      },
+      {
         id: 'D',
-        text: 'Mengirimkan tautan video tutorial panjang di grup sekolah lalu fokus menyelesaikan laporan pribadi.',
+        text: 'Mengirimkan tautan video tutorial lalu fokus menyelesaikan laporan pribadi.',
         score: 3,
         reason: 'Skor 3: Membantu pasif, belum cukup bagi rekan yang butuh pendampingan praktik.'
       },
       {
         id: 'E',
-        text: 'Membantu guru senior yang datang bertanya ke meja saya setelah seluruh tugas pribadi saya selesai.',
+        text: 'Membantu guru senior yang bertanya setelah tugas pribadi saya selesai.',
         score: 4,
         reason: 'Skor 4: Baik dan suportif, namun kurang proaktif dibanding menginisiasi pendampingan bersama.'
       }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Pada kompetensi Manajerial PPPK (Mengelola Perubahan & Pengembangan Orang Lain), skor tertinggi selalu memilih sikap proaktif mendampingi agar rekan mampu mandiri — bukan mengerjakan tugas mereka dan bukan meminta pengecualian aturan.',
+      'Cara Cepat: Rekan senior kesulitan aplikasi → kuasai dulu lalu dampingi sampai mandiri. Penjelasan Sederhana: Jangan pernah meminta kata sandi orang lain (A), tetapi ajari pelan-pelan supaya semua bisa tepat waktu dan aman (C). Opsi E kalah karena pasif menunggu ditanya.',
     tip: 'Pola Skor 5 Manajerial Digital: Kuasai dulu → Inisiasi pendampingan → Buat rekan MANDIRI (jangan ambil alih akun/kerjakan untuk mereka).'
   },
   {
@@ -714,37 +729,37 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak bingkisan secara tegas dan santun, menunjukkan bukti penilaian objektif siswa, serta menawarkan program remedial resmi sesuai aturan sekolah bila masih memungkinkan.',
-        score: 5,
-        reason: 'Skor 5: Menjaga integritas anti-KKN secara tegas namun tetap komunikatif, objektif, dan solutif sesuai prosedur.'
-      },
-      {
-        id: 'B',
-        text: 'Menolak bingkisannya tetapi tetap menaikkan sedikit nilai siswa demi menjaga hubungan baik dengan tokoh masyarakat.',
+        text: 'Menolak bingkisan tetapi menaikkan sedikit nilai demi hubungan baik.',
         score: 2,
         reason: 'Skor 2: Tetap melanggar integritas dan keadilan penilaian.'
       },
       {
-        id: 'C',
-        text: 'Menerima bingkisan sebagai tanda hormat lalu menyerahkan keputusan nilai kepada kepala sekolah.',
+        id: 'B',
+        text: 'Menerima bingkisan hormat lalu menyerahkan keputusan ke kepala sekolah.',
         score: 1,
         reason: 'Skor 1: Menerima gratifikasi dan melepas tanggung jawab integritas.'
       },
       {
-        id: 'D',
-        text: 'Menolak permintaan tersebut dengan nada keras di hadapan orang tua lain agar menjadi pelajaran.',
+        id: 'C',
+        text: 'Menolak permintaan dengan nada keras di depan wali murid.',
         score: 3,
         reason: 'Skor 3: Berintegritas, tetapi melanggar etika komunikasi santun.'
       },
       {
-        id: 'E',
-        text: 'Menolak bingkisan dan menjelaskan singkat bahwa nilai tidak dapat diubah tanpa memaparkan catatan kemajuan belajar siswa.',
+        id: 'D',
+        text: 'Menolak bingkisan singkat tanpa membuka catatan kemajuan belajar siswa.',
         score: 4,
         reason: 'Skor 4: Integritas terjaga, namun kurang transparan dan edukatif bagi orang tua.'
+      },
+      {
+        id: 'E',
+        text: 'Menolak bingkisan santun, tunjukkan bukti objektif, dan tawarkan remedial resmi.',
+        score: 5,
+        reason: 'Skor 5: Menjaga integritas anti-KKN secara tegas namun tetap komunikatif, objektif, dan solutif sesuai prosedur.'
       }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Tes Wawancara CAT BKN menguji 4 pilar utama: Integritas, Kejujuran, Keadilan, dan Kepatuhan Etika. Opsi terbaik selalu menolak gratifikasi/intervensi dengan santun, transparan berbasis data objektif, dan menawarkan jalur perbaikan yang sah.',
+      'Cara Cepat: Anti-KKN rapor = Tolak santun + Bukti data + Remedial resmi. Penjelasan Sederhana: Kita tidak menerima hadiah, tidak marah-marah, tetapi membuka nilai asli dan jalan perbaikan resmi yang adil (E). Opsi D kalah tipis karena tidak menunjukkan bukti objektif kepada orang tua.',
     tip: 'Kunci Skor 5 Wawancara: Tolak gratifikasi tegas & santun + Tunjukkan data objektif + Tawarkan solusi sesuai prosedur resmi.'
   },
 
@@ -763,14 +778,14 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Standar',
     stem: 'Dalam transformasi Integrasi Layanan Primer (ILP) di Puskesmas yang berbasis siklus hidup, pelayanan kesehatan bagi kelompok usia dewasa dan lanjut usia (lansia) dikelola di bawah klaster ...',
     options: [
-      { id: 'A', text: 'Klaster 1 (Manajemen)', score: 0, reason: 'Klaster 1 mengelola ketatausahaan, SDM, sarana, dan manajemen mutu.' },
+      { id: 'A', text: 'Klaster 1 (Manajemen Utama)', score: 0, reason: 'Klaster 1 mengelola ketatausahaan, SDM, sarana, dan manajemen mutu.' },
       { id: 'B', text: 'Klaster 2 (Ibu dan Anak)', score: 0, reason: 'Klaster 2 melayani ibu hamil, bersalin, nifas, bayi, balita, usia sekolah & remaja.' },
-      { id: 'C', text: 'Klaster 3 (Usia Dewasa dan Lanjut Usia)', score: 5, reason: 'Tepat: Klaster 3 ILP melayani seluruh siklus usia produktif/dewasa dan lansia termasuk skrining PTM.' },
-      { id: 'D', text: 'Klaster 4 (Penanggulangan Penyakit Menular)', score: 0, reason: 'Klaster 4 fokus pada surveilans, pencegahan, dan pengendalian penyakit menular serta kesling.' },
-      { id: 'E', text: 'Lintas Klaster (Kegawatdaruratan & Kefarmasian)', score: 0, reason: 'Lintas klaster mencakup IGD, kefarmasian, laboratorium, dan rawat inap.' }
+      { id: 'C', text: 'Klaster 3 (Dewasa dan Lansia)', score: 5, reason: 'Tepat: Klaster 3 ILP melayani seluruh siklus usia produktif/dewasa dan lansia termasuk skrining PTM.' },
+      { id: 'D', text: 'Klaster 4 (Penyakit Menular)', score: 0, reason: 'Klaster 4 fokus pada surveilans, pencegahan, dan pengendalian penyakit menular serta kesling.' },
+      { id: 'E', text: 'Lintas Klaster (IGD & Farmasi)', score: 0, reason: 'Lintas klaster mencakup IGD, kefarmasian, laboratorium, dan rawat inap.' }
     ],
     explanation:
-      'Kunci C. Pembagian resmi ILP Puskesmas (wajib hafal FR Nakes 2025–2027): Klaster 1 = Manajemen; Klaster 2 = Ibu & Anak (sampai remaja); Klaster 3 = Usia Dewasa & Lansia; Klaster 4 = Penanggulangan Penyakit Menular; Klaster 5 / Lintas Klaster = IGD, Farmasi, Lab, Rawat Inap.',
+      'Cara Cepat: Urutkan usia manusia — 1 Manajemen, 2 Ibu-Anak-Remaja, 3 Dewasa-Lansia, 4 Menular, Lintas IGD/Lab/Farmasi. Penjelasan Sederhana: Karena urutannya mengikuti umur dari bayi (2) lalu dewasa-lansia (3), dewasa dan lansia pasti di Klaster 3 (C). Opsi B sering mengecoh karena dikira lansia gabung keluarga.',
     tip: 'Hafalan Kilat 5 Klaster ILP: 1-Manajemen, 2-Ibu/Anak, 3-Dewasa/Lansia, 4-Menular, Lintas-IGD/Lab/Farmasi.'
   },
   {
@@ -785,14 +800,14 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Standar',
     stem: 'Berdasarkan Pasal 277 UU No. 17 Tahun 2023 tentang Kesehatan, manakah yang termasuk KEWAJIBAN pasien saat menerima pelayanan kesehatan di fasilitas pelayanan kesehatan?',
     options: [
-      { id: 'A', text: 'Menentukan sendiri jenis obat antibiotik yang harus diresepkan oleh dokter.', score: 0, reason: 'Bukan kewajiban maupun hak menentukan terapi medis sepihak.' },
-      { id: 'B', text: 'Memberikan informasi yang lengkap dan jujur tentang masalah kesehatannya serta mematuhi nasihat dan petunjuk tenaga medis/kesehatan.', score: 5, reason: 'Tepat: Pasal 277 UU 17/2023 mewajibkan pasien memberi informasi kesehatan lengkap-jujur dan mematuhi nasihat tenaga medis/nakes.' },
-      { id: 'C', text: 'Memperoleh informasi mengenai kondisi kesehatan dan tindakan medis yang akan dilakukan.', score: 0, reason: 'Ini adalah HAK pasien (Pasal 276), bukan kewajiban.' },
-      { id: 'D', text: 'Menolak atau menyetujui tindakan medis setelah menerima penjelasan (informed consent).', score: 0, reason: 'Ini adalah HAK pasien (Pasal 276), bukan kewajiban.' },
+      { id: 'A', text: 'Menentukan sendiri jenis antibiotik yang wajib diresepkan oleh dokter pemeriksa.', score: 0, reason: 'Bukan kewajiban maupun hak menentukan terapi medis sepihak.' },
+      { id: 'B', text: 'Memberi info kesehatan jujur serta mematuhi nasihat tenaga kesehatan.', score: 5, reason: 'Tepat: Pasal 277 UU 17/2023 mewajibkan pasien memberi informasi kesehatan lengkap-jujur dan mematuhi nasihat tenaga medis/nakes.' },
+      { id: 'C', text: 'Memperoleh informasi kondisi kesehatan dan tindakan medis yang akan dijalani.', score: 0, reason: 'Ini adalah HAK pasien (Pasal 276), bukan kewajiban.' },
+      { id: 'D', text: 'Menolak atau menyetujui tindakan medis setelah menerima penjelasan dokter.', score: 0, reason: 'Ini adalah HAK pasien (Pasal 276), bukan kewajiban.' },
       { id: 'E', text: 'Mendapatkan kerahasiaan isi rekam medis pribadi dari pihak tidak berwenang.', score: 0, reason: 'Ini adalah HAK pasien, bukan kewajiban.' }
     ],
     explanation:
-      'Kunci B. Jebakan klasik FR Nakes 2025–2026 adalah menukar antara HAK pasien (Pasal 276: mendapat informasi, informed consent, kerahasiaan rekam medis) dengan KEWAJIBAN pasien (Pasal 277: memberi informasi lengkap & jujur, mematuhi nasihat/petunjuk nakes, mematuhi ketentuan fasyankes, dan memberi imbalan jasa).',
+      'Cara Cepat: Hak = menerima/memilih/menolak; Kewajiban = memberi info jujur + patuh aturan. Penjelasan Sederhana: Saat sakit, pasien wajib cerita keluhan apa adanya supaya obatnya pas (B). Opsi C, D, dan E adalah hak pasien menurut Pasal 276.',
     tip: 'Trik 4 detik UU 17/2023: Hak = MENDAPAT/MEMILIH/MENOLAK. Kewajiban = MEMBERI INFO JUJUR + MEMATUHI NASIHAT & ATURAN FASYANKES.'
   },
   {
@@ -829,14 +844,14 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Standar',
     stem: 'Saat terjadi kecelakaan bus massal, empat korban tiba bersamaan di IGD: (1) Korban luka lecet di lengan, berjalan mandiri; (2) Korban fraktur tertutup tungkai, sadar penuh, tanda vital stabil; (3) Korban sesak napas berat, frekuensi napas 34×/menit, akral dingin, perdarahan masif paha; (4) Korban tanpa denyut nadi dan tidak bernapas setelah pembebasan jalan napas. Korban yang masuk kategori TRIASE MERAH (Prioritas I / Immediate) adalah ...',
     options: [
-      { id: 'A', text: 'Korban (1) — luka lecet dan berjalan mandiri', score: 0, reason: 'Kategori HIJAU (Delayed/minor).' },
-      { id: 'B', text: 'Korban (2) — fraktur tertutup dengan tanda vital stabil', score: 0, reason: 'Kategori KUNING (Urgent, dapat menunggu sebentar).' },
-      { id: 'C', text: 'Korban (3) — sesak napas berat (RR > 30×/mnt), akral dingin, dan perdarahan masif', score: 5, reason: 'Tepat: mengancam nyawa segera (gangguan Airway/Breathing/Circulation) namun masih bisa diselamatkan → MERAH.' },
-      { id: 'D', text: 'Korban (4) — henti napas dan henti nadi pada bencana massal', score: 0, reason: 'Pada triase bencana massal START, korban tanpa napas setelah reposisi jalan napas masuk kategori HITAM.' },
-      { id: 'E', text: 'Korban (2) dan (3) bersama-sama', score: 0, reason: 'Korban (2) tanda vital stabil masuk Kuning, bukan Merah.' }
+      { id: 'A', text: 'Korban (1) — luka lecet ringan dan bisa berjalan mandiri sendiri', score: 0, reason: 'Kategori HIJAU (Delayed/minor).' },
+      { id: 'B', text: 'Korban (2) — fraktur tertutup dengan tanda vital masih stabil', score: 0, reason: 'Kategori KUNING (Urgent, dapat menunggu sebentar).' },
+      { id: 'C', text: 'Korban (3) — sesak berat, akral dingin, dan perdarahan masif', score: 5, reason: 'Tepat: mengancam nyawa segera (gangguan Airway/Breathing/Circulation) namun masih bisa diselamatkan → MERAH.' },
+      { id: 'D', text: 'Korban (4) — henti napas dan nadi pada bencana massal', score: 0, reason: 'Pada triase bencana massal START, korban tanpa napas setelah reposisi jalan napas masuk kategori HITAM.' },
+      { id: 'E', text: 'Korban (2) dan (3) ditangani bersamaan sebagai prioritas pertama', score: 0, reason: 'Korban (2) tanda vital stabil masuk Kuning, bukan Merah.' }
     ],
     explanation:
-      'Kunci C. Pada metode triase START (Simple Triage and Rapid Treatment): Hijau = bisa berjalan (walking wounded); Merah = RR > 30×/mnt, gangguan perfusi/syok/perdarahan masif, atau penurunan kesadaran yang mengancam nyawa; Kuning = cedera berat namun vital stabil; Hitam = tidak bernapas meski jalan napas telah dibuka.',
+      'Cara Cepat: Triase START Merah = "30-2-Bisa" (RR > 30, CRT > 2 dtk/syok, tak ikut perintah). Penjelasan Sederhana: Korban 3 napasnya 34×/menit dan berdarah hebat namun masih bisa ditolong segera, jadi label Merah (C). Korban 4 masuk Hitam karena tidak bernapas setelah jalan napas dibuka.',
     tip: 'Patokan Cepat Triase START Merah: "30-2-Can Do" → RR > 30, CRT > 2 detik/syok, atau tidak mampu ikuti perintah sederhana = LANGSUNG MERAH!'
   },
   {
@@ -851,14 +866,14 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Sesuai pembaruan regulasi UU No. 17 Tahun 2023 dan PP No. 28 Tahun 2024, ketentuan masa berlaku STR (Surat Tanda Registrasi) dan perpanjangan SIP (Surat Izin Praktik) bagi Tenaga Medis dan Tenaga Kesehatan adalah ...',
     options: [
-      { id: 'A', text: 'STR berlaku 5 tahun dan harus diperpanjang melalui rekomendasi organisasi profesi setiap kali habis.', score: 0, reason: 'Ini adalah ketentuan lama sebelum UU No. 17/2023.' },
-      { id: 'B', text: 'STR berlaku seumur hidup, sedangkan SIP berlaku 5 tahun dan diperpanjang dengan pemenuhan kecukupan SKP melalui sistem terintegrasi Kemenkes.', score: 5, reason: 'Tepat: Pasal 260–264 UU 17/2023 menetapkan STR seumur hidup dan SIP berlaku 5 tahun dengan pemenuhan SKP (terintegrasi Plataran Sehat / SATUSEHAT SDMK).' },
-      { id: 'C', text: 'Baik STR maupun SIP sama-sama berlaku seumur hidup tanpa perlu pembaruan kompetensi.', score: 0, reason: 'SIP tetap berlaku 5 tahun untuk menjaga mutu kompetensi melalui SKP.' },
-      { id: 'D', text: 'STR dihapuskan sepenuhnya dan diganti langsung dengan ijazah pendidikan tinggi.', score: 0, reason: 'STR tetap wajib dimiliki, hanya masa berlakunya yang menjadi seumur hidup.' },
-      { id: 'E', text: 'SIP berlaku 2 tahun dan wajib memperbarui STR ulang di konsil setiap 2 tahun.', score: 0, reason: 'Tidak sesuai UU 17/2023.' }
+      { id: 'A', text: 'STR berlaku lima tahun dan diperpanjang lewat rekomendasi organisasi profesi setiap habis.', score: 0, reason: 'Ini adalah ketentuan lama sebelum UU No. 17/2023.' },
+      { id: 'B', text: 'STR berlaku seumur hidup; SIP berlaku lima tahun berbasis kecukupan SKP.', score: 5, reason: 'Tepat: Pasal 260–264 UU 17/2023 menetapkan STR seumur hidup dan SIP berlaku 5 tahun dengan pemenuhan SKP (terintegrasi Plataran Sehat / SATUSEHAT SDMK).' },
+      { id: 'C', text: 'STR maupun SIP sama-sama berlaku seumur hidup tanpa perlu pembaruan kompetensi.', score: 0, reason: 'SIP tetap berlaku 5 tahun untuk menjaga mutu kompetensi melalui SKP.' },
+      { id: 'D', text: 'STR dihapuskan sepenuhnya lalu diganti langsung memakai ijazah pendidikan tinggi profesi.', score: 0, reason: 'STR tetap wajib dimiliki, hanya masa berlakunya yang menjadi seumur hidup.' },
+      { id: 'E', text: 'SIP berlaku dua tahun dan wajib memperbarui STR ulang di konsil.', score: 0, reason: 'Tidak sesuai UU 17/2023.' }
     ],
     explanation:
-      'Kunci B. Pembaruan besar UU Kesehatan No. 17/2023 (sering keluar di CAT Nakes 2025–2027): STR kini berlaku SEUMUR HIDUP, sementara SIP berlaku 5 TAHUN dan diperpanjang menggunakan kecukupan SKP (Satuan Kredit Profesi) melalui ekosistem digital Kemenkes (SATUSEHAT SDMK & Plataran Sehat).',
+      'Cara Cepat: Ingat rumus UU 17/2023 → STR seumur hidup, SIP 5 tahun (cukup SKP). Penjelasan Sederhana: Ibarat KTP berlaku seumur hidup (STR), sementara SIM tetap diperpanjang tiap 5 tahun agar kemampuan tetap terjaga (SIP) (B). Opsi A menjebak karena memakai aturan lama sebelum 2023.',
     tip: 'Hafalan Kilat Nakes 2027: STR = Seumur Hidup · SIP = 5 Tahun (syarat SKP, tanpa rekomendasi wajib organisasi profesi).'
   },
 
@@ -877,14 +892,14 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Sesuai pemutakhiran Perpres No. 46 Tahun 2025 tentang Perubahan Kedua atas Perpres No. 16 Tahun 2018 tentang Pengadaan Barang/Jasa Pemerintah, arah kebijakan utama yang diperkuat dalam pengadaan instansi pemerintah adalah ...',
     options: [
-      { id: 'A', text: 'Mengutamakan produk impor selama harganya sedikit lebih murah dari produk dalam negeri.', score: 0, reason: 'Bertentangan dengan mandat afirmasi PDN dan TKDN.' },
-      { id: 'B', text: 'Penguatan kewajiban penggunaan Produk Dalam Negeri (PDN)/TKDN, pengadaan elektronik terintegrasi (E-Katalog/INAPROC), dan dukungan pengadaan cepat bagi program prioritas.', score: 5, reason: 'Tepat: Perpres 46/2025 mempertegas afirmasi PDN/UMK, digitalisasi e-Purchasing, serta tata kelola pengadaan akuntabel bagi Program Hasil Terbaik Cepat (PHTC).' },
-      { id: 'C', text: 'Menghapus kewajiban penggunaan e-Purchasing agar seluruh instansi kembali memakai tender manual kertas.', score: 0, reason: 'Bertentangan dengan transformasi pengadaan digital nasional.' },
-      { id: 'D', text: 'Menyerahkan seluruh pengadaan di bawah Rp1 miliar kepada penunjukan langsung tanpa dokumentasi.', score: 0, reason: 'Melanggar prinsip transparansi dan akuntabilitas PBJ.' },
-      { id: 'E', text: 'Membatasi keikutsertaan Usaha Mikro dan Kecil (UMK) dalam katalog elektronik pemerintah.', score: 0, reason: 'Justru porsi UMK dan koperasi diperkuat minimal 40%.' }
+      { id: 'A', text: 'Mengutamakan produk impor selama harganya sedikit lebih murah dibanding produk dalam negeri.', score: 0, reason: 'Bertentangan dengan mandat afirmasi PDN dan TKDN.' },
+      { id: 'B', text: 'Menghapus kewajiban e-Purchasing agar seluruh instansi kembali memakai tender manual berbasis kertas.', score: 0, reason: 'Bertentangan dengan transformasi pengadaan digital nasional.' },
+      { id: 'C', text: 'Menyerahkan seluruh pengadaan di bawah Rp1 miliar melalui penunjukan langsung tanpa dokumentasi.', score: 0, reason: 'Melanggar prinsip transparansi dan akuntabilitas PBJ.' },
+      { id: 'D', text: 'Memperkuat PDN/TKDN, katalog elektronik INAPROC, dan pengadaan cepat yang akuntabel.', score: 5, reason: 'Tepat: Perpres 46/2025 mempertegas afirmasi PDN/UMK, digitalisasi e-Purchasing, serta tata kelola pengadaan akuntabel bagi Program Hasil Terbaik Cepat (PHTC).' },
+      { id: 'E', text: 'Membatasi keikutsertaan usaha mikro dan kecil pada katalog elektronik pengadaan pemerintah.', score: 0, reason: 'Justru porsi UMK dan koperasi diperkuat minimal 40%.' }
     ],
     explanation:
-      'Kunci B. Perpres No. 46 Tahun 2025 merupakan pembaruan kunci regulasi PBJ (perubahan kedua Perpres 16/2018) yang memperkuat penggunaan Produk Dalam Negeri (PDN/TKDN), afirmasi UMK-Koperasi, digitalisasi katalog elektronik/INAPROC, dan akuntabilitas dukungan Program Hasil Terbaik Cepat (PHTC).',
+      'Cara Cepat: Perpres 46/2025 = PDN/TKDN + INAPROC + UMK. Penjelasan Sederhana: Belanja pemerintah diprioritaskan untuk produk lokal lewat sistem elektronik supaya cepat dan transparan (D). Opsi A salah karena justru mengutamakan barang impor.',
     tip: 'Kata Kunci Perpres 46/2025 PBJ: PDN/TKDN + UMK-Koperasi + Digitalisasi E-Katalog/INAPROC + Akuntabel.'
   },
   {
@@ -899,14 +914,14 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Tujuan utama pengembangan arsitektur SPBE dan integrasi layanan publik digital nasional (INA Digital) dalam tata kelola operasional instansi pemerintah adalah ...',
     options: [
-      { id: 'A', text: 'Mewajibkan setiap bidang di kantor membuat aplikasi terpisah agar memiliki basis data sendiri-sendiri.', score: 0, reason: 'Justru kebijakan baru melarang proliferasi aplikasi terpisah (silo).' },
-      { id: 'B', text: 'Mewujudkan interoperabilitas data dan layanan publik terpadu dalam satu ekosistem digital yang efisien, aman, dan ramah warga.', score: 5, reason: 'Tepat: inti SPBE & INA Digital adalah integrasi layanan (single sign-on / interoperabilitas data), memangkas silo aplikasi.' },
-      { id: 'C', text: 'Mengganti seluruh petugas layanan tatap muka sehingga warga tanpa gawai tidak bisa dilayani.', score: 0, reason: 'Pelayanan publik tetap wajib inklusif termasuk warga rentan/non-digital.' },
-      { id: 'D', text: 'Membuka seluruh data kependudukan warga untuk dapat diunduh secara bebas oleh pihak swasta.', score: 0, reason: 'Melanggar UU Perlindungan Data Pribadi.' },
-      { id: 'E', text: 'Menghapus penggunaan sistem kearsipan elektronik SRIKANDI di pemerintah daerah.', score: 0, reason: 'SRIKANDI justru merupakan aplikasi umum SPBE bidang kearsipan dinamis.' }
+      { id: 'A', text: 'Mewajibkan setiap bidang membuat aplikasi terpisah agar memiliki basis data sendiri.', score: 0, reason: 'Justru kebijakan baru melarang proliferasi aplikasi terpisah (silo).' },
+      { id: 'B', text: 'Mengganti seluruh petugas tatap muka sehingga warga tanpa gawai tidak terlayani.', score: 0, reason: 'Pelayanan publik tetap wajib inklusif termasuk warga rentan/non-digital.' },
+      { id: 'C', text: 'Mewujudkan interoperabilitas data serta layanan publik terpadu yang aman dan efisien.', score: 5, reason: 'Tepat: inti SPBE & INA Digital adalah integrasi layanan (single sign-on / interoperabilitas data), memangkas silo aplikasi.' },
+      { id: 'D', text: 'Membuka seluruh data kependudukan warga untuk diunduh bebas oleh pihak swasta.', score: 0, reason: 'Melanggar UU Perlindungan Data Pribadi.' },
+      { id: 'E', text: 'Menghapus penggunaan sistem kearsipan elektronik SRIKANDI pada seluruh pemerintah daerah.', score: 0, reason: 'SRIKANDI justru merupakan aplikasi umum SPBE bidang kearsipan dinamis.' }
     ],
     explanation:
-      'Kunci B. Transformasi SPBE menuju GovTech Indonesia (INA Digital) berfokus pada penyatuan layanan publik prioritas, interoperabilitas data antar-instansi (Satu Data Indonesia), penghentian pembuatan aplikasi silo baru, dan kemudahan akses warga.',
+      'Cara Cepat: SPBE/INA Digital = "Satu ekosistem terpadu, hentikan aplikasi terpisah". Penjelasan Sederhana: Warga tidak perlu mengisi data yang sama berulang kali di banyak aplikasi karena sistem saling terhubung dan aman (C). Opsi A justru kebalikannya (bikin silo).',
     tip: 'Kunci SPBE / INA Digital: Interoperabilitas + Layanan Terpadu + Anti-Silo Aplikasi + Aman & Inklusif.'
   },
   {
@@ -921,14 +936,14 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Standar',
     stem: 'Sesuai UU No. 20 Tahun 2023 tentang ASN, salah satu pilar utama transformasi manajemen kepegawaian yang berlaku bagi PNS maupun PPPK adalah ...',
     options: [
-      { id: 'A', text: 'Penghapusan seluruh kewajiban pengembangan kompetensi bagi pegawai PPPK.', score: 0, reason: 'UU 20/2023 justru menegaskan hak DAN kewajiban pengembangan kompetensi berkelanjutan bagi semua ASN (PNS & PPPK).' },
-      { id: 'B', text: 'Penguatan sistem merit, pengakuan hak kesejahteraan/jaminan sosial yang setara sesuai skema kontribusi, serta digitalisasi manajemen ASN terintegrasi.', score: 5, reason: 'Tepat: UU 20/2023 memuat 7 agenda transformasi termasuk kesejahteraan berkeadilan, penguatan sistem merit, mobilitas talenta, dan digitalisasi manajemen ASN.' },
-      { id: 'C', text: 'Pembukaan rekrutmen tenaga honorer baru secara bebas di instansi daerah mulai 2026.', score: 0, reason: 'Pasal 65 UU 20/2023 secara tegas melarang Pejabat Pembina Kepegawaian mengangkat pegawai non-ASN baru.' },
-      { id: 'D', text: 'Penempatan jabatan struktural berdasarkan kedekatan personal tanpa uji kompetensi.', score: 0, reason: 'Bertentangan dengan asas sistem merit.' },
-      { id: 'E', text: 'Pemisahan nilai dasar kerja antara PNS dan PPPK menjadi dua pedoman berbeda.', score: 0, reason: 'Core values ASN BerAKHLAK berlaku tunggal bagi seluruh PNS dan PPPK.' }
+      { id: 'A', text: 'Penghapusan seluruh kewajiban pengembangan kompetensi bagi pegawai PPPK daerah.', score: 0, reason: 'UU 20/2023 justru menegaskan hak DAN kewajiban pengembangan kompetensi berkelanjutan bagi semua ASN (PNS & PPPK).' },
+      { id: 'B', text: 'Pembukaan rekrutmen tenaga honorer baru bebas di daerah mulai 2026.', score: 0, reason: 'Pasal 65 UU 20/2023 secara tegas melarang Pejabat Pembina Kepegawaian mengangkat pegawai non-ASN baru.' },
+      { id: 'C', text: 'Penempatan jabatan struktural berdasarkan kedekatan personal tanpa uji kompetensi.', score: 0, reason: 'Bertentangan dengan asas sistem merit.' },
+      { id: 'D', text: 'Pemisahan nilai dasar kerja PNS dan PPPK menjadi pedoman berbeda.', score: 0, reason: 'Core values ASN BerAKHLAK berlaku tunggal bagi seluruh PNS dan PPPK.' },
+      { id: 'E', text: 'Penguatan sistem merit, kesejahteraan setara, dan digitalisasi manajemen ASN.', score: 5, reason: 'Tepat: UU 20/2023 memuat 7 agenda transformasi termasuk kesejahteraan berkeadilan, penguatan sistem merit, mobilitas talenta, dan digitalisasi manajemen ASN.' }
     ],
     explanation:
-      'Kunci B. Tujuh agenda transformasi UU No. 20 Tahun 2023 tentang ASN: transformasi rekrutmen & jabatan, kemudahan mobilitas talenta nasional, percepatan pengembangan kompetensi, penataan tenaga non-ASN, reformasi pengelolaan kinerja & kesejahteraan, digitalisasi manajemen ASN, dan penguatan budaya kerja BerAKHLAK.',
+      'Cara Cepat: Pilar UU ASN 20/2023 = Merit + Digital + Kesejahteraan setara PNS/PPPK. Penjelasan Sederhana: PNS dan PPPK sama-sama dinilai adil berdasarkan kemampuan lewat sistem digital, dan tidak boleh angkat honorer baru (E). Opsi B salah karena melanggar larangan Pasal 65.',
     tip: 'Pola UU ASN 20/2023: Sistem Merit + Digitalisasi Manajemen ASN + Pengembangan Kompetensi + Larangan Angkat Non-ASN Baru (Pasal 65).'
   },
   {
@@ -950,7 +965,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: '30 hari kerja', score: 0, reason: '30 hari kerja adalah batas lapor gratifikasi KPK, bukan batas notifikasi UU PDP.' }
     ],
     explanation:
-      'Kunci B (3 × 24 jam). Pasal 46 ayat (1) UU No. 27 Tahun 2022 (yang berlaku penuh pasca masa transisi Oktober 2024 hingga 2026–2027) mewajibkan Pengendali Data Pribadi menyampaikan pemberitahuan tertulis paling lambat 3 × 24 jam sejak diketahui terjadi kegagalan pelindungan data pribadi.',
+      'Cara Cepat: Bedakan 2 angka wajib — UU PDP bocor data = 3 × 24 jam (72 jam); gratifikasi KPK = 30 hari kerja. Penjelasan Sederhana: Karena data warga bisa cepat disalahgunakan, wajib diberitahukan dalam 3 hari penuh sejak ketahuan (B). Opsi E menjebak karena memakai angka KPK.',
     tip: 'Hafalan Angka Wajib ASN 2027: Lapor Gratifikasi KPK = 30 HARI KERJA · Notifikasi Bocor Data UU PDP = 3 × 24 JAM (72 jam)!'
   },
   {
@@ -965,36 +980,36 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Anda bertugas sebagai penata layanan operasional di loket perizinan. Seorang pemohon menyelipkan uang tunai di dalam map berkas sambil berbisik agar permohonannya didahulukan melewati antrean 15 warga lain. Tindakan paling tepat adalah ...',
     options: [
-      { id: 'A', text: 'Segera mengembalikan uang tersebut secara sopan dan transparan di depan loket, menjelaskan bahwa seluruh layanan tanpa pungutan sesuai urutan antrean, lalu memproses berkasnya sesuai nomor urut.', score: 5,
-        reason: 'Skor 5: Akuntabel, anti-pungli, adil bagi seluruh warga, dan tetap melayani secara profesional serta sopan.'
-      },
-      {
-        id: 'B',
-        text: 'Mengembalikan uang tersebut dan langsung menolak memproses berkasnya sepanjang hari itu sebagai sanksi.',
-        score: 2,
+      { id: 'A', text: 'Mengembalikan uang tersebut lalu menolak memproses berkasnya sepanjang hari sebagai sanksi.', score: 2,
         reason: 'Skor 2: Bersih dari pungli, tetapi menolak hak pelayanan warga yang berkasnya sah melanggar asas pelayanan publik.'
       },
       {
-        id: 'C',
-        text: 'Menyimpan uang tersebut untuk dimasukkan ke kotak kas kebersihan kantor lalu memprosesnya sesuai antrean.',
+        id: 'B',
+        text: 'Menyimpan uang tersebut ke kas kebersihan kantor lalu memproses sesuai antrean.',
         score: 1,
         reason: 'Skor 1: Tetap tergolong penerimaan pungli/gratifikasi yang dilarang.'
       },
       {
-        id: 'D',
-        text: 'Mengembalikan uang diam-diam tanpa memberi penjelasan aturan antrean dan membiarkan pemohon menunggu bingung.',
+        id: 'C',
+        text: 'Mengembalikan uang diam-diam tanpa menjelaskan aturan antrean kepada warga pemohon.',
         score: 3,
         reason: 'Skor 3: Menolak pungli, tetapi kurang komunikatif dalam mengedukasi standar pelayanan.'
       },
       {
-        id: 'E',
-        text: 'Mengembalikan uang dengan sopan lalu memanggil petugas keamanan untuk memproses berkas warga tersebut.',
+        id: 'D',
+        text: 'Mengembalikan uang santun lalu meminta petugas keamanan memproses berkas warga.',
         score: 4,
         reason: 'Skor 4: Menjaga integritas, namun semestinya tetap memproses berkas secara mandiri sesuai nomor antrean.'
+      },
+      {
+        id: 'E',
+        text: 'Kembalikan uang santun, jelaskan gratis, lalu proses sesuai urutan antrean.',
+        score: 5,
+        reason: 'Skor 5: Akuntabel, anti-pungli, adil bagi seluruh warga, dan tetap melayani secara profesional serta sopan.'
       }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Prinsip Akuntabel + Berorientasi Pelayanan (BerAKHLAK & UU 25/2009): tolak & kembalikan uang secara terbuka/sopan, jelaskan layanan bebas biaya sesuai antrean, dan tetap layani berkas warga secara adil sesuai nomor urut.',
+      'Cara Cepat: Anti-pungli loket = kembalikan santun + jelaskan gratis + tetap proses adil. Penjelasan Sederhana: Uang dikembalikan terbuka di loket, beri tahu layanan tidak dipungut biaya, lalu tetap layani sesuai antrean (E). Opsi D kalah karena melempar pemrosesan ke satpam.',
     tip: 'Pola Skor 5 Anti-Pungli Loket: Kembalikan sopan & transparan + Edukasi bebas biaya + Tetap proses ADIL sesuai nomor antrean.'
   }
 ];

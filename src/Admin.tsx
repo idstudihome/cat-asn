@@ -58,6 +58,8 @@ import {
   DEFAULT_PASSING_GRADE_GUIDE
 } from './components/admin/AdminFaqAndGuideEditor';
 import { AdminToastBar } from './components/admin/AdminToastBar';
+import { AdminCurrencyInput } from './components/admin/AdminCurrencyInput';
+import { AdminVerifiedFrImporter } from './components/admin/AdminVerifiedFrImporter';
 import {
   getAdminTabCategoryKey,
   type AdminNavGroupId,
@@ -105,6 +107,18 @@ import {
   TRIAL_TRACKS
 } from './data/dualModeBanks';
 import {
+  classifyQuestionPrimaryDomain,
+  computeQuestionDomainStats,
+  getDomainForPackageCode,
+  getQuestionDomainLabel,
+  getQuestionDomainMeta,
+  QUESTION_DOMAINS,
+  questionMatchesDomain,
+  resolveDomainDefaultsForCreation,
+  toDbTrackId,
+  type QuestionDomainId
+} from './engine/bankDomains';
+import {
   getOrderedPracticeQuestions,
   mapSalesPackageToTrack
 } from './data/memberPracticeBanks';
@@ -119,6 +133,8 @@ import {
   DEFAULT_TESTIMONIALS_2027,
   deleteCustomAdminQuestion,
   formatRupiah,
+  formatRupiahDot,
+  isPackagePromoActive,
   getCustomAdminQuestions,
   getDeletedAdminQuestionCodes,
   getFaqItems,
@@ -167,6 +183,16 @@ import {
   normalizeCatalogImageUrl,
   pushRemotePublicCatalog
 } from './engine/publicCatalogSync';
+
+function getAdminPromoEnabled(pkg: SalesPackage2027): boolean {
+  if (typeof pkg.promoEnabled === 'boolean') return pkg.promoEnabled;
+  return Number(pkg.originalPrice) > Number(pkg.discountPrice);
+}
+
+function adminPkgEditorDigest(pkg: SalesPackage2027): string {
+  const promoFlag = typeof pkg.promoEnabled === 'boolean' ? String(pkg.promoEnabled) : '';
+  return `${canonicalPackageDigest(pkg)}|promo:${promoFlag}`;
+}
 import type {
   ExamEdition,
   HeroSlideConfig,
@@ -232,16 +258,20 @@ const EXAM_MODULE_GROUPS: Array<{
   key: string;
   label: string;
   trackHint?: TrialTrackId;
+  domainHint?: QuestionDomainId;
   moduleIds: string[];
 }> = [
   {
     key: 'cpns',
     label: 'SKD CPNS Umum (TWK · TIU · TKP)',
     trackHint: 'CPNS_UMUM',
+    domainHint: 'CPNS_UMUM',
     moduleIds: [
       'simulasi-110',
       'skd-cpns-paket-a',
       'skd-cpns-paket-b',
+      'cpns-fr-2024-set',
+      'cpns-prediksi-2026-2027',
       'twk-30',
       'tiu-35',
       'tkp-45',
@@ -252,10 +282,12 @@ const EXAM_MODULE_GROUPS: Array<{
     key: 'guru',
     label: 'Seleksi Kompetensi PPPK Guru',
     trackHint: 'PPPK_GURU',
+    domainHint: 'PPPK_GURU',
     moduleIds: [
       'pppk-guru-2027',
       'pppk-guru-paket-2',
       'pppk-guru-paket-b-2027',
+      'pppk-guru-2024-2026-set',
       'skb-cpns-guru-paket-a',
       'skb-cpns-guru-paket-b'
     ]
@@ -264,9 +296,11 @@ const EXAM_MODULE_GROUPS: Array<{
     key: 'nakes',
     label: 'Seleksi Kompetensi PPPK Tenaga Kesehatan',
     trackHint: 'PPPK_NAKES',
+    domainHint: 'PPPK_NAKES',
     moduleIds: [
       'pppk-nakes-2027',
       'pppk-nakes-paket-2',
+      'pppk-nakes-2024-2026-set',
       'skb-nakes-perawat-2027',
       'skb-nakes-bidan-2027',
       'skb-nakes-radiografer-2027',
@@ -277,7 +311,40 @@ const EXAM_MODULE_GROUPS: Array<{
     key: 'nonguru',
     label: 'Seleksi Kompetensi PPPK Non-Guru & Teknis',
     trackHint: 'PPPK_NONGURU_TEKNIS',
-    moduleIds: ['non-guru-ke-asn-2027', 'teknis-lainnya-2027']
+    domainHint: 'PPPK_NONGURU_TEKNIS',
+    moduleIds: [
+      'non-guru-ke-asn-2027',
+      'teknis-lainnya-2027',
+      'pppk-teknis-2024-2026-set'
+    ]
+  },
+  {
+    key: 'ukom',
+    label: 'UKOM Nakes CBT (Exit Exam Wajib STR)',
+    domainHint: 'UKOM_NAKES',
+    moduleIds: [
+      'ukom-nakes-2024-2026-set',
+      'skb-nakes-perawat-2027',
+      'skb-nakes-bidan-2027',
+      'skb-nakes-radiografer-2027',
+      'pppk-nakes-2027'
+    ]
+  },
+  {
+    key: 'kedinasan',
+    label: 'SKD Sekolah Kedinasan (KepmenPANRB 406/2026 · TKP ≥ 156)',
+    domainHint: 'SEKOLAH_KEDINASAN',
+    moduleIds: [
+      'kedinasan-2024-2025-set',
+      'kedinasan-2026-set',
+      'simulasi-110',
+      'skd-cpns-paket-a',
+      'skd-cpns-paket-b',
+      'twk-30',
+      'tiu-35',
+      'tkp-45',
+      'latihan-100'
+    ]
   },
   {
     key: 'lintas',
@@ -302,19 +369,14 @@ function getPoolDisplayLabel(pool: QuestionPoolType): string {
 }
 
 function buildAutoQuestionCode(
-  track: TrialTrackId,
+  domain: QuestionDomainId,
   pool: QuestionPoolType,
   edition: ExamEdition
 ): string {
-  const trackPrefix: Record<TrialTrackId, string> = {
-    CPNS_UMUM: 'CPNS',
-    PPPK_GURU: 'GURU',
-    PPPK_NAKES: 'NAKES',
-    PPPK_NONGURU_TEKNIS: 'TEK'
-  };
+  const prefix = getQuestionDomainMeta(domain).codePrefix;
   const poolPrefix = pool === 'practice' ? 'LAT' : pool === 'tryout' ? 'TO' : 'FR';
   const suffix = String(Date.now()).slice(-4);
-  return `${poolPrefix}${edition.slice(-2)}-${trackPrefix[track]}-${suffix}`;
+  return `${poolPrefix}${edition.slice(-2)}-${prefix}-${suffix}`;
 }
 
 function buildInitialAdminRows(): Row[] {
@@ -377,38 +439,33 @@ function getAdminTabCategory(tabId: string): AdminCategoryKey {
 }
 
 const fresh = (
-  defaultTrack: TrialTrackId = 'CPNS_UMUM',
+  defaultDomain: QuestionDomainId = 'CPNS_UMUM',
   defaultEdition: ExamEdition = '2027',
   defaultPool: QuestionPoolType = 'practice',
   defaultPkgCode?: PackageCode
 ): Question => {
-  const isCpns = defaultTrack === 'CPNS_UMUM';
-  const defaultCategory: Question['category'] =
-    defaultTrack === 'PPPK_GURU' ? 'TKP' : 'TWK';
-  const defaultSubTrack: Question['subTrack'] = isCpns ? 'TWK' : 'TEKNIS';
-  const pkgCode = defaultPkgCode || TRACK_DEFAULT_PACKAGE_CODE[defaultTrack];
+  const resolvedDomain =
+    (defaultPkgCode ? getDomainForPackageCode(defaultPkgCode) : null) ||
+    defaultDomain;
+  const defaults = resolveDomainDefaultsForCreation(resolvedDomain);
+  const pkgCode = defaultPkgCode || defaults.packageCode;
   return {
-    code: buildAutoQuestionCode(defaultTrack, defaultPool, defaultEdition),
-    category: defaultCategory,
-    subTrack: defaultSubTrack,
-    examTrack:
-      defaultTrack === 'CPNS_UMUM'
-        ? 'CPNS'
-        : defaultTrack === 'PPPK_NONGURU_TEKNIS'
-          ? 'NON_GURU_ASN'
-          : 'PPPK',
-    testTrack: defaultTrack,
+    code: buildAutoQuestionCode(resolvedDomain, defaultPool, defaultEdition),
+    category: defaults.category,
+    subTrack: defaults.subTrack,
+    examTrack: defaults.examTrack,
+    testTrack: defaults.dbTrackId,
     examEdition: defaultEdition,
     questionPool: defaultPool,
     packageCode: pkgCode,
     packageCodes: [pkgCode],
     topic: '',
-    regulationRef: `Kisi-kisi CAT BKN ${defaultEdition}`,
+    regulationRef: defaults.regulationRef,
     stem: '',
     options: ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
       id,
       text: '',
-      score: defaultCategory === 'TKP' ? 5 - i : i === 0 ? 5 : 0,
+      score: defaults.category === 'TKP' ? 5 - i : i === 0 ? 5 : 0,
       reason: ''
     })),
     explanation: '',
@@ -969,9 +1026,9 @@ export default function Admin({
   }
 
   const [questionPage, setQuestionPage] = useState(1);
-  const [bankTrackFilter, setBankTrackFilter] = useState<TrialTrackId | 'ALL'>(
-    'CPNS_UMUM'
-  );
+  const [bankTrackFilter, setBankTrackFilter] = useState<
+    QuestionDomainId | 'ALL'
+  >('CPNS_UMUM');
   const [bankPoolFilter, setBankPoolFilter] = useState<
     'ALL' | 'practice' | 'tryout'
   >('ALL');
@@ -984,7 +1041,8 @@ export default function Admin({
   const [showSmartImportModal, setShowSmartImportModal] = useState(false);
   const [bulkPasteOpen, setBulkPasteOpen] = useState(false);
   const [bulkPasteText, setBulkPasteText] = useState('');
-  const [bulkTargetTrack, setBulkTargetTrack] = useState<TrialTrackId>('CPNS_UMUM');
+  const [bulkTargetTrack, setBulkTargetTrack] =
+    useState<QuestionDomainId>('CPNS_UMUM');
   const [bulkTargetPool, setBulkTargetPool] = useState<QuestionPoolType>('practice');
   const [bulkTargetEdition, setBulkTargetEdition] = useState<ExamEdition>('2027');
   const [orderStatusFilter, setOrderStatusFilter] = useState<
@@ -996,45 +1054,19 @@ export default function Admin({
   const QUESTION_PAGE_SIZE = 25;
 
   const bankTrackStats = useMemo(() => {
-    const map: Record<
-      TrialTrackId,
-      {
-        total: number;
-        practice: number;
-        tryout: number;
-        count2025: number;
-        count2026: number;
-        count2027: number;
-      }
-    > = {
-      CPNS_UMUM: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 },
-      PPPK_GURU: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 },
-      PPPK_NAKES: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 },
-      PPPK_NONGURU_TEKNIS: { total: 0, practice: 0, tryout: 0, count2025: 0, count2026: 0, count2027: 0 }
-    };
-    rows.forEach(r => {
-      if (r.archived) return;
-      const tr = classifyQuestionTrack(r.payload);
-      const ed = classifyQuestionEdition(r.payload);
-      const pool = getQuestionPool(r.payload);
-      map[tr].total += 1;
-      if (pool !== 'tryout') map[tr].practice += 1;
-      if (pool !== 'practice') map[tr].tryout += 1;
-      if (ed === '2025') map[tr].count2025 += 1;
-      else if (ed === '2026') map[tr].count2026 += 1;
-      else map[tr].count2027 += 1;
-    });
-    return map;
+    const activeQuestions = rows
+      .filter(r => !r.archived)
+      .map(r => r.payload);
+    return computeQuestionDomainStats(activeQuestions);
   }, [rows]);
 
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter(r => {
-      const tr = classifyQuestionTrack(r.payload);
       const ed = classifyQuestionEdition(r.payload);
       const pool = getQuestionPool(r.payload);
       const sub = (r.payload.subTrack || r.payload.category).toUpperCase();
-      if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+      if (!questionMatchesDomain(r.payload, bankTrackFilter)) return false;
       if (bankPoolFilter === 'practice' && pool === 'tryout') return false;
       if (bankPoolFilter === 'tryout' && pool === 'practice') return false;
       if (bankEditionFilter !== 'ALL' && ed !== bankEditionFilter) return false;
@@ -1081,8 +1113,7 @@ export default function Admin({
     let all = 0;
     rows.forEach(r => {
       if (r.archived) return;
-      const tr = classifyQuestionTrack(r.payload);
-      if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return;
+      if (!questionMatchesDomain(r.payload, bankTrackFilter)) return;
       const pool = getQuestionPool(r.payload);
       all += 1;
       if (pool !== 'tryout') practice += 1;
@@ -1094,8 +1125,7 @@ export default function Admin({
   const activeTrack2025Count = useMemo(
     () =>
       rows.filter(r => {
-        const tr = classifyQuestionTrack(r.payload);
-        if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+        if (!questionMatchesDomain(r.payload, bankTrackFilter)) return false;
         return classifyQuestionEdition(r.payload) === '2025';
       }).length,
     [rows, bankTrackFilter]
@@ -1104,8 +1134,7 @@ export default function Admin({
   const activeTrack2026Count = useMemo(
     () =>
       rows.filter(r => {
-        const tr = classifyQuestionTrack(r.payload);
-        if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+        if (!questionMatchesDomain(r.payload, bankTrackFilter)) return false;
         return classifyQuestionEdition(r.payload) === '2026';
       }).length,
     [rows, bankTrackFilter]
@@ -1114,8 +1143,7 @@ export default function Admin({
   const activeTrack2027Count = useMemo(
     () =>
       rows.filter(r => {
-        const tr = classifyQuestionTrack(r.payload);
-        if (bankTrackFilter !== 'ALL' && tr !== bankTrackFilter) return false;
+        if (!questionMatchesDomain(r.payload, bankTrackFilter)) return false;
         return classifyQuestionEdition(r.payload) === '2027';
       }).length,
     [rows, bankTrackFilter]
@@ -1134,12 +1162,13 @@ export default function Admin({
   function parseBulkQuestionsInput(
     rawText: string,
     defaults: {
-      track: TrialTrackId;
+      track: QuestionDomainId;
       pool: QuestionPoolType;
       edition: ExamEdition;
     }
   ): Question[] {
     const extracted = extractQuestionRecordsFromText(rawText);
+    const domainDefaults = resolveDomainDefaultsForCreation(defaults.track);
     let rawList: Question[];
 
     if (extracted.kind === 'json') {
@@ -1150,7 +1179,7 @@ export default function Admin({
           Boolean((r['option_' + id.toLowerCase()] || '').trim())
         );
         const ids = optionLetters.length >= 4 ? optionLetters : ['A', 'B', 'C', 'D', 'E'];
-        const rawCat = (r.category || 'TWK').trim().toUpperCase();
+        const rawCat = (r.category || domainDefaults.category).trim().toUpperCase();
         const category: Question['category'] =
           rawCat === 'TIU' || rawCat === 'TKP' ? rawCat : 'TWK';
         return {
@@ -1161,20 +1190,17 @@ export default function Admin({
           category,
           subTrack: ((r.sub_track || r.subtrack || category).trim().toUpperCase() ||
             category) as Question['subTrack'],
-          examTrack:
-            defaults.track === 'CPNS_UMUM'
-              ? 'CPNS'
-              : defaults.track === 'PPPK_NONGURU_TEKNIS'
-                ? 'NON_GURU_ASN'
-                : 'PPPK',
-          testTrack: (r.test_track || defaults.track) as TrialTrackId,
+          examTrack: domainDefaults.examTrack,
+          testTrack: (r.test_track || domainDefaults.dbTrackId) as TrialTrackId,
           examEdition: (r.exam_edition || defaults.edition) as ExamEdition,
           questionPool: (r.question_pool || defaults.pool) as QuestionPoolType,
+          packageCode: domainDefaults.packageCode,
+          packageCodes: domainDefaults.packageCodes,
           topic: (r.topic || 'FR & Prediksi CAT BKN').trim(),
           regulationRef: (
             r.regulation_ref ||
             r.regulationref ||
-            `Kisi-kisi CAT BKN ${defaults.edition}`
+            domainDefaults.regulationRef
           ).trim(),
           stem: (r.stem || '').trim(),
           explanation: (r.explanation || '').trim(),
@@ -1194,8 +1220,11 @@ export default function Admin({
     }
 
     const enriched = rawList.map(q => {
-      const targetTrack = q.testTrack || defaults.track;
-      const fallbackPkgCode = TRACK_DEFAULT_PACKAGE_CODE[targetTrack];
+      const targetTrack = (q.testTrack || domainDefaults.dbTrackId) as TrialTrackId;
+      const fallbackPkgCode =
+        defaults.track === 'UKOM_NAKES' || defaults.track === 'SEKOLAH_KEDINASAN'
+          ? domainDefaults.packageCode
+          : TRACK_DEFAULT_PACKAGE_CODE[targetTrack];
       const resolvedCodes =
         Array.isArray(q.packageCodes) && q.packageCodes.length > 0
           ? q.packageCodes
@@ -1205,14 +1234,12 @@ export default function Admin({
       return enrichQuestionMetadata({
         ...q,
         code: (q.code || '').trim(),
-        testTrack: targetTrack,
-        examTrack:
-          q.examTrack ||
-          (targetTrack === 'CPNS_UMUM'
-            ? 'CPNS'
-            : targetTrack === 'PPPK_NONGURU_TEKNIS'
-              ? 'NON_GURU_ASN'
-              : 'PPPK'),
+        testTrack: toDbTrackId(
+          defaults.track === 'UKOM_NAKES' || defaults.track === 'SEKOLAH_KEDINASAN'
+            ? defaults.track
+            : targetTrack
+        ),
+        examTrack: q.examTrack || domainDefaults.examTrack,
         examEdition: q.examEdition || defaults.edition,
         questionPool: q.questionPool || defaults.pool,
         packageCode: resolvedCodes[0],
@@ -1716,19 +1743,40 @@ export default function Admin({
 
   function handleSavePackagesAndPromo(e: React.FormEvent) {
     e.preventDefault();
-    const invalidPrice = salesPackages.find(
-      item => Number(item.discountPrice) > Number(item.originalPrice)
-    );
-    if (invalidPrice) {
-      onError(
-        `Harga promo pada paket "${invalidPrice.title}" tidak boleh lebih besar dari harga normal.`
-      );
-      return;
+    for (const item of salesPackages) {
+      const orig = Number(item.originalPrice);
+      if (!Number.isFinite(orig) || orig < 1000) {
+        onError(`Harga normal pada paket "${item.title}" minimal Rp.1.000.`);
+        return;
+      }
+      const promoOn = getAdminPromoEnabled(item);
+      if (promoOn) {
+        const disc = Number(item.discountPrice);
+        if (!Number.isFinite(disc) || disc < 1000) {
+          onError(`Harga promo pada paket "${item.title}" minimal Rp.1.000.`);
+          return;
+        }
+        if (disc >= orig) {
+          onError(
+            `Harga promo pada paket "${item.title}" harus lebih kecil dari harga normal (${formatRupiahDot(orig)}).`
+          );
+          return;
+        }
+      }
     }
-    const normalizedList = salesPackages.map(item => ({
-      ...item,
-      qrisImageUrl: normalizeCatalogImageUrl(item.qrisImageUrl)
-    }));
+    const normalizedList = salesPackages.map(item => {
+      const orig = Math.max(1000, Math.round(Number(item.originalPrice)));
+      const promoOn = getAdminPromoEnabled(item);
+      const disc = promoOn ? Math.max(1000, Math.round(Number(item.discountPrice))) : orig;
+      return {
+        ...item,
+        originalPrice: orig,
+        discountPrice: disc,
+        promoPrice: disc,
+        promoEnabled: promoOn,
+        qrisImageUrl: normalizeCatalogImageUrl(item.qrisImageUrl)
+      };
+    });
     const invalidQris = normalizedList.find(
       item => item.qrisImageUrl && !isSafeCatalogImageUrl(item.qrisImageUrl)
     );
@@ -1786,7 +1834,7 @@ export default function Admin({
   const storedSalesSnapshot = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of getSalesPackages()) {
-      map.set(item.id, canonicalPackageDigest(item));
+      map.set(item.id, adminPkgEditorDigest(item));
     }
     return map;
   }, [salesPackages, savedSalesPkgId]);
@@ -1798,8 +1846,19 @@ export default function Admin({
       onError('Judul paket tidak boleh kosong.');
       return;
     }
-    if (rawTarget.discountPrice > rawTarget.originalPrice) {
-      onError('Harga promo tidak boleh lebih besar dari harga normal.');
+    const orig = Math.round(Number(rawTarget.originalPrice));
+    if (!Number.isFinite(orig) || orig < 1000) {
+      onError('Harga normal minimal Rp.1.000.');
+      return;
+    }
+    const promoOn = getAdminPromoEnabled(rawTarget);
+    const disc = promoOn ? Math.round(Number(rawTarget.discountPrice)) : orig;
+    if (promoOn && (!Number.isFinite(disc) || disc < 1000)) {
+      onError('Harga promo minimal Rp.1.000.');
+      return;
+    }
+    if (promoOn && disc >= orig) {
+      onError(`Harga promo harus lebih kecil dari harga normal (${formatRupiahDot(orig)}).`);
       return;
     }
     const normalizedQris = normalizeCatalogImageUrl(rawTarget.qrisImageUrl);
@@ -1810,6 +1869,10 @@ export default function Admin({
     const target: SalesPackage2027 = {
       ...rawTarget,
       title: rawTarget.title.trim(),
+      originalPrice: orig,
+      discountPrice: disc,
+      promoPrice: disc,
+      promoEnabled: promoOn,
       qrisImageUrl: normalizedQris
     };
     const existingStored = getSalesPackages();
@@ -2223,9 +2286,9 @@ export default function Admin({
     const storedPromo = getPromoConfig();
     const storedContent = getPublicContent();
     let count = 0;
-    const pkgById = new Map(storedPkgs.map(p => [p.id, canonicalPackageDigest(p)]));
+    const pkgById = new Map(storedPkgs.map(p => [p.id, adminPkgEditorDigest(p)]));
     for (const sp of salesPackages) {
-      if (pkgById.get(sp.id) !== canonicalPackageDigest(sp)) count += 1;
+      if (pkgById.get(sp.id) !== adminPkgEditorDigest(sp)) count += 1;
     }
     if (salesPackages.length !== storedPkgs.length && count === 0) count += 1;
     if (
@@ -2495,18 +2558,10 @@ export default function Admin({
   const activeUsersCount = managedUsers.filter(u => u.enabled).length;
 
   const activeTrackBlueprintSummary = (() => {
-    switch (bankTrackFilter) {
-      case 'CPNS_UMUM':
-        return 'Standar Tryout CAT BKN: SKD 110 soal (30 TWK · 35 TIU · 45 TKP) · 100 menit (130m Netra) · Maks 550 · PG 65/80/166';
-      case 'PPPK_GURU':
-        return 'Standar Tryout CAT BKN: 145 soal (90 SJT Guru 1–5 · 25 Manajerial 1–4 · 20 Sosiokultural 1–4 [120m] + 10 Wawancara Terkunci [10m]) · Maks 670';
-      case 'PPPK_NAKES':
-        return 'Standar Tryout CAT BKN: 145 soal (90 Teknis Klinis +5/0 · 25 Manajerial 1–4 · 20 Sosiokultural 1–4 [120m] + 10 Wawancara Terkunci [10m]) · Maks 670';
-      case 'PPPK_NONGURU_TEKNIS':
-        return 'Standar Tryout CAT BKN: 145 soal (90 Teknis Operasional +5/0 · 25 Manajerial 1–4 · 20 Sosiokultural 1–4 [120m] + 10 Wawancara Terkunci [10m]) · Maks 670';
-      default:
-        return 'Tryout CAT BKN Siap Pakai: SKD CPNS 110 soal (100m · Maks 550) & PPPK Guru/Nakes/Non-Guru 145 soal (120m + 10m Wawancara · Maks 670)';
+    if (bankTrackFilter === 'ALL') {
+      return '6 Bidang Aktif: SKD CPNS 110 soal (PG 65/80/166) · PPPK Guru/Nakes/Teknis 145 soal · UKOM Nakes CBT 180 vignette · Sekolah Kedinasan 110 soal (PG TKP 156 · KepmenPANRB 406/2026)';
     }
+    return getQuestionDomainMeta(bankTrackFilter).blueprintSummary;
   })();
 
   const selectAdminTab = (nextTab: string) => {
@@ -3468,7 +3523,9 @@ export default function Admin({
               {salesPackages.map((sp, idx) => {
                 const isOpen = expandedSalesPkgId === sp.id;
                 const isDirty =
-                  storedSalesSnapshot.get(sp.id) !== canonicalPackageDigest(sp);
+                  storedSalesSnapshot.get(sp.id) !== adminPkgEditorDigest(sp);
+                const promoOn = getAdminPromoEnabled(sp);
+                const promoValid = isPackagePromoActive(sp);
                 return (
                 <div
                   className={`admin-pkg-editor-box admin-accordion-card${isOpen ? ' is-open' : ''}${isDirty ? ' is-dirty' : ''}`}
@@ -3501,7 +3558,7 @@ export default function Admin({
                         </span>
                       </div>
                       <span className="admin-accordion-price tabular-num">
-                        {formatRupiah(sp.discountPrice)}
+                        {formatRupiahDot(promoOn ? sp.discountPrice : sp.originalPrice)}
                       </span>
                       <span className="admin-accordion-action-label">
                         {isOpen ? 'Tutup' : 'Kelola'}
@@ -3669,54 +3726,124 @@ export default function Admin({
                     />
                   </label>
 
-                  <div className="form-grid">
-                    <label>
-                      Harga Normal / Coret (Rp)
-                      <input
-                        type="number"
-                        required
-                        min={1000}
-                        step={1000}
-                        aria-label={`Harga Normal Paket ${idx + 1}`}
-                        value={sp.originalPrice}
-                        onChange={e =>
-                          setSalesPackages(prev =>
-                            prev.map(item =>
-                              item.id === sp.id
-                                ? {
+                  <div className="admin-promo-panel">
+                    <div className="admin-promo-toggle-row">
+                      <label className="admin-promo-checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={promoOn}
+                          data-testid={`admin-promo-toggle-${sp.id}`}
+                          aria-label={`Gunakan Harga Promo untuk ${sp.title}`}
+                          onChange={e => {
+                            const checked = e.target.checked;
+                            setSalesPackages(prev =>
+                              prev.map(item => {
+                                if (item.id !== sp.id) return item;
+                                if (!checked) {
+                                  return {
                                     ...item,
-                                    originalPrice: Number(e.target.value)
-                                  }
-                                : item
+                                    promoEnabled: false,
+                                    discountPrice: item.originalPrice,
+                                    promoPrice: item.originalPrice
+                                  };
+                                }
+                                const currentOrig = Math.max(1000, Number(item.originalPrice) || 1000);
+                                const suggestedPromo =
+                                  item.discountPrice > 0 && item.discountPrice < currentOrig
+                                    ? item.discountPrice
+                                    : Math.max(1000, Math.round((currentOrig * 0.6) / 1000) * 1000);
+                                return {
+                                  ...item,
+                                  promoEnabled: true,
+                                  discountPrice: suggestedPromo,
+                                  promoPrice: suggestedPromo
+                                };
+                              })
+                            );
+                          }}
+                        />
+                        <span>Gunakan Harga Promo</span>
+                      </label>
+                      {promoOn && promoValid ? (
+                        <span
+                          className="admin-promo-live-badge tabular-nums"
+                          data-testid={`admin-promo-preview-${sp.id}`}
+                        >
+                          Hemat {Math.round(((sp.originalPrice - sp.discountPrice) / sp.originalPrice) * 100)}% · Potongan{' '}
+                          {formatRupiahDot(sp.originalPrice - sp.discountPrice)}
+                        </span>
+                      ) : (
+                        <span className={`admin-promo-status-chip${promoOn ? ' is-warn' : ''}`}>
+                          {promoOn ? 'Perlu penyesuaian harga' : 'Harga normal'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="form-grid admin-price-grid">
+                      <label>
+                        <span>Harga Normal</span>
+                        <AdminCurrencyInput
+                          required
+                          value={sp.originalPrice}
+                          ariaLabel={`Harga Normal Paket ${idx + 1}`}
+                          testId={`admin-original-price-${sp.id}`}
+                          placeholder="129.000"
+                          error={sp.originalPrice > 0 && sp.originalPrice < 1000 ? 'Harga normal minimal Rp.1.000.' : undefined}
+                          onChange={nextVal =>
+                            setSalesPackages(prev =>
+                              prev.map(item =>
+                                item.id === sp.id
+                                  ? {
+                                      ...item,
+                                      originalPrice: nextVal,
+                                      ...(!getAdminPromoEnabled(item)
+                                        ? { discountPrice: nextVal, promoPrice: nextVal }
+                                        : {})
+                                    }
+                                  : item
+                              )
                             )
-                          )
-                        }
-                      />
-                    </label>
-                    <label>
-                      Harga Diskon Promo (Rp)
-                      <input
-                        type="number"
-                        required
-                        min={1000}
-                        step={1000}
-                        aria-label={`Harga Promo Paket ${idx + 1}`}
-                        value={sp.discountPrice}
-                        onChange={e =>
-                          setSalesPackages(prev =>
-                            prev.map(item =>
-                              item.id === sp.id
-                                ? {
-                                    ...item,
-                                    discountPrice: Number(e.target.value),
-                                    promoPrice: Number(e.target.value)
-                                  }
-                                : item
+                          }
+                        />
+                      </label>
+
+                      <label>
+                        <span>Harga Promo</span>
+                        <AdminCurrencyInput
+                          required={promoOn}
+                          disabled={!promoOn}
+                          value={promoOn ? sp.discountPrice : sp.originalPrice}
+                          ariaLabel={`Harga Promo Paket ${idx + 1}`}
+                          testId={`admin-discount-price-${sp.id}`}
+                          placeholder="49.000"
+                          hint={
+                            !promoOn
+                              ? 'Promo nonaktif — publik menampilkan Harga Normal'
+                              : undefined
+                          }
+                          error={
+                            promoOn && sp.discountPrice > 0 && sp.discountPrice < 1000
+                              ? 'Harga promo minimal Rp.1.000.'
+                              : promoOn && sp.originalPrice > 0 && sp.discountPrice >= sp.originalPrice
+                                ? `Harga promo harus di bawah ${formatRupiahDot(sp.originalPrice)}.`
+                                : undefined
+                          }
+                          onChange={nextVal =>
+                            setSalesPackages(prev =>
+                              prev.map(item =>
+                                item.id === sp.id
+                                  ? {
+                                      ...item,
+                                      discountPrice: nextVal,
+                                      promoPrice: nextVal
+                                    }
+                                  : item
+                              )
                             )
-                          )
-                        }
-                      />
-                    </label>
+                          }
+                        />
+                      </label>
+                    </div>
                   </div>
 
                   <label>
@@ -3869,8 +3996,22 @@ export default function Admin({
                           <div className="admin-pkg-modules-groups">
                             {[...EXAM_MODULE_GROUPS]
                               .sort((a, b) => {
-                                const am = a.trackHint === activeTrack ? 0 : 1;
-                                const bm = b.trackHint === activeTrack ? 0 : 1;
+                                const targetDomain: QuestionDomainId =
+                                  sp.id === 'pkg-05' || sp.trackType === 'ukom_nakes'
+                                    ? 'UKOM_NAKES'
+                                    : sp.id === 'pkg-06' || sp.trackType === 'kedinasan'
+                                      ? 'SEKOLAH_KEDINASAN'
+                                      : activeTrack;
+                                const am =
+                                  a.domainHint === targetDomain ||
+                                  (!a.domainHint && a.trackHint === activeTrack)
+                                    ? 0
+                                    : 1;
+                                const bm =
+                                  b.domainHint === targetDomain ||
+                                  (!b.domainHint && b.trackHint === activeTrack)
+                                    ? 0
+                                    : 1;
                                 return am - bm;
                               })
                               .map(group => {
@@ -3881,8 +4022,15 @@ export default function Admin({
                                     Boolean(m)
                                 );
                               if (groupMods.length === 0) return null;
+                              const targetDomain: QuestionDomainId =
+                                sp.id === 'pkg-05' || sp.trackType === 'ukom_nakes'
+                                  ? 'UKOM_NAKES'
+                                  : sp.id === 'pkg-06' || sp.trackType === 'kedinasan'
+                                    ? 'SEKOLAH_KEDINASAN'
+                                    : activeTrack;
                               const isOwnTrack =
-                                group.trackHint === activeTrack;
+                                group.domainHint === targetDomain ||
+                                (!group.domainHint && group.trackHint === activeTrack);
                               return (
                                 <div
                                   key={group.key}
@@ -4853,7 +5001,30 @@ export default function Admin({
             }}
           />
 
-          {/* 1. PILIH BIDANG / JENIS TES (4 JALUR SPESIFIK + SEMUA) */}
+          <AdminVerifiedFrImporter
+            existingQuestions={rows.map(r => r.payload)}
+            onImportCleanQuestions={(cleanQuestions, meta) => {
+              upsertBulkCustomAdminQuestions(cleanQuestions);
+              setRows(prev => {
+                const nextMap = new Map(prev.map(r => [r.code, r]));
+                for (const q of cleanQuestions) {
+                  const existing = nextMap.get(q.code);
+                  nextMap.set(q.code, {
+                    code: q.code,
+                    version: existing ? existing.version + 1 : 1,
+                    archived: existing ? existing.archived : false,
+                    payload: q
+                  });
+                }
+                return Array.from(nextMap.values());
+              });
+              setNote(
+                `Berhasil mengimpor ${cleanQuestions.length} soal terverifikasi (${meta.packageCode} · ${meta.examYear}) ke bank soal lokal. Klik Sinkronkan jika ingin mengirim ke server.`
+              );
+            }}
+          />
+
+          {/* 1. PILIH BIDANG / JENIS TES (6 JALUR SPESIFIK + SEMUA) */}
           <div
             className="admin-bank-track-grid"
             role="tablist"
@@ -4875,31 +5046,34 @@ export default function Admin({
               <span className="admin-track-title">Semua Bidang</span>
               <strong className="tabular-num">{rows.length} Soal</strong>
               <small className="tabular-num">
-                4 Bidang · CAT 2025–2027
+                6 Bidang · CAT 2025–2027
               </small>
             </button>
-            {TRIAL_TRACKS.map(track => {
-              const st = bankTrackStats[track.id];
-              const isSelected = bankTrackFilter === track.id;
+            {QUESTION_DOMAINS.map(domain => {
+              const st = bankTrackStats[domain.id];
+              const isSelected = bankTrackFilter === domain.id;
               return (
                 <button
-                  key={track.id}
+                  key={domain.id}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  data-testid={`admin-track-tab-${track.id}`}
+                  data-testid={`admin-track-tab-${domain.id}`}
                   className={`admin-bank-track-card ${
                     isSelected ? 'active' : ''
                   }`}
+                  title={domain.sharedHint || domain.subtitle}
                   onClick={() => {
-                    setBankTrackFilter(track.id);
+                    setBankTrackFilter(domain.id);
                     setQuestionPage(1);
                   }}
                 >
-                  <span className="admin-track-title">{track.label}</span>
+                  <span className="admin-track-title">{domain.label}</span>
                   <strong className="tabular-num">{st.total} Soal</strong>
                   <small className="tabular-num">
-                    Latihan {st.practice} · Tryout {st.tryout}
+                    {domain.isSharedDomain
+                      ? `${st.direct} Khusus · ${st.shared} Terkait`
+                      : `Latihan ${st.practice} · Tryout ${st.tryout}`}
                   </small>
                 </button>
               );
@@ -5062,7 +5236,7 @@ export default function Admin({
               <Search size={16} />
               <input
                 aria-label="Cari soal"
-                placeholder={`Cari soal di ${bankTrackFilter === 'ALL' ? 'semua bidang' : getTrackLabel(bankTrackFilter)}…`}
+                placeholder={`Cari soal di ${bankTrackFilter === 'ALL' ? 'semua bidang' : getQuestionDomainLabel(bankTrackFilter)}…`}
                 value={query}
                 onChange={e => {
                   setQuery(e.target.value);
@@ -5090,13 +5264,9 @@ export default function Admin({
               >
                 <Plus size={14} />
                 Manual (
-                {bankTrackFilter === 'ALL' || bankTrackFilter === 'CPNS_UMUM'
+                {bankTrackFilter === 'ALL'
                   ? 'CPNS'
-                  : bankTrackFilter === 'PPPK_GURU'
-                    ? 'Guru'
-                    : bankTrackFilter === 'PPPK_NAKES'
-                      ? 'Nakes'
-                      : 'Non-Guru'}
+                  : getQuestionDomainMeta(bankTrackFilter).manualBtnLabel}
                 )
               </button>
 
@@ -5104,7 +5274,7 @@ export default function Admin({
                 type="button"
                 className="btn secondary small"
                 data-testid="admin-upload-xls-label"
-                aria-label={`Unggah file Excel .xls untuk bidang ${bankTrackFilter === 'ALL' ? 'CPNS Umum' : getTrackLabel(bankTrackFilter)}`}
+                aria-label={`Unggah file Excel .xls untuk bidang ${bankTrackFilter === 'ALL' ? 'CPNS Umum' : getQuestionDomainLabel(bankTrackFilter)}`}
                 onClick={() => xlsUploadInputRef.current?.click()}
               >
                 <Upload size={14} aria-hidden="true" />
@@ -5153,7 +5323,7 @@ export default function Admin({
                     targetPool,
                     targetEdition
                   );
-                  setNote(`Template Excel ${fileName} berhasil diunduh untuk bidang ${getTrackLabel(targetTrack)}.`);
+                  setNote(`Template Excel ${fileName} berhasil diunduh untuk bidang ${getQuestionDomainLabel(targetTrack)}.`);
                 }}
               >
                 <Download size={14} />
@@ -5223,7 +5393,7 @@ export default function Admin({
               </thead>
               <tbody>
                 {pagedRows.map(r => {
-                  const tr = classifyQuestionTrack(r.payload);
+                  const primaryDomain = classifyQuestionPrimaryDomain(r.payload);
                   const ed = classifyQuestionEdition(r.payload);
                   const pool = getQuestionPool(r.payload);
                   return (
@@ -5231,7 +5401,7 @@ export default function Admin({
                       <td data-label="Kode & Klasifikasi" className="admin-bank-code-cell">
                         <strong className="tabular-num">{r.code}</strong>
                         <div className="admin-bank-meta-line">
-                          <span>{getTrackLabel(tr)}</span>
+                          <span>{getQuestionDomainLabel(primaryDomain)}</span>
                           <span aria-hidden="true">·</span>
                           <span>{r.payload.subTrack || r.payload.category}</span>
                           <span aria-hidden="true">·</span>
@@ -5974,7 +6144,7 @@ export default function Admin({
                   setBulkPasteText('');
                   setBulkPasteOpen(false);
                   setNote(
-                    `${batch.length} soal massal berhasil ditambahkan ke ${getTrackLabel(
+                    `${batch.length} soal massal berhasil ditambahkan ke ${getQuestionDomainLabel(
                       bulkTargetTrack
                     )} (${getPoolDisplayLabel(bulkTargetPool)}).`
                   );
@@ -5987,12 +6157,12 @@ export default function Admin({
                   <select
                     value={bulkTargetTrack}
                     onChange={e =>
-                      setBulkTargetTrack(e.target.value as TrialTrackId)
+                      setBulkTargetTrack(e.target.value as QuestionDomainId)
                     }
                   >
-                    {TRIAL_TRACKS.map(track => (
-                      <option key={track.id} value={track.id}>
-                        {track.label}
+                    {QUESTION_DOMAINS.map(domain => (
+                      <option key={domain.id} value={domain.id}>
+                        {domain.label}
                       </option>
                     ))}
                   </select>
@@ -6156,8 +6326,8 @@ export default function Admin({
                   }
                   setEdit(null);
                   setNote(
-                    `Soal ${normalized.code} disimpan ke ${getTrackLabel(
-                      chosenTrack
+                    `Soal ${normalized.code} disimpan ke ${getQuestionDomainLabel(
+                      classifyQuestionPrimaryDomain(normalized)
                     )} · ${chosenPkgCode} (${getPoolDisplayLabel(getQuestionPool(normalized))}).`
                   );
                 });
@@ -6196,29 +6366,27 @@ export default function Admin({
                   Bidang / Jenis Tes
                   <select
                     data-testid="admin-edit-track"
-                    value={classifyQuestionTrack(edit)}
+                    value={classifyQuestionPrimaryDomain(edit)}
                     onChange={e => {
-                      const testTrack = e.target.value as TrialTrackId;
-                      const mappedPkgCode = TRACK_DEFAULT_PACKAGE_CODE[testTrack];
-                      const isCpns = testTrack === 'CPNS_UMUM';
+                      const nextDomain = e.target.value as QuestionDomainId;
+                      const d = resolveDomainDefaultsForCreation(nextDomain);
+                      const isSkdDomain =
+                        nextDomain === 'CPNS_UMUM' ||
+                        nextDomain === 'SEKOLAH_KEDINASAN';
                       setEdit({
                         ...edit,
-                        testTrack,
-                        examTrack: isCpns
-                          ? 'CPNS'
-                          : testTrack === 'PPPK_NONGURU_TEKNIS'
-                            ? 'NON_GURU_ASN'
-                            : 'PPPK',
-                        packageCode: mappedPkgCode,
-                        packageCodes: [mappedPkgCode],
+                        testTrack: d.dbTrackId,
+                        examTrack: d.examTrack,
+                        packageCode: d.packageCode,
+                        packageCodes: d.packageCodes,
                         subTrack:
-                          isCpns &&
+                          isSkdDomain &&
                           edit.subTrack &&
                           ['TEKNIS', 'MANAJERIAL', 'SOSIOKULTURAL', 'WAWANCARA'].includes(
                             edit.subTrack
                           )
                             ? edit.category
-                            : !isCpns &&
+                            : !isSkdDomain &&
                                 (!edit.subTrack ||
                                   ['TWK', 'TIU', 'TKP'].includes(edit.subTrack))
                               ? 'TEKNIS'
@@ -6226,9 +6394,9 @@ export default function Admin({
                       });
                     }}
                   >
-                    {TRIAL_TRACKS.map(track => (
-                      <option key={track.id} value={track.id}>
-                        {track.label}
+                    {QUESTION_DOMAINS.map(domain => (
+                      <option key={domain.id} value={domain.id}>
+                        {domain.label}
                       </option>
                     ))}
                   </select>
@@ -6240,7 +6408,7 @@ export default function Admin({
                     value={
                       edit.packageCode && edit.packageCode !== 'UNMAPPED'
                         ? edit.packageCode
-                        : TRACK_DEFAULT_PACKAGE_CODE[classifyQuestionTrack(edit)]
+                        : getQuestionDomainMeta(classifyQuestionPrimaryDomain(edit)).packageCode
                     }
                     onChange={e => {
                       const nextPkgCode = e.target.value as PackageCode;
@@ -6290,10 +6458,10 @@ export default function Admin({
                 <div className="admin-edit-target-badge" data-admin-cat="questions">
                   <span>Tersimpan tepat di:</span>
                   <strong>
-                    {getTrackLabel(classifyQuestionTrack(edit))} ·{' '}
+                    {getQuestionDomainLabel(classifyQuestionPrimaryDomain(edit))} ·{' '}
                     {edit.packageCode && edit.packageCode !== 'UNMAPPED'
                       ? edit.packageCode
-                      : TRACK_DEFAULT_PACKAGE_CODE[classifyQuestionTrack(edit)]}
+                      : getQuestionDomainMeta(classifyQuestionPrimaryDomain(edit)).packageCode}
                   </strong>
                 </div>
               </div>

@@ -493,32 +493,32 @@ tiu = [
         'Pastikan hubungan alat ukur dengan besaran fisis yang diukur tepat secara ilmiah.'
     ),
     (
-        'Verbal · Makna Kontekstual',
-        'Dalam kalimat "Tim verifikator melakukan telaah secara CERMAT terhadap dokumen kualifikasi peserta seleksi", kata yang memiliki hubungan sinonim paling presisi dengan kata CERMAT adalah ...',
+        'TIU · Penalaran Induktif',
+        'Hasil evaluasi enam puskesmas rawat inap menunjukkan bahwa setiap puskesmas yang menerapkan antrean daring dan penjadwalan dokter spesialis harian berhasil memangkas waktu tunggu pasien hingga di bawah 25 menit selama tiga bulan berturut-turut. Simpulan induktif yang PALING didukung data tersebut adalah ...',
         [
-            'Tergesa-gesa',
-            'Lamban',
-            'Sepintas',
-            'Saksama',
-            'Ringkas'
+            'Penerapan antrean daring dan jadwal teratur tidak memengaruhi durasi layanan pasien.',
+            'Seluruh rumah sakit rujukan nasional dipastikan sudah bebas dari antrean panjang.',
+            'Integrasi antrean daring dan jadwal dokter berkaitan erat dengan turunnya waktu tunggu.',
+            'Hanya puskesmas yang berlokasi di ibu kota provinsi yang mampu memakai antrean daring.',
+            'Jumlah pasien rawat inap turun drastis sejak seluruh dokter bertugas setiap pagi.'
         ],
-        3,
-        'Kunci D. Menurut KBBI, "cermat" bersinonim dengan "saksama", "teliti", atau "berhati-hati". Kata "ringkas" atau "cepat" tidak memuat makna ketelitian.',
-        'Perhatikan konteks kalimat resmi: cermat = saksama / teliti.'
+        2,
+        'Trik Cepat: Cocokkan pola data berulang (6 puskesmas, 3 bulan) dengan kalimat sebab-akibat yang terukur tanpa klaim berlebihan → C. Paham Kilat: Kalau enam tempat berbeda sama-sama jadi lebih cepat setelah pakai antrean daring dan jadwal rapi, artinya cara itu memang berhubungan kuat dengan antrean yang lebih singkat. Opsi B salah karena melompat terlalu jauh ke semua rumah sakit nasional, padahal datanya cuma membahas enam puskesmas.',
+        'Pada Penalaran Induktif, hindari opsi dengan kata mutlak seperti "seluruh", "pasti", atau "hanya" jika data hanya memuat sebagian sampel.'
     ),
     (
-        'Verbal · Antonim',
-        'Kebijakan fiskal tersebut dirancang untuk menjaga kondisi makroekonomi tetap STABIL di tengah guncangan global. Antonim (lawan kata) yang paling tepat untuk kata STABIL adalah ...',
+        'TIU · Penalaran Analitis',
+        'Lima petugas arsip—Ardi, Bela, Candra, Dini, dan Eko—dijadwalkan bertugas piket Senin sampai Jumat secara bergantian tepat satu orang per hari. Bela bertugas satu hari sebelum Dini. Eko tidak bertugas pada Senin atau Jumat. Candra bertugas pada hari Rabu. Jika Ardi bertugas pada hari Jumat, petugas yang bertugas pada hari Senin adalah ...',
         [
-            'Permanen',
-            'Fluktuatif / Labil',
-            'Ekuilibrium',
-            'Mapan',
-            'Konsisten'
+            'Eko karena bukan hari Jumat',
+            'Bela sebagai pembuka jadwal',
+            'Dini sebelum giliran Bela',
+            'Candra tepat di awal pekan',
+            'Ardi berganti dari Jumat'
         ],
         1,
-        'Kunci B. Stabil berarti mantap, kukuh, atau tidak mudah berubah-ubah. Lawan katanya adalah labil atau fluktuatif (mudah goyah/berubah-ubah).',
-        'Eliminasi empat opsi yang memiliki polaritas makna sejajar (permanen, ekuilibrium, mapan, konsisten semuanya bernada stabil).'
+        'Trik Cepat: Kunci slot pasti dulu (Rabu = Candra, Jumat = Ardi). Sisa slot = Senin, Selasa, Kamis. Pasangan berurutan Bela-Dini hanya muat di Senin-Selasa → Senin = Bela (B). Paham Kilat: Bayangkan 5 kursi berjejer. Kursi 3 sudah diisi Candra dan kursi 5 diisi Ardi. Karena Bela dan Dini harus duduk sebelahan dengan urutan Bela dulu baru Dini, satu-satunya tempat yang tersisa untuk mereka berdua adalah kursi 1 dan 2, sedangkan Eko di kursi 4. Opsi A salah karena Eko dilarang di hari Senin.',
+        'Selalu isi posisi yang sudah terkunci terlebih dahulu, lalu masukkan pasangan berurutan (Bela-Dini) ke ruang kosong yang berdampingan.'
     ),
     (
         'Silogisme Deduktif',

@@ -7,6 +7,7 @@ import type {
   Question,
   TrialTrackId
 } from '../types';
+import type { QuestionDomainId } from '../engine/bankDomains';
 import { PACKAGE_CODE_META } from '../engine/packageCatalog';
 import {
   buildNextCanonicalCode,
@@ -89,12 +90,56 @@ function normalizeHeaderName(raw: string): string {
 }
 
 function getSampleRowByTrack(
-  track: TrialTrackId,
+  track: TrialTrackId | QuestionDomainId,
   pool: QuestionPoolKind,
   edition: ExamEdition
 ): Record<XlsHeaderKey, string> {
   const prefix = pool === 'tryout' ? 'TO' : 'LAT';
   const yr = edition.slice(-2);
+  if (track === 'UKOM_NAKES') {
+    return {
+      code: `${prefix}${yr}-UKOM-001`,
+      category: 'TWK',
+      sub_track: 'TEKNIS',
+      topic: 'UKOM Nakes Vignette · Keamanan Obat High-Alert',
+      regulation_ref: `UU No. 17/2023 · Exit Exam STR UKOM Nakes ${edition}`,
+      stem: 'Apoteker menerima resep insulin kerja cepat untuk pasien diabetes rawat inap. Sebelum penyerahan, langkah keselamatan obat kewaspadaan tinggi (High-Alert) yang wajib dilakukan adalah...',
+      option_a: 'Melakukan verifikasi ganda independen serta menempelkan label merah High-Alert jelas',
+      score_a: '5',
+      option_b: 'Menyimpan obat di rak terbuka tanpa label agar mudah dijangkau perawat saat sif malam',
+      score_b: '0',
+      option_c: 'Menyerahkan obat langsung ke keluarga pasien tanpa verifikasi dosis dan jadwal injeksi',
+      score_c: '0',
+      option_d: 'Mencampur seluruh jenis sediaan insulin dalam satu kotak polos tanpa sekat pemisah',
+      score_d: '0',
+      option_e: 'Mengubah satuan dosis pada etiket dari unit menjadi mililiter tanpa konfirmasi dokter',
+      score_e: '0',
+      explanation: 'Trik Cepat: Insulin termasuk obat High-Alert → wajib double check independen + label merah. Paham Kilat: Kesalahan kecil dosis insulin berisiko fatal sehingga wajib diperiksa dua petugas berbeda sebelum diserahkan.',
+      tip: 'Aturan keselamatan obat High-Alert: pisahkan penyimpanan, beri penanda khusus, dan lakukan double check.'
+    };
+  }
+  if (track === 'SEKOLAH_KEDINASAN') {
+    return {
+      code: `${prefix}${yr}-KED-001`,
+      category: 'TKP',
+      sub_track: 'TKP',
+      topic: 'TKP Kedinasan · Profesionalisme & Kerja Tim (PG ≥ 156)',
+      regulation_ref: `KepmenPANRB No. 406 Tahun 2026 · SKD Sekolah Kedinasan`,
+      stem: 'Kelompok belajar harus menyelesaikan laporan proyek sebelum besok pagi, sementara satu anggota sakit sehingga tidak dapat mengerjakan bagian lampiran. Sikap Anda sebagai ketua kelompok adalah...',
+      option_a: 'Membagi rata tugas lampiran, mengecek mutu bersama, dan memantau kondisi rekan yang sakit',
+      score_a: '5',
+      option_b: 'Membagi tugas lampiran kepada anggota sehat lalu menyusun ringkasan secara teratur',
+      score_b: '4',
+      option_c: 'Mengerjakan sendiri seluruh lampiran diam-diam tanpa berkoordinasi dengan anggota lain',
+      score_c: '3',
+      option_d: 'Menunggu anggota tersebut pulih lalu meminta perpanjangan batas waktu pengumpulan',
+      score_d: '2',
+      option_e: 'Menghapus namanya dari kelompok dan mengumpulkan laporan tanpa lampiran pendukung',
+      score_e: '1',
+      explanation: 'Trik Cepat: Target kelompok aman + kolaborasi adil + empati kepada rekan → skor 5. Paham Kilat: Di seleksi Sekolah Kedinasan (PG TKP ≥ 156), kombinasi disiplin target dan jiwa korsa sehat selalu meraih nilai tertinggi.',
+      tip: 'Utamakan penyelesaian tugas kolektif tanpa mengabaikan kepedulian terhadap rekan tim.'
+    };
+  }
   if (track === 'PPPK_GURU') {
     return {
       code: `${prefix}${yr}-GURU-001`,
@@ -184,7 +229,7 @@ function getSampleRowByTrack(
 }
 
 export function buildQuestionsXlsTemplate(
-  track: TrialTrackId,
+  track: TrialTrackId | QuestionDomainId,
   pool: QuestionPoolKind,
   edition: ExamEdition
 ): string {
@@ -230,7 +275,7 @@ export function buildQuestionsXlsTemplate(
 }
 
 export function getXlsTemplateFilename(
-  track: TrialTrackId,
+  track: TrialTrackId | QuestionDomainId,
   pool: QuestionPoolKind,
   edition: ExamEdition
 ): string {
@@ -240,7 +285,7 @@ export function getXlsTemplateFilename(
 }
 
 export function downloadQuestionsXlsTemplate(
-  track: TrialTrackId,
+  track: TrialTrackId | QuestionDomainId,
   pool: QuestionPoolKind,
   edition: ExamEdition
 ): string {

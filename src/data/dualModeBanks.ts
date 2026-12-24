@@ -35,7 +35,7 @@ export const TRIAL_TRACKS: TrialTrackMeta[] = [
     label: 'SKD CPNS Umum',
     shortLabel: 'SKD CPNS Umum',
     subtitle: 'TWK, TIU, dan TKP standar CAT BKN (2025 · 2026 · Prediksi 2027)',
-    blueprintRef: 'KepmenPANRB No. 321/2024 & Kisi-kisi SKD 2027',
+    blueprintRef: 'KepmenPANRB No. 674 Tahun 2026 & Kisi-kisi SKD 2027',
     subtestsLabel: 'TWK · TIU · TKP',
     passingSummary: 'Ambang Batas: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166'
   },
@@ -85,7 +85,7 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2025',
     topic: 'TIU · Rata-rata Harmonik Kecepatan (CAT 2025)',
-    regulationRef: 'KepmenPANRB No. 321/2024 (FR TIU Soal Cerita 2025)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 (FR TIU Soal Cerita 2025)',
     difficulty: 'Sedang',
     stem: 'Sebuah mobil dinas menempuh perjalanan dari Kota A ke Kota B sejauh 120 km dengan kecepatan rata-rata 60 km/jam, lalu kembali ke Kota A melalui rute yang sama dengan kecepatan rata-rata 40 km/jam. Berapakah kecepatan rata-rata seluruh perjalanan pergi-pulang tersebut?',
     options: [
@@ -107,7 +107,7 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2025',
     topic: 'TIU · Perbandingan Berbalik Nilai Proyek (CAT 2025)',
-    regulationRef: 'KepmenPANRB No. 321/2024 (FR TIU Numerik 2025)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 (FR TIU Numerik 2025)',
     difficulty: 'Sedang',
     stem: 'Sebuah proyek renovasi gedung layanan direncanakan selesai dalam 20 hari oleh 12 pekerja. Jika pimpinan menghendaki proyek tersebut selesai dalam 15 hari, berapakah jumlah TAMBAHAN pekerja yang diperlukan dengan asumsi kemampuan kerja setiap orang sama?',
     options: [
@@ -129,7 +129,7 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2025',
     topic: 'TIU · Silogisme Kategoris (CAT 2025)',
-    regulationRef: 'KepmenPANRB No. 321/2024 (FR TIU Verbal Silogisme 2025)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 (FR TIU Verbal Silogisme 2025)',
     difficulty: 'Sedang',
     stem: 'Premis 1: Semua Aparatur Sipil Negara wajib menjunjung tinggi asas netralitas. Premis 2: Sebagian warga Desa Maju adalah Aparatur Sipil Negara. Kesimpulan yang paling tepat dan sahih secara logika adalah ...',
     options: [
@@ -151,7 +151,7 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2025',
     topic: 'TWK · Bahasa Negara & EYD V (CAT 2025)',
-    regulationRef: 'KepmenPANRB No. 321/2024 & EYD Edisi V (FR TWK Bahasa 2025)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 & EYD Edisi V (FR TWK Bahasa 2025)',
     difficulty: 'Sedang',
     stem: 'Manakah di antara kalimat dinas berikut yang penulisannya PALING BAKU sesuai kaidah Ejaan Bahasa Indonesia yang Disempurnakan (EYD Edisi V) dan kalimat efektif?',
     options: [
@@ -173,7 +173,7 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2025',
     topic: 'TIU · Susul-Menyusul Kecepatan (CAT 2025)',
-    regulationRef: 'KepmenPANRB No. 321/2024 (FR TIU Jarak-Waktu 2025)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 (FR TIU Jarak-Waktu 2025)',
     difficulty: 'HOTS',
     stem: 'Mobil A berangkat dari kantor menuju lokasi dinas pada pukul 08.00 WIB dengan kecepatan rata-rata 60 km/jam. Pada pukul 08.30 WIB, Mobil B berangkat dari kantor yang sama melalui rute sama dengan kecepatan 75 km/jam. Pada pukul berapakah Mobil B berhasil menyusul Mobil A?',
     options: [
@@ -445,7 +445,7 @@ export function classifyQuestionEdition(q: Question): ExamEdition {
     return '2025';
   }
   // Distribusi realistis untuk bank SKD 110 butir existing:
-  // Nomor 1..55 pada SKD dasar (KepmenPANRB 321/2024) merupakan arsip standar CAT 2025,
+  // Nomor 1..55 pada SKD dasar (KepmenPANRB 674/2026) merupakan arsip standar CAT 2025,
   // sedangkan soal berbasis regulasi baru (UU ASN 20/2023, UU PDP, SPBE/INA Digital, 2027, serta PPPK 2027)
   // masuk ke Mode CAT 2027.
   if (

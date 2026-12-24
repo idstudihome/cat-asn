@@ -151,7 +151,7 @@ export const ExamDetailPrepareView: React.FC<ExamDetailPrepareViewProps> = ({
               {!isPendingPppk && pkg.official_format && !isSkbRankingPackage(pkg.id) && (
                 <div className="exam-detail-option-box">
                   <label htmlFor="cpns-formation-select">
-                    Kategori Formasi SKD CPNS (KepmenPANRB 321/2024)
+                    Kategori Formasi SKD CPNS (KepmenPANRB 674/2026)
                   </label>
                   <select
                     id="cpns-formation-select"

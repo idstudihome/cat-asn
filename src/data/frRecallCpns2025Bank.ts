@@ -5,7 +5,7 @@ import type { Question, TrialTrackId } from '../types';
  * + Saringan Potensi Tertinggi Keluar di CAT BKN 2027.
  *
  * Prinsip kurasi:
- * - Mengacu pada KepmenPANRB No. 321/2024 (SKD CPNS) & KepmenPANRB No. 347/348/349/2024 (PPPK)
+ * - Mengacu pada KepmenPANRB No. 674 Tahun 2026 (SKD CPNS) & KepmenPANRB No. 347/348/349/2024 (PPPK)
  *   serta pemetaan pola kisi-kisi CAT BKN 2027.
  * - Panjang seluruh opsi dijaga seimbang (anti-generik, bebas bias jawaban terpanjang).
  * - Pembahasan & tips bebas huruf opsi statis (aman saat pengacakan posisi opsi).
@@ -25,7 +25,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Nasionalisme & Prioritas Produk Dalam Negeri (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Indikator Nasionalisme (TKDN)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Indikator Nasionalisme (TKDN)',
     difficulty: 'Sedang',
     stem: 'Sebuah instansi daerah hendak mengadakan perangkat komputer pelayanan publik. Produk lokal bersertifikat TKDN memenuhi seluruh spesifikasi teknis meski mereknya kurang populer dibanding produk impor seharga sama. Sikap pejabat pengadaan yang mencerminkan nasionalisme konstitusional adalah ...',
     options: [
@@ -73,39 +73,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · Nasionalisme vs Etnosentrisme di Birokrasi',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Indikator Nasionalisme',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Indikator Nasionalisme',
     difficulty: 'Sedang',
     stem: 'Dalam seleksi ketua tim proyek lintas daerah, seorang pegawai mengusulkan agar posisi tersebut selalu diisi pegawai yang berasal dari suku mayoritas setempat supaya koordinasi lebih mudah. Pandangan tersebut keliru secara kebangsaan karena ...',
     options: [
       {
         id: 'A',
+        text: 'Mengharuskan seluruh anggota tim mempelajari seluruh adat istiadat daerah sebelum proyek dimulai',
+        score: 0,
+        reason: 'Mengenal budaya lokal justru positif, sedangkan masalah utamanya adalah pengutamaan suku secara eksklusif.'
+      },
+      {
+        id: 'B',
         text: 'Mengutamakan sentimen kedaerahan sempit dibanding kompetensi objektif dan prinsip kesetaraan warga negara',
         score: 5,
         reason: 'Usulan tersebut adalah bentuk etnosentrisme yang bertentangan dengan semangat persatuan dan sistem merit ASN.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Membuat anggaran rapat koordinasi lintas daerah menjadi lebih besar akibat perbedaan bahasa daerah pegawai',
         score: 0,
         reason: 'Inti persoalan bukan biaya rapat, melainkan diskriminasi berbasis asal daerah yang melanggar prinsip kebangsaan.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Menghambat pegawai senior memperoleh tunjangan jabatan tambahan pada proyek strategis kementerian',
         score: 0,
         reason: 'Tidak menyentuh nilai dasar nasionalisme dan persatuan dalam pelayanan publik.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Mengurangi kecepatan penyusunan laporan administrasi harian di tingkat unit kerja kecamatan',
         score: 0,
         reason: 'Fokus sempit pada urusan teknis laporan, bukan akar pelanggaran nilai kebangsaan.'
-      },
-      {
-        id: 'E',
-        text: 'Mengharuskan seluruh anggota tim mempelajari seluruh adat istiadat daerah sebelum proyek dimulai',
-        score: 0,
-        reason: 'Mengenal budaya lokal justru positif, sedangkan masalah utamanya adalah pengutamaan suku secara eksklusif.'
       }
     ],
     explanation:
@@ -127,33 +127,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melaporkan potensi benturan kepentingan secara tertulis kepada atasan dan mengundurkan diri dari tim penilai',
-        score: 5,
-        reason: 'Deklarasi konflik kepentingan dan penarikan diri menjaga objektivitas serta kepercayaan publik terhadap hasil lelang.'
-      },
-      {
-        id: 'B',
-        text: 'Tetap menjadi penilai sambil berjanji dalam hati akan memberikan skor objektif tanpa memihak keluarga',
-        score: 0,
-        reason: 'Janji pribadi tidak menghapus konflik kepentingan struktural maupun persepsi ketidakadilan di mata publik.'
-      },
-      {
-        id: 'C',
-        text: 'Langsung menggugurkan perusahaan adiknya sejak tahap pendaftaran agar terhindar dari kecurigaan rekan kerja',
-        score: 0,
-        reason: 'Menggugurkan peserta tanpa dasar hukum juga melanggar asas keadilan; yang wajib mundur adalah penilai yang berkonflik.'
-      },
-      {
-        id: 'D',
         text: 'Meminta rekan sesama panitia merahasiakan hubungan keluarga tersebut sampai pemenang lelang diumumkan resmi',
         score: 0,
         reason: 'Menyembunyikan konflik kepentingan merupakan pelanggaran serius terhadap etika dan transparansi pengadaan.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Mengizinkan adiknya tetap ikut lelang dengan syarat seluruh komunikasi teknis hanya dilakukan melalui pesan pribadi',
         score: 0,
         reason: 'Komunikasi pribadi di luar kanal resmi justru memperbesar risiko kolusi dan ketidakwajaran proses lelang.'
+      },
+      {
+        id: 'C',
+        text: 'Melaporkan potensi benturan kepentingan secara tertulis kepada atasan dan mengundurkan diri dari tim penilai',
+        score: 5,
+        reason: 'Deklarasi konflik kepentingan dan penarikan diri menjaga objektivitas serta kepercayaan publik terhadap hasil lelang.'
+      },
+      {
+        id: 'D',
+        text: 'Tetap menjadi penilai sambil berjanji dalam hati akan memberikan skor objektif tanpa memihak keluarga',
+        score: 0,
+        reason: 'Janji pribadi tidak menghapus konflik kepentingan struktural maupun persepsi ketidakadilan di mata publik.'
+      },
+      {
+        id: 'E',
+        text: 'Langsung menggugurkan perusahaan adiknya sejak tahap pendaftaran agar terhindar dari kecurigaan rekan kerja',
+        score: 0,
+        reason: 'Menggugurkan peserta tanpa dasar hukum juga melanggar asas keadilan; yang wajib mundur adalah penilai yang berkonflik.'
       }
     ],
     explanation:
@@ -169,39 +169,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · Integritas Pertanggungjawaban Anggaran Dinas',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Indikator Integritas (Akuntabilitas)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Indikator Integritas (Akuntabilitas)',
     difficulty: 'Standar',
     stem: 'Seorang staf selesai melaksanakan perjalanan dinas lebih cepat satu hari dari jadwal surat tugas sehingga sisa uang penginapan masih utuh. Rekan kerjanya menyarankan agar kuitansi hotel tetap dibuat penuh sesuai pagu. Tindakan berintegritas staf tersebut adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Melaporkan realisasi biaya sesuai bukti pengeluaran sebenarnya dan mengembalikan sisa anggaran ke kas negara',
-        score: 5,
-        reason: 'Prinsip at-cost dan akuntabilitas keuangan negara menuntut pertanggungjawaban riil tanpa mark-up kuitansi.'
-      },
-      {
-        id: 'B',
-        text: 'Mengikuti saran rekan kerja agar realisasi penyerapan anggaran unit kerja mencapai seratus persen',
-        score: 0,
-        reason: 'Membuat kuitansi fiktif demi target serapan merupakan tindak pidana korupsi manipulasi pertanggungjawaban.'
-      },
-      {
-        id: 'C',
         text: 'Menggunakan sisa uang hotel untuk membeli oleh-oleh bagi seluruh staf kantor sebagai bentuk kebersamaan',
         score: 0,
         reason: 'Penggunaan uang negara di luar peruntukan sah tetap merupakan penyimpangan anggaran.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Memperpanjang masa tinggal pribadi satu malam di kota tujuan agar kuitansi sesuai jadwal surat tugas awal',
         score: 0,
         reason: 'Memakai biaya negara untuk kepentingan pribadi setelah tugas dinas selesai melanggar etika integritas.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Menyimpan sisa dana tersebut di rekening pribadi sementara waktu sebagai cadangan kegiatan kantor berikutnya',
         score: 0,
         reason: 'Dana negara wajib disetor kembali sesuai mekanisme bendahara, bukan disimpan pada rekening pribadi.'
+      },
+      {
+        id: 'D',
+        text: 'Melaporkan realisasi biaya sesuai bukti pengeluaran sebenarnya dan mengembalikan sisa anggaran ke kas negara',
+        score: 5,
+        reason: 'Prinsip at-cost dan akuntabilitas keuangan negara menuntut pertanggungjawaban riil tanpa mark-up kuitansi.'
+      },
+      {
+        id: 'E',
+        text: 'Mengikuti saran rekan kerja agar realisasi penyerapan anggaran unit kerja mencapai seratus persen',
+        score: 0,
+        reason: 'Membuat kuitansi fiktif demi target serapan merupakan tindak pidana korupsi manipulasi pertanggungjawaban.'
       }
     ],
     explanation:
@@ -223,33 +223,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Rela berkorban untuk bangsa dan negara dengan mendahulukan kepentingan keselamatan masyarakat luas',
-        score: 5,
-        reason: 'Menunda kepentingan pribadi demi membantu warga terdampak bencana adalah inti nilai rela berkorban untuk bangsa.'
-      },
-      {
-        id: 'B',
         text: 'Kemampuan awal bela negara yang diwujudkan melalui kebugaran jasmani dan latihan baris-berbaris rutin',
         score: 0,
         reason: 'Fokus kasus bukan kebugaran fisik/latihan dasar, melainkan pengorbanan waktu pribadi untuk kepentingan publik.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Cinta tanah air yang diwujudkan melalui pelestarian kekayaan alam serta kebanggaan terhadap warisan budaya',
         score: 0,
         reason: 'Cinta tanah air menitikberatkan pelestarian wilayah, budaya, dan produk bangsa, bukan pengorbanan kepentingan pribadi.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Kesadaran berbangsa dan bernegara melalui kepatuhan membayar pajak serta menaati peraturan lalu lintas',
         score: 0,
         reason: 'Sadar berbangsa menonjolkan hak-kewajiban warga negara secara tertib, sedangkan kasus ini menyoroti pengorbanan sukarela.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Setia pada Pancasila sebagai ideologi negara melalui pengamalan nilai musyawarah di lingkungan tempat tinggal',
         score: 0,
         reason: 'Setia pada Pancasila fokus pada pengamalan ideologi dasar, sedangkan sorotan utama soal adalah menunda liburan pribadi.'
+      },
+      {
+        id: 'E',
+        text: 'Rela berkorban untuk bangsa dan negara dengan mendahulukan kepentingan keselamatan masyarakat luas',
+        score: 5,
+        reason: 'Menunda kepentingan pribadi demi membantu warga terdampak bencana adalah inti nilai rela berkorban untuk bangsa.'
       }
     ],
     explanation:
@@ -265,7 +265,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Bela Negara Menghadapi Ancaman Non-Militer Siber (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Bela Negara Era Digital',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Bela Negara Era Digital',
     difficulty: 'Sedang',
     stem: 'Menjelang agenda nasional, beredar pesan berantai provokatif tanpa sumber resmi yang menuduh instansi publik memanipulasi data kependudukan dan mengajak warga memboikot layanan. Peran bela negara non-militer paling tepat yang dilakukan ASN adalah ...',
     options: [
@@ -313,39 +313,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Pilar Negara: Pembedaan Sila ke-2 dan Sila ke-5 Pancasila (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Pilar Negara (Pancasila)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Pilar Negara (Pancasila)',
     difficulty: 'HOTS',
     stem: 'Pemerintah daerah membangun akses jalan, subsidi listrik, dan jaringan internet merata hingga desa terluar agar pelaku UMKM desa memperoleh peluang pemasaran yang setara dengan wilayah perkotaan. Kebijakan tersebut paling kuat mencerminkan pengamalan Pancasila sila ...',
     options: [
       {
         id: 'A',
+        text: 'Kesatu, karena semangat berbagi rezeki antardaerah selaras dengan ajaran moral seluruh agama yang diakui di Indonesia',
+        score: 0,
+        reason: 'Sila ke-1 menitikberatkan kebebasan dan kerukunan beragama, bukan kebijakan pemerataan ekonomi wilayah.'
+      },
+      {
+        id: 'B',
         text: 'Kelima, karena menitikberatkan pemerataan kesejahteraan ekonomi dan keadilan distributif bagi seluruh lapisan masyarakat',
         score: 5,
         reason: 'Pemerataan infrastruktur ekonomi dan kesejahteraan publik lintas wilayah merupakan esensi Sila ke-5 (Keadilan Sosial).'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Kedua, karena seluruh program pembangunan pemerintah pada dasarnya menyangkut martabat kemanusiaan warga negara',
         score: 0,
         reason: 'Sila ke-2 berfokus pada harkat, HAM, dan perlakuan manusiawi individu; pemerataan akses ekonomi merujuk Sila ke-5.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Ketiga, karena pembangunan jalan desa otomatis menyatukan keragaman adat dan bahasa antarkecamatan setempat',
         score: 0,
         reason: 'Tujuan utama pada soal adalah kesetaraan peluang ekonomi UMKM, bukan semata penyatuan budaya.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Keempat, karena setiap proyek daerah harus melalui pembahasan anggaran dan persetujuan lembaga legislatif daerah',
         score: 0,
         reason: 'Sila ke-4 menekankan mekanisme musyawarah/demokrasi, bukan substansi pemerataan kesejahteraan ekonomi.'
-      },
-      {
-        id: 'E',
-        text: 'Kesatu, karena semangat berbagi rezeki antardaerah selaras dengan ajaran moral seluruh agama yang diakui di Indonesia',
-        score: 0,
-        reason: 'Sila ke-1 menitikberatkan kebebasan dan kerukunan beragama, bukan kebijakan pemerataan ekonomi wilayah.'
       }
     ],
     explanation:
@@ -367,33 +367,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mahkamah Agung, karena berwenang menguji peraturan perundang-undangan di bawah undang-undang terhadap undang-undang',
-        score: 5,
-        reason: 'Pasal 24A ayat (1) UUD 1945 menetapkan uji peraturan di bawah UU terhadap UU adalah kewenangan Mahkamah Agung.'
-      },
-      {
-        id: 'B',
-        text: 'Mahkamah Konstitusi, karena berwenang mengadili seluruh jenis pengujian peraturan negara pada tingkat pertama dan terakhir',
-        score: 0,
-        reason: 'MK hanya menguji Undang-Undang terhadap UUD 1945 (Pasal 24C), bukan Peraturan Pemerintah terhadap UU.'
-      },
-      {
-        id: 'C',
-        text: 'Dewan Perwakilan Rakyat, karena memegang fungsi legislasi sehingga berwenang membatalkan seluruh peraturan pelaksana',
-        score: 0,
-        reason: 'DPR menjalankan fungsi legislasi dan pengawasan, bukan lembaga yudisial penguji materiil peraturan.'
-      },
-      {
-        id: 'D',
         text: 'Komisi Yudisial, karena berperan menjaga keluhuran martabat hakim serta keselarasan norma hukum di Indonesia',
         score: 0,
         reason: 'KY berwenang mengusulkan hakim agung dan menjaga kode etik hakim, bukan menguji peraturan.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Majelis Permusyawaratan Rakyat, karena merupakan lembaga pengubah dan penetap konstitusi tertinggi di Indonesia',
         score: 0,
         reason: 'MPR berwenang mengubah/menetapkan UUD, bukan menguji Peraturan Pemerintah.'
+      },
+      {
+        id: 'C',
+        text: 'Mahkamah Agung, karena berwenang menguji peraturan perundang-undangan di bawah undang-undang terhadap undang-undang',
+        score: 5,
+        reason: 'Pasal 24A ayat (1) UUD 1945 menetapkan uji peraturan di bawah UU terhadap UU adalah kewenangan Mahkamah Agung.'
+      },
+      {
+        id: 'D',
+        text: 'Mahkamah Konstitusi, karena berwenang mengadili seluruh jenis pengujian peraturan negara pada tingkat pertama dan terakhir',
+        score: 0,
+        reason: 'MK hanya menguji Undang-Undang terhadap UUD 1945 (Pasal 24C), bukan Peraturan Pemerintah terhadap UU.'
+      },
+      {
+        id: 'E',
+        text: 'Dewan Perwakilan Rakyat, karena memegang fungsi legislasi sehingga berwenang membatalkan seluruh peraturan pelaksana',
+        score: 0,
+        reason: 'DPR menjalankan fungsi legislasi dan pengawasan, bukan lembaga yudisial penguji materiil peraturan.'
       }
     ],
     explanation:
@@ -415,33 +415,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Politik luar negeri, pertahanan, keamanan, yustisi, moneter dan fiskal nasional, serta agama',
-        score: 5,
-        reason: 'Keenam bidang tersebut adalah daftar lengkap urusan pemerintahan absolut menurut Pasal 10 UU No. 23/2014.'
-      },
-      {
-        id: 'B',
-        text: 'Pertahanan, keamanan, pendidikan menengah, kesehatan rujukan, moneter nasional, serta agama',
-        score: 0,
-        reason: 'Pendidikan dan kesehatan termasuk urusan pemerintahan konkuren (dibagi pusat dan daerah), bukan absolut.'
-      },
-      {
-        id: 'C',
         text: 'Politik luar negeri, pertahanan, perhubungan darat, pekerjaan umum, fiskal nasional, serta yustisi',
         score: 0,
         reason: 'Perhubungan dan pekerjaan umum merupakan urusan konkuren, bukan urusan absolut pusat.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Keamanan, yustisi, ketenagakerjaan, lingkungan hidup, moneter nasional, serta politik luar negeri',
         score: 0,
         reason: 'Ketenagakerjaan dan lingkungan hidup termasuk urusan pemerintahan konkuren.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Politik luar negeri, pertahanan, pariwisata nasional, kelautan, yustisi, serta agama',
         score: 0,
         reason: 'Pariwisata dan kelautan merupakan urusan konkuren pilihan, bukan urusan absolut.'
+      },
+      {
+        id: 'D',
+        text: 'Politik luar negeri, pertahanan, keamanan, yustisi, moneter dan fiskal nasional, serta agama',
+        score: 5,
+        reason: 'Keenam bidang tersebut adalah daftar lengkap urusan pemerintahan absolut menurut Pasal 10 UU No. 23/2014.'
+      },
+      {
+        id: 'E',
+        text: 'Pertahanan, keamanan, pendidikan menengah, kesehatan rujukan, moneter nasional, serta agama',
+        score: 0,
+        reason: 'Pendidikan dan kesehatan termasuk urusan pemerintahan konkuren (dibagi pusat dan daerah), bukan absolut.'
       }
     ],
     explanation:
@@ -457,39 +457,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · Pilar Negara: Bhinneka Tunggal Ika & Integrasi Sosial',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Pilar Negara (Bhinneka Tunggal Ika)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Pilar Negara (Bhinneka Tunggal Ika)',
     difficulty: 'Sedang',
     stem: 'Prinsip Bhinneka Tunggal Ika menolak penyeragaman budaya secara paksa sekaligus menolak pemisahan kelompok yang memicu disintegrasi. Kebijakan layanan publik daerah yang paling selaras dengan prinsip tersebut adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Menyediakan informasi layanan dalam bahasa Indonesia baku disertai pendampingan bahasa lokal bagi warga yang membutuhkan',
-        score: 5,
-        reason: 'Menjaga bahasa pemersatu nasional sambil tetap inklusif terhadap keragaman lokal agar semua warga terlayani setara.'
-      },
-      {
-        id: 'B',
         text: 'Mewajibkan seluruh warga pendatang meninggalkan tradisi daerah asalnya agar tercipta keseragaman identitas tunggal',
         score: 0,
         reason: 'Penyeragaman paksa bertentangan dengan semangat penghormatan terhadap keberagaman Bhinneka Tunggal Ika.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Memisahkan loket pelayanan masyarakat berdasarkan latar belakang suku agar proses komunikasi berlangsung lebih akrab',
         score: 0,
         reason: 'Segregasi layanan berbasis suku menciptakan eksklusivitas dan bertentangan dengan asas persatuan nasional.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menghapus penggunaan bahasa Indonesia pada papan pengumuman resmi kantor daerah demi mengutamakan identitas lokal',
         score: 0,
         reason: 'Bahasa Indonesia wajib digunakan dalam administrasi dan informasi resmi negara sesuai UU No. 24/2009.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Memberikan prioritas waktu pelayanan lebih cepat kepada kelompok masyarakat yang berdomisili paling lama di wilayah itu',
         score: 0,
         reason: 'Diskriminasi berdasarkan lama domisili melanggar prinsip kesetaraan pelayanan publik.'
+      },
+      {
+        id: 'E',
+        text: 'Menyediakan informasi layanan dalam bahasa Indonesia baku disertai pendampingan bahasa lokal bagi warga yang membutuhkan',
+        score: 5,
+        reason: 'Menjaga bahasa pemersatu nasional sambil tetap inklusif terhadap keragaman lokal agar semua warga terlayani setara.'
       }
     ],
     explanation:
@@ -505,7 +505,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Bahasa Negara: Kalimat Efektif & Kehematan EYD V (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Bahasa Negara (EYD V)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Bahasa Negara (EYD V)',
     difficulty: 'Sedang',
     stem: 'Manakah kalimat dinas berikut yang paling memenuhi syarat kalimat efektif, kehematan kata, dan kaidah penulisan EYD Edisi V?',
     options: [
@@ -553,39 +553,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Bahasa Negara: Ide Pokok & Simpulan Paragraf (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Bahasa Negara (Penalaran Bacaan)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Bahasa Negara (Penalaran Bacaan)',
     difficulty: 'Sedang',
     stem: 'Bacalah paragraf berikut: "Digitalisasi arsip pemerintah mempercepat penelusuran dokumen hingga sepuluh kali lipat dibanding sistem manual. Selain menghemat ruang penyimpanan fisik, sistem elektronik juga memudahkan audit berkala lintas instansi. Namun, manfaat tersebut baru optimal apabila seluruh pegawai rutin menerapkan standar keamanan kata sandi dan pencadangan data." Simpulan paling tepat dari paragraf tersebut adalah ...',
     options: [
       {
         id: 'A',
+        text: 'Pegawai instansi pemerintah cenderung mengabaikan pergantian kata sandi sehingga kebocoran data selalu terjadi tiap tahun',
+        score: 0,
+        reason: 'Menarik generalisasi negatif di luar fakta yang tertulis dalam paragraf.'
+      },
+      {
+        id: 'B',
         text: 'Efektivitas digitalisasi arsip pemerintah sangat bergantung pada kedisiplinan pegawai menjaga keamanan dan cadangan data',
         score: 5,
         reason: 'Merangkum manfaat digitalisasi sekaligus syarat kunci pada kalimat penutup sebagai simpulan utuh paragraf.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Sistem pengarsipan manual harus dipertahankan bersama sistem elektronik karena perangkat lunak sering mengalami kerusakan',
         score: 0,
         reason: 'Paragraf tidak menyatakan perangkat lunak sering rusak maupun keharusan mempertahankan arsip manual.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Keuntungan utama digitalisasi arsip pemerintah semata-mata terletak pada pengurangan biaya pembelian lemari penyimpanan',
         score: 0,
         reason: 'Terlalu sempit dan mengabaikan kecepatan penelusuran, kemudahan audit, serta syarat keamanan data.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Audit berkala lintas instansi tidak pernah dapat dilaksanakan sebelum seluruh dokumen lama dimusnahkan secara menyeluruh',
         score: 0,
         reason: 'Tidak ada pernyataan pemusnahan dokumen lama dalam bacaan.'
-      },
-      {
-        id: 'E',
-        text: 'Pegawai instansi pemerintah cenderung mengabaikan pergantian kata sandi sehingga kebocoran data selalu terjadi tiap tahun',
-        score: 0,
-        reason: 'Menarik generalisasi negatif di luar fakta yang tertulis dalam paragraf.'
       }
     ],
     explanation:
@@ -604,45 +604,45 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2025',
     questionPool: 'both',
-    topic: 'FR 2025 · Verbal Analogi Kalimat Setara (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Analogi Kalimat 2025',
+    topic: 'TIU · Penalaran Induktif Alur Layanan (KepmenPANRB 674/2026)',
+    regulationRef: 'KepmenPANRB No. 674/2026 · Kisi-Kisi TIU Penalaran Induktif',
     difficulty: 'Sedang',
-    stem: 'Hubungan objek pada kalimat "Arsitek merancang denah bangunan sebelum kontraktor mendirikan gedung" setara dengan kalimat ...',
+    stem: 'Data tiga bulan menunjukkan instansi yang menerapkan verifikasi dokumen dua tahap mencatat penurunan kesalahan berkas sebesar 60%, tetapi durasi pemrosesan naik 10 menit per berkas. Simpulan induktif yang paling tepat adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Komposer menulis partitur lagu sebelum orkestra memainkan simfoni',
-        score: 5,
-        reason: 'Pola sama persis: perancang membuat rancangan baku (denah/partitur) sebelum pelaksana mewujudkannya (gedung/simfoni).'
+        text: 'Verifikasi dua tahap terbukti menghilangkan seluruh kesalahan berkas secara permanen.',
+        score: 0,
+        reason: 'Data hanya menunjukkan turun 60%, bukan hilang 100%.'
       },
       {
         id: 'B',
-        text: 'Nelayan menjual ikan segar setelah pasar tradisional dibuka pagi hari',
-        score: 0,
-        reason: 'Hubungan urutan waktu kegiatan, bukan perancang rancangan baku diikuti pelaksana karya.'
+        text: 'Penurunan kesalahan berkas beriringan dengan sedikit tambahan waktu pemrosesan.',
+        score: 5,
+        reason: 'Tepat: merangkum dua fakta data (turun 60% dan naik 10 menit) secara proporsional.'
       },
       {
         id: 'C',
-        text: 'Dokter memeriksa pasien demam menggunakan termometer digital di ruang klinik',
+        text: 'Petugas loket menjadi lebih lambat bekerja karena kurang mengikuti pelatihan.',
         score: 0,
-        reason: 'Hubungan profesi–objek–alat kerja, bukan dua peran berurutan perancang dan eksekutor.'
+        reason: 'Menebak penyebab di luar data yang disediakan.'
       },
       {
         id: 'D',
-        text: 'Petani memanen padi di sawah ketika musim kemarau mulai tiba',
+        text: 'Seluruh instansi daerah wajib membatalkan verifikasi dua tahap mulai besok.',
         score: 0,
-        reason: 'Menunjukkan profesi dan kondisi musim, tidak ada rancangan maupun pihak pelaksana lanjutan.'
+        reason: 'Opini kebijakan normatif, bukan kesimpulan induktif.'
       },
       {
         id: 'E',
-        text: 'Penonton membeli tiket pertunjukan agar dapat duduk di barisan depan',
+        text: 'Tambahan waktu 10 menit menyebabkan warga menolak mengurus berkas lagi.',
         score: 0,
-        reason: 'Hubungan syarat dan tujuan pribadi, bukan alur produksi rancangan ke pelaksanaan.'
+        reason: 'Tidak ada data soal keluhan atau penolakan warga.'
       }
     ],
     explanation:
-      'Sejak CAT BKN 2024–2025, soal Analogi banyak berbentuk kalimat utuh. Struktur kalimat soal adalah: [Perancang] membuat [Cetak Biru] sebelum [Pelaksana] mewujudkan [Karya Akhir]. Struktur yang sejajar persis adalah [Komposer] menulis [Partitur] sebelum [Orkestra] memainkan [Simfoni].',
-    tip: 'Ubah kalimat analogi menjadi kerangka peran: Siapa A → membuat apa → sebelum Siapa B → mengeksekusi apa.'
+      'Cara Cepat: Penalaran induktif → cocokkan kalimat yang merangkum SEMUA fakta tanpa menambah asumsi baru. Penjelasan Sederhana: Salah berkurang 60% tetapi proses tambah 10 menit; maka keduanya berjalan beriringan. Klaim mutlak berlebihan karena kesalahan tidak pernah 100% hilang.',
+    tip: 'Penalaran Induktif: Hindari kata "seluruh/pasti/wajib" jika data hanya memuat persentase sampel.'
   },
   {
     code: 'FR25-CPNS-TIU02',
@@ -652,45 +652,45 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     testTrack: 'CPNS_UMUM',
     examEdition: '2025',
     questionPool: 'both',
-    topic: 'FR 2025 · Verbal Analogi Kalimat Sebab-Pencegahan (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Analogi Kalimat 2025',
+    topic: 'TIU · Penalaran Induktif Pencegahan Risiko (KepmenPANRB 674/2026)',
+    regulationRef: 'KepmenPANRB No. 674/2026 · Kisi-Kisi TIU Penalaran Induktif',
     difficulty: 'Sedang',
-    stem: 'Hubungan makna pada kalimat "Vaksinasi dilakukan secara rutin untuk mencegah penularan wabah penyakit" paling setara dengan kalimat ...',
+    stem: 'Pada audit internal 10 dinas, tujuh dinas yang mencadangkan arsip secara mingguan tidak pernah kehilangan data saat gangguan server, sedangkan tiga dinas tanpa pencadangan rutin sempat kehilangan sebagian berkas kerja. Simpulan yang paling didukung fakta adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Pencadangan data dilakukan secara berkala untuk mencegah hilangnya arsip penting',
-        score: 5,
-        reason: 'Pola identik: tindakan preventif berkala (vaksinasi/pencadangan) bertujuan mencegah risiko merugikan (wabah/kehilangan arsip).'
+        text: 'Gangguan server tidak mungkin pernah terjadi lagi pada dinas bercadangan.',
+        score: 0,
+        reason: 'Pencadangan mencegah kehilangan data, bukan mencegah gangguan server.'
       },
       {
         id: 'B',
-        text: 'Perbaikan jembatan dikerjakan sepanjang malam setelah banjir merusak fondasi utama',
+        text: 'Ketiga dinas yang kehilangan berkas wajib dikenai sanksi penutupan sistem.',
         score: 0,
-        reason: 'Bersifat kuratif/perbaikan setelah kerusakan terjadi, bukan tindakan pencegahan rutin.'
+        reason: 'Saran normatif di luar kesimpulan fakta.'
       },
       {
         id: 'C',
-        text: 'Pameran produk kreatif digelar di balai kota untuk meningkatkan omzet pengrajin lokal',
-        score: 0,
-        reason: 'Bertujuan meningkatkan hasil positif, bukan mencegah risiko buruk.'
+        text: 'Pencadangan mingguan berkorelasi kuat dengan keamanan arsip saat terjadi gangguan.',
+        score: 5,
+        reason: 'Tepat: menggambarkan pola nyata 7 vs 3 dinas tanpa klaim berlebihan.'
       },
       {
         id: 'D',
-        text: 'Rapat evaluasi bulanan dihadiri kepala bidang untuk menyusun daftar hadir pegawai',
+        text: 'Seluruh arsip digital daerah kini sepenuhnya kebal terhadap serangan siber.',
         score: 0,
-        reason: 'Tidak memuat hubungan tindakan pencegahan terhadap suatu ancaman risiko.'
+        reason: 'Melampaui ruang lingkup data audit 10 dinas.'
       },
       {
         id: 'E',
-        text: 'Pengiriman bantuan logistik dipercepat menggunakan helikopter agar tiba sebelum petang',
+        text: 'Gangguan server hanya menyerang dinas yang memiliki anggaran teknologi rendah.',
         score: 0,
-        reason: 'Menunjukkan cara mempercepat distribusi, bukan upaya preventif berkala.'
+        reason: 'Data tidak menyebut anggaran teknologi sama sekali.'
       }
     ],
     explanation:
-      'Relasi inti kalimat soal adalah [Tindakan Preventif Berkala] untuk mencegah [Dampak Buruk]. Hubungan yang paling setara adalah pencadangan data berkala untuk mencegah hilangnya arsip penting.',
-    tip: 'Perhatikan arah relasi: apakah preventif (mencegah sebelum terjadi) atau kuratif (memperbaiki sesudah terjadi).'
+      'Cara Cepat: Bandingkan 2 kelompok data (7 aman vs 3 hilang) → cari opsi korelasi terukur. Penjelasan Sederhana: Tujuh dinas yang rutin mencadangkan data tetap aman waktu server bermasalah, jadi pencadangan rutin memang berkaitan dengan keamanan arsip. Klaim server pasti bebas gangguan keliru karena gangguan tetap bisa terjadi.',
+    tip: 'Penalaran Induktif: Bedakan antara "mengurangi dampak" dan "menghapus penyebab".'
   },
   {
     code: 'FR25-CPNS-TIU03',
@@ -701,39 +701,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Silogisme Kontraposisi & Ekuivalensi (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Silogisme 2025',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Silogisme 2025',
     difficulty: 'Sedang',
     stem: 'Jika verifikasi berkas selesai tepat waktu, maka kartu ujian dapat dicetak hari ini. Jika kartu ujian dapat dicetak hari ini, maka peserta dapat memilih jadwal sesi. Faktanya, peserta belum dapat memilih jadwal sesi. Simpulan yang sah adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Verifikasi berkas belum selesai tepat waktu',
-        score: 5,
-        reason: 'Dari silogisme P → Q → R diperoleh P → R; karena ~R terjadi, maka dengan Modus Tollens pasti ~P.'
-      },
-      {
-        id: 'B',
-        text: 'Verifikasi berkas sudah selesai tepat waktu tetapi kartu ujian hilang',
-        score: 0,
-        reason: 'Bertentangan dengan implikasi premis pertama dan kedua.'
-      },
-      {
-        id: 'C',
-        text: 'Kartu ujian dapat dicetak hari ini meskipun peserta belum memilih jadwal',
-        score: 0,
-        reason: 'Premis kedua menyatakan jika kartu tercetak maka peserta dapat memilih jadwal; fakta ~R membatalkan Q juga.'
-      },
-      {
-        id: 'D',
-        text: 'Sebagian verifikasi berkas telah selesai tepat waktu sebelum batas akhir',
+        text: 'Sebagian verifikasi berkas selesai sebelum batas akhir',
         score: 0,
         reason: 'Tidak ada kuantor sebagian dalam premis; kesimpulan logis langsung menegasikan P.'
       },
       {
-        id: 'E',
-        text: 'Peserta terlambat mencetak kartu ujian karena jaringan internet terputus',
+        id: 'B',
+        text: 'Peserta terlambat mencetak akibat gangguan jaringan internet',
         score: 0,
         reason: 'Menambahkan alasan baru yang tidak pernah dinyatakan dalam premis.'
+      },
+      {
+        id: 'C',
+        text: 'Verifikasi berkas belum selesai tepat waktu hari ini',
+        score: 5,
+        reason: 'Dari silogisme P → Q → R diperoleh P → R; karena ~R terjadi, maka dengan Modus Tollens pasti ~P.'
+      },
+      {
+        id: 'D',
+        text: 'Verifikasi berkas selesai namun kartu ujian hilang',
+        score: 0,
+        reason: 'Bertentangan dengan implikasi premis pertama dan kedua.'
+      },
+      {
+        id: 'E',
+        text: 'Kartu ujian tercetak meski peserta belum menjadwal',
+        score: 0,
+        reason: 'Premis kedua menyatakan jika kartu tercetak maka peserta dapat memilih jadwal; fakta ~R membatalkan Q juga.'
       }
     ],
     explanation:
@@ -749,39 +749,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Silogisme Kuantor & Negasi De Morgan (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Silogisme Kuantor 2025',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Silogisme Kuantor 2025',
     difficulty: 'HOTS',
     stem: 'Jika seorang pegawai mengikuti diklat kepemimpinan, maka ia memperoleh sertifikat kompetensi dan kenaikan nilai kinerja. Faktanya, Raka tidak memperoleh kenaikan nilai kinerja atau tidak memperoleh sertifikat kompetensi. Simpulan yang pasti benar adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Raka tidak mengikuti diklat kepemimpinan',
-        score: 5,
-        reason: 'Premis P → (Q ∧ R). Fakta (~R ∨ ~Q) ekuivalen dengan ~(Q ∧ R), sehingga dengan Modus Tollens pasti ~P.'
-      },
-      {
-        id: 'B',
-        text: 'Raka mengikuti diklat kepemimpinan tetapi belum menerima sertifikat',
-        score: 0,
-        reason: 'Jika P terjadi, kedua akibat (Q dan R) wajib terpenuhi bersama-sama.'
-      },
-      {
-        id: 'C',
-        text: 'Raka memperoleh sertifikat kompetensi namun tidak mengikuti diklat',
+        text: 'Raka menerima sertifikat namun tidak ikut diklat',
         score: 0,
         reason: 'Fakta "atau" tidak memastikan apakah salah satu saja atau keduanya yang tidak diperoleh.'
       },
       {
-        id: 'D',
-        text: 'Semua peserta diklat kepemimpinan tidak memperoleh kenaikan nilai kinerja',
+        id: 'B',
+        text: 'Semua peserta diklat tidak mendapat kenaikan kinerja',
         score: 0,
         reason: 'Bertentangan langsung dengan premis pertama.'
       },
       {
-        id: 'E',
-        text: 'Raka pasti tidak memperoleh sertifikat sekaligus tidak memperoleh nilai kinerja',
+        id: 'C',
+        text: 'Raka pasti tidak menerima keduanya sekaligus',
         score: 0,
         reason: 'Disjungsi "atau" berarti minimal salah satu tidak terjadi, belum tentu keduanya sekaligus.'
+      },
+      {
+        id: 'D',
+        text: 'Raka tidak mengikuti diklat kepemimpinan tahun ini',
+        score: 5,
+        reason: 'Premis P → (Q ∧ R). Fakta (~R ∨ ~Q) ekuivalen dengan ~(Q ∧ R), sehingga dengan Modus Tollens pasti ~P.'
+      },
+      {
+        id: 'E',
+        text: 'Raka ikut diklat tetapi belum menerima sertifikat',
+        score: 0,
+        reason: 'Jika P terjadi, kedua akibat (Q dan R) wajib terpenuhi bersama-sama.'
       }
     ],
     explanation:
@@ -797,39 +797,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Penalaran Analitis Urutan Antrean 6 Posisi (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Penalaran Analitis',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Penalaran Analitis',
     difficulty: 'Sedang',
     stem: 'Enam pelamar (A, B, C, D, E, dan F) berdiri dalam satu antrean bernomor urut 1 sampai 6 dari depan ke belakang. C berada di urutan ke-3, A tepat di depan C, F di urutan paling belakang, dan D tepat di antara C dan E. Siapakah yang berada di urutan pertama dan kelima berturut-turut?',
     options: [
       {
         id: 'A',
-        text: 'B di urutan pertama dan E di urutan kelima',
-        score: 5,
-        reason: 'Susunan tunggal yang memenuhi seluruh syarat adalah 1:B, 2:A, 3:C, 4:D, 5:E, 6:F.'
-      },
-      {
-        id: 'B',
         text: 'A di urutan pertama dan D di urutan kelima',
         score: 0,
         reason: 'A harus tepat di depan C (urutan 2), bukan di urutan pertama.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'B di urutan pertama dan D di urutan kelima',
         score: 0,
         reason: 'Karena D tepat di antara C (3) dan E, maka D di urutan 4 dan E di urutan 5.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'E di urutan pertama dan B di urutan kelima',
         score: 0,
         reason: 'Posisi 1 dan 2 sudah dibatasi oleh A di urutan 2 sehingga D tidak bisa berada di antara E(1) dan C(3).'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'D di urutan pertama dan E di urutan kelima',
         score: 0,
         reason: 'D wajib berada tepat di antara C dan E, bukan di posisi pertama.'
+      },
+      {
+        id: 'E',
+        text: 'B di urutan pertama dan E di urutan kelima',
+        score: 5,
+        reason: 'Susunan tunggal yang memenuhi seluruh syarat adalah 1:B, 2:A, 3:C, 4:D, 5:E, 6:F.'
       }
     ],
     explanation:
@@ -845,7 +845,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · Penalaran Analitis Penjadwalan Rapat Senin–Jumat',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Penalaran Analitis',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Penalaran Analitis',
     difficulty: 'Sedang',
     stem: 'Lima unit kerja (K, L, M, N, dan O) dijadwalkan mengikuti rapat koordinasi satu unit per hari dari Senin hingga Jumat. Unit M rapat pada hari Rabu, Unit K tepat satu hari sebelum Unit M, Unit O pada hari Jumat, dan Unit L tidak boleh dijadwalkan bersebelahan dengan hari rapat Unit O. Unit manakah yang dijadwalkan pada hari Kamis?',
     options: [
@@ -893,15 +893,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Numerik Berhitung Cepat Pecahan Istimewa (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Berhitung Cepat',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Berhitung Cepat',
     difficulty: 'Standar',
     stem: 'Hasil dari 37,5% × 480 + 12,5% × 320 adalah ...',
     options: [
-      { id: 'A', text: '220', score: 5, reason: '(3/8 × 480) + (1/8 × 320) = 180 + 40 = 220.' },
-      { id: 'B', text: '200', score: 0, reason: 'Salah mengalikan 3 × 60 menjadi 160.' },
-      { id: 'C', text: '240', score: 0, reason: 'Salah menghitung 12,5% × 320 menjadi 60.' },
-      { id: 'D', text: '210', score: 0, reason: 'Kekeliruan penjumlahan hasil kedua suku.' },
-      { id: 'E', text: '260', score: 0, reason: 'Menggunakan 50% untuk suku pertama.' }
+      { id: 'A', text: '260', score: 0, reason: 'Menggunakan 50% untuk suku pertama.' },
+      { id: 'B', text: '220', score: 5, reason: '(3/8 × 480) + (1/8 × 320) = 180 + 40 = 220.' },
+      { id: 'C', text: '200', score: 0, reason: 'Salah mengalikan 3 × 60 menjadi 160.' },
+      { id: 'D', text: '240', score: 0, reason: 'Salah menghitung 12,5% × 320 menjadi 60.' },
+      { id: 'E', text: '210', score: 0, reason: 'Kekeliruan penjumlahan hasil kedua suku.' }
     ],
     explanation:
       'Ubah persen istimewa ke pecahan sederhana: 37,5% = 3/8 dan 12,5% = 1/8. Maka (3/8) × 480 = 3 × 60 = 180, dan (1/8) × 320 = 40. Jumlah keduanya = 180 + 40 = 220.',
@@ -916,15 +916,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Numerik Aljabar Selisih Kuadrat (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Berhitung Aljabar',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Berhitung Aljabar',
     difficulty: 'Standar',
     stem: 'Nilai dari (64² − 36²) ÷ 28 adalah ...',
     options: [
-      { id: 'A', text: '100', score: 5, reason: '(64 − 36)(64 + 36) ÷ 28 = (28 × 100) ÷ 28 = 100.' },
-      { id: 'B', text: '28', score: 0, reason: 'Hanya menghitung selisih (64 − 36) tanpa mengalikan jumlahnya.' },
-      { id: 'C', text: '64', score: 0, reason: 'Tidak menggunakan identitas selisih kuadrat dengan benar.' },
-      { id: 'D', text: '128', score: 0, reason: 'Kesalahan penjumlahan 64 + 36.' },
-      { id: 'E', text: '96', score: 0, reason: 'Hasil pengurangan tidak tepat.' }
+      { id: 'A', text: '128', score: 0, reason: 'Kesalahan penjumlahan 64 + 36.' },
+      { id: 'B', text: '96', score: 0, reason: 'Hasil pengurangan tidak tepat.' },
+      { id: 'C', text: '100', score: 5, reason: '(64 − 36)(64 + 36) ÷ 28 = (28 × 100) ÷ 28 = 100.' },
+      { id: 'D', text: '28', score: 0, reason: 'Hanya menghitung selisih (64 − 36) tanpa mengalikan jumlahnya.' },
+      { id: 'E', text: '64', score: 0, reason: 'Tidak menggunakan identitas selisih kuadrat dengan benar.' }
     ],
     explanation:
       'Jangan menghitung kuadrat satu per satu! Gunakan identitas a² − b² = (a − b)(a + b). Maka (64² − 36²) ÷ 28 = [(64 − 36)(64 + 36)] ÷ 28 = (28 × 100) ÷ 28 = 100.',
@@ -939,15 +939,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Deret Bilangan Bertingkat Geometri (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Deret Angka',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Deret Angka',
     difficulty: 'Standar',
     stem: 'Angka selanjutnya yang paling tepat untuk melengkapi deret 5, 8, 14, 26, 50, ... adalah ...',
     options: [
-      { id: 'A', text: '98', score: 5, reason: 'Selisih berlipat dua (+3, +6, +12, +24, +48), sehingga 50 + 48 = 98.' },
-      { id: 'B', text: '96', score: 0, reason: 'Menjumlahkan 50 + 46 bukan +48.' },
-      { id: 'C', text: '92', score: 0, reason: 'Tidak mengikuti pola kelipatan dua pada selisih.' },
-      { id: 'D', text: '86', score: 0, reason: 'Mengira selisih naik secara aritmetika (+12).' },
-      { id: 'E', text: '100', score: 0, reason: 'Mengalikan 50 × 2 tanpa mengurangi 2.' }
+      { id: 'A', text: '92', score: 0, reason: 'Tidak mengikuti pola kelipatan dua pada selisih.' },
+      { id: 'B', text: '86', score: 0, reason: 'Mengira selisih naik secara aritmetika (+12).' },
+      { id: 'C', text: '100', score: 0, reason: 'Mengalikan 50 × 2 tanpa mengurangi 2.' },
+      { id: 'D', text: '98', score: 5, reason: 'Selisih berlipat dua (+3, +6, +12, +24, +48), sehingga 50 + 48 = 98.' },
+      { id: 'E', text: '96', score: 0, reason: 'Menjumlahkan 50 + 46 bukan +48.' }
     ],
     explanation:
       'Hitung selisih antar-suku berurutan: 8 − 5 = +3, 14 − 8 = +6, 26 − 14 = +12, 50 − 26 = +24. Terlihat setiap selisih dikali 2, sehingga selisih berikutnya +48. Jadi suku selanjutnya = 50 + 48 = 98 (atau pakai pola langsung ×2 lalu −2).',
@@ -962,15 +962,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · Deret Bilangan Dua Larik Campuran',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Deret Angka',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Deret Angka',
     difficulty: 'Sedang',
     stem: 'Dua angka selanjutnya dari deret 3, 40, 6, 36, 12, 32, 24, 28, ..., ... adalah ...',
     options: [
-      { id: 'A', text: '48 dan 24', score: 5, reason: 'Larik ganjil dikali 2 (24 × 2 = 48) dan larik genap dikurangi 4 (28 − 4 = 24).' },
-      { id: 'B', text: '48 dan 26', score: 0, reason: 'Larik genap turun tetap −4, sehingga 28 − 4 = 24 bukan 26.' },
-      { id: 'C', text: '36 dan 24', score: 0, reason: 'Larik ganjil berpola ×2 (3, 6, 12, 24 → 48), bukan +12.' },
-      { id: 'D', text: '44 dan 24', score: 0, reason: 'Kekeliruan perkalian pada larik ganjil.' },
-      { id: 'E', text: '48 dan 22', score: 0, reason: 'Mengurangi 28 dengan 6, padahal beda tetap larik genap adalah −4.' }
+      { id: 'A', text: '48 dan 26', score: 0, reason: 'Larik genap turun tetap −4, sehingga 28 − 4 = 24 bukan 26.' },
+      { id: 'B', text: '36 dan 24', score: 0, reason: 'Larik ganjil berpola ×2 (3, 6, 12, 24 → 48), bukan +12.' },
+      { id: 'C', text: '44 dan 24', score: 0, reason: 'Kekeliruan perkalian pada larik ganjil.' },
+      { id: 'D', text: '48 dan 22', score: 0, reason: 'Mengurangi 28 dengan 6, padahal beda tetap larik genap adalah −4.' },
+      { id: 'E', text: '48 dan 24', score: 5, reason: 'Larik ganjil dikali 2 (24 × 2 = 48) dan larik genap dikurangi 4 (28 − 4 = 24).' }
     ],
     explanation:
       'Deret naik-turun berselang-seling menandakan pola 2 larik. Larik ganjil: 3, 6, 12, 24 (selalu ×2) → suku berikutnya 48. Larik genap: 40, 36, 32, 28 (selalu −4) → suku berikutnya 24.',
@@ -985,15 +985,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Perbandingan Kuantitatif Hubungan X dan Y (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Perbandingan Kuantitatif',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Perbandingan Kuantitatif',
     difficulty: 'Standar',
     stem: 'Diketahui X adalah 3/4 dari 120 dan Y adalah 45% dari 200. Manakah pernyataan hubungan kuantitatif antara X dan Y yang benar?',
     options: [
-      { id: 'A', text: 'X sama dengan Y', score: 5, reason: 'X = (3/4) × 120 = 90 dan Y = (45/100) × 200 = 90, sehingga X = Y.' },
-      { id: 'B', text: 'X lebih besar daripada Y', score: 0, reason: 'Nilai X (90) tidak lebih besar dari nilai Y (90).' },
-      { id: 'C', text: 'X lebih kecil daripada Y', score: 0, reason: 'Nilai X (90) tidak lebih kecil dari nilai Y (90).' },
-      { id: 'D', text: 'X sama dengan dua kali Y', score: 0, reason: 'Rasio X terhadap Y adalah 1 : 1, bukan 2 : 1.' },
-      { id: 'E', text: 'Hubungan X dan Y tidak dapat ditentukan', score: 0, reason: 'Kedua nilai merupakan bilangan tetap yang dapat dihitung pasti.' }
+      { id: 'A', text: 'Nilai X sama dengan Y', score: 5, reason: 'X = (3/4) × 120 = 90 dan Y = (45/100) × 200 = 90, sehingga X = Y.' },
+      { id: 'B', text: 'Nilai X lebih besar Y', score: 0, reason: 'Nilai X (90) tidak lebih besar dari nilai Y (90).' },
+      { id: 'C', text: 'Nilai X lebih kecil Y', score: 0, reason: 'Nilai X (90) tidak lebih kecil dari nilai Y (90).' },
+      { id: 'D', text: 'Nilai X dua kali Y', score: 0, reason: 'Rasio X terhadap Y adalah 1 : 1, bukan 2 : 1.' },
+      { id: 'E', text: 'X dan Y tak ditentukan', score: 0, reason: 'Kedua nilai merupakan bilangan tetap yang dapat dihitung pasti.' }
     ],
     explanation:
       'Hitung masing-masing secara langsung: X = (3/4) × 120 = 3 × 30 = 90. Y = 45% × 200 = 45 × 2 = 90. Karena keduanya bernilai 90, maka X = Y.',
@@ -1008,15 +1008,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Soal Cerita Pekerjaan Gabungan Dua Mesin (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Soal Cerita',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Soal Cerita',
     difficulty: 'Sedang',
     stem: 'Mesin cetak A dapat menyelesaikan satu paket dokumen dalam 6 jam, sedangkan Mesin cetak B dapat menyelesaikan paket dokumen yang sama dalam 12 jam. Jika kedua mesin dioperasikan bersama-sama, waktu yang diperlukan untuk menyelesaikan satu paket dokumen adalah ...',
     options: [
-      { id: 'A', text: '4 jam', score: 5, reason: 'Rumus cepat (A × B) / (A + B) = (6 × 12) / (6 + 12) = 72 / 18 = 4 jam.' },
-      { id: 'B', text: '3 jam', score: 0, reason: 'Hasil pembagian 72 dengan 18 adalah 4 jam, bukan 3 jam.' },
-      { id: 'C', text: '5 jam', score: 0, reason: 'Melebihi waktu kerja gabungan kedua mesin.' },
-      { id: 'D', text: '9 jam', score: 0, reason: 'Jebakan rata-rata (6 + 12) ÷ 2; bekerja bersama pasti lebih cepat dari mesin tercepat (6 jam).' },
-      { id: 'E', text: '8 jam', score: 0, reason: 'Tidak mungkin lebih lama daripada waktu mesin A bekerja sendiri.' }
+      { id: 'A', text: '8 jam', score: 0, reason: 'Tidak mungkin lebih lama daripada waktu mesin A bekerja sendiri.' },
+      { id: 'B', text: '4 jam', score: 5, reason: 'Rumus cepat (A × B) / (A + B) = (6 × 12) / (6 + 12) = 72 / 18 = 4 jam.' },
+      { id: 'C', text: '3 jam', score: 0, reason: 'Hasil pembagian 72 dengan 18 adalah 4 jam, bukan 3 jam.' },
+      { id: 'D', text: '5 jam', score: 0, reason: 'Melebihi waktu kerja gabungan kedua mesin.' },
+      { id: 'E', text: '9 jam', score: 0, reason: 'Jebakan rata-rata (6 + 12) ÷ 2; bekerja bersama pasti lebih cepat dari mesin tercepat (6 jam).' }
     ],
     explanation:
       'Untuk 2 pelaku yang bekerja bersama menyelesaikan 1 pekerjaan, gunakan rumus kilat: t_gabungan = (t1 × t2) ÷ (t1 + t2) = (6 × 12) ÷ (6 + 12) = 72 ÷ 18 = 4 jam.',
@@ -1031,15 +1031,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · Kecepatan Berpapasan Waktu Berangkat Berbeda (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Jarak-Kecepatan-Waktu',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Jarak-Kecepatan-Waktu',
     difficulty: 'HOTS',
     stem: 'Jarak Kota P dan Kota Q adalah 270 km. Bus A berangkat dari Kota P menuju Kota Q pukul 08.00 dengan kecepatan 50 km/jam. Bus B berangkat dari Kota Q menuju Kota P pukul 09.00 melalui jalur sama dengan kecepatan 60 km/jam. Pada pukul berapakah kedua bus berpapasan?',
     options: [
-      { id: 'A', text: 'Pukul 11.00', score: 5, reason: 'Pukul 08.00–09.00 Bus A menempuh 50 km; sisa jarak 220 km ÷ (50 + 60) = 2 jam → 09.00 + 2 jam = 11.00.' },
-      { id: 'B', text: 'Pukul 10.30', score: 0, reason: 'Menggunakan waktu berangkat 08.00 tanpa menyamakan jam mulai pukul 09.00.' },
-      { id: 'C', text: 'Pukul 11.30', score: 0, reason: 'Salah menghitung sisa jarak pada pukul 09.00.' },
-      { id: 'D', text: 'Pukul 12.00', score: 0, reason: 'Membagi jarak total 270 km dengan kecepatan satu bus saja.' },
-      { id: 'E', text: 'Pukul 10.00', score: 0, reason: 'Pada pukul 10.00 total jarak tempuh keduanya baru 160 km, belum mencapai 270 km.' }
+      { id: 'A', text: 'Pukul 12.00', score: 0, reason: 'Membagi jarak total 270 km dengan kecepatan satu bus saja.' },
+      { id: 'B', text: 'Pukul 10.00', score: 0, reason: 'Pada pukul 10.00 total jarak tempuh keduanya baru 160 km, belum mencapai 270 km.' },
+      { id: 'C', text: 'Pukul 11.00', score: 5, reason: 'Pukul 08.00–09.00 Bus A menempuh 50 km; sisa jarak 220 km ÷ (50 + 60) = 2 jam → 09.00 + 2 jam = 11.00.' },
+      { id: 'D', text: 'Pukul 10.30', score: 0, reason: 'Menggunakan waktu berangkat 08.00 tanpa menyamakan jam mulai pukul 09.00.' },
+      { id: 'E', text: 'Pukul 11.30', score: 0, reason: 'Salah menghitung sisa jarak pada pukul 09.00.' }
     ],
     explanation:
       'Langkah 1: Samakan waktu berangkat ke pukul 09.00. Selama 1 jam (08.00–09.00), Bus A sudah menempuh 50 km. Langkah 2: Sisa jarak antar-bus pukul 09.00 = 270 − 50 = 220 km. Langkah 3: Waktu berpapasan = Sisa Jarak ÷ (vA + vB) = 220 ÷ (50 + 60) = 220 ÷ 110 = 2 jam. Jadi keduanya berpapasan pukul 09.00 + 2 jam = pukul 11.00.',
@@ -1054,15 +1054,15 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · Aritmatika Sosial Diskon Bertingkat',
-    regulationRef: 'KepmenPANRB No. 321/2024 · FR TIU Aritmatika Sosial',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · FR TIU Aritmatika Sosial',
     difficulty: 'Standar',
     stem: 'Sebuah koperasi pegawai menjual perlengkapan kerja seharga Rp500.000 dengan diskon 20% dan tambahan diskon 10% dari harga setelah potongan pertama. Berapakah harga akhir yang harus dibayar pembeli?',
     options: [
-      { id: 'A', text: 'Rp360.000', score: 5, reason: 'Harga setelah diskon 20% = Rp400.000; dikurangi 10% (Rp40.000) menjadi Rp360.000.' },
-      { id: 'B', text: 'Rp350.000', score: 0, reason: 'Jebakan klasik menjumlahkan diskon langsung 20% + 10% = 30%.' },
-      { id: 'C', text: 'Rp370.000', score: 0, reason: 'Kekeliruan pengurangan diskon tahap kedua.' },
-      { id: 'D', text: 'Rp380.000', score: 0, reason: 'Hanya memotong 5% pada diskon kedua.' },
-      { id: 'E', text: 'Rp340.000', score: 0, reason: 'Terlalu besar dari diskon efektif 28%.' }
+      { id: 'A', text: 'Rp370.000', score: 0, reason: 'Kekeliruan pengurangan diskon tahap kedua.' },
+      { id: 'B', text: 'Rp380.000', score: 0, reason: 'Hanya memotong 5% pada diskon kedua.' },
+      { id: 'C', text: 'Rp340.000', score: 0, reason: 'Terlalu besar dari diskon efektif 28%.' },
+      { id: 'D', text: 'Rp360.000', score: 5, reason: 'Harga setelah diskon 20% = Rp400.000; dikurangi 10% (Rp40.000) menjadi Rp360.000.' },
+      { id: 'E', text: 'Rp350.000', score: 0, reason: 'Jebakan klasik menjumlahkan diskon langsung 20% + 10% = 30%.' }
     ],
     explanation:
       'Diskon bertingkat 20% + 10% dihitung berurutan: tahap 1 membayar 80% × Rp500.000 = Rp400.000; tahap 2 membayar 90% × Rp400.000 = Rp360.000 (diskon efektif = 28%, bukan 30%).',
@@ -1081,39 +1081,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP Pelayanan Publik Inklusif Lansia (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Pelayanan Publik',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Pelayanan Publik',
     difficulty: 'Standar',
     stem: 'Anda bertugas di loket pendaftaran layanan berbasis aplikasi mandiri. Seorang pemohon lanjut usia tampak kebingungan mengoperasikan layar sentuh, sementara antrean di belakangnya mulai memanjang. Sikap paling tepat yang Anda lakukan adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Menyapa dengan ramah, membantu pengisian data pemohon lansia hingga tuntas, dan mengarahkan petugas pendamping untuk antrean',
-        score: 5,
-        reason: 'Poin 5: Ramah, inklusif kepada kelompok rentan, sekaligus proaktif menjaga kelancaran antrean.'
-      },
-      {
-        id: 'B',
         text: 'Menjelaskan langkah penggunaan aplikasi secara perlahan sambil menunggu pemohon lansia mencoba mengetik sendiri sampai selesai',
         score: 4,
         reason: 'Poin 4: Sabar dan edukatif, namun kurang sigap mengelola panjangnya antrean di belakang.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Meminta pemohon lansia duduk dahulu di kursi tunggu hingga jam antrean agak lengang agar tidak menghambat pemohon lain',
         score: 3,
         reason: 'Poin 3: Memikirkan antrean lain, tetapi menunda hak layanan prioritas kelompok rentan.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menyarankan pemohon lansia kembali besok dengan membawa anggota keluarga yang lebih mahir memakai ponsel pintar',
         score: 2,
         reason: 'Poin 2: Membebankan kesulitan sistem kepada warga dan menyulitkan akses pelayanan publik.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Meminta pemohon di belakangnya maju lebih dulu sambil menunjuk papan petunjuk penggunaan aplikasi di dinding loket',
         score: 1,
         reason: 'Poin 1: Mengabaikan pemohon lansia dan tidak menunjukkan empati pelayanan.'
+      },
+      {
+        id: 'E',
+        text: 'Menyapa dengan ramah, membantu pengisian data pemohon lansia hingga tuntas, dan mengarahkan petugas pendamping untuk antrean',
+        score: 5,
+        reason: 'Poin 5: Ramah, inklusif kepada kelompok rentan, sekaligus proaktif menjaga kelancaran antrean.'
       }
     ],
     explanation:
@@ -1129,13 +1129,13 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP Pelayanan Publik Keluhan Viral Media Sosial (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Pelayanan Publik',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Pelayanan Publik',
     difficulty: 'Sedang',
     stem: 'Seorang warga mengunggah keluhan ke media sosial karena berkas perizinannya terlambat diproses oleh unit Anda, dan unggahan tersebut ramai dikomentari. Setelah dicek, memang terjadi kendala verifikasi internal. Respons paling tepat adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Menghubungi pemohon secara santun, menyampaikan permohonan maaf dan progres nyata penyelesaian berkas, lalu membenahi alur internal',
+        text: 'Menghubungi pemohon santun, menyampaikan maaf serta progres berkas, dan membenahi alur',
         score: 5,
         reason: 'Poin 5: Responsif, akuntabel mengakui kendala, menyelesaikan hak warga, dan memperbaiki sistem agar tidak berulang.'
       },
@@ -1177,39 +1177,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP Jejaring Kerja Lintas Seksi (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Jejaring Kerja',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Jejaring Kerja',
     difficulty: 'Sedang',
     stem: 'Laporan triwulan gabungan terlambat diselesaikan karena format data yang dikirim seksi lain berbeda dengan template unit Anda, sehingga mulai muncul saling menyalahkan di grup kerja. Langkah paling konstruktif yang Anda ambil adalah ...',
     options: [
       {
         id: 'A',
+        text: 'Menunggu seksi lain memperbaiki formatnya sendiri karena tanggung jawab penyusunan data awal berada di pihak mereka',
+        score: 1,
+        reason: 'Poin 1: Ego sektoral yang menghambat capaian target bersama organisasi.'
+      },
+      {
+        id: 'B',
         text: 'Mengajak perwakilan seksi terkait berdiskusi singkat untuk menyepakati format bersama lalu menyelaraskan data secara kolaboratif',
         score: 5,
         reason: 'Poin 5: Meredam friksi, membuka dialog setara, dan menyelesaikan akar masalah format secara kolaboratif.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Mengirimkan panduan pengisian template resmi kepada seksi terkait dan menawarkan bantuan bila ada kolom yang membingungkan',
         score: 4,
         reason: 'Poin 4: Kooperatif dan suportif, meski belum membangun kesepakatan dua arah yang cepat.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Mengolah ulang sendiri seluruh data seksi lain agar laporan selesai tepat waktu tanpa perlu berdebat di grup kerja',
         score: 3,
         reason: 'Poin 3: Menyelesaikan jangka pendek, tetapi tidak membangun jejaring kerja dan perbaikan koordinasi.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Melaporkan perbedaan format tersebut kepada atasan agar seksi lain ditegur dan segera mengirim ulang berkasnya',
         score: 2,
         reason: 'Poin 2: Langsung eskalasi teguran sebelum mengupayakan komunikasi horizontal antartim.'
-      },
-      {
-        id: 'E',
-        text: 'Menunggu seksi lain memperbaiki formatnya sendiri karena tanggung jawab penyusunan data awal berada di pihak mereka',
-        score: 1,
-        reason: 'Poin 1: Ego sektoral yang menghambat capaian target bersama organisasi.'
       }
     ],
     explanation:
@@ -1225,39 +1225,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · TKP Jejaring Kerja Rekan Sakit Mendadak',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Jejaring Kerja',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Jejaring Kerja',
     difficulty: 'Standar',
     stem: 'Dua jam sebelum rapat pemaparan hasil survei, rekan tim yang memegang materi presentasi harus izin darurat ke rumah sakit. Padahal bagian tugas Anda juga masih menyisakan penyuntingan ringkas. Tindakan paling tepat adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Mengoordinasikan pembagian tugas dengan anggota tim lain untuk menuntaskan penyuntingan sekaligus mengambil alih bahan presentasi',
-        score: 5,
-        reason: 'Poin 5: Sigap berkolaborasi, membagi beban secara terukur, dan menjaga target tim tetap tercapai.'
-      },
-      {
-        id: 'B',
-        text: 'Segera mempelajari salinan materi presentasi rekan tersebut sambil menyelesaikan penyuntingan bagian sendiri semaksimal mungkin',
-        score: 4,
-        reason: 'Poin 4: Berinisiatif tinggi mengambil alih, meski koordinasi dukungan tim lain belum dioptimalkan.'
-      },
-      {
-        id: 'C',
-        text: 'Menghubungi pimpinan untuk mengusulkan penundaan jadwal rapat hingga rekan tim tersebut kembali sehat dan siap tampil',
-        score: 3,
-        reason: 'Poin 3: Memilih jalan aman menunda jadwal sebelum mengupayakan solidaritas tim.'
-      },
-      {
-        id: 'D',
         text: 'Meminta rekan yang sedang di rumah sakit tetap mengirimkan catatan penjelasan lengkap melalui telepon sebelum rapat dimulai',
         score: 2,
         reason: 'Poin 2: Kurang berempati terhadap kondisi darurat rekan kerja.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Fokus menuntaskan penyuntingan bagian sendiri saja karena materi presentasi bukan tanggung jawab utama yang dibebankan',
         score: 1,
         reason: 'Poin 1: Individualistis dan mengabaikan keberhasilan tim secara keseluruhan.'
+      },
+      {
+        id: 'C',
+        text: 'Mengoordinasikan pembagian tugas dengan anggota tim lain untuk menuntaskan penyuntingan sekaligus mengambil alih bahan presentasi',
+        score: 5,
+        reason: 'Poin 5: Sigap berkolaborasi, membagi beban secara terukur, dan menjaga target tim tetap tercapai.'
+      },
+      {
+        id: 'D',
+        text: 'Segera mempelajari salinan materi presentasi rekan tersebut sambil menyelesaikan penyuntingan bagian sendiri semaksimal mungkin',
+        score: 4,
+        reason: 'Poin 4: Berinisiatif tinggi mengambil alih, meski koordinasi dukungan tim lain belum dioptimalkan.'
+      },
+      {
+        id: 'E',
+        text: 'Menghubungi pimpinan untuk mengusulkan penundaan jadwal rapat hingga rekan tim tersebut kembali sehat dan siap tampil',
+        score: 3,
+        reason: 'Poin 3: Memilih jalan aman menunda jadwal sebelum mengupayakan solidaritas tim.'
       }
     ],
     explanation:
@@ -1273,39 +1273,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP Sosial Budaya Adaptasi Penempatan Baru (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Sosial Budaya',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Sosial Budaya',
     difficulty: 'Standar',
     stem: 'Anda baru ditempatkan di daerah dengan kebiasaan masyarakat yang selalu memulai kegiatan sosialisasi desa melalui sapaan adat sebelum masuk ke materi utama. Sementara jadwal dinas Anda cukup padat. Sikap yang paling bijak adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Menyesuaikan jadwal kedatangan lebih awal untuk menghormati sapaan adat lalu menyampaikan materi sosialisasi secara efektif',
-        score: 5,
-        reason: 'Poin 5: Menghormati kearifan lokal sekaligus cerdas mengatur manajemen waktu agar tujuan dinas tercapai.'
-      },
-      {
-        id: 'B',
-        text: 'Mengikuti prosesi sapaan adat dengan penuh hormat meski durasi tanya jawab materi harus sedikit dipadatkan',
-        score: 4,
-        reason: 'Poin 4: Adaptif dan menghargai budaya lokal, meski persiapan pengaturan waktu bisa lebih optimal.'
-      },
-      {
-        id: 'C',
         text: 'Meminta panitia desa meringkas sapaan adat secara halus supaya seluruh materi teknis dapat tersampaikan sesuai jadwal',
         score: 3,
         reason: 'Poin 3: Berusaha sopan, tetapi memotong tradisi tuan rumah dapat mengurangi kehangatan penerimaan warga.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Menugaskan pegawai lokal menghadiri pembukaan adat sementara Anda baru memasuki ruangan tepat saat sesi materi',
         score: 2,
         reason: 'Poin 2: Menciptakan jarak sosial dan terkesan kurang menghargai tokoh masyarakat setempat.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Menjelaskan bahwa acara kedinasan harus langsung membahas inti program tanpa perlu seremoni adat yang memakan waktu',
         score: 1,
         reason: 'Poin 1: Kaku, kurang peka budaya, dan berpotensi menimbulkan penolakan masyarakat terhadap program.'
+      },
+      {
+        id: 'D',
+        text: 'Menyesuaikan jadwal kedatangan lebih awal untuk menghormati sapaan adat lalu menyampaikan materi sosialisasi secara efektif',
+        score: 5,
+        reason: 'Poin 5: Menghormati kearifan lokal sekaligus cerdas mengatur manajemen waktu agar tujuan dinas tercapai.'
+      },
+      {
+        id: 'E',
+        text: 'Mengikuti prosesi sapaan adat dengan penuh hormat meski durasi tanya jawab materi harus sedikit dipadatkan',
+        score: 4,
+        reason: 'Poin 4: Adaptif dan menghargai budaya lokal, meski persiapan pengaturan waktu bisa lebih optimal.'
       }
     ],
     explanation:
@@ -1321,39 +1321,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'practice',
     topic: 'FR 2025 · TKP Sosial Budaya Lintas Generasi di Ruang Kerja',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Sosial Budaya',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Sosial Budaya',
     difficulty: 'Standar',
     stem: 'Di unit kerja Anda terdapat perbedaan gaya komunikasi antara pegawai senior yang menyukai rapat tatap muka terstruktur dan pegawai muda yang terbiasa berkoordinasi singkat melalui aplikasi pesan. Sikap terbaik Anda adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Mengusulkan pola komunikasi hibrida yang memadukan ringkasan digital harian dan rapat tatap muka berkala agar semua nyaman',
-        score: 5,
-        reason: 'Poin 5: Inklusif menjembatani keragaman generasi dengan solusi kerja yang menghargai kelebihan keduanya.'
-      },
-      {
-        id: 'B',
         text: 'Menyesuaikan cara komunikasi dengan lawan bicara masing-masing agar tidak timbul salah paham dalam koordinasi harian',
         score: 4,
         reason: 'Poin 4: Fleksibel secara personal, namun belum membentuk kesepakatan pola kerja tim yang seragam.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Mengikuti pola rapat tatap muka saja sebagai bentuk penghormatan kepada kebiasaan kerja pegawai senior di unit',
         score: 3,
         reason: 'Poin 3: Menghormati senior, tetapi belum memanfaatkan efisiensi komunikasi digital.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Mendorong seluruh pegawai beralih sepenuhnya ke aplikasi pesan instan karena cara tatap muka dianggap kurang efisien',
         score: 2,
         reason: 'Poin 2: Memaksakan satu gaya komunikasi dan berisiko memicu friksi antargenerasi.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Berkoordinasi hanya dengan rekan seusia yang memiliki gaya komunikasi serupa agar pekerjaan pribadi terasa lebih ringan',
         score: 1,
         reason: 'Poin 1: Membentuk kelompok eksklusif yang memecah kekompakan lingkungan kerja.'
+      },
+      {
+        id: 'E',
+        text: 'Mengusulkan pola komunikasi hibrida yang memadukan ringkasan digital harian dan rapat tatap muka berkala agar semua nyaman',
+        score: 5,
+        reason: 'Poin 5: Inklusif menjembatani keragaman generasi dengan solusi kerja yang menghargai kelebihan keduanya.'
       }
     ],
     explanation:
@@ -1369,7 +1369,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP TIK Transformasi Tanda Tangan Elektronik SPBE (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek TIK & SPBE',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek TIK & SPBE',
     difficulty: 'Sedang',
     stem: 'Instansi Anda mulai menerapkan aplikasi persuratan dan tanda tangan elektronik. Beberapa pegawai senior merasa kesulitan dan ingin tetap memakai dokumen kertas seperti sebelumnya. Sebagai pegawai yang lebih cepat memahami sistem, tindakan terbaik Anda adalah ...',
     options: [
@@ -1417,39 +1417,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP TIK Keamanan Siber & Phishing Kepegawaian (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek TIK (Keamanan Informasi)',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek TIK (Keamanan Informasi)',
     difficulty: 'Sedang',
     stem: 'Di grup pesan pegawai beredar tautan tidak dikenal bertuliskan pemutakhiran data tunjangan kinerja yang meminta NIP, kata sandi portal kepegawaian, dan kode OTP. Langkah paling bijak yang Anda lakukan adalah ...',
     options: [
       {
         id: 'A',
+        text: 'Segera mengisi seluruh data termasuk kode OTP agar proses pencairan tunjangan tidak mengalami keterlambatan',
+        score: 1,
+        reason: 'Poin 1: Lalai terhadap prinsip dasar keamanan siber dan membahayakan sistem informasi instansi.'
+      },
+      {
+        id: 'B',
         text: 'Tidak mengisi tautan tersebut, memverifikasi ke pengelola TI instansi, lalu segera mengingatkan rekan grup agar waspada phishing',
         score: 5,
         reason: 'Poin 5: Melindungi data diri, memverifikasi ke tim TI resmi, dan aktif mencegah rekan lain menjadi korban.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menghapus pesan tersebut dari ponsel pribadi dan memeriksa pengumuman resmi melalui portal internal kepegawaian',
         score: 4,
         reason: 'Poin 4: Aman untuk diri sendiri, tetapi belum memberi peringatan cepat kepada rekan grup lain.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Menunggu beberapa rekan lain mencoba membuka tautannya terlebih dahulu untuk memastikan apakah formulir itu asli',
         score: 3,
         reason: 'Poin 3: Membiarkan rekan lain berisiko terkena pencurian data.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Mengisi NIP dan nama lengkap saja tanpa memasukkan kode OTP supaya tidak tertinggal jika pemutakhiran itu benar',
         score: 2,
         reason: 'Poin 2: Tetap membocorkan data identitas kepegawaian ke situs yang mencurigakan.'
-      },
-      {
-        id: 'E',
-        text: 'Segera mengisi seluruh data termasuk kode OTP agar proses pencairan tunjangan tidak mengalami keterlambatan',
-        score: 1,
-        reason: 'Poin 1: Lalai terhadap prinsip dasar keamanan siber dan membahayakan sistem informasi instansi.'
       }
     ],
     explanation:
@@ -1465,39 +1465,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP Profesionalisme Penugasan Mendadak (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Profesionalisme',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Profesionalisme',
     difficulty: 'Standar',
     stem: 'Menjelang jam pulang pada hari Jumat, pimpinan meminta revisi cepat ringkasan kebijakan untuk bahan rapat kementerian esok pagi, sementara Anda sudah berjanji menghadiri acara keluarga. Sikap paling profesional adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Menyusun skala prioritas untuk menyelesaikan revisi secara akurat terlebih dahulu sambil mengabarkan keluarga soal keterlambatan kehadiran',
-        score: 5,
-        reason: 'Poin 5: Mengutamakan tanggung jawab mendesak organisasi tanpa mengabaikan komunikasi santun dengan keluarga.'
-      },
-      {
-        id: 'B',
-        text: 'Meminta izin pimpinan mengerjakan revisi dari rumah setelah acara keluarga selesai agar kedua agenda tetap terlaksana',
-        score: 4,
-        reason: 'Poin 4: Berupaya menyeimbangkan keduanya, tetapi berisiko kelelahan dan kualitas bahan rapat kurang maksimal.'
-      },
-      {
-        id: 'C',
-        text: 'Menawarkan diri mengerjakan sebagian poin utama sekarang lalu menyerahkan penyempurnaan akhir kepada rekan piket',
-        score: 3,
-        reason: 'Poin 3: Menyelesaikan sebagian tanggung jawab namun melimpahkan penyelesaian akhir ke pihak lain.'
-      },
-      {
-        id: 'D',
         text: 'Menjelaskan kepada pimpinan bahwa jam kerja sudah hampir selesai sehingga revisi baru bisa dikerjakan hari Senin',
         score: 2,
         reason: 'Poin 2: Kaku terhadap jam kerja saat organisasi menghadapi kebutuhan strategis mendesak.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Tetap pulang tepat waktu sesuai janji keluarga karena surat tugas lembur belum diterbitkan secara tertulis sebelumnya',
         score: 1,
         reason: 'Poin 1: Rendah komitmen profesionalisme terhadap kepentingan strategis organisasi.'
+      },
+      {
+        id: 'C',
+        text: 'Menyusun skala prioritas untuk menyelesaikan revisi secara akurat terlebih dahulu sambil mengabarkan keluarga soal keterlambatan kehadiran',
+        score: 5,
+        reason: 'Poin 5: Mengutamakan tanggung jawab mendesak organisasi tanpa mengabaikan komunikasi santun dengan keluarga.'
+      },
+      {
+        id: 'D',
+        text: 'Meminta izin pimpinan mengerjakan revisi dari rumah setelah acara keluarga selesai agar kedua agenda tetap terlaksana',
+        score: 4,
+        reason: 'Poin 4: Berupaya menyeimbangkan keduanya, tetapi berisiko kelelahan dan kualitas bahan rapat kurang maksimal.'
+      },
+      {
+        id: 'E',
+        text: 'Menawarkan diri mengerjakan sebagian poin utama sekarang lalu menyerahkan penyempurnaan akhir kepada rekan piket',
+        score: 3,
+        reason: 'Poin 3: Menyelesaikan sebagian tanggung jawab namun melimpahkan penyelesaian akhir ke pihak lain.'
       }
     ],
     explanation:
@@ -1513,39 +1513,39 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     examEdition: '2025',
     questionPool: 'both',
     topic: 'FR 2025 · TKP Anti-Radikalisme & Moderasi di Lingkungan Kerja (Potensi 2027)',
-    regulationRef: 'KepmenPANRB No. 321/2024 · Aspek Anti-Radikalisme',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026 · Aspek Anti-Radikalisme',
     difficulty: 'Sedang',
     stem: 'Seorang rekan kerja mulai rutin membagikan konten yang merendahkan kelompok agama lain dan menolak mengikuti upacara bendera dengan alasan tidak sesuai keyakinan kelompoknya. Sikap paling tepat Anda sebagai ASN adalah ...',
     options: [
       {
         id: 'A',
-        text: 'Mengajak berdialog secara santun mengenai sumpah setia ASN pada Pancasila lalu melaporkan ke atasan jika perilaku tetap berlanjut',
-        score: 5,
-        reason: 'Poin 5: Tegas menolak paham eksklusif-radikal melalui pendekatan persuasif dialogis disertai eskalasi resmi yang terukur.'
-      },
-      {
-        id: 'B',
-        text: 'Segera melaporkan seluruh bukti unggahan dan penolakan upacara tersebut kepada pimpinan serta unit pembinaan kepegawaian',
-        score: 4,
-        reason: 'Poin 4: Tegas menjaga ideologi negara melalui jalur resmi, meski belum menempuh tabayyun/dialog awal.'
-      },
-      {
-        id: 'C',
         text: 'Mengingatkan secara halus di grup kerja agar seluruh pegawai menjaga kerukunan dan mematuhi tata tertib instansi',
         score: 3,
         reason: 'Poin 3: Berani mengingatkan umum, namun belum menangani risiko paparan radikalisme secara tuntas.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Memilih menjaga jarak dari rekan tersebut tanpa menegurnya agar tidak memicu perdebatan panjang di ruang kerja',
         score: 2,
         reason: 'Poin 2: Sikap permisif membiarkan benih intoleransi berkembang di lingkungan ASN.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Menghormati pilihannya menolak upacara bendera sebagai bentuk kebebasan berekspresi setiap individu di tempat kerja',
         score: 1,
         reason: 'Poin 1: Keliru memahami kebebasan berekspresi; ASN terikat sumpah setia pada Pancasila dan NKRI.'
+      },
+      {
+        id: 'D',
+        text: 'Mengajak berdialog santun soal kesetiaan ASN pada Pancasila lalu melapor resmi bila tetap berlanjut',
+        score: 5,
+        reason: 'Poin 5: Tegas menolak paham eksklusif-radikal melalui pendekatan persuasif dialogis disertai eskalasi resmi yang terukur.'
+      },
+      {
+        id: 'E',
+        text: 'Segera melaporkan seluruh bukti unggahan dan penolakan upacara tersebut kepada pimpinan serta unit pembinaan kepegawaian',
+        score: 4,
+        reason: 'Poin 4: Tegas menjaga ideologi negara melalui jalur resmi, meski belum menempuh tabayyun/dialog awal.'
       }
     ],
     explanation:
@@ -1571,33 +1571,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melaksanakan asesmen diagnostik awal lalu mengelompokkan aktivitas belajar bertingkat sesuai kesiapan tiap kelompok siswa',
-        score: 5,
-        reason: 'Poin 5: Menerapkan Teaching at the Right Level (TaRL) dan diferensiasi berbasis data asesmen awal.'
-      },
-      {
-        id: 'B',
         text: 'Memberikan jam tambahan sepulang sekolah khusus bagi siswa yang tertinggal sambil mengajar reguler seperti biasa di kelas',
         score: 4,
         reason: 'Poin 4: Peduli pada siswa tertinggal, namun pembelajaran inti di kelas belum terdiferensiasi.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Mengulang seluruh materi kelas sebelumnya selama dua pekan pertama agar seluruh siswa memulai dari titik kemampuan sama',
         score: 3,
         reason: 'Poin 3: Membantu siswa tertinggal tetapi membuat siswa yang sudah siap kehilangan tantangan belajar.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Meminta siswa yang sudah mahir mengerjakan latihan mandiri sementara Anda fokus membimbing kelompok tertinggal saja',
         score: 2,
         reason: 'Poin 2: Belum merancang pengayaan bermakna yang terstruktur bagi kelompok mahir.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Tetap melanjutkan materi sesuai urutan buku paket agar target ketuntasan kurikulum semester tidak tertinggal',
         score: 1,
         reason: 'Poin 1: Berorientasi penuntasan materi semata dan mengabaikan kebutuhan belajar nyata murid.'
+      },
+      {
+        id: 'E',
+        text: 'Melaksanakan asesmen diagnostik awal lalu mengelompokkan aktivitas belajar bertingkat sesuai kesiapan tiap kelompok siswa',
+        score: 5,
+        reason: 'Poin 5: Menerapkan Teaching at the Right Level (TaRL) dan diferensiasi berbasis data asesmen awal.'
       }
     ],
     explanation:
@@ -1667,33 +1667,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Menyampaikan bahwa penurunan nilai sepenuhnya akibat kurangnya pengawasan belajar anak selama berada di rumah',
+        score: 1,
+        reason: 'Poin 1: Menyalahkan orang tua secara defensif yang merusak kepercayaan dan kemitraan sekolah.'
+      },
+      {
+        id: 'B',
         text: 'Mendengarkan keluhannya dengan tenang, menunjukkan portofolio bukti asesmen secara transparan, lalu menyusun rencana pendampingan bersama',
         score: 5,
         reason: 'Poin 5: Empatik, objektif berbasis bukti asesmen, dan membangun kemitraan positif dengan orang tua.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menjelaskan rincian nilai ulangan dan tugas siswa secara objektif sambil menegaskan bahwa kriteria penilaian berlaku sama',
         score: 4,
         reason: 'Poin 4: Transparan dan adil, namun belum mengajak orang tua merancang tindak lanjut perbaikan belajar.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Memberikan tugas tambahan khusus agar siswa dapat memperbaiki nilai rapornya sebelum dibagikan secara resmi',
         score: 3,
         reason: 'Poin 3: Berusaha menenangkan orang tua, tetapi berpotensi mengaburkan objektivitas asesmen bila tanpa dasar remedial yang adil.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Mengarahkan orang tua menyampaikan keberatannya secara tertulis kepada wakil kepala sekolah bidang kurikulum',
         score: 2,
         reason: 'Poin 2: Menghindari tanggung jawab komunikasi pedagogik langsung sebagai guru pengampu.'
-      },
-      {
-        id: 'E',
-        text: 'Menyampaikan bahwa penurunan nilai sepenuhnya akibat kurangnya pengawasan belajar anak selama berada di rumah',
-        score: 1,
-        reason: 'Poin 1: Menyalahkan orang tua secara defensif yang merusak kepercayaan dan kemitraan sekolah.'
       }
     ],
     explanation:
@@ -1715,33 +1715,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Merancang pembelajaran berbasis masalah kontekstual dan refleksi konsep agar siswa memahami alasan di balik penggunaan rumus',
-        score: 5,
-        reason: 'Poin 5: Mendorong pemahaman mendalam (meaningful & mindful learning) daripada sekadar hafalan mekanis.'
-      },
-      {
-        id: 'B',
-        text: 'Menambah variasi soal cerita terstruktur setelah penjelasan rumus agar siswa lebih terbiasa mengenali pola pertanyaan',
-        score: 4,
-        reason: 'Poin 4: Membantu latihan aplikasi, tetapi belum menggali refleksi konsep secara mendalam.'
-      },
-      {
-        id: 'C',
-        text: 'Memberikan ringkasan langkah cepat pengerjaan setiap jenis soal agar siswa lebih mudah mengingat prosedur hitungnya',
-        score: 3,
-        reason: 'Poin 3: Masih bertumpu pada hafalan prosedur yang mudah gagal saat konteks soal berubah.'
-      },
-      {
-        id: 'D',
         text: 'Menyesuaikan tingkat kesulitan soal ulangan agar lebih mirip dengan contoh yang sudah dibahas di papan tulis',
         score: 2,
         reason: 'Poin 2: Menurunkan standar bernalar kritis siswa alih-alih memperbaiki metode belajar.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Meminta siswa mengulang menghafal rumus dan definisi utama setiap awal pelajaran hingga tidak ada yang lupa',
         score: 1,
         reason: 'Poin 1: Mengulang pendekatan hafalan yang terbukti gagal membangun kemampuan transfer konsep.'
+      },
+      {
+        id: 'C',
+        text: 'Merancang pembelajaran berbasis masalah kontekstual dan refleksi konsep agar siswa memahami alasan di balik penggunaan rumus',
+        score: 5,
+        reason: 'Poin 5: Mendorong pemahaman mendalam (meaningful & mindful learning) daripada sekadar hafalan mekanis.'
+      },
+      {
+        id: 'D',
+        text: 'Menambah variasi soal cerita terstruktur setelah penjelasan rumus agar siswa lebih terbiasa mengenali pola pertanyaan',
+        score: 4,
+        reason: 'Poin 4: Membantu latihan aplikasi, tetapi belum menggali refleksi konsep secara mendalam.'
+      },
+      {
+        id: 'E',
+        text: 'Memberikan ringkasan langkah cepat pengerjaan setiap jenis soal agar siswa lebih mudah mengingat prosedur hitungnya',
+        score: 3,
+        reason: 'Poin 3: Masih bertumpu pada hafalan prosedur yang mudah gagal saat konteks soal berubah.'
       }
     ],
     explanation:
@@ -1763,33 +1763,33 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Membagi peran konkret tiap anggota kelompok serta menerapkan rubrik kontribusi individu yang disepakati bersama kelas',
-        score: 5,
-        reason: 'Poin 5: Membangun akuntabilitas setiap murid secara adil melalui pembagian peran jelas dan kesepakatan belajar.'
-      },
-      {
-        id: 'B',
-        text: 'Menunjuk secara bergiliran siswa yang biasanya pendiam untuk membacakan hasil diskusi kelompok di depan kelas',
-        score: 4,
-        reason: 'Poin 4: Mendorong partisipasi tampil, meski pembagian kontribusi selama proses diskusi belum terstruktur.'
-      },
-      {
-        id: 'C',
         text: 'Mengelompokkan siswa yang aktif bersama siswa aktif dan siswa pendiam bersama siswa pendiam pada pertemuan berikutnya',
         score: 3,
         reason: 'Poin 3: Dapat memberi ruang bicara, tetapi mengurangi kesempatan belajar kolaboratif heterogen.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Mengurangi frekuensi diskusi kelompok dan memperbanyak latihan individu tertulis agar nilai tiap siswa lebih objektif',
         score: 2,
         reason: 'Poin 2: Menghilangkan peluang melatih keterampilan kolaborasi dan komunikasi siswa.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Menegur siswa yang mendominasi pembicaraan agar tidak terlalu banyak bicara selama diskusi berlangsung',
         score: 1,
         reason: 'Poin 1: Berpotensi mematikan antusiasme murid aktif tanpa menata struktur kerja kelompok.'
+      },
+      {
+        id: 'D',
+        text: 'Membagi peran konkret tiap anggota kelompok serta menerapkan rubrik kontribusi individu yang disepakati bersama kelas',
+        score: 5,
+        reason: 'Poin 5: Membangun akuntabilitas setiap murid secara adil melalui pembagian peran jelas dan kesepakatan belajar.'
+      },
+      {
+        id: 'E',
+        text: 'Menunjuk secara bergiliran siswa yang biasanya pendiam untuk membacakan hasil diskusi kelompok di depan kelas',
+        score: 4,
+        reason: 'Poin 4: Mendorong partisipasi tampil, meski pembagian kontribusi selama proses diskusi belum terstruktur.'
       }
     ],
     explanation:
@@ -1811,27 +1811,27 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menganalisis butir soal tersulit bersama tim guru lalu menyusun modul remedial terfokus dan jadwal pendampingan terukur',
-        score: 4,
-        reason: 'Poin 4: Pengambilan keputusan berbasis data, kolaboratif bersama tim, dan menghasilkan rencana tindak lanjut konkret.'
-      },
-      {
-        id: 'B',
         text: 'Mengadakan ujian perbaikan serentak pekan depan dengan kisi-kisi latihan yang dibagikan lebih awal kepada siswa',
         score: 3,
         reason: 'Poin 3: Memberi kesempatan perbaikan nilai, tetapi belum mendiagnosis akar kesulitan belajar siswa.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Meminta masing-masing guru kelas menangani perbaikan nilai siswanya sendiri sesuai kebijakan di kelasnya',
         score: 2,
         reason: 'Poin 2: Kurang menjalankan peran koordinasi manajerial untuk menyelesaikan masalah bersama.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menurunkan sementara standar ketuntasan agar persentase kelulusan tengah semester tampak membaik di laporan sekolah',
         score: 1,
         reason: 'Poin 1: Mengorbankan mutu pembelajaran demi angka statistik semu.'
+      },
+      {
+        id: 'D',
+        text: 'Menganalisis butir soal tersulit bersama tim guru lalu menyusun modul remedial terfokus dan jadwal pendampingan terukur',
+        score: 4,
+        reason: 'Poin 4: Pengambilan keputusan berbasis data, kolaboratif bersama tim, dan menghasilkan rencana tindak lanjut konkret.'
       }
     ],
     explanation:
@@ -1895,27 +1895,27 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Menerima tawaran tersebut selama hanya berupa latihan soal mirip dan tidak diberitahukan kepada wali murid lainnya',
+        score: 1,
+        reason: 'Poin 1: Pelanggaran serius integritas, keadilan asesmen, dan etika ASN pendidik.'
+      },
+      {
+        id: 'B',
         text: 'Menolak dengan santun karena bertentangan dengan integritas profesi guru dan memberikan pengayaan belajar yang adil di sekolah',
         score: 4,
         reason: 'Poin 4: Integritas mutlak menolak konflik kepentingan/pembocoran soal sekaligus tetap peduli kebutuhan belajar murid.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menolak permintaan menyamakan soal ujian namun bersedia memberi les privat berbayar jika orang tua memaksa',
         score: 3,
         reason: 'Poin 3: Menolak bocoran soal, tetapi les privat berbayar kepada murid sendiri tetap rawan konflik kepentingan penilaian.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Meminta pertimbangan kepala sekolah terlebih dahulu sebelum memutuskan menerima atau menolak tawaran tersebut',
         score: 2,
         reason: 'Poin 2: Ragu-ragu terhadap hal yang jelas melanggar kode etik dan objektivitas ujian.'
-      },
-      {
-        id: 'D',
-        text: 'Menerima tawaran tersebut selama hanya berupa latihan soal mirip dan tidak diberitahukan kepada wali murid lainnya',
-        score: 1,
-        reason: 'Poin 1: Pelanggaran serius integritas, keadilan asesmen, dan etika ASN pendidik.'
       }
     ],
     explanation:
@@ -1939,11 +1939,11 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Pada insiden kecelakaan massal di IGD, seorang korban tidak mampu berjalan, laju napas 34 kali/menit, pengisian kapiler lebih dari 2 detik, dan belum mampu mengikuti perintah sederhana. Berdasarkan algoritma triase START, kategori warna prioritas korban tersebut adalah ...',
     options: [
-      { id: 'A', text: 'Merah (Immediate / Prioritas 1 — gawat darurat mengancam nyawa)', score: 5, reason: 'RR > 30 kali/menit, CRT > 2 detik, dan status mental terganggu langsung masuk kategori Merah.' },
-      { id: 'B', text: 'Kuning (Delayed / Prioritas 2 — cedera serius namun tanda vital stabil)', score: 0, reason: 'Kuning diberikan bila RR ≤ 30, CRT ≤ 2 detik, dan mampu mengikuti perintah sederhana.' },
-      { id: 'C', text: 'Hijau (Minor / Prioritas 3 — korban cedera ringan masih bisa berjalan)', score: 0, reason: 'Korban tidak dapat berjalan dan mengalami gangguan perfusi serta respirasi berat.' },
-      { id: 'D', text: 'Hitam (Expectant / Prioritas 0 — henti napas setelah jalan napas dibuka)', score: 0, reason: 'Korban masih bernapas spontan sehingga wajib mendapat tindakan penyelamatan segera.' },
-      { id: 'E', text: 'Biru (Observasi non-trauma untuk keluhan kronis rawat jalan)', score: 0, reason: 'Algoritma START standar menggunakan empat warna: Merah, Kuning, Hijau, dan Hitam.' }
+      { id: 'A', text: 'Hitam (Expectant / Prioritas 0 — henti napas setelah jalan napas dibuka)', score: 0, reason: 'Korban masih bernapas spontan sehingga wajib mendapat tindakan penyelamatan segera.' },
+      { id: 'B', text: 'Biru (Observasi non-trauma untuk keluhan kronis rawat jalan)', score: 0, reason: 'Algoritma START standar menggunakan empat warna: Merah, Kuning, Hijau, dan Hitam.' },
+      { id: 'C', text: 'Merah (Immediate / Prioritas 1 — gawat darurat mengancam nyawa)', score: 5, reason: 'RR > 30 kali/menit, CRT > 2 detik, dan status mental terganggu langsung masuk kategori Merah.' },
+      { id: 'D', text: 'Kuning (Delayed / Prioritas 2 — cedera serius namun tanda vital stabil)', score: 0, reason: 'Kuning diberikan bila RR ≤ 30, CRT ≤ 2 detik, dan mampu mengikuti perintah sederhana.' },
+      { id: 'E', text: 'Hijau (Minor / Prioritas 3 — korban cedera ringan masih bisa berjalan)', score: 0, reason: 'Korban tidak dapat berjalan dan mengalami gangguan perfusi serta respirasi berat.' }
     ],
     explanation:
       'Algoritma triase START menilai RPM: Respirasi (> 30x/menit → Merah), Perfusi (CRT > 2 detik → Merah), dan Mental Status (tidak mampu mengikuti perintah sederhana → Merah). Karena seluruh indikator gawat terpenuhi, korban wajib masuk prioritas Merah (Immediate).',
@@ -1962,11 +1962,11 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Standar',
     stem: 'Setelah melepas sarung tangan pasca membersihkan tumpahan darah pasien di ruang tindakan, tangan petugas tampak terlihat kotor oleh cairan tubuh. Prosedur kebersihan tangan PPI yang paling tepat dilakukan adalah ...',
     options: [
-      { id: 'A', text: 'Mencuci tangan dengan sabun dan air mengalir selama 40–60 detik mengikuti 6 langkah WHO', score: 5, reason: 'Bila tangan tampak kotor atau terkena darah/cairan tubuh, wajib handwash sabun + air mengalir 40–60 detik.' },
-      { id: 'B', text: 'Menggunakan cairan antiseptik berbasis alkohol (handrub) selama 20–30 detik di depan pintu ruang', score: 0, reason: 'Handrub hanya untuk tangan yang tidak tampak kotor; kotoran biologis/darah wajib dicuci air dan sabun.' },
-      { id: 'C', text: 'Mengelap tangan menggunakan tisu kering steril lalu segera mengenakan sarung tangan bersih yang baru', score: 0, reason: 'Tisu kering tidak menghilangkan mikroorganisme dan tidak menggantikan kewajiban cuci tangan.' },
-      { id: 'D', text: 'Membilas tangan cepat dengan air hangat tanpa sabun selama 15 detik agar kulit tangan tidak iritasi', score: 0, reason: 'Air saja tanpa sabun tidak cukup efektif melepaskan lemak dan patogen dari permukaan kulit.' },
-      { id: 'E', text: 'Menyemprotkan cairan klorin konsentrasi tinggi secara langsung pada telapak tangan sebelum keluar ruangan', score: 0, reason: 'Klorin adalah disinfektan permukaan lingkungan, bukan antiseptik kulit tangan.' }
+      { id: 'A', text: 'Mengelap tangan menggunakan tisu kering steril lalu segera mengenakan sarung tangan bersih yang baru', score: 0, reason: 'Tisu kering tidak menghilangkan mikroorganisme dan tidak menggantikan kewajiban cuci tangan.' },
+      { id: 'B', text: 'Membilas tangan cepat dengan air hangat tanpa sabun selama 15 detik agar kulit tangan tidak iritasi', score: 0, reason: 'Air saja tanpa sabun tidak cukup efektif melepaskan lemak dan patogen dari permukaan kulit.' },
+      { id: 'C', text: 'Menyemprotkan cairan klorin konsentrasi tinggi secara langsung pada telapak tangan sebelum keluar ruangan', score: 0, reason: 'Klorin adalah disinfektan permukaan lingkungan, bukan antiseptik kulit tangan.' },
+      { id: 'D', text: 'Mencuci tangan dengan sabun dan air mengalir selama 40–60 detik mengikuti 6 langkah WHO', score: 5, reason: 'Bila tangan tampak kotor atau terkena darah/cairan tubuh, wajib handwash sabun + air mengalir 40–60 detik.' },
+      { id: 'E', text: 'Menggunakan cairan antiseptik berbasis alkohol (handrub) selama 20–30 detik di depan pintu ruang', score: 0, reason: 'Handrub hanya untuk tangan yang tidak tampak kotor; kotoran biologis/darah wajib dicuci air dan sabun.' }
     ],
     explanation:
       'Sesuai pedoman PPI Kemenkes dan WHO: gunakan handrub berbasis alkohol (20–30 detik) jika tangan TIDAK tampak kotor, dan wajib handwash menggunakan sabun + air mengalir (40–60 detik) apabila tangan tampak kotor atau terpapar darah/cairan tubuh.',
@@ -1985,11 +1985,11 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Standar',
     stem: 'Di ruang imunisasi Puskesmas, sebagian besar vaksin program rutin seperti DPT-HB-Hib, Hepatitis B, dan IPV merupakan vaksin sensitif beku (freeze sensitive). Rentang suhu penyimpanan standar di vaccine refrigerator adalah ...',
     options: [
-      { id: 'A', text: '2°C sampai 8°C dengan pemantauan grafik suhu rutin minimal dua kali sehari', score: 5, reason: 'Standar cold chain Puskesmas untuk vaksin rutin sensitif beku adalah 2°C–8°C dan dicatat pagi-sore.' },
-      { id: 'B', text: '−25°C sampai −15°C di dalam kompartemen freezer agar potensi antigen tetap bertahan lama', score: 0, reason: 'Suhu beku merusak vaksin sensitif beku seperti DPT-HB-Hib, Hepatitis B, dan IPV.' },
-      { id: 'C', text: '10°C sampai 15°C di ruang berpendingin udara agar tidak pernah membeku saat listrik padam', score: 0, reason: 'Suhu di atas 8°C mempercepat penurunan potensi vaksin.' },
-      { id: 'D', text: '0°C sampai 2°C tepat menempel pada dinding evaporator lemari pendingin vaksin', score: 0, reason: 'Menempel evaporator berisiko membekukan vaksin sensitif beku.' },
-      { id: 'E', text: '15°C sampai 20°C pada suhu ruang terkendali selama segel vial belum pernah dibuka', score: 0, reason: 'Tidak memenuhi standar rantai dingin imunisasi nasional.' }
+      { id: 'A', text: '−25°C sampai −15°C di dalam kompartemen freezer agar potensi antigen tetap bertahan lama', score: 0, reason: 'Suhu beku merusak vaksin sensitif beku seperti DPT-HB-Hib, Hepatitis B, dan IPV.' },
+      { id: 'B', text: '10°C sampai 15°C di ruang berpendingin udara agar tidak pernah membeku saat listrik padam', score: 0, reason: 'Suhu di atas 8°C mempercepat penurunan potensi vaksin.' },
+      { id: 'C', text: '0°C sampai 2°C tepat menempel pada dinding evaporator lemari pendingin vaksin', score: 0, reason: 'Menempel evaporator berisiko membekukan vaksin sensitif beku.' },
+      { id: 'D', text: '15°C sampai 20°C pada suhu ruang terkendali selama segel vial belum pernah dibuka', score: 0, reason: 'Tidak memenuhi standar rantai dingin imunisasi nasional.' },
+      { id: 'E', text: '2°C sampai 8°C dengan pemantauan grafik suhu rutin minimal dua kali sehari', score: 5, reason: 'Standar cold chain Puskesmas untuk vaksin rutin sensitif beku adalah 2°C–8°C dan dicatat pagi-sore.' }
     ],
     explanation:
       'Sesuai pedoman rantai dingin (cold chain) Kemenkes, vaksin rutin sensitif beku wajib disimpan pada suhu 2°C hingga 8°C, dijauhkan dari kontak langsung evaporator, dan dipantau suhunya minimal 2 kali sehari (pagi dan sore).',
@@ -2031,16 +2031,16 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Ibu hamil usia kehamilan 30 minggu datang pemeriksaan antenatal dengan tekanan darah 160/100 mmHg, proteinuria +2, disertai nyeri kepala hebat dan pandangan kabur. Tindakan awal paling tepat di fasilitas kesehatan tingkat pertama adalah ...',
     options: [
-      { id: 'A', text: 'Melakukan stabilisasi awal sesuai protokol preeklamsia berat dan segera merujuk terencana ke rumah sakit PONEK', score: 5, reason: 'Tekanan darah ≥ 160/110 atau gejala pemberat (nyeri kepala hebat, pandangan kabur) memerlukan stabilisasi dan rujukan segera ke RS.' },
-      { id: 'B', text: 'Menganjurkan ibu beristirahat di rumah dan kembali kontrol tekanan darah satu minggu lagi di Puskesmas', score: 0, reason: 'Sangat berbahaya karena berisiko tinggi berlanjut menjadi eklamsia (kejang) yang mengancam ibu dan janin.' },
-      { id: 'C', text: 'Memberikan edukasi diet rendah garam saja lalu menjadwalkan pemeriksaan laboratorium ulang bulan depan', score: 0, reason: 'Preeklamsia dengan gejala pemberat merupakan kegawatdaruratan obstetri, bukan kasus edukasi rawat jalan.' },
+      { id: 'A', text: 'Menghentikan seluruh suplemen kehamilan tanpa melakukan koordinasi rujukan ke dokter spesialis kandungan', score: 0, reason: 'Tidak mengatasi kegawatdaruratan hipertensi berat pada kehamilan.' },
+      { id: 'B', text: 'Melakukan stabilisasi awal sesuai protokol preeklamsia berat dan segera merujuk terencana ke rumah sakit PONEK', score: 5, reason: 'Tekanan darah ≥ 160/110 atau gejala pemberat (nyeri kepala hebat, pandangan kabur) memerlukan stabilisasi dan rujukan segera ke RS.' },
+      { id: 'C', text: 'Menganjurkan ibu beristirahat di rumah dan kembali kontrol tekanan darah satu minggu lagi di Puskesmas', score: 0, reason: 'Sangat berbahaya karena berisiko tinggi berlanjut menjadi eklamsia (kejang) yang mengancam ibu dan janin.' },
+      { id: 'D', text: 'Memberikan edukasi diet rendah garam saja lalu menjadwalkan pemeriksaan laboratorium ulang bulan depan', score: 0, reason: 'Preeklamsia dengan gejala pemberat merupakan kegawatdaruratan obstetri, bukan kasus edukasi rawat jalan.' },
       {
-        id: 'D',
+        id: 'E',
         text: 'Meminta ibu menunggu persalinan normal cukup bulan di rumah tanpa pemantauan lanjutan karena belum ada kontraksi',
         score: 0,
         reason: 'Menunda rujukan pada gejala impending eclampsia membahayakan nyawa ibu dan janin.'
-      },
-      { id: 'E', text: 'Menghentikan seluruh suplemen kehamilan tanpa melakukan koordinasi rujukan ke dokter spesialis kandungan', score: 0, reason: 'Tidak mengatasi kegawatdaruratan hipertensi berat pada kehamilan.' }
+      }
     ],
     explanation:
       'Kehamilan > 20 minggu dengan tekanan darah ≥ 160/100 mmHg disertai proteinuria dan gejala neurologis (nyeri kepala hebat, gangguan penglihatan) menandakan preeklamsia dengan gejala pemberat (impending eclampsia). FKTP wajib melakukan stabilisasi awal (termasuk protokol pencegahan kejang sesuai kewenangan/instruksi dokter) dan merujuk cepat ke RS PONEK.',
@@ -2061,27 +2061,27 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengajukan permintaan darurat berbasis data pemakaian ke instalasi farmasi dinas sambil mengoordinasikan alternatif terapi aman',
-        score: 4,
-        reason: 'Poin 4: Proaktif berbasis data, menempuh mekanisme permintaan resmi, dan menjaga kesinambungan layanan pasien.'
-      },
-      {
-        id: 'B',
         text: 'Mengurangi jumlah hari pemberian obat per pasien secara merata sambil menunggu pengiriman rutin dua pekan lagi',
         score: 3,
         reason: 'Poin 3: Berusaha menghemat stok, namun belum berinisiatif mempercepat pasokan dari dinas.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Mencatat kekurangan obat pada laporan bulanan agar dinas kesehatan menambah alokasi pada triwulan berikutnya',
         score: 2,
         reason: 'Poin 2: Terlambat mengantisipasi kekosongan obat yang sudah di depan mata.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Meminta pasien membeli sendiri seluruh obat di apotek luar tanpa melapor kepada kepala Puskesmas dan dinas',
         score: 1,
         reason: 'Poin 1: Mengabaikan tanggung jawab manajemen logistik dan hak pasien jaminan kesehatan.'
+      },
+      {
+        id: 'D',
+        text: 'Mengajukan permintaan darurat berbasis data pemakaian ke instalasi farmasi dinas sambil mengoordinasikan alternatif terapi aman',
+        score: 4,
+        reason: 'Poin 4: Proaktif berbasis data, menempuh mekanisme permintaan resmi, dan menjaga kesinambungan layanan pasien.'
       }
     ],
     explanation:
@@ -2145,27 +2145,27 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
+        text: 'Mengirimkan foto hasil laboratorium pasien secara pribadi dengan pesan agar tidak disebarluaskan kepada orang lain',
+        score: 1,
+        reason: 'Poin 1: Pelanggaran hukum dan kode etik berat terhadap kerahasiaan data medis.'
+      },
+      {
+        id: 'B',
         text: 'Menolak dengan sopan sambil menjelaskan bahwa rekam medis bersifat rahasia dan hanya dapat diakses atas persetujuan sah pasien',
         score: 4,
         reason: 'Poin 4: Menjaga sumpah profesi dan kerahasiaan data kesehatan pasien sesuai UU Kesehatan secara santun dan tegas.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Tidak memotret berkasnya tetapi menceritakan secara lisan hasil diagnosis lengkap pasien agar kenalan tidak tersinggung',
         score: 3,
         reason: 'Poin 3: Membocorkan diagnosis secara lisan tetap melanggar kerahasiaan rekam medis.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Meminta kenalan tersebut bertanya sendiri kepada perawat jaga ruangan lain supaya Anda tidak merasa serba salah',
         score: 2,
         reason: 'Poin 2: Menghindar dari tanggung jawab menegakkan etika privasi pasien.'
-      },
-      {
-        id: 'D',
-        text: 'Mengirimkan foto hasil laboratorium pasien secara pribadi dengan pesan agar tidak disebarluaskan kepada orang lain',
-        score: 1,
-        reason: 'Poin 1: Pelanggaran hukum dan kode etik berat terhadap kerahasiaan data medis.'
       }
     ],
     explanation:
@@ -2212,11 +2212,11 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Sesuai PermenPANRB tentang Pedoman Standar Pelayanan Publik, komponen standar pelayanan dibagi menjadi komponen penyampaian layanan (service delivery) yang berhubungan langsung dengan masyarakat dan komponen pengelolaan internal (manufacturing). Manakah yang seluruhnya termasuk komponen service delivery?',
     options: [
-      { id: 'A', text: 'Persyaratan, prosedur, jangka waktu penyelesaian, biaya atau tarif, produk layanan, serta pengelolaan pengaduan', score: 5, reason: 'Keenam unsur tersebut adalah komponen resmi service delivery yang wajib diumumkan terbuka kepada masyarakat.' },
-      { id: 'B', text: 'Dasar hukum, sarana prasarana, kompetensi pelaksana, pengawasan internal, serta evaluasi kinerja pelaksana', score: 0, reason: 'Seluruh unsur ini merupakan komponen pengelolaan internal (manufacturing), bukan service delivery.' },
-      { id: 'C', text: 'Dasar hukum, jumlah pelaksana, jaminan keamanan layanan, serta evaluasi kinerja berkala pegawai loket', score: 0, reason: 'Termasuk kelompok komponen manufacturing.' },
-      { id: 'D', text: 'Anggaran operasional unit, struktur jabatan organisasi, penilaian angka kredit, serta rotasi petugas loket', score: 0, reason: 'Merupakan unsur manajemen internal kepegawaian dan keuangan.' },
-      { id: 'E', text: 'Pengawasan internal, kompetensi pelaksana, jaminan pelayanan, serta pelaporan akuntabilitas instansi', score: 0, reason: 'Unsur-unsur tersebut termasuk kelompok manufacturing.' }
+      { id: 'A', text: 'Pengawasan internal, kompetensi pelaksana, jaminan pelayanan, serta pelaporan akuntabilitas instansi', score: 0, reason: 'Unsur-unsur tersebut termasuk kelompok manufacturing.' },
+      { id: 'B', text: 'Persyaratan, prosedur, jangka waktu penyelesaian, biaya atau tarif, produk layanan, serta pengelolaan pengaduan', score: 5, reason: 'Keenam unsur tersebut adalah komponen resmi service delivery yang wajib diumumkan terbuka kepada masyarakat.' },
+      { id: 'C', text: 'Dasar hukum, sarana prasarana, kompetensi pelaksana, pengawasan internal, serta evaluasi kinerja pelaksana', score: 0, reason: 'Seluruh unsur ini merupakan komponen pengelolaan internal (manufacturing), bukan service delivery.' },
+      { id: 'D', text: 'Dasar hukum, jumlah pelaksana, jaminan keamanan layanan, serta evaluasi kinerja berkala pegawai loket', score: 0, reason: 'Termasuk kelompok komponen manufacturing.' },
+      { id: 'E', text: 'Anggaran operasional unit, struktur jabatan organisasi, penilaian angka kredit, serta rotasi petugas loket', score: 0, reason: 'Merupakan unsur manajemen internal kepegawaian dan keuangan.' }
     ],
     explanation:
       'Dalam PermenPANRB No. 15 Tahun 2014 (turunan UU 25/2009), 6 komponen Service Delivery yang wajib dipublikasikan dan melibatkan masyarakat meliputi: (1) Persyaratan, (2) Sistem/mekanisme/prosedur, (3) Jangka waktu penyelesaian, (4) Biaya/tarif, (5) Produk pelayanan, dan (6) Penanganan pengaduan, saran, dan masukan.',
@@ -2235,11 +2235,11 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Dalam tata kelola kearsipan pemerintah berbasis aplikasi SRIKANDI, dokumen dinamis yang frekuensi penggunaannya sudah menurun namun belum habis masa retensinya menurut Jadwal Retensi Arsip (JRA) diklasifikasikan sebagai ...',
     options: [
-      { id: 'A', text: 'Arsip inaktif yang dipindahkan ke unit kearsipan (records center) instansi hingga masa retensinya selesai', score: 5, reason: 'Menurut UU 43/2009, arsip dinamis dengan frekuensi penggunaan menurun disebut arsip inaktif dan dikelola unit kearsipan.' },
-      { id: 'B', text: 'Arsip aktif yang wajib tetap disimpan di meja kerja harian unit pengolah selama sepuluh tahun penuh', score: 0, reason: 'Arsip aktif adalah arsip yang frekuensi penggunaannya masih tinggi dan/atau terus-menerus.' },
-      { id: 'C', text: 'Arsip statis yang langsung diserahkan ke ANRI pada hari yang sama tanpa menunggu masa retensi berakhir', score: 0, reason: 'Arsip statis hanya berasal dari arsip bernilai guna kesejarahan setelah habis masa retensi dan diverifikasi.' },
-      { id: 'D', text: 'Arsip vital yang otomatis dimusnahkan begitu berkas fisiknya selesai dipindai menjadi format dokumen PDF', score: 0, reason: 'Arsip vital justru wajib dilindungi maksimal untuk keberlangsungan organisasi dan tidak boleh dimusnahkan sembarangan.' },
-      { id: 'E', text: 'Arsip sementara yang dapat dihapus langsung oleh staf pengolah tanpa berita acara pemusnahan arsip', score: 0, reason: 'Penyusutan dan pemusnahan arsip negara wajib mengikuti JRA dan prosedur berita acara resmi.' }
+      { id: 'A', text: 'Arsip vital yang otomatis dimusnahkan begitu berkas fisiknya selesai dipindai menjadi format dokumen PDF', score: 0, reason: 'Arsip vital justru wajib dilindungi maksimal untuk keberlangsungan organisasi dan tidak boleh dimusnahkan sembarangan.' },
+      { id: 'B', text: 'Arsip sementara yang dapat dihapus langsung oleh staf pengolah tanpa berita acara pemusnahan arsip', score: 0, reason: 'Penyusutan dan pemusnahan arsip negara wajib mengikuti JRA dan prosedur berita acara resmi.' },
+      { id: 'C', text: 'Arsip inaktif yang dipindahkan ke unit kearsipan (records center) instansi hingga masa retensinya selesai', score: 5, reason: 'Menurut UU 43/2009, arsip dinamis dengan frekuensi penggunaan menurun disebut arsip inaktif dan dikelola unit kearsipan.' },
+      { id: 'D', text: 'Arsip aktif yang wajib tetap disimpan di meja kerja harian unit pengolah selama sepuluh tahun penuh', score: 0, reason: 'Arsip aktif adalah arsip yang frekuensi penggunaannya masih tinggi dan/atau terus-menerus.' },
+      { id: 'E', text: 'Arsip statis yang langsung diserahkan ke ANRI pada hari yang sama tanpa menunggu masa retensi berakhir', score: 0, reason: 'Arsip statis hanya berasal dari arsip bernilai guna kesejarahan setelah habis masa retensi dan diverifikasi.' }
     ],
     explanation:
       'UU No. 43 Tahun 2009 membedakan arsip dinamis menjadi: (1) Arsip Aktif (frekuensi pakai tinggi/terus-menerus, di unit pengolah), (2) Arsip Inaktif (frekuensi pakai telah menurun, dipindahkan ke unit kearsipan/records center), dan (3) Arsip Vital (persyaratan dasar keberlangsungan operasional).',
@@ -2258,11 +2258,11 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Unit kerja membutuhkan pengadaan alat tulis kantor dan perangkat komputer standar yang seluruh spesifikasinya sudah tercantum dalam Katalog Elektronik (e-Katalog) LKPP. Berdasarkan regulasi PBJ pemerintah, metode pemilihan penyedia yang diprioritaskan adalah ...',
     options: [
-      { id: 'A', text: 'E-purchasing melalui Katalog Elektronik untuk mempercepat transaksi, transparansi harga, dan efisiensi anggaran', score: 5, reason: 'Perpres PBJ memprioritaskan e-purchasing apabila barang/jasa yang dibutuhkan telah tersedia pada e-Katalog.' },
-      { id: 'B', text: 'Penunjukan langsung ke toko ritel terdekat agar barang dapat diterima pada hari yang sama tanpa proses daring', score: 0, reason: 'Penunjukan langsung hanya diperbolehkan untuk keadaan tertentu yang diatur ketat dalam Perpres PBJ.' },
-      { id: 'C', text: 'Tender internasional terbuka agar seluruh produsen luar negeri dapat menawarkan harga paling murah', score: 0, reason: 'Tender internasional hanya untuk nilai sangat besar yang tidak dapat dipenuhi pelaku usaha dalam negeri.' },
-      { id: 'D', text: 'Swakelola tipe IV bersama kelompok masyarakat sekitar kantor untuk merakit perangkat komputer secara mandiri', score: 0, reason: 'Barang pabrikan standar di e-Katalog tidak relevan dikerjakan melalui swakelola masyarakat.' },
-      { id: 'E', text: 'Pembelian tunai bertahap dengan memecah paket pengadaan menjadi beberapa kuitansi kecil di bawah batas tender', score: 0, reason: 'Memecah paket untuk menghindari prosedur pengadaan merupakan larangan keras dalam regulasi PBJ.' }
+      { id: 'A', text: 'Tender internasional terbuka agar produsen luar menawarkan harga termurah', score: 0, reason: 'Tender internasional hanya untuk nilai sangat besar yang tidak dapat dipenuhi pelaku usaha dalam negeri.' },
+      { id: 'B', text: 'Swakelola tipe IV bersama masyarakat sekitar merakit perangkat komputer', score: 0, reason: 'Barang pabrikan standar di e-Katalog tidak relevan dikerjakan melalui swakelola masyarakat.' },
+      { id: 'C', text: 'Pembelian tunai bertahap memecah paket menjadi kuitansi kecil', score: 0, reason: 'Memecah paket untuk menghindari prosedur pengadaan merupakan larangan keras dalam regulasi PBJ.' },
+      { id: 'D', text: 'E-purchasing melalui Katalog Elektronik untuk efisiensi dan transparansi harga', score: 5, reason: 'Perpres PBJ memprioritaskan e-purchasing apabila barang/jasa yang dibutuhkan telah tersedia pada e-Katalog.' },
+      { id: 'E', text: 'Penunjukan langsung ke toko ritel terdekat tanpa proses daring resmi', score: 0, reason: 'Penunjukan langsung hanya diperbolehkan untuk keadaan tertentu yang diatur ketat dalam Perpres PBJ.' }
     ],
     explanation:
       'Sesuai Perpres No. 16/2018 jo. Perpres No. 12/2021, apabila barang/jasa sudah tersedia di Katalog Elektronik (e-Katalog), E-purchasing wajib diprioritaskan karena transparan, terdokumentasi digital, mendukung produk dalam negeri (PDN/UMK), dan bebas praktik pemecahan paket.',
@@ -2281,11 +2281,11 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Beberapa printer operasional kantor yang tercatat sebagai Barang Milik Negara (BMN) sudah rusak berat dan biaya perbaikannya tidak lagi ekonomis. Prosedur pengelolaan BMN yang tepat sebelum aset tersebut dikeluarkan dari daftar inventaris adalah ...',
     options: [
-      { id: 'A', text: 'Mengusulkan penetapan status rusak berat, pemindahtanganan atau pemusnahan resmi, lalu penghapusan sesuai persetujuan pengelola barang', score: 5, reason: 'Penghapusan BMN wajib didahului usulan tim internal, persetujuan pengelola barang, dan keputusan penghapusan tertulis.' },
-      { id: 'B', text: 'Langsung membuang perangkat rusak tersebut ke tempat daur ulang lalu mencoretnya dari daftar ruang kerja', score: 0, reason: 'Menghilangkan BMN tanpa keputusan penghapusan resmi melanggar akuntabilitas aset negara.' },
-      { id: 'C', text: 'Menjual komponen yang masih bisa dipakai secara bebas untuk menambah kas kegiatan sosial pegawai kantor', score: 0, reason: 'Penjualan BMN wajib melalui lelang/mekanisme sah dan hasilnya masuk ke kas negara (PNBP), bukan kas pegawai.' },
-      { id: 'D', text: 'Menghibahkan langsung printer rusak kepada pegawai yang berminat memperbaiki sendiri di rumah tanpa berita acara', score: 0, reason: 'Pemindahtanganan BMN tanpa persetujuan dan dokumen resmi merupakan pelanggaran pengelolaan aset.' },
-      { id: 'E', text: 'Menyimpan aset rusak terus-menerus tanpa mencatat kondisinya agar nilai neraca inventaris kantor tetap tampak besar', score: 0, reason: 'Menyebabkan laporan barang negara tidak menyajikan kondisi aset secara wajar dan akurat.' }
+      { id: 'A', text: 'Langsung membuang perangkat rusak tersebut ke tempat daur ulang lalu mencoretnya dari daftar ruang kerja', score: 0, reason: 'Menghilangkan BMN tanpa keputusan penghapusan resmi melanggar akuntabilitas aset negara.' },
+      { id: 'B', text: 'Menjual komponen yang masih bisa dipakai secara bebas untuk menambah kas kegiatan sosial pegawai kantor', score: 0, reason: 'Penjualan BMN wajib melalui lelang/mekanisme sah dan hasilnya masuk ke kas negara (PNBP), bukan kas pegawai.' },
+      { id: 'C', text: 'Menghibahkan langsung printer rusak kepada pegawai yang berminat memperbaiki sendiri di rumah tanpa berita acara', score: 0, reason: 'Pemindahtanganan BMN tanpa persetujuan dan dokumen resmi merupakan pelanggaran pengelolaan aset.' },
+      { id: 'D', text: 'Menyimpan aset rusak terus-menerus tanpa mencatat kondisinya agar nilai neraca inventaris kantor tetap tampak besar', score: 0, reason: 'Menyebabkan laporan barang negara tidak menyajikan kondisi aset secara wajar dan akurat.' },
+      { id: 'E', text: 'Mengusulkan penetapan status rusak berat, pemindahtanganan atau pemusnahan resmi, lalu penghapusan sesuai persetujuan pengelola barang', score: 5, reason: 'Penghapusan BMN wajib didahului usulan tim internal, persetujuan pengelola barang, dan keputusan penghapusan tertulis.' }
     ],
     explanation:
       'Setiap BMN/BMD yang rusak berat tidak boleh dibuang, dijual bebas, atau dihapus sepihak. Wajib dilakukan inventarisasi kondisi, usulan tindak lanjut (lelang/pemusnahan), persetujuan Pengelola Barang, serta penerbitan SK Penghapusan dan Berita Acara.',
@@ -2306,27 +2306,27 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Membuat lembar alur cepat di tiap meja loket, mengadakan briefing evaluasi 10 menit harian, dan menempatkan petugas bantu di titik padat',
-        score: 4,
-        reason: 'Poin 4: Praktis, adaptif mengelola masa transisi perubahan, dan menyelesaikan hambatan operasional secara sistematis.'
-      },
-      {
-        id: 'B',
         text: 'Mengambil alih sendiri loket yang paling padat agar waktu tunggu masyarakat berkurang selama minggu pertama',
         score: 3,
         reason: 'Poin 3: Sigap membantu langsung, tetapi tidak meningkatkan kesiapan seluruh petugas loket.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Meminta petugas membaca ulang dokumen SOP tebal di waktu luang agar kesalahan validasi berkurang pekan depan',
         score: 2,
         reason: 'Poin 2: Kurang efektif menyelesaikan hambatan mendesak di lapangan.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menghentikan sementara layanan antrean daring hingga seluruh petugas menyatakan benar-benar siap berpindah sistem',
         score: 1,
         reason: 'Poin 1: Mundur dari kebijakan reformasi layanan publik tanpa upaya pendampingan transisi.'
+      },
+      {
+        id: 'D',
+        text: 'Membuat panduan alur ringkas, briefing harian singkat, dan menaruh petugas bantu di loket padat',
+        score: 4,
+        reason: 'Poin 4: Praktis, adaptif mengelola masa transisi perubahan, dan menyelesaikan hambatan operasional secara sistematis.'
       }
     ],
     explanation:
@@ -2348,7 +2348,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melayani dengan penuh hormat, menjelaskan maksud formulir memakai bahasa sederhana, dan meminta bantuan rekan yang fasih bahasa daerah tersebut',
+        text: 'Melayani ramah, menyederhanakan penjelasan formulir, dan melibatkan rekan yang fasih berbahasa daerah',
         score: 4,
         reason: 'Poin 4: Empatik, inklusif, dan solutif memastikan warga memperoleh hak pelayanan yang setara tanpa rasa minder.'
       },
@@ -2390,27 +2390,27 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menerima penempatan dengan penuh tanggung jawab, segera beradaptasi dengan lingkungan baru, dan berkontribusi meningkatkan kualitas layanan unit',
+        text: 'Mempertimbangkan mengundurkan diri jika fasilitas tempat kerja belum setara dengan kantor pusat instansi',
+        score: 1,
+        reason: 'Poin 1: Tidak memiliki mentalitas pengabdian dan kesiapan menjalankan amanah ASN.'
+      },
+      {
+        id: 'B',
+        text: 'Menerima penempatan penuh tanggung jawab, beradaptasi cepat, dan meningkatkan mutu layanan unit',
         score: 4,
         reason: 'Poin 4: Menunjukkan komitmen pengabdian ASN sejati, kesiapan adaptasi, dan orientasi kontribusi nyata.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menerima penempatan sesuai kontrak awal sambil berharap pada evaluasi tahunan dapat dipindahkan ke lokasi lebih dekat',
         score: 3,
         reason: 'Poin 3: Mematuhi kontrak namun motivasi pengabdian jangka panjang di unit penempatan masih setengah hati.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Menanyakan terlebih dahulu kemungkinan penyesuaian lokasi penempatan sebelum menandatangani perjanjian kerja resmi',
         score: 2,
         reason: 'Poin 2: Menunjukkan keraguan terhadap komitmen penempatan yang sudah disepakati saat melamar.'
-      },
-      {
-        id: 'D',
-        text: 'Mempertimbangkan mengundurkan diri jika fasilitas tempat kerja belum setara dengan kantor pusat instansi',
-        score: 1,
-        reason: 'Poin 1: Tidak memiliki mentalitas pengabdian dan kesiapan menjalankan amanah ASN.'
       }
     ],
     explanation:

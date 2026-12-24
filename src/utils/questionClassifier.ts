@@ -123,7 +123,13 @@ export function classifyQuestionSmart(row: {
     subTrack.includes('KEDINASAN') ||
     subTrack.includes('DIKDIN') ||
     code.includes('KEDINASAN') ||
-    code.includes('DIKDIN')
+    code.includes('DIKDIN') ||
+    /^KED(?:2[4-9])[-_]/i.test(code) ||
+    (!['TEKNIS', 'MANAJERIAL', 'SOSIOKULTURAL', 'WAWANCARA'].includes(subTrack) &&
+      testTrack !== 'PPPK_NONGURU_TEKNIS' &&
+      testTrack !== 'PPPK_GURU' &&
+      testTrack !== 'PPPK_NAKES' &&
+      /\b(?:sekolah|skd|twk|tiu|tkp)\s+kedinasan\b/i.test(topic))
   ) {
     return {
       packageCode: 'PKG-06',

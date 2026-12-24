@@ -18,6 +18,18 @@ import {
   SKD_CPNS_KEPMEN674_PAKET_B
 } from './skdCpnsKepmen674Bank';
 import {
+  KEDINASAN_FR_2024_2025_BANK,
+  KEDINASAN_FR_2026_BANK,
+  SKD_CPNS_FR_2024_BANK,
+  SKD_CPNS_PREDIKSI_2026_2027_BANK
+} from './cpnsKedinasanProvenanceBanks';
+import {
+  PPPK_GURU_FR_2024_2026_BANK,
+  PPPK_NAKES_FR_2024_2026_BANK,
+  PPPK_TEKNIS_FR_2024_2026_BANK,
+  UKOM_NAKES_FR_2024_2026_BANK
+} from './pppkUkomProvenanceBanks';
+import {
   buildOfficialPppk145Questions,
   normalizeQuestionToBknScale
 } from '../engine/bknCompliance2027';
@@ -71,7 +83,7 @@ export const TRACK_ANALYSIS_2027: TrackAnalysis2027[] = [
     badge: 'JALUR REGULER & TALENTA DIGITAL',
     title: 'Seleksi CPNS 2027 (SKD: TWK · TIU · TKP & SKB CAT)',
     targetAudience: 'Fresh Graduate, Pelamar Umum S1/D4/D3/SMA, & Talenta Digital GovTech / IKN',
-    legalBasis: 'KepmenPANRB No. 321 Tahun 2024 & UU No. 27 Tahun 2022 (UU PDP)',
+    legalBasis: 'KepmenPANRB No. 674 Tahun 2026 & UU No. 27 Tahun 2022 (UU PDP)',
     examMechanism: 'Sistem Gugur Ambang Batas (Passing Grade) 3 Subtes Sekaligus dalam 100 Menit (110 Soal · Skor Maks 550)',
     coreSubjects: [
       'TWK (30 Soal · PG 65): Penalaran Pancasila, Konstitusi UUD 1945, Bela Negara Siber, Integritas, & Bahasa Indonesia',
@@ -96,6 +108,38 @@ export const TRACK_ANALYSIS_2027: TrackAnalysis2027[] = [
     ],
     strategicInsight2027:
       'Kunci menembus peringkat teratas PPPK adalah menguasai pola Situational Judgment Test (SJT) di mana opsi skor 5 selalu memuat tindakan kolaboratif, sistemik, dan sesuai kewenangan.'
+  },
+  {
+    id: 'track-ukom-nakes',
+    code: 'UKOM_NAKES',
+    badge: 'EXIT EXAM WAJIB STR',
+    title: 'UKOM Nakes CBT (Vignette Klinis Perawat, Bidan, Radiografer & Apoteker)',
+    targetAudience: 'Mahasiswa & Lulusan Ners, D3 Keperawatan, Kebidanan, Radiografer, dan Apoteker',
+    legalBasis: 'UU No. 17 Tahun 2023 tentang Kesehatan & Standar Uji Kompetensi Nasional Nakes',
+    examMechanism: 'Exit Exam CBT Berbasis Kasus Klinis (Vignette): 180 Soal dalam 180 Menit (Target Ritme 1 Soal / Menit)',
+    coreSubjects: [
+      'Kegawatdaruratan ABCDE, Stabilisasi Servikal, dan Triase Bencana (START)',
+      '6 Sasaran Keselamatan Pasien (SKP), Identifikasi Aktif, dan Keamanan Obat High-Alert',
+      'Pencegahan & Pengendalian Infeksi (PPI) serta Asuhan Keperawatan, Kebidanan & Radiografi Berbasis Kasus'
+    ],
+    strategicInsight2027:
+      'Kunci menembus UKOM Nakes adalah membaca kalimat tanya di akhir vignette terlebih dahulu lalu menyaring data vital penentu prioritas tindakan klinis.'
+  },
+  {
+    id: 'track-sekolah-kedinasan',
+    code: 'SEKOLAH_KEDINASAN',
+    badge: 'STAN · IPDN · STIS · POLTEKIMIPAS',
+    title: 'Seleksi Sekolah Kedinasan 2026/2027 (SKD: TWK · TIU · TKP ≥ 156)',
+    targetAudience: 'Pejuang PKN STAN, IPDN, Politeknik Statistika STIS, Poltekimipas, Kemenhub, dan STIN',
+    legalBasis: 'KepmenPANRB No. 406 Tahun 2026 (PG Kedinasan) & struktur materi selaras KepmenPANRB No. 674 Tahun 2026',
+    examMechanism: 'Sistem Gugur Ambang Batas 3 Subtes Sekaligus dalam 100 Menit (110 Soal · Skor Maks 550 · TKP ≥ 156)',
+    coreSubjects: [
+      'TWK (30 Soal · PG 65): Konstitusi UUD 1945, Integritas, Nasionalisme, Bela Negara, & Bahasa Negara',
+      'TIU (35 Soal · PG 80): Penalaran Verbal/Silogisme, Numerik Cepat, Perbandingan Kuantitatif, & Figural',
+      'TKP (45 Soal · PG 156): Profesionalisme, Pelayanan Publik, Jejaring Kerja, Sosial Budaya, & Anti-Radikalisme'
+    ],
+    strategicInsight2027:
+      'Berbeda dari CPNS Umum (TKP ≥ 166), SKD Sekolah Kedinasan memakai ambang TKP ≥ 156 sesuai KepmenPANRB No. 406 Tahun 2026 sehingga kecepatan dan ketepatan TIU menjadi penentu utama peringkat.'
   }
 ];
 
@@ -109,7 +153,7 @@ export const BLUEPRINT_2027: Blueprint2027Item[] = [
     passingGrade: 65,
     maxScore: 150,
     scoringRule: 'Benar +5 · Salah / Kosong 0 · Total 110 Soal (100 Menit)',
-    legalBasis: 'KepmenPANRB No. 321/2024 (Standar Resmi CAT BKN) & UU No. 20/2023 tentang ASN',
+    legalBasis: 'KepmenPANRB No. 674 Tahun 2026 (Standar Resmi CAT BKN) & UU No. 20/2023 tentang ASN',
     indicators: [
       'Ambang batas Umum: TWK ≥ 65 (wajib terpenuhi bersamaan dengan TIU ≥ 80, TKP ≥ 166, dan total minimal 311)',
       'Nasionalisme: Mewujudkan kepentingan nasional melalui pengabdian dan pelayanan publik berkeadilan',
@@ -127,12 +171,12 @@ export const BLUEPRINT_2027: Blueprint2027Item[] = [
     passingGrade: 80,
     maxScore: 175,
     scoringRule: 'Benar +5 · Salah / Kosong 0 · Khusus Cumlaude TIU ≥ 85',
-    legalBasis: 'KepmenPANRB No. 321/2024 · Standar Psikometrik CAT BKN',
+    legalBasis: 'KepmenPANRB No. 674/2026 · Standar Psikometrik CAT BKN',
     indicators: [
       'Umum: TIU ≥ 80 | Cumlaude & Diaspora: TIU ≥ 85 (Total ≥ 311) | Disabilitas, Putra/Putri Papua & Daerah Tertinggal: TIU ≥ 60 (Total ≥ 286)',
-      'Kemampuan Verbal: Analogi korelasi fungsi/profesi, Silogisme 2–3 premis & kuantor, Penalaran Analitis penjadwalan',
+      'Kemampuan Verbal: Penalaran Induktif berbasis data, Silogisme 2–3 premis & kuantor, Penalaran Analitis penjadwalan',
       'Kemampuan Numerik: Deret bilangan/huruf bertingkat, Aritmetika persentase & pecahan, Perbandingan X vs Y, Soal cerita kerja',
-      'Kemampuan Figural & Spasial: Analogi gambar, ketidaksamaan, serial pola, dan matriks 3×3'
+      'Kemampuan Figural & Spasial: Analogi gambar, serial pola, dan Penalaran Matriks 3×3'
     ]
   },
   {
@@ -144,7 +188,7 @@ export const BLUEPRINT_2027: Blueprint2027Item[] = [
     passingGrade: 166,
     maxScore: 225,
     scoringRule: 'Skala 1–5 (Kosong 0) · Total Kumulatif Umum Min. 311',
-    legalBasis: 'KepmenPANRB No. 321/2024 · Core Values ASN BerAKHLAK & UU PDP',
+    legalBasis: 'KepmenPANRB No. 674 Tahun 2026 · Core Values ASN BerAKHLAK & UU PDP',
     indicators: [
       'Ambang batas TKP Umum: ≥ 166 | Khusus Disabilitas/Netra: durasi ujian 130 menit dengan total kumulatif ≥ 286',
       'Pelayanan Publik: Responsivitas, kepastian standar layanan (UU 25/2009), dan inklusivitas disabilitas/lansia',
@@ -161,7 +205,7 @@ export const BLUEPRINT_2027: Blueprint2027Item[] = [
     passingGrade: 156,
     maxScore: 550,
     scoringRule: 'TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 156 (100 Menit)',
-    legalBasis: 'Ketentuan SKD Sekolah Kedinasan KemenPANRB & BKN (Ambang TKP 156)',
+    legalBasis: 'KepmenPANRB No. 406 Tahun 2026 · Ketentuan SKD Sekolah Kedinasan KemenPANRB & BKN (Ambang TKP 156)',
     indicators: [
       'Komposisi sama dengan SKD CPNS: 30 TWK (+5/0), 35 TIU (+5/0), 45 TKP (skala 1–5), durasi 100 menit',
       'Perbedaan utama ada pada ambang batas TKP sebesar 156 (lebih rendah dari CPNS umum 166)',
@@ -244,8 +288,8 @@ function inferRegulation(cat: string, topic: string): string {
   if (t.includes('bahasa')) return 'EYD Edisi V & KBBI Edisi VI Badan Bahasa';
   if (t.includes('pdp') || t.includes('teknologi') || t.includes('ai') || t.includes('phishing')) return 'UU No. 27 Tahun 2022 (UU PDP) & Perpres SPBE';
   if (t.includes('pelayanan') || t.includes('disabilitas')) return 'UU No. 25 Tahun 2009 (Pelayanan Publik) & UU No. 8/2016';
-  if (cat === 'TIU') return 'KepmenPANRB No. 321/2024 · Standar Psikometrik TIU';
-  return 'KepmenPANRB No. 321/2024 & Core Values ASN BerAKHLAK';
+  if (cat === 'TIU') return 'KepmenPANRB No. 674 Tahun 2026 · Standar Psikometrik TIU';
+  return 'KepmenPANRB No. 674 Tahun 2026 & Core Values ASN BerAKHLAK';
 }
 
 export const SKD_CPNS_2027_QUESTIONS: Question[] = (rawSkdBank as Question[]).map(q => ({
@@ -287,13 +331,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Dalam penyelenggaraan komunikasi kedinasan elektronik, naskah dinas yang memuat kebijakan pokok atau aturan pelaksanaan yang bersifat mengatur (regeling) dan mengikat secara umum diklasifikasikan sebagai ...',
     options: [
-      { id: 'A', text: 'Naskah Dinas Arahan berbentuk Peraturan', score: 5 },
-      { id: 'B', text: 'Naskah Dinas Korespondensi Internal berbentuk Nota Dinas', score: 0 },
-      { id: 'C', text: 'Naskah Dinas Khusus berbentuk Surat Perjanjian', score: 0 },
-      { id: 'D', text: 'Naskah Dinas Penugasan berbentuk Surat Perintah', score: 0 },
-      { id: 'E', text: 'Naskah Dinas Pengumuman Informasi Umum', score: 0 }
+      { id: 'A', text: 'Naskah Dinas Pengumuman Informasi Umum', score: 0 },
+      { id: 'B', text: 'Naskah Dinas Arahan yang berbentuk Peraturan', score: 5 },
+      { id: 'C', text: 'Naskah Dinas Korespondensi Internal berbentuk Nota Dinas', score: 0 },
+      { id: 'D', text: 'Naskah Dinas Khusus berbentuk Surat Perjanjian', score: 0 },
+      { id: 'E', text: 'Naskah Dinas Penugasan berbentuk Surat Perintah', score: 0 }
     ],
-    explanation: 'Kunci A. Menurut Peraturan ANRI No. 5 Tahun 2021, Naskah Dinas Arahan terdiri atas: (1) Naskah Dinas Pengaturan (Peraturan, Instruksi, SOP), (2) Naskah Dinas Penetapan (Keputusan/beschikking), dan (3) Naskah Dinas Penugasan (Surat Perintah/Surat Tugas).',
+    explanation: 'Kunci B. Menurut Peraturan ANRI No. 5 Tahun 2021, Naskah Dinas Arahan terdiri atas: (1) Naskah Dinas Pengaturan (Peraturan, Instruksi, SOP), (2) Naskah Dinas Penetapan (Keputusan/beschikking), dan (3) Naskah Dinas Penugasan (Surat Perintah/Surat Tugas).',
     tip: 'Bedakan Regeling (mengatur umum = Peraturan) dengan Beschikking (penetapan konkret/individual = Keputusan).'
   },
   {
@@ -306,13 +350,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Dalam pelaksanaan Pengadaan Barang/Jasa Pemerintah sesuai Perpres No. 12 Tahun 2021, apabila terdapat produk dalam negeri yang telah memiliki penjumlahan nilai Tingkat Komponen Dalam Negeri (TKDN) dan nilai Bobot Manfaat Perusahaan (BMP) paling sedikit 40%, maka kewajiban instansi adalah ...',
     options: [
-      { id: 'A', text: 'Wajib menggunakan produk dalam negeri tersebut dan mengutamakan e-Purchasing melalui Katalog Elektronik', score: 5 },
-      { id: 'B', text: 'Tetap membuka pengadaan barang impor karena harga barang impor sedikit lebih murah', score: 0 },
-      { id: 'C', text: 'Mengabaikan nilai TKDN dan memilih barang berdasarkan merek luar negeri yang populer', score: 0 },
-      { id: 'D', text: 'Menunda pengadaan hingga batas nilai TKDN dihapuskan oleh kementerian teknis', score: 0 },
-      { id: 'E', text: 'Melakukan penunjukan langsung kepada distributor barang impor tanpa tender', score: 0 }
+      { id: 'A', text: 'Menunda pengadaan hingga batas nilai TKDN dihapuskan oleh kementerian teknis', score: 0 },
+      { id: 'B', text: 'Melakukan penunjukan langsung kepada distributor barang impor tanpa tender', score: 0 },
+      { id: 'C', text: 'Wajib menggunakan produk dalam negeri tersebut dan mengutamakan e-Purchasing melalui Katalog Elektronik', score: 5 },
+      { id: 'D', text: 'Tetap membuka pengadaan barang impor karena harga barang impor sedikit lebih murah', score: 0 },
+      { id: 'E', text: 'Mengabaikan nilai TKDN dan memilih barang berdasarkan merek luar negeri yang populer', score: 0 }
     ],
-    explanation: 'Kunci A. Pasal 66 Perpres 16/2018 jo. Perpres 12/2021 mewajibkan penggunaan produk dalam negeri apabila terdapat produk yang memiliki penjumlahan nilai TKDN + BMP minimal 40% (dengan nilai TKDN minimal 25%).',
+    explanation: 'Kunci C. Pasal 66 Perpres 16/2018 jo. Perpres 12/2021 mewajibkan penggunaan produk dalam negeri apabila terdapat produk yang memiliki penjumlahan nilai TKDN + BMP minimal 40% (dengan nilai TKDN minimal 25%).',
     tip: 'Ambang batas wajib Produk Dalam Negeri (PDN) dalam PBJ Pemerintah: TKDN + BMP >= 40% (dengan TKDN >= 25%).'
   },
   {
@@ -325,13 +369,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Dalam penyusunan Sasaran Kinerja Pegawai (SKP) berdasarkan PermenPANRB Nomor 6 Tahun 2022, evaluasi kinerja pegawai tidak lagi semata-mata menilai hasil kerja (ekspektasi hasil), melainkan wajib mengintegrasikan penilaian terhadap ...',
     options: [
-      { id: 'A', text: 'Perilaku kerja pegawai yang berlandaskan pada Core Values ASN BerAKHLAK', score: 5 },
-      { id: 'B', text: 'Jumlah lembar kertas laporan fisik yang dicetak setiap akhir pekan', score: 0 },
-      { id: 'C', text: 'Kedekatan personal pegawai dengan pejabat penilai kinerja di luar kantor', score: 0 },
-      { id: 'D', text: 'Lamanya waktu duduk di meja kerja tanpa melihat ketercapaian indikator kinerja', score: 0 },
-      { id: 'E', text: 'Banyaknya perjalanan dinas luar kota yang diikuti selama satu tahun anggaran', score: 0 }
+      { id: 'A', text: 'Kedekatan personal pegawai dengan pejabat penilai kinerja di luar kantor', score: 0 },
+      { id: 'B', text: 'Lamanya waktu duduk di meja kerja tanpa melihat ketercapaian indikator kinerja', score: 0 },
+      { id: 'C', text: 'Banyaknya perjalanan dinas luar kota yang diikuti selama satu tahun anggaran', score: 0 },
+      { id: 'D', text: 'Perilaku kerja pegawai yang berlandaskan pada Core Values ASN BerAKHLAK', score: 5 },
+      { id: 'E', text: 'Jumlah lembar kertas laporan fisik yang dicetak setiap akhir pekan', score: 0 }
     ],
-    explanation: 'Kunci A. PermenPANRB No. 6 Tahun 2022 menetapkan bahwa predikat kinerja pegawai diperoleh dari kuadran gabungan antara Evaluasi Hasil Kerja (di atas/sesuai/di bawah ekspektasi) dan Evaluasi Perilaku Kerja berbasis BerAKHLAK.',
+    explanation: 'Kunci D. PermenPANRB No. 6 Tahun 2022 menetapkan bahwa predikat kinerja pegawai diperoleh dari kuadran gabungan antara Evaluasi Hasil Kerja (di atas/sesuai/di bawah ekspektasi) dan Evaluasi Perilaku Kerja berbasis BerAKHLAK.',
     tip: 'Matriks Kuadran Kinerja ASN (PermenPANRB 6/2022) = Hasil Kerja (Output/Outcome) × Perilaku Kerja (BerAKHLAK).'
   },
   {
@@ -344,13 +388,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Suatu arsip elektronik yang frekuensi penggunaannya untuk penyelenggaraan administrasi sehari-hari telah menurun dan telah melewati masa retensi aktif, namun masih diperlukan sebagai referensi sesekali sebelum dimusnahkan atau dipermanenkan, dikategorikan sebagai ...',
     options: [
-      { id: 'A', text: 'Arsip Dinamis Inaktif', score: 5 },
-      { id: 'B', text: 'Arsip Statis Permanen', score: 0 },
-      { id: 'C', text: 'Arsip Vital Negara', score: 0 },
-      { id: 'D', text: 'Arsip Terjaga Rahasia', score: 0 },
-      { id: 'E', text: 'Dokumen Non-Arsip Sementara', score: 0 }
+      { id: 'A', text: 'Arsip Statis Permanen', score: 0 },
+      { id: 'B', text: 'Arsip Vital Negara', score: 0 },
+      { id: 'C', text: 'Arsip Terjaga Rahasia', score: 0 },
+      { id: 'D', text: 'Dokumen Non-Arsip Sementara', score: 0 },
+      { id: 'E', text: 'Arsip Dinamis Inaktif', score: 5 }
     ],
-    explanation: 'Kunci A. Menurut UU No. 43 Tahun 2009, Arsip Dinamis terbagi atas Arsip Aktif (frekuensi penggunaan tinggi/terus-menerus) dan Arsip Inaktif (frekuensi penggunaannya telah menurun dan disimpan di pusat arsip/record center sesuai Jadwal Retensi Arsip).',
+    explanation: 'Kunci E. Menurut UU No. 43 Tahun 2009, Arsip Dinamis terbagi atas Arsip Aktif (frekuensi penggunaan tinggi/terus-menerus) dan Arsip Inaktif (frekuensi penggunaannya telah menurun dan disimpan di pusat arsip/record center sesuai Jadwal Retensi Arsip).',
     tip: 'Siklus hidup arsip: Arsip Dinamis Aktif → Arsip Dinamis Inaktif → Penyusutan (Musnah atau menjadi Arsip Statis di ANRI/LKD).'
   },
   {
@@ -363,7 +407,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Dalam penyusunan indikator kinerja program pada dokumen perencanaan strategis instansi, sebuah indikator dinyatakan memenuhi kriteria SMART-C (Specific, Measurable, Achievable, Relevant, Time-bound, Challenging) apabila ...',
     options: [
-      { id: 'A', text: 'Mengukur perubahan kondisi/manfaat nyata bagi penerima layanan (outcome) dengan satuan kuantitatif dan target waktu yang jelas', score: 5 },
+      { id: 'A', text: 'Mengukur perubahan manfaat nyata (outcome) dengan satuan kuantitatif dan target waktu', score: 5 },
       { id: 'B', text: 'Hanya menuliskan kalimat umum "Meningkatnya kualitas pelayanan" tanpa angka target maupun baseline', score: 0 },
       { id: 'C', text: 'Mengukur besarnya persentase anggaran yang habis dibelanjakan tanpa melihat manfaat program', score: 0 },
       { id: 'D', text: 'Menetapkan target yang sudah pasti tercapai 100% pada bulan pertama tanpa upaya perbaikan', score: 0 },
@@ -382,13 +426,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Berdasarkan Undang-Undang Nomor 14 Tahun 2008 tentang Keterbukaan Informasi Publik, informasi mengenai laporan keuangan tahunan yang telah diaudit, profil badan publik, serta ringkasan kinerja program termasuk dalam klasifikasi ...',
     options: [
-      { id: 'A', text: 'Informasi yang Wajib Disediakan dan Diumumkan Secara Berkala', score: 5 },
-      { id: 'B', text: 'Informasi yang Dikecualikan secara permanen dari akses masyarakat', score: 0 },
-      { id: 'C', text: 'Informasi yang Wajib Diumumkan Secara Serta-Merta saat darurat bencana', score: 0 },
-      { id: 'D', text: 'Informasi Rahasia Negara di bidang pertahanan dan intelijen', score: 0 },
-      { id: 'E', text: 'Informasi Pribadi yang membutuhkan izin tertulis pengadilan untuk dilihat', score: 0 }
+      { id: 'A', text: 'Informasi Pribadi yang membutuhkan izin tertulis pengadilan untuk dilihat', score: 0 },
+      { id: 'B', text: 'Informasi yang Wajib Disediakan dan Diumumkan Secara Berkala', score: 5 },
+      { id: 'C', text: 'Informasi yang Dikecualikan secara permanen dari akses masyarakat', score: 0 },
+      { id: 'D', text: 'Informasi yang Wajib Diumumkan Secara Serta-Merta saat darurat bencana', score: 0 },
+      { id: 'E', text: 'Informasi Rahasia Negara di bidang pertahanan dan intelijen', score: 0 }
     ],
-    explanation: 'Kunci A. Pasal 9 UU No. 14 Tahun 2008 menetapkan bahwa informasi profil badan publik, ringkasan program/kinerja, dan laporan keuangan yang telah diaudit merupakan Informasi yang Wajib Disediakan dan Diumumkan Secara Berkala (minimal 6 bulan/1 tahun sekali).',
+    explanation: 'Kunci B. Pasal 9 UU No. 14 Tahun 2008 menetapkan bahwa informasi profil badan publik, ringkasan program/kinerja, dan laporan keuangan yang telah diaudit merupakan Informasi yang Wajib Disediakan dan Diumumkan Secara Berkala (minimal 6 bulan/1 tahun sekali).',
     tip: 'Tiga jenis informasi publik terbuka di UU KIP: Berkala (profil, LHKPN/keuangan, kinerja), Serta-Merta (ancaman hajat hidup/bencana), dan Setiap Saat.'
   },
   {
@@ -401,13 +445,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Sebelum sebuah rancangan peraturan daerah atau kebijakan publik ditetapkan, analis kebijakan menyusun kajian yang membandingkan proyeksi biaya ekonomi-sosial (cost) dengan kemanfaatan publik (benefit) dari beberapa alternatif solusi termasuk opsi "tidak membuat regulasi baru". Metode analisis ini disebut ...',
     options: [
-      { id: 'A', text: 'Regulatory Impact Assessment (RIA) / Analisis Dampak Regulasi berbasis Cost-Benefit Analysis', score: 5 },
-      { id: 'B', text: 'Pengarsipan kronologis surat keputusan masa lampau tanpa evaluasi dampak', score: 0 },
-      { id: 'C', text: 'Sosialisasi satu arah setelah peraturan selesai ditandatangani pimpinan', score: 0 },
-      { id: 'D', text: 'Penetapan regulasi darurat tanpa identifikasi akar masalah publik', score: 0 },
-      { id: 'E', text: 'Penghapusan seluruh tahapan konsultasi publik demi percepatan administrasi', score: 0 }
+      { id: 'A', text: 'Penetapan regulasi darurat tanpa identifikasi akar masalah publik', score: 0 },
+      { id: 'B', text: 'Penghapusan seluruh tahapan konsultasi publik demi percepatan administrasi', score: 0 },
+      { id: 'C', text: 'Regulatory Impact Assessment (RIA) berbasis analisis manfaat dan biaya', score: 5 },
+      { id: 'D', text: 'Pengarsipan kronologis surat keputusan masa lampau tanpa evaluasi dampak', score: 0 },
+      { id: 'E', text: 'Sosialisasi satu arah setelah peraturan selesai ditandatangani pimpinan', score: 0 }
     ],
-    explanation: 'Kunci A. Regulatory Impact Assessment (RIA) adalah metode sistematis berbasis bukti untuk menilai dampak positif dan negatif dari regulasi yang diusulkan maupun yang sedang berjalan, selalu menyertakan opsi status quo (do nothing) dan Cost-Benefit Analysis.',
+    explanation: 'Kunci C. Regulatory Impact Assessment (RIA) adalah metode sistematis berbasis bukti untuk menilai dampak positif dan negatif dari regulasi yang diusulkan maupun yang sedang berjalan, selalu menyertakan opsi status quo (do nothing) dan Cost-Benefit Analysis.',
     tip: 'Kata kunci RIA: perumusan masalah → opsi kebijakan (termasuk non-regulasi) → Cost-Benefit Analysis → konsultasi publik.'
   },
   {
@@ -420,13 +464,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Pernyataan tertulis yang berisi keseluruhan rincian kewajiban dan janji penyelenggara pelayanan publik untuk memenuhi standar pelayanan, serta kesiapan menerima sanksi atau memberikan kompensasi apabila layanan tidak sesuai standar, disebut ...',
     options: [
-      { id: 'A', text: 'Maklumat Pelayanan', score: 5 },
-      { id: 'B', text: 'Pakta Integritas Pengadaan', score: 0 },
-      { id: 'C', text: 'Berita Acara Rekonsiliasi', score: 0 },
-      { id: 'D', text: 'Surat Keterangan Tanggung Jawab Mutlak', score: 0 },
-      { id: 'E', text: 'Piagam Audit Internal', score: 0 }
+      { id: 'A', text: 'Berita Acara Rekonsiliasi', score: 0 },
+      { id: 'B', text: 'Surat Tanggung Jawab Mutlak', score: 0 },
+      { id: 'C', text: 'Piagam Audit Internal', score: 0 },
+      { id: 'D', text: 'Maklumat Pelayanan Standar', score: 5 },
+      { id: 'E', text: 'Pakta Integritas Pengadaan', score: 0 }
     ],
-    explanation: 'Kunci A. Pasal 1 angka 8 dan Pasal 22 UU No. 25 Tahun 2009 mendefinisikan Maklumat Pelayanan sebagai pernyataan tertulis yang memuat kewajiban dan janji penyelenggara untuk memberikan layanan sesuai Standar Pelayanan.',
+    explanation: 'Kunci D. Pasal 1 angka 8 dan Pasal 22 UU No. 25 Tahun 2009 mendefinisikan Maklumat Pelayanan sebagai pernyataan tertulis yang memuat kewajiban dan janji penyelenggara untuk memberikan layanan sesuai Standar Pelayanan.',
     tip: 'Maklumat Pelayanan = janji tertulis penyelenggara kepada masyarakat + komitmen sanksi/perbaikan bila melanggar Standar Pelayanan.'
   },
   {
@@ -439,13 +483,13 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     difficulty: 'HOTS',
     stem: 'Untuk mewujudkan keterpaduan perencanaan dan evaluasi pembangunan nasional berdasarkan Perpres Nomor 39 Tahun 2019 tentang Satu Data Indonesia, setiap data yang dihasilkan oleh Produsen Data wajib memenuhi empat prinsip utama, yaitu ...',
     options: [
-      { id: 'A', text: 'Memenuhi Standar Data, memiliki Metadata baku, memenuhi kaidah Interoperabilitas Data, dan menggunakan Kode Referensi / Data Induk', score: 5 },
-      { id: 'B', text: 'Disimpan dalam format gambar tertutup, tanpa metadata, dikelola terpisah per bidang, dan dirahasiakan dari walidata', score: 0 },
-      { id: 'C', text: 'Menggunakan kode wilayah buatan sendiri yang berbeda dengan kode referensi nasional', score: 0 },
-      { id: 'D', text: 'Dihapus setiap akhir bulan agar kapasitas penyimpanan server tetap kosong', score: 0 },
-      { id: 'E', text: 'Hanya boleh diakses melalui surat permohonan fisik bermeterai antar-kementerian', score: 0 }
+      { id: 'A', text: 'Disimpan dalam format gambar tertutup, tanpa metadata, dikelola terpisah per bidang, dan dirahasiakan dari walidata', score: 0 },
+      { id: 'B', text: 'Menggunakan kode wilayah buatan sendiri yang berbeda dengan kode referensi nasional', score: 0 },
+      { id: 'C', text: 'Dihapus setiap akhir bulan agar kapasitas penyimpanan server tetap kosong', score: 0 },
+      { id: 'D', text: 'Hanya boleh diakses melalui surat permohonan fisik bermeterai antar-kementerian', score: 0 },
+      { id: 'E', text: 'Memenuhi Standar Data, Metadata baku, Interoperabilitas, serta Kode Referensi nasional', score: 5 }
     ],
-    explanation: 'Kunci A. Pasal 2 dan Pasal 5 Perpres No. 39 Tahun 2019 menetapkan 4 prinsip Satu Data Indonesia: (1) Standar Data, (2) Metadata, (3) Interoperabilitas Data, dan (4) Kode Referensi dan/atau Data Induk.',
+    explanation: 'Kunci E. Pasal 2 dan Pasal 5 Perpres No. 39 Tahun 2019 menetapkan 4 prinsip Satu Data Indonesia: (1) Standar Data, (2) Metadata, (3) Interoperabilitas Data, dan (4) Kode Referensi dan/atau Data Induk.',
     tip: '4 Pilar Satu Data Indonesia (Perpres 39/2019): Standar Data + Metadata + Interoperabilitas + Kode Referensi/Data Induk.'
   },
 
@@ -462,7 +506,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengingatkan rekan tersebut secara tegas dan santun bahwa logistik bantuan adalah hak warga penerima, mencegah pengeluaran barang tanpa berita acara sah, serta melaporkan potensi kerawanan tata kelola gudang kepada atasan',
+        text: 'Mengingatkan rekan dengan tegas, mencegah pengeluaran tanpa berita acara, dan melaporkan ke atasan',
         score: 5,
         reason: 'Bobot 5/5. Memenuhi indikator Kompetensi Integritas Level 3: berani mengingatkan rekan dan mencegah pelanggaran aturan secara langsung disertai penguatan sistem pengawasan.'
       },
@@ -506,33 +550,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Memfasilitasi komunikasi terbuka di antara kedua anggota dengan berfokus pada tujuan bersama tim, memperjelas pembagian alur data masing-masing, dan menyepakati jadwal sinkronisasi harian',
+        text: 'Memihak salah satu anggota yang lebih dekat dengan Anda dan menyalahkan pihak lainnya',
+        score: 1,
+        reason: 'Bobot 1/5. Memperkeruh konflik dan merusak kohesi tim.'
+      },
+      {
+        id: 'B',
+        text: 'Memfasilitasi dialog terbuka berfokus target tim, memperjelas pembagian data, dan menyepakati sinkronisasi',
         score: 5,
         reason: 'Bobot 5/5. Menunjukkan indikator Kerja Sama aktif: membangun komitmen tim, menjembatani konflik secara konstruktif, dan memastikan pencapaian target.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Menjadi perantara pengumpulan data dari kedua anggota tersebut agar penyusunan laporan tetap berjalan',
         score: 4,
         reason: 'Bobot 4/5. Membantu kelancaran tugas tetapi belum memulihkan kolaborasi langsung antaranggota.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Melaporkan perselisihan kedua anggota tersebut kepada ketua tim agar diambil tindakan',
         score: 3,
         reason: 'Bobot 3/5. Eskalasi pasif tanpa upaya mediasi sejawat terlebih dahulu.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Mengerjakan bagian tugas Anda sendiri saja dan membiarkan bagian mereka kosong',
         score: 2,
         reason: 'Bobot 2/5. Mengabaikan keberhasilan kolektif tim.'
-      },
-      {
-        id: 'E',
-        text: 'Memihak salah satu anggota yang lebih dekat dengan Anda dan menyalahkan pihak lainnya',
-        score: 1,
-        reason: 'Bobot 1/5. Memperkeruh konflik dan merusak kohesi tim.'
       }
     ],
     explanation: 'Kompetensi Kerja Sama menilai kemampuan menjalin, membina, dan mempertahankan hubungan kerja yang efektif serta menyelesaikan hambatan interpersonal demi tercapainya sasaran organisasi.',
@@ -550,33 +594,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Merancang ulang alur kerja menjadi verifikasi paralel berbasis daftar periksa terstandar, memprioritaskan titik kritis validasi tanpa menurunkan akurasi mutu, serta memantau capaian per jam bersama tim',
-        score: 5,
-        reason: 'Bobot 5/5. Mencerminkan Orientasi pada Hasil tingkat tinggi: meningkatkan efisiensi metode kerja untuk melampaui target dengan tetap menjaga standar kualitas.'
-      },
-      {
-        id: 'B',
-        text: 'Mengusulkan penambahan jam kerja terukur bersama tim untuk mengejar sisa target berkas tepat waktu',
-        score: 4,
-        reason: 'Bobot 4/5. Berkomitmen pada penyelesaian target, namun belum mengoptimalkan inovasi proses kerja.'
-      },
-      {
-        id: 'C',
-        text: 'Tetap memproses berkas dengan kecepatan normal 100 berkas per hari sebisanya hingga batas waktu berakhir',
-        score: 3,
-        reason: 'Bobot 3/5. Bekerja rutin namun gagal beradaptasi dengan target baru organisasi.'
-      },
-      {
-        id: 'D',
         text: 'Meloloskan seluruh berkas tanpa pemeriksaan kelengkapan agar target kuantitas 500 berkas selesai dalam sehari',
         score: 2,
         reason: 'Bobot 2/5. Mengorbankan kualitas dan akuntabilitas demi angka kuantitas semu.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Mengajukan protes dan menolak memproses berkas karena jadwal diubah secara mendadak',
         score: 1,
         reason: 'Bobot 1/5. Tidak memiliki komitmen pada pencapaian hasil kerja.'
+      },
+      {
+        id: 'C',
+        text: 'Merancang alur verifikasi paralel berbasis checklist terstandar sambil menjaga akurasi dan pemantauan tim',
+        score: 5,
+        reason: 'Bobot 5/5. Mencerminkan Orientasi pada Hasil tingkat tinggi: meningkatkan efisiensi metode kerja untuk melampaui target dengan tetap menjaga standar kualitas.'
+      },
+      {
+        id: 'D',
+        text: 'Mengusulkan penambahan jam kerja terukur bersama tim untuk mengejar sisa target berkas tepat waktu',
+        score: 4,
+        reason: 'Bobot 4/5. Berkomitmen pada penyelesaian target, namun belum mengoptimalkan inovasi proses kerja.'
+      },
+      {
+        id: 'E',
+        text: 'Tetap memproses berkas dengan kecepatan normal 100 berkas per hari sebisanya hingga batas waktu berakhir',
+        score: 3,
+        reason: 'Bobot 3/5. Bekerja rutin namun gagal beradaptasi dengan target baru organisasi.'
       }
     ],
     explanation: 'Kompetensi Orientasi pada Hasil menuntut kemampuan mempertahankan komitmen pribadi yang tinggi untuk menyelesaikan tugas, dapat diandalkan, bertanggung jawab, serta mampu secara sistematis mengoptimalkan sumber daya untuk mencapai standar mutu.',
@@ -594,33 +638,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menjadi teladan penggunaan fitur koreksi digital, membuat panduan ringkas (quick-guide) yang praktis, serta mendampingi rekan-rekan merasakan langsung kemudahan pelacakan revisi elektronik',
-        score: 5,
-        reason: 'Bobot 5/5. Mengelola Perubahan Level 2–3: proaktif menyesuaikan diri dan membantu orang lain beradaptasi secara efektif terhadap perubahan.'
-      },
-      {
-        id: 'B',
-        text: 'Menjelaskan manfaat efisiensi dan penghematan anggaran dari kebijakan paperless pada forum rapat unit',
-        score: 4,
-        reason: 'Bobot 4/5. Mendukung perubahan secara komunikatif, namun belum memberikan pendampingan teknis praktis.'
-      },
-      {
-        id: 'C',
         text: 'Menerapkan kebijakan paperless untuk pekerjaan pribadi Anda sendiri tanpa mencampuri kebiasaan rekan lain',
         score: 3,
         reason: 'Bobot 3/5. Patuh secara individu (Level 1), tetapi belum mendorong adopsi perubahan di tingkat unit.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Ikut mencetak draf surat ketika berkoordinasi dengan rekan yang enggan memakai sistem elektronik',
         score: 2,
         reason: 'Bobot 2/5. Kembali ke cara lama dan menghambat transisi perubahan.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Mendukung keluhan rekan-rekan tersebut agar kebijakan paperless dibatalkan oleh pimpinan',
         score: 1,
         reason: 'Bobot 1/5. Resisten terhadap perubahan organisasi.'
+      },
+      {
+        id: 'D',
+        text: 'Memberi teladan koreksi digital, membuat panduan ringkas, serta mendampingi rekan beradaptasi',
+        score: 5,
+        reason: 'Bobot 5/5. Mengelola Perubahan Level 2–3: proaktif menyesuaikan diri dan membantu orang lain beradaptasi secara efektif terhadap perubahan.'
+      },
+      {
+        id: 'E',
+        text: 'Menjelaskan manfaat efisiensi dan penghematan anggaran dari kebijakan paperless pada forum rapat unit',
+        score: 4,
+        reason: 'Bobot 4/5. Mendukung perubahan secara komunikatif, namun belum memberikan pendampingan teknis praktis.'
       }
     ],
     explanation: 'Kompetensi Mengelola Perubahan menilai kemampuan beradaptasi dengan situasi baru dan tidak bergantung pada metode lama, serta kemampuan memimpin dan memfasilitasi rekan kerja dalam melewati masa transisi.',
@@ -638,33 +682,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menganalisis risiko keamanan dokumen secara cepat, mengaktifkan SOP layanan kontingensi dengan tanda terima bernomor kendali resmi, serta menjadwalkan sinkronisasi data segera setelah sistem pulih',
-        score: 5,
-        reason: 'Bobot 5/5. Pengambilan keputusan cepat, terukur, memperhitungkan risiko serta tetap berorientasi pada keberlangsungan pelayanan publik.'
-      },
-      {
-        id: 'B',
         text: 'Menghubungi pimpinan di kabupaten terlebih dahulu untuk meminta izin mengaktifkan layanan manual darurat',
         score: 4,
         reason: 'Bobot 4/5. Berhati-hati secara hierarkis, namun sedikit menunda respons cepat atas SOP kontingensi yang sudah ada.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Meminta warga menunggu di ruang pelayanan sampai listrik kembali menyala tanpa kepastian waktu',
         score: 3,
         reason: 'Bobot 3/5. Ragu mengambil keputusan operasional sehingga merugikan waktu warga.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menerima berkas warga tanpa memberikan tanda terima atau pencatatan nomor kendali apa pun',
         score: 2,
         reason: 'Bobot 2/5. Keputusan gegabah yang menimbulkan risiko kehilangan berkas warga.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Menutup pintu kantor layanan secara sepihak dan memulangkan seluruh petugas lebih awal',
         score: 1,
         reason: 'Bobot 1/5. Mengabaikan tanggung jawab pelayanan publik.'
+      },
+      {
+        id: 'E',
+        text: 'Menganalisis risiko dokumen, mengaktifkan SOP kontingensi bernomor kendali, lalu menjadwalkan sinkronisasi data',
+        score: 5,
+        reason: 'Bobot 5/5. Pengambilan keputusan cepat, terukur, memperhitungkan risiko serta tetap berorientasi pada keberlangsungan pelayanan publik.'
       }
     ],
     explanation: 'Kompetensi Pengambilan Keputusan mengukur kemampuan membuat keputusan yang baik secara tepat waktu dan dengan keyakinan diri setelah mempertimbangkan prinsip kehati-hatian, dirumuskan secara sistematis berdasarkan berbagai informasi, alternatif, dan konsekuensi.',
@@ -682,7 +726,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menerjemahkan pasal-pasal teknis ke dalam bahasa sehari-hari yang sederhana dengan simulasi contoh hitungan nyata, menggunakan alat bantu visual/infografik, serta membuka sesi tanya-jawab interaktif',
+        text: 'Menerjemahkan pasal teknis ke bahasa sederhana dengan simulasi hitungan, infografik, dan tanya-jawab',
         score: 5,
         reason: 'Bobot 5/5. Menyesuaikan gaya, bahasa, dan media komunikasi dengan karakteristik audiens serta memastikan pesan dipahami secara dua arah.'
       },
@@ -726,33 +770,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menginisiasi dialog mediasi yang netral dan setara bersama tokoh kedua kelompok, memfasilitasi penyusunan kesepakatan jadwal bersama yang tertulis, serta membangun forum komunikasi warga berkelanjutan',
+        text: 'Membiarkan kedua kelompok berdebat sendiri karena menganggap hal itu urusan internal warga',
+        score: 1,
+        reason: 'Bobot 1/5. Abai terhadap fungsi ASN sebagai perekat dan pemersatu bangsa.'
+      },
+      {
+        id: 'B',
+        text: 'Menginisiasi mediasi netral bersama tokoh kedua kelompok dan menyusun kesepakatan jadwal tertulis',
         score: 5,
         reason: 'Bobot 5/5. Indikator Perekat Bangsa Level 3: aktif memediasi konflik sosial secara netral, menghormati keberagaman, dan menciptakan mekanisme harmoni jangka panjang.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Mendengarkan aspirasi perwakilan kedua kelompok secara berimbang dan mengusulkan pembagian waktu penggunaan balai',
         score: 4,
         reason: 'Bobot 4/5. Bersikap netral dan solutif, namun belum mengikatnya dalam forum kesepakatan berkelanjutan.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Mengunci balai warga untuk sementara waktu agar kedua kelompok sama-sama tidak dapat menggunakannya',
         score: 3,
         reason: 'Bobot 3/5. Mencegah bentrokan sesaat namun menghentikan manfaat fasilitas publik dan tidak menyelesaikan akar kesalahpahaman.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Menyerahkan penggunaan balai sepenuhnya kepada kelompok yang jumlah anggotanya lebih banyak',
         score: 2,
         reason: 'Bobot 2/5. Keputusan tidak adil yang memicu kecemburuan sosial.'
-      },
-      {
-        id: 'E',
-        text: 'Membiarkan kedua kelompok berdebat sendiri karena menganggap hal itu urusan internal warga',
-        score: 1,
-        reason: 'Bobot 1/5. Abai terhadap fungsi ASN sebagai perekat dan pemersatu bangsa.'
       }
     ],
     explanation: 'Kompetensi Sosiokultural (Perekat Bangsa) mengukur kemampuan dalam mempromosikan sikap toleransi, keterbukaan, peka terhadap perbedaan individu/kelompok masyarakat, serta mampu menjadi penengah (mediator) yang menyatukan masyarakat.',
@@ -770,33 +814,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menghormati kearifan lokal dengan bersilaturahmi dan berdialog bersama pemuka adat/masyarakat setempat untuk menyelaraskan tahapan teknis program dengan tata krama budaya lokal tanpa melanggar ketentuan regulasi',
-        score: 5,
-        reason: 'Bobot 5/5. Memadukan penghormatan tulus terhadap budaya lokal dengan pencapaian sasaran program pemerintah secara harmonis.'
-      },
-      {
-        id: 'B',
-        text: 'Mempelajari adat istiadat setempat dari pegawai lokal dan menyesuaikan cara berkomunikasi saat turun ke lapangan',
-        score: 4,
-        reason: 'Bobot 4/5. Menunjukkan kepekaan budaya yang baik, namun belum secara aktif merangkul forum musyawarah warga.'
-      },
-      {
-        id: 'C',
-        text: 'Meminta pegawai asli daerah tersebut saja yang turun ke lapangan sementara Anda bekerja di balik meja kantor',
-        score: 3,
-        reason: 'Bobot 3/5. Menghindari potensi gesekan namun gagal membangun kapasitas adaptasi lintas budaya.'
-      },
-      {
-        id: 'D',
         text: 'Tetap memaksakan pelaksanaan survei teknis sesuai jadwal kota tanpa menghiraukan keberatan warga adat',
         score: 2,
         reason: 'Bobot 2/5. Pendekatan kaku yang memicu resistensi sosial masyarakat.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Meremehkan tradisi musyawarah kampung tersebut di hadapan warga karena dianggap menghambat modernisasi',
         score: 1,
         reason: 'Bobot 1/5. Sikap etnosentris yang merusak kepercayaan publik terhadap pemerintah.'
+      },
+      {
+        id: 'C',
+        text: 'Menghormati kearifan lokal lewat dialog pemuka adat guna menyelaraskan tahapan program sesuai regulasi',
+        score: 5,
+        reason: 'Bobot 5/5. Memadukan penghormatan tulus terhadap budaya lokal dengan pencapaian sasaran program pemerintah secara harmonis.'
+      },
+      {
+        id: 'D',
+        text: 'Mempelajari adat istiadat setempat dari pegawai lokal dan menyesuaikan cara berkomunikasi saat turun ke lapangan',
+        score: 4,
+        reason: 'Bobot 4/5. Menunjukkan kepekaan budaya yang baik, namun belum secara aktif merangkul forum musyawarah warga.'
+      },
+      {
+        id: 'E',
+        text: 'Meminta pegawai asli daerah tersebut saja yang turun ke lapangan sementara Anda bekerja di balik meja kantor',
+        score: 3,
+        reason: 'Bobot 3/5. Menghindari potensi gesekan namun gagal membangun kapasitas adaptasi lintas budaya.'
       }
     ],
     explanation: 'ASN yang memiliki kompetensi Sosiokultural tinggi mampu menghargai perbedaan budaya dan memanfaatkan kearifan lokal sebagai modal sosial untuk menyukseskan program pemerintah.',
@@ -814,33 +858,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menegaskan bahwa penunjukan ketua tim harus didasarkan secara objektif pada sistem merit, rekam jejak kompetensi, dan kesanggupan profesional tanpa bias gender',
-        score: 5,
-        reason: 'Bobot 5/5. Menjunjung tinggi kesetaraan, sistem merit, dan memberantas bias/stereotip gender di tempat kerja.'
-      },
-      {
-        id: 'B',
-        text: 'Mendukung pencalonan pegawai perempuan tersebut karena hasil penilaian kompetensinya memang paling unggul',
-        score: 4,
-        reason: 'Bobot 4/5. Bersikap objektif pada individu tersebut, namun belum meluruskan prinsip sistem merit kepada forum.'
-      },
-      {
-        id: 'C',
         text: 'Mengusulkan agar posisi ketua tim diberikan kepada kandidat peringkat kedua untuk menghindari perdebatan',
         score: 3,
         reason: 'Bobot 3/5. Mengompromikan prinsip meritokrasi demi menghindari diskusi.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Menyetujui pembatasan tersebut karena menganggap tugas lapangan hanya cocok bagi pegawai laki-laki',
         score: 2,
         reason: 'Bobot 2/5. Melanggengkan diskriminasi dan stereotip gender dalam birokrasi.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Membuat aturan internal unit yang melarang pegawai perempuan mengikuti seleksi ketua tim lapangan',
         score: 1,
         reason: 'Bobot 1/5. Pelanggaran langsung terhadap asas nondiskriminasi dan UU ASN.'
+      },
+      {
+        id: 'D',
+        text: 'Menegaskan penunjukan ketua tim wajib berdasar sistem merit, kompetensi, dan tanpa bias gender',
+        score: 5,
+        reason: 'Bobot 5/5. Menjunjung tinggi kesetaraan, sistem merit, dan memberantas bias/stereotip gender di tempat kerja.'
+      },
+      {
+        id: 'E',
+        text: 'Mendukung pencalonan pegawai perempuan tersebut karena hasil penilaian kompetensinya memang paling unggul',
+        score: 4,
+        reason: 'Bobot 4/5. Bersikap objektif pada individu tersebut, namun belum meluruskan prinsip sistem merit kepada forum.'
       }
     ],
     explanation: 'Inklusivitas dan kesetaraan kesempatan berdasarkan kompetensi (sistem merit) merupakan fondasi sosiokultural birokrasi modern.',
@@ -858,33 +902,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menyusun modul ringkas aplikatif, menyelenggarakan sesi berbagi pengetahuan (knowledge sharing) bagi rekan-rekan unit kerja, serta menerapkan metode analisis baru tersebut pada proyek evaluasi unit',
-        score: 5,
-        reason: 'Bobot 5/5. Mengintegrasikan penerapan ilmu baru pada kinerja nyata sekaligus melakukan transfer pengetahuan kepada rekan kerja.'
-      },
-      {
-        id: 'B',
         text: 'Menerapkan keterampilan analisis data tersebut untuk meningkatkan kualitas laporan yang menjadi tugas pokok Anda',
         score: 4,
         reason: 'Bobot 4/5. Bermanfaat bagi kinerja individu, namun belum mendiseminasikan ilmu kepada tim (multiplier effect).'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Mengunggah sertifikat kelulusan pelatihan ke sistem kepegawaian untuk syarat angka kredit tanpa mengubah cara kerja',
         score: 3,
         reason: 'Bobot 3/5. Hanya berorientasi administratif tanpa dampak substantif pada kinerja.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Menyimpan materi pelatihan untuk diri sendiri agar hanya Anda yang menguasai keahlian tersebut di kantor',
         score: 2,
         reason: 'Bobot 2/5. Sikap tertutup yang menghambat pertumbuhan kompetensi organisasi.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Merasa sudah paling ahli sehingga menolak mengikuti perkembangan metode analisis baru lainnya di masa depan',
         score: 1,
         reason: 'Bobot 1/5. Berhenti belajar (fixed mindset) yang bertentangan dengan nilai Kompeten.'
+      },
+      {
+        id: 'E',
+        text: 'Menyusun modul ringkas, menggelar sesi berbagi pengetahuan rekan unit, dan menerapkannya pada proyek evaluasi',
+        score: 5,
+        reason: 'Bobot 5/5. Mengintegrasikan penerapan ilmu baru pada kinerja nyata sekaligus melakukan transfer pengetahuan kepada rekan kerja.'
       }
     ],
     explanation: 'Dalam nilai Kompeten (BerAKHLAK) dan Kompetensi Pengembangan Diri & Orang Lain, keberhasilan pelatihan diukur dari implementasi nyata dan diseminasi pengetahuan (coaching/knowledge sharing) kepada organisasi.',
@@ -904,7 +948,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak amplop tersebut secara tegas namun tetap santun, menjelaskan bahwa seluruh layanan diberikan tanpa biaya tambahan di luar PNBP/retribusi resmi karena sudah menjadi kewajiban ASN, serta mengarahkannya mengisi survei kepuasan layanan jika ingin memberikan apresiasi',
+        text: 'Menolak amplop dengan santun, menjelaskan layanan resmi tanpa biaya tambahan, dan mengarahkan survei kepuasan',
         score: 5,
         reason: 'Bobot 5/5. Menunjukkan integritas tanpa kompromi, edukasi publik yang santun, dan pengalihan apresiasi ke kanal evaluasi resmi.'
       },
@@ -948,33 +992,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melaksanakan tugas dengan dedikasi penuh sesuai perjanjian kerja, mengoptimalkan fasilitas yang ada secara kreatif untuk memberikan pelayanan terbaik bagi warga kecamatan, serta menyusun manajemen waktu perjalanan yang disiplin',
+        text: 'Mengundurkan diri secara sepihak setelah dilantik karena lokasi penempatan tidak sesuai ekspektasi kenyamanan pribadi',
+        score: 1,
+        reason: 'Bobot 1/5. Tidak bertanggung jawab dan merugikan formasi pelayanan publik.'
+      },
+      {
+        id: 'B',
+        text: 'Melaksanakan tugas sesuai perjanjian kerja, mengoptimalkan fasilitas secara kreatif, dan disiplin waktu perjalanan',
         score: 5,
         reason: 'Bobot 5/5. Menunjukkan komitmen pengabdian tinggi, daya juang, dan loyalitas pada sumpah/kontrak jabatan.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Tetap hadir tepat waktu dan menjalankan seluruh uraian tugas sesuai target kinerja yang ditetapkan pimpinan',
         score: 4,
         reason: 'Bobot 4/5. Disiplin dan patuh kontrak kerja, namun belum menonjolkan inisiatif optimalisasi layanan.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Bekerja seadanya sambil terus-menerus mengajukan permohonan pindah unit ke pusat kota sejak bulan pertama',
         score: 3,
         reason: 'Bobot 3/5. Komitmen pengabdian rendah terhadap formasi yang telah dipilih sendiri.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Sering datang terlambat dengan alasan jarak rumah yang jauh dan fasilitas kantor yang kurang memadai',
         score: 2,
         reason: 'Bobot 2/5. Pelanggaran disiplin jam kerja.'
-      },
-      {
-        id: 'E',
-        text: 'Mengundurkan diri secara sepihak setelah dilantik karena lokasi penempatan tidak sesuai ekspektasi kenyamanan pribadi',
-        score: 1,
-        reason: 'Bobot 1/5. Tidak bertanggung jawab dan merugikan formasi pelayanan publik.'
       }
     ],
     explanation: 'Wawancara PPPK menilai kematangan komitmen pelamar terhadap formasi dan lokasi penempatan yang dilamarnya demi pemerataan pelayanan publik nasional.',
@@ -992,33 +1036,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Memegang teguh sumpah jabatan dan rahasia kedinasan dengan tidak membocorkan informasi draf internal, serta mengarahkan pihak luar untuk menunggu rilis resmi melalui Juru Bicara atau PPID instansi',
-        score: 5,
-        reason: 'Bobot 5/5. Menjaga rahasia jabatan secara mutlak sekaligus memberikan rujukan kanal informasi publik yang sah (PPID).'
-      },
-      {
-        id: 'B',
-        text: 'Menolak memberikan draf dokumen tersebut karena statusnya masih dalam pembahasan internal pimpinan',
-        score: 4,
-        reason: 'Bobot 4/5. Menjaga kerahasiaan dengan baik, namun belum mengarahkan ke kanal informasi resmi PPID.'
-      },
-      {
-        id: 'C',
-        text: 'Menceritakan gambaran umumnya secara lisan kepada kerabat dengan pesan agar jangan disebarkan ke orang lain',
-        score: 3,
-        reason: 'Bobot 3/5. Membocorkan informasi internal secara lisan tetap melanggar kode etik kerahasiaan.'
-      },
-      {
-        id: 'D',
         text: 'Memperlihatkan foto salah satu halaman draf melalui layar ponsel tanpa mengirimkan berkas aslinya',
         score: 2,
         reason: 'Bobot 2/5. Pelanggaran kerahasiaan dokumen kedinasan.'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Mengirimkan salinan penuh draf kebijakan tersebut kepada kerabat bisnis agar mereka dapat mengambil keuntungan lebih dulu',
         score: 1,
         reason: 'Bobot 1/5. Penyalahgunaan informasi orang dalam (insider information) dan pelanggaran berat sumpah ASN.'
+      },
+      {
+        id: 'C',
+        text: 'Menjaga rahasia kedinasan dari bocoran draf internal dan mengarahkan menunggu rilis resmi PPID',
+        score: 5,
+        reason: 'Bobot 5/5. Menjaga rahasia jabatan secara mutlak sekaligus memberikan rujukan kanal informasi publik yang sah (PPID).'
+      },
+      {
+        id: 'D',
+        text: 'Menolak memberikan draf dokumen tersebut karena statusnya masih dalam pembahasan internal pimpinan',
+        score: 4,
+        reason: 'Bobot 4/5. Menjaga kerahasiaan dengan baik, namun belum mengarahkan ke kanal informasi resmi PPID.'
+      },
+      {
+        id: 'E',
+        text: 'Menceritakan gambaran umumnya secara lisan kepada kerabat dengan pesan agar jangan disebarkan ke orang lain',
+        score: 3,
+        reason: 'Bobot 3/5. Membocorkan informasi internal secara lisan tetap melanggar kode etik kerahasiaan.'
       }
     ],
     explanation: 'Nilai Loyal dan Kode Etik ASN mewajibkan pegawai menjaga rahasia jabatan dan negara, serta hanya menyalurkan informasi publik melalui prosedur resmi PPID setelah kebijakan sah.',
@@ -1036,33 +1080,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menyampaikan klarifikasi secara jujur dan segera mengenai cakupan riil sertifikasi yang Anda miliki agar tidak terjadi cacat hukum pada berita acara, sembari menawarkan kontribusi penuh sesuai kompetensi nyata Anda dan membantu berkoordinasi dengan pejabat bersertifikat sah',
-        score: 5,
-        reason: 'Bobot 5/5. Kejujuran profesional tertinggi yang melindungi keabsahan hukum produk instansi sekaligus tetap proaktif membantu tim.'
-      },
-      {
-        id: 'B',
-        text: 'Memberitahukan kepada pimpinan bahwa sertifikasi yang Anda miliki berbeda dengan syarat formal penandatangan berita acara ahli tersebut',
-        score: 4,
-        reason: 'Bobot 4/5. Jujur dan mencegah kesalahan administratif, namun belum menyertakan solusi kontribusi dan koordinasi pengganti.'
-      },
-      {
-        id: 'C',
         text: 'Menerima penunjukan tersebut terlebih dahulu sambil berharap tidak ada pihak yang memeriksa nomor sertifikasi ahli',
         score: 3,
         reason: 'Bobot 3/5. Menyembunyikan fakta kualifikasi yang berisiko membatalkan keabsahan hukum dokumen.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Tetap menandatangani berita acara sebagai tenaga ahli bersertifikat karena merasa mampu mengerjakan tugasnya',
         score: 2,
         reason: 'Bobot 2/5. Pelanggaran wewenang formal dan ketidakjujuran kualifikasi.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Membuat nomor sertifikat palsu agar sesuai dengan anggapan pimpinan',
         score: 1,
         reason: 'Bobot 1/5. Pemalsuan dokumen yang merupakan tindak pidana dan pelanggaran berat.'
+      },
+      {
+        id: 'D',
+        text: 'Mengklarifikasi jujur cakupan sertifikasi agar berita acara sah sambil berkoordinasi dengan pejabat bersertifikat',
+        score: 5,
+        reason: 'Bobot 5/5. Kejujuran profesional tertinggi yang melindungi keabsahan hukum produk instansi sekaligus tetap proaktif membantu tim.'
+      },
+      {
+        id: 'E',
+        text: 'Memberitahukan kepada pimpinan bahwa sertifikasi yang Anda miliki berbeda dengan syarat formal penandatangan berita acara ahli tersebut',
+        score: 4,
+        reason: 'Bobot 4/5. Jujur dan mencegah kesalahan administratif, namun belum menyertakan solusi kontribusi dan koordinasi pengganti.'
       }
     ],
     explanation: 'Integritas moral seorang ASN mencakup kejujuran atas batas kewenangan dan sertifikasi formal agar setiap produk hukum/administrasi instansi sah dan dapat dipertanggungjawabkan.',
@@ -1080,33 +1124,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak permintaan tersebut secara santun dengan menjelaskan kewajiban hukum netralitas ASN yang berlaku baik di dalam maupun di luar jam kerja, serta menjaga akun media sosial pribadi tetap bersih dari keberpihakan politik praktis',
-        score: 5,
-        reason: 'Bobot 5/5. Mematuhi SKB Netralitas ASN secara utuh (termasuk larangan like/comment/share atribut kampanye di medsos pribadi) dengan komunikasi yang dewasa.'
-      },
-      {
-        id: 'B',
         text: 'Tidak memberikan tanda suka, komentar, maupun membagikan unggahan kampanye tersebut untuk menjaga netralitas sebagai aparatur',
         score: 4,
         reason: 'Bobot 4/5. Patuh pada aturan netralitas, namun belum memberikan penjelasan edukatif yang santun kepada pihak yang meminta.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Hanya menekan tombol suka (like) tanpa menuliskan komentar karena menganggap tanda suka tidak termasuk kampanye',
         score: 3,
         reason: 'Bobot 3/5. Dalam SKB Netralitas ASN, memberikan like/reaksi pada unggahan kampanye kandidat termasuk bentuk pelanggaran kode etik netralitas.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Membagikan unggahan kampanye tersebut menggunakan akun media sosial pribadi karena dilakukan pada malam hari di luar jam dinas',
         score: 2,
         reason: 'Bobot 2/5. Netralitas melekat pada status ASN 24 jam, baik di dalam maupun di luar jam kerja.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Ikut berkampanye aktif mengajak rekan-rekan pegawai lain di kantor untuk memilih tokoh tersebut',
         score: 1,
         reason: 'Bobot 1/5. Pelanggaran berat disiplin dan netralitas ASN.'
+      },
+      {
+        id: 'E',
+        text: 'Menolak santun dengan menjelaskan kewajiban netralitas ASN luar-dalam jam kerja dan menjaga medsos tetap netral',
+        score: 5,
+        reason: 'Bobot 5/5. Mematuhi SKB Netralitas ASN secara utuh (termasuk larangan like/comment/share atribut kampanye di medsos pribadi) dengan komunikasi yang dewasa.'
       }
     ],
     explanation: 'Berdasarkan UU No. 20 Tahun 2023 dan SKB 5 Lembaga tentang Netralitas ASN, pegawai ASN dilarang menunjukkan keberpihakan di media sosial (termasuk like, comment, share, atau menggunakan latar/atribut pasangan calon) baik di dalam maupun di luar jam kerja.',
@@ -1126,7 +1170,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Memperoleh persetujuan Pejabat Pembina Kepegawaian (PPK)/Pejabat yang Berwenang, memenuhi syarat batas usia dan kualifikasi formasi, serta lulus seleksi kompetensi berbasis CAT BKN',
+        text: 'Memperoleh persetujuan PPK, memenuhi batas usia dan kualifikasi formasi, serta lulus CAT BKN',
         score: 5
       },
       {
@@ -1165,31 +1209,31 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Masuk dalam Kelompok Rencana Suksesi (Talent Pool) utama untuk promosi jabatan, pengembangan karier strategis, dan akselerasi talenta',
-        score: 5
+        text: 'Dijatuhi sanksi pembinaan ulang karena melampaui target rata-rata rekan kerjanya',
+        score: 0
       },
       {
         id: 'B',
+        text: 'Masuk Kelompok Rencana Suksesi (Talent Pool) untuk promosi dan akselerasi karier',
+        score: 5
+      },
+      {
+        id: 'C',
         text: 'Diberhentikan dengan hormat karena dianggap sudah tidak membutuhkan pembinaan lagi',
         score: 0
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Dipindahkan ke jabatan non-aktif tanpa penugasan untuk memberi ruang bagi pegawai di Kotak 1',
         score: 0
       },
       {
-        id: 'D',
-        text: 'Dikecualikan dari kewajiban menyusun Sasaran Kinerja Pegawai (SKP) selama lima tahun',
-        score: 0
-      },
-      {
         id: 'E',
-        text: 'Dijatuhi sanksi pembinaan ulang karena melampaui target rata-rata rekan kerjanya',
+        text: 'Dikecualikan dari kewajiban menyusun Sasaran Kinerja Pegawai (SKP) selama lima tahun',
         score: 0
       }
     ],
-    explanation: 'Kunci A. Berdasarkan PermenPANRB No. 3 Tahun 2020 dan mandat Mobilitas Talenta UU No. 20 Tahun 2023, Kotak 9 adalah kategori tertinggi (High Potential - Above Expectation Performance) yang menjadi kandidat utama Rencana Suksesi (Talent Pool) pengisian jabatan target.',
+    explanation: 'Kunci B. Berdasarkan PermenPANRB No. 3 Tahun 2020 dan mandat Mobilitas Talenta UU No. 20 Tahun 2023, Kotak 9 adalah kategori tertinggi (High Potential - Above Expectation Performance) yang menjadi kandidat utama Rencana Suksesi (Talent Pool) pengisian jabatan target.',
     tip: 'Ingat Matriks 9 Kotak Talenta ASN: Kotak 9 = Puncak Talent Pool (Promosi & Suksesi); Kotak 1 = Kinerja & Potensi Rendah (Perlu Pembinaan/Evaluasi).'
   },
   {
@@ -1204,31 +1248,31 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Jaminan kesehatan, jaminan kecelakaan kerja, jaminan kematian, jaminan pensiun, dan jaminan hari tua sesuai skema kontribusi pasti (defined contribution) yang diatur Peraturan Pemerintah',
-        score: 5
-      },
-      {
-        id: 'B',
-        text: 'Pembebasan pajak penghasilan seumur hidup bagi seluruh anggota keluarga pegawai ASN',
-        score: 0
-      },
-      {
-        id: 'C',
-        text: 'Hak kepemilikan pribadi atas rumah dinas dan kendaraan operasional negara setelah masa kerja 2 tahun',
-        score: 0
-      },
-      {
-        id: 'D',
         text: 'Penghapusan seluruh evaluasi kinerja tahunan sebagai syarat penerimaan tunjangan',
         score: 0
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Pemberian hak imunitas hukum dari pemeriksaan tindak pidana korupsi',
+        score: 0
+      },
+      {
+        id: 'C',
+        text: 'Jaminan kesehatan, kecelakaan kerja, kematian, pensiun, dan hari tua sesuai PP',
+        score: 5
+      },
+      {
+        id: 'D',
+        text: 'Pembebasan pajak penghasilan seumur hidup bagi seluruh anggota keluarga pegawai ASN',
+        score: 0
+      },
+      {
+        id: 'E',
+        text: 'Hak kepemilikan pribadi atas rumah dinas dan kendaraan operasional negara setelah masa kerja 2 tahun',
         score: 0
       }
     ],
-    explanation: 'Kunci A. Pasal 21 ayat (6) UU No. 20 Tahun 2023 menetapkan secara eksplisit 5 komponen Jaminan Sosial bagi Pegawai ASN (PNS dan PPPK): (1) jaminan kesehatan, (2) jaminan kecelakaan kerja, (3) jaminan kematian, (4) jaminan pensiun, dan (5) jaminan hari tua.',
+    explanation: 'Kunci C. Pasal 21 ayat (6) UU No. 20 Tahun 2023 menetapkan secara eksplisit 5 komponen Jaminan Sosial bagi Pegawai ASN (PNS dan PPPK): (1) jaminan kesehatan, (2) jaminan kecelakaan kerja, (3) jaminan kematian, (4) jaminan pensiun, dan (5) jaminan hari tua.',
     tip: 'Hafalkan 5 Jaminan Sosial ASN di Pasal 21 ayat (6) UU 20/2023: Kesehatan + Kecelakaan Kerja + Kematian + Pensiun + Hari Tua.'
   },
   {
@@ -1243,7 +1287,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Hukuman Disiplin Berat berupa Pemberhentian dengan Hormat Tidak Atas Permintaan Sendiri sebagai ASN',
+        text: 'Hukuman disiplin berat berupa pemberhentian tidak atas permintaan sendiri',
         score: 5
       },
       {
@@ -1282,31 +1326,31 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Pembelajaran berbasis pengalaman kerja nyata di tempat tugas (experiential/on-the-job learning), penugasan khusus, dan pemecahan masalah proyek unit',
-        score: 5
-      },
-      {
-        id: 'B',
-        text: 'Ceramah tatap muka klasikal di dalam gedung diklat di luar kota',
-        score: 0
-      },
-      {
-        id: 'C',
         text: 'Menghafal diktat peraturan cetak tanpa mempraktikkannya pada layanan',
         score: 0
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Mengikuti seminar daring pasif tanpa evaluasi hasil maupun penugasan',
         score: 0
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Cuti belajar penuh di luar negeri untuk seluruh pegawai setiap tahun',
+        score: 0
+      },
+      {
+        id: 'D',
+        text: 'Pembelajaran pengalaman kerja langsung (on-the-job learning) melalui penugasan proyek unit',
+        score: 5
+      },
+      {
+        id: 'E',
+        text: 'Ceramah tatap muka klasikal di dalam gedung diklat di luar kota',
         score: 0
       }
     ],
-    explanation: 'Kunci A. Model pembelajaran ASN Corporate University (10-20-70) terdiri atas: 10% pembelajaran terstruktur/klasikal/e-learning, 20% pembelajaran sosial melalui coaching/mentoring/community of practice, dan 70% pembelajaran terintegrasi di tempat kerja (experiential learning).',
+    explanation: 'Kunci D. Model pembelajaran ASN Corporate University (10-20-70) terdiri atas: 10% pembelajaran terstruktur/klasikal/e-learning, 20% pembelajaran sosial melalui coaching/mentoring/community of practice, dan 70% pembelajaran terintegrasi di tempat kerja (experiential learning).',
     tip: 'Rumus 10-20-70 ASN CorpU: 10% Pelatihan Formal, 20% Coaching/Mentoring, 70% Praktik Langsung di Tempat Kerja (On-the-Job).'
   },
   {
@@ -1321,33 +1365,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menyusun jadwal kerja terstruktur untuk menuntaskan laporan triwulan lebih awal dengan kualitas penuh pada jam kerja, melakukan belajar mandiri di luar jam dinas, serta berkoordinasi resmi untuk izin pada jam sesi ujian CAT',
-        score: 5,
-        reason: 'Bobot 5/5. Menjaga integritas jam kerja dan tanggung jawab kinerja aktif 100% sembari mempersiapkan pengembangan karier secara tertib.'
-      },
-      {
-        id: 'B',
         text: 'Menyelesaikan tugas laporan tepat waktu dan belajar soal-soal simulasi hanya pada malam hari setelah pulang kantor',
         score: 4,
         reason: 'Bobot 4/5. Disiplin memisahkan waktu kerja dan belajar, namun belum merencanakan antisipasi serah terima pada hari-H sesi ujian.'
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Menggunakan waktu jam kerja di kantor untuk latihan tryout CAT sambil menunda pengerjaan laporan triwulan',
         score: 3,
         reason: 'Bobot 3/5. Menyalahgunakan jam kerja kedinasan untuk kepentingan seleksi pribadi.'
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Meminta rekan kerja lain membuatkan seluruh laporan triwulan Anda agar Anda bisa fokus belajar penuh di kantor',
         score: 2,
         reason: 'Bobot 2/5. Melimpahkan beban tugas pokok secara tidak bertanggung jawab.'
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Meninggalkan kantor selama seminggu penuh tanpa izin untuk mengikuti bimbingan belajar intensif',
         score: 1,
         reason: 'Bobot 1/5. Pelanggaran disiplin jam kerja dan pengabaian kontrak kinerja.'
+      },
+      {
+        id: 'E',
+        text: 'Menyusun jadwal menuntaskan laporan lebih awal, belajar di luar jam dinas, dan izin resmi ujian',
+        score: 5,
+        reason: 'Bobot 5/5. Menjaga integritas jam kerja dan tanggung jawab kinerja aktif 100% sembari mempersiapkan pengembangan karier secara tertib.'
       }
     ],
     explanation: 'Integritas seorang PPPK yang melamar kenaikan status menjadi PNS diuji dari konsistensinya menjaga kualitas kinerja pada jabatan saat ini tanpa menggunakan jam/fasilitas dinas untuk persiapan pribadi.',
@@ -1365,7 +1409,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Membangun budaya kerja setara berbasis kompetensi dan kontribusi nyata sesuai amanat UU No. 20 Tahun 2023, membagi tanggung jawab strategis secara proporsional tanpa membedakan status PNS/PPPK, serta memberi apresiasi objektif',
+        text: 'Membangun budaya setara berbasis kompetensi dan membagi tugas proporsional tanpa membedakan PNS/PPPK',
         score: 5,
         reason: 'Bobot 5/5. Mengimplementasikan semangat kesetaraan Pegawai ASN dalam UU 20/2023 secara konkret melalui meritokrasi dan kolaborasi inklusif.'
       },
@@ -1411,31 +1455,31 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Penata Layanan Operasional',
-        score: 5
+        text: 'Widyaswara Ahli Utama',
+        score: 0
       },
       {
         id: 'B',
+        text: 'Jabatan Penata Layanan Operasional',
+        score: 5
+      },
+      {
+        id: 'C',
         text: 'Juru Ketik Manual Kelas III',
         score: 0
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Pejabat Pimpinan Tinggi Madya',
         score: 0
       },
       {
-        id: 'D',
-        text: 'Staf Khusus Non-Struktural Politik',
-        score: 0
-      },
-      {
         id: 'E',
-        text: 'Widyaswara Ahli Utama',
+        text: 'Staf Khusus Non-Struktural Politik',
         score: 0
       }
     ],
-    explanation: 'Kunci A. Dalam skema penataan Non-ASN Teknis/Administrasi ke ASN, empat nomenklatur jabatan pelaksana utama yang paling banyak dibuka adalah: (1) Penata Layanan Operasional (S-1/D-4), (2) Pengelola Layanan Operasional (D-3), (3) Operator Layanan Operasional (SLTA/Sederajat), dan (4) Pengadministrasi Perkantoran (SLTA/Sederajat).',
+    explanation: 'Kunci B. Dalam skema penataan Non-ASN Teknis/Administrasi ke ASN, empat nomenklatur jabatan pelaksana utama yang paling banyak dibuka adalah: (1) Penata Layanan Operasional (S-1/D-4), (2) Pengelola Layanan Operasional (D-3), (3) Operator Layanan Operasional (SLTA/Sederajat), dan (4) Pengadministrasi Perkantoran (SLTA/Sederajat).',
     tip: 'Hafalkan 4 Jabatan Pelaksana Non-Guru 2027: Penata Layanan Operasional (S1/D4), Pengelola Layanan Operasional (D3), Operator Layanan Operasional (SMA), Pengadministrasi Perkantoran (SMA).'
   },
   {
@@ -1450,31 +1494,31 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Terbatas / Rahasia (Hanya dapat diakses oleh pejabat berwenang dengan hak akses terenkripsi)',
-        score: 5
-      },
-      {
-        id: 'B',
-        text: 'Biasa / Terbuka untuk dipublikasikan di papan pengumuman lobi kantor',
-        score: 0
-      },
-      {
-        id: 'C',
-        text: 'Bebas Tanpa Nomor Agenda dan Tanpa Kode Klasifikasi Arsip',
-        score: 0
-      },
-      {
-        id: 'D',
         text: 'Siaran Pers Massal ke seluruh media sosial instansi',
         score: 0
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Surat Edaran Umum bagi seluruh masyarakat pemohon layanan',
+        score: 0
+      },
+      {
+        id: 'C',
+        text: 'Terbatas atau rahasia dan hanya diakses pejabat berwenang terenkripsi',
+        score: 5
+      },
+      {
+        id: 'D',
+        text: 'Biasa / Terbuka untuk dipublikasikan di papan pengumuman lobi kantor',
+        score: 0
+      },
+      {
+        id: 'E',
+        text: 'Bebas Tanpa Nomor Agenda dan Tanpa Kode Klasifikasi Arsip',
         score: 0
       }
     ],
-    explanation: 'Kunci A. Dalam tata naskah dinas dan SRIKANDI, klasifikasi keamanan naskah dinas terdiri atas: Sangat Rahasia, Rahasia, Terbatas, dan Biasa/Terbuka. Dokumen pemeriksaan kepegawaian/data pribadi wajib diberi klasifikasi Rahasia/Terbatas sesuai Jadwal Klasifikasi Keamanan dan Akses Arsip.',
+    explanation: 'Kunci C. Dalam tata naskah dinas dan SRIKANDI, klasifikasi keamanan naskah dinas terdiri atas: Sangat Rahasia, Rahasia, Terbatas, dan Biasa/Terbuka. Dokumen pemeriksaan kepegawaian/data pribadi wajib diberi klasifikasi Rahasia/Terbatas sesuai Jadwal Klasifikasi Keamanan dan Akses Arsip.',
     tip: '4 Tingkat Klasifikasi Keamanan Naskah Dinas di SRIKANDI: Sangat Rahasia → Rahasia → Terbatas → Biasa/Terbuka.'
   },
   {
@@ -1489,31 +1533,31 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mendata aset dalam Daftar Barang Rusak Berat, mengusulkan pemindahtanganan/pemusnahan kepada Pengelola Barang melalui prosedur resmi, lalu menerbitkan SK Penghapusan dari daftar inventaris',
-        score: 5
-      },
-      {
-        id: 'B',
-        text: 'Langsung menjual ke-12 komputer tersebut ke pedagang barang rongsokan keliling dan memasukkan uangnya ke kas kecil ruangan',
-        score: 0
-      },
-      {
-        id: 'C',
         text: 'Membuang komputer tersebut ke tempat pembuangan sampah akhir tanpa berita acara agar gudang bersih',
         score: 0
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Membagikan komponen komputer tersebut kepada petugas kebersihan dan keamanan kantor sebagai bonus',
         score: 0
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Menghapus sendiri baris data aset tersebut di aplikasi SIMAK-BMN/SAKTI tanpa persetujuan Pengelola Barang',
+        score: 0
+      },
+      {
+        id: 'D',
+        text: 'Mendata aset rusak berat, mengusulkan penghapusan ke Pengelola Barang, lalu menerbitkan SK Penghapusan',
+        score: 5
+      },
+      {
+        id: 'E',
+        text: 'Langsung menjual ke-12 komputer tersebut ke pedagang barang rongsokan keliling dan memasukkan uangnya ke kas kecil ruangan',
         score: 0
       }
     ],
-    explanation: 'Kunci A. Penghapusan Barang Milik Negara/Daerah (BMN/BMD) dari daftar barang tidak boleh dilakukan sepihak; wajib melalui tahapan: inventarisasi kondisi (Rusak Berat), pembentukan panitia/penilaian, persetujuan Pengelola Barang (pemindahtanganan/lelang atau pemusnahan dengan Berita Acara), baru kemudian diterbitkan Keputusan Penghapusan.',
+    explanation: 'Kunci D. Penghapusan Barang Milik Negara/Daerah (BMN/BMD) dari daftar barang tidak boleh dilakukan sepihak; wajib melalui tahapan: inventarisasi kondisi (Rusak Berat), pembentukan panitia/penilaian, persetujuan Pengelola Barang (pemindahtanganan/lelang atau pemusnahan dengan Berita Acara), baru kemudian diterbitkan Keputusan Penghapusan.',
     tip: 'Urutan Penghapusan BMN/BMD Rusak Berat: Inventarisasi Kondisi RB → Persetujuan Pengelola Barang → Lelang/Pemusnahan (Berita Acara) → SK Penghapusan.'
   },
   {
@@ -1528,31 +1572,31 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menerima dan mendisposisikan laporan ke pejabat penghubung unit teknis terkait dalam batas waktu standar (maksimal 3–5 hari kerja) atau meneruskannya ke instansi berwenang tanpa menolak laporan warga',
-        score: 5
-      },
-      {
-        id: 'B',
         text: 'Langsung menutup laporan warga dengan balasan "Silakan datang langsung ke kantor" tanpa memeriksa substansi aduan',
         score: 0
       },
       {
-        id: 'C',
+        id: 'B',
         text: 'Menolak setiap pengaduan yang dikirimkan oleh warga pada akhir pekan',
         score: 0
       },
       {
-        id: 'D',
+        id: 'C',
         text: 'Meminta warga membayar biaya administrasi verifikasi pengaduan terlebih dahulu',
         score: 0
       },
       {
-        id: 'E',
+        id: 'D',
         text: 'Mempublikasikan identitas lengkap dan nomor telepon pelapor anonim ke halaman depan situs instansi',
         score: 0
+      },
+      {
+        id: 'E',
+        text: 'Menerima dan mendisposisikan laporan ke unit teknis terkait atau instansi berwenang tepat waktu',
+        score: 5
       }
     ],
-    explanation: 'Kunci A. SP4N-LAPOR! menerapkan prinsip No Wrong Door Policy (jaminan hak masyarakat agar pengaduan dari mana pun dan jenis apa pun pasti diteruskan kepada penyelenggara yang berwenang) disertai perlindungan kerahasiaan pelapor (whistleblower/anonim) dan kepastian batas waktu tindak lanjut (SLA).',
+    explanation: 'Kunci E. SP4N-LAPOR! menerapkan prinsip No Wrong Door Policy (jaminan hak masyarakat agar pengaduan dari mana pun dan jenis apa pun pasti diteruskan kepada penyelenggara yang berwenang) disertai perlindungan kerahasiaan pelapor (whistleblower/anonim) dan kepastian batas waktu tindak lanjut (SLA).',
     tip: 'Kata kunci SP4N-LAPOR! untuk ujian Teknis Non-Guru: No Wrong Door Policy + Perlindungan Identitas Pelapor + Disposisi Terukur Sesuai SLA.'
   },
   {
@@ -1567,7 +1611,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Pejabat Pembuat Komitmen (PPK) dan Pejabat Penandatangan Surat Perintah Membayar (PPSPM) bersama Bendahara Pengeluaran sesuai kewenangannya',
+        text: 'PPK, PPSPM, dan Bendahara Pengeluaran bekerja sesuai kewenangan',
         score: 5
       },
       {
@@ -1606,33 +1650,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Segera memutus aliran listrik pada sakelar induk (MCB) panel terkait, mengevakuasi warga dari area bahaya secara tenang dan terarah, menggunakan APAR jenis CO2/Dry Powder sesuai prosedur K3, serta menghubungi teknisi kelistrikan/pemadam',
+        text: 'Membiarkan asap tersebut karena menganggap pelayanan loket tidak boleh berhenti sebentar pun',
+        score: 1,
+        reason: 'Bobot 1/5. Mengabaikan keselamatan jiwa (K3) pengunjung dan pegawai.'
+      },
+      {
+        id: 'B',
+        text: 'Memutus sakelar induk (MCB), mengevakuasi warga, memakai APAR CO2, dan menghubungi pemadam',
         score: 5,
         reason: 'Bobot 5/5. Mematuhi prosedur K3 darurat kelistrikan secara presisi: isolasi sumber arus, keselamatan jiwa warga, penggunaan APAR non-air yang tepat, dan pelaporan teknis.'
       },
       {
-        id: 'B',
+        id: 'C',
         text: 'Meminta warga menjauh dari panel listrik dan segera memanggil teknisi gedung untuk memeriksa kabel tersebut',
         score: 4,
         reason: 'Bobot 4/5. Mengamankan warga dan memanggil ahli, namun belum memutus sumber arus MCB dan menyiapkan APAR.'
       },
       {
-        id: 'C',
+        id: 'D',
         text: 'Mencari atasan terlebih dahulu di lantai tiga untuk melapor sebelum meminta warga menjauh dari panel',
         score: 3,
         reason: 'Bobot 3/5. Menunda tindakan penyelamatan darurat yang berisiko membahayakan warga.'
       },
       {
-        id: 'D',
+        id: 'E',
         text: 'Menyiram panel listrik yang masih bertegangan tinggi dengan seember air keran',
         score: 2,
         reason: 'Bobot 2/5. Sangat berbahaya karena air menghantarkan listrik dan memicu sengatan/korsleting hebat.'
-      },
-      {
-        id: 'E',
-        text: 'Membiarkan asap tersebut karena menganggap pelayanan loket tidak boleh berhenti sebentar pun',
-        score: 1,
-        reason: 'Bobot 1/5. Mengabaikan keselamatan jiwa (K3) pengunjung dan pegawai.'
       }
     ],
     explanation: 'Bagi jabatan Operator/Pengelola Layanan Operasional, penguasaan Standar Keselamatan dan Kesehatan Kerja (K3) gedung pelayanan publik adalah kompetensi wajib. Kebakaran listrik (Kelas C) harus ditangani dengan memutus arus (MCB), evakuasi warga, dan APAR CO2/Dry Chemical Powder (pantang disiram air).',
@@ -1650,33 +1694,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Menolak penggunaan kertas tersebut di area publik karena memuat data pribadi pegawai, menghancurkan dokumen draf gagal tersebut menggunakan mesin penghancur kertas (paper shredder) sesuai SOP keamanan informasi, dan menyediakan kertas catatan bersih bagi tamu',
-        score: 5,
-        reason: 'Bobot 5/5. Mencegah kebocoran fisik data pribadi (clean desk & secure disposal policy) sesuai UU PDP sekaligus tetap melayani kebutuhan meja tamu.'
-      },
-      {
-        id: 'B',
-        text: 'Mengamankan tumpukan kertas tersebut kembali ke lemari bagian kepegawaian agar tidak dibaca oleh pengunjung umum',
-        score: 4,
-        reason: 'Bobot 4/5. Mengamankan dokumen dari publik, namun belum memusnahkan draf gagal (shredding) sesuai prosedur.'
-      },
-      {
-        id: 'C',
-        text: 'Mencoret kolom nama pegawai dengan spidol lalu tetap meletakkan kertas yang masih memuat NIK tersebut di meja tamu',
-        score: 3,
-        reason: 'Bobot 3/5. NIK dan alamat rumah tetap dapat diidentifikasi dan melanggar privasi data.'
-      },
-      {
-        id: 'D',
         text: 'Membuang lembaran draf tersebut secara utuh ke tempat sampah terbuka di halaman depan kantor',
         score: 2,
         reason: 'Bobot 2/5. Memicu risiko dumpster diving (pencurian dokumen data pribadi dari tempat sampah).'
       },
       {
-        id: 'E',
+        id: 'B',
         text: 'Menyetujui kertas tersebut diletakkan di meja tamu umum demi menghemat anggaran pembelian kertas',
         score: 1,
         reason: 'Bobot 1/5. Membocorkan data pribadi ratusan pegawai kepada publik.'
+      },
+      {
+        id: 'C',
+        text: 'Menolak pemakaian kertas data pribadi, menghancurkannya dengan mesin penghancur, lalu menyediakan kertas bersih tamu',
+        score: 5,
+        reason: 'Bobot 5/5. Mencegah kebocoran fisik data pribadi (clean desk & secure disposal policy) sesuai UU PDP sekaligus tetap melayani kebutuhan meja tamu.'
+      },
+      {
+        id: 'D',
+        text: 'Mengamankan tumpukan kertas tersebut kembali ke lemari bagian kepegawaian agar tidak dibaca oleh pengunjung umum',
+        score: 4,
+        reason: 'Bobot 4/5. Mengamankan dokumen dari publik, namun belum memusnahkan draf gagal (shredding) sesuai prosedur.'
+      },
+      {
+        id: 'E',
+        text: 'Mencoret kolom nama pegawai dengan spidol lalu tetap meletakkan kertas yang masih memuat NIK tersebut di meja tamu',
+        score: 3,
+        reason: 'Bobot 3/5. NIK dan alamat rumah tetap dapat diidentifikasi dan melanggar privasi data.'
       }
     ],
     explanation: 'Perlindungan Data Pribadi (UU No. 27 Tahun 2022) tidak hanya berlaku pada file digital, tetapi juga dokumen fisik (hardcopy). Kertas draf yang memuat NIK/data pribadi wajib dimusnahkan dengan paper shredder (secure disposal), bukan dijadikan kertas buram publik.',
@@ -1694,33 +1738,33 @@ export const PPPK_2027_QUESTIONS: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Mengusulkan dan menyiapkan integrasi penarikan data otomatis berbasis Nomor Registrasi/NIK dari portal daring ke layar petugas loket (prinsip Once-Only / Satu Data) atas persetujuan atasan, sehingga warga cukup melakukan verifikasi tanpa menulis ulang',
-        score: 5,
-        reason: 'Bobot 5/5. Menerapkan prinsip SPBE (Once-Only Principle) yang memangkas birokrasi berbelit, mempercepat layanan, dan akurat secara administrasi.'
-      },
-      {
-        id: 'B',
-        text: 'Membantu mencetakkan data dari sistem daring di loket sehingga warga tinggal memeriksa dan menandatanganinya',
-        score: 4,
-        reason: 'Bobot 4/5. Sangat membantu mengurangi beban warga saat ini, namun belum mengubah desain prosedur secara permanen.'
-      },
-      {
-        id: 'C',
         text: 'Tetap meminta warga menulis ulang ke-20 kolom tersebut sambil meminta maaf atas aturan yang berlaku',
         score: 3,
         reason: 'Bobot 3/5. Sopan dalam pelayanan tetapi pasif terhadap inefisiensi proses bisnis.'
       },
       {
-        id: 'D',
+        id: 'B',
         text: 'Menyuruh warga mengisi sebagian kolom saja sesuka hati tanpa keseragaman data',
         score: 2,
         reason: 'Bobot 2/5. Menimbulkan ketidaklengkapan dan inkonsistensi basis data.'
       },
       {
-        id: 'E',
+        id: 'C',
         text: 'Memarahi warga yang mengeluh lelah menulis ulang formulir fisik di loket',
         score: 1,
         reason: 'Bobot 1/5. Sikap buruk yang melanggar kode etik pelayanan publik.'
+      },
+      {
+        id: 'D',
+        text: 'Mengusulkan integrasi tarik data otomatis NIK (prinsip Once-Only) agar warga cukup verifikasi',
+        score: 5,
+        reason: 'Bobot 5/5. Menerapkan prinsip SPBE (Once-Only Principle) yang memangkas birokrasi berbelit, mempercepat layanan, dan akurat secara administrasi.'
+      },
+      {
+        id: 'E',
+        text: 'Membantu mencetakkan data dari sistem daring di loket sehingga warga tinggal memeriksa dan menandatanganinya',
+        score: 4,
+        reason: 'Bobot 4/5. Sangat membantu mengurangi beban warga saat ini, namun belum mengubah desain prosedur secara permanen.'
       }
     ],
     explanation: 'Jabatan Penata Layanan Operasional (S-1/D-4) dituntut mampu menganalisis dan menyederhanakan proses bisnis layanan (prinsip Once-Only dalam SPBE: warga tidak boleh diminta menyerahkan data yang sama berulang kali ke instansi yang sama).',
@@ -1728,9 +1772,21 @@ export const PPPK_2027_QUESTIONS: Question[] = [
   }
 ];
 
+export const PROVENANCE_2024_2027_QUESTIONS: Question[] = [
+  ...SKD_CPNS_FR_2024_BANK,
+  ...SKD_CPNS_PREDIKSI_2026_2027_BANK,
+  ...KEDINASAN_FR_2024_2025_BANK,
+  ...KEDINASAN_FR_2026_BANK,
+  ...PPPK_GURU_FR_2024_2026_BANK,
+  ...PPPK_NAKES_FR_2024_2026_BANK,
+  ...PPPK_TEKNIS_FR_2024_2026_BANK,
+  ...UKOM_NAKES_FR_2024_2026_BANK
+];
+
 export const ALL_2027_QUESTIONS: Question[] = [
   ...SKD_CPNS_2027_QUESTIONS,
-  ...PPPK_2027_QUESTIONS
+  ...PPPK_2027_QUESTIONS,
+  ...PROVENANCE_2024_2027_QUESTIONS
 ];
 
 export const PACKAGES_2027: Package[] = [
@@ -2050,6 +2106,146 @@ export const PACKAGES_2027: Package[] = [
     premium_highlight: 'Kunci & Pembahasan Langsung Terbuka Setiap Selesai Menjawab 1 Soal',
     description: 'Latihan komprehensif 100 soal dengan penguncian per soal dan bedah alasan jawaban secara langsung.',
     passing_grade_note: 'Mode Belajar Terarah (Skor Maks 500)'
+  },
+  {
+    id: 'cpns-fr-2024-set',
+    title: 'Pola FR SKD CPNS 2024 · Kurasi Terstruktur',
+    mode: 'learn',
+    duration: 1200,
+    count: SKD_CPNS_FR_2024_BANK.length,
+    official_format: false,
+    exam_track: 'CPNS',
+    examYear: '2024',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026',
+    provenanceLabel: 'Pola FR 2024',
+    badge: 'POLA FR 2024',
+    premium_highlight: 'Rekonstruksi pola TWK, TIU (Silogisme, Numerik, Figural) & TKP Adaptasi TIK 2024',
+    description: 'Rekonstruksi pola soal FR SKD CPNS 2024 (bukan naskah verbatim BKN) selaras struktur KepmenPANRB No. 674 Tahun 2026.',
+    passing_grade_note: 'Target Latihan: ≥ 80% jawaban tepat / skor TKP 4–5'
+  },
+  {
+    id: 'cpns-prediksi-2026-2027',
+    title: 'Prediksi Resmi SKD CPNS 2026/2027 · Kisi-Kisi 674/2026',
+    mode: 'learn',
+    duration: 1200,
+    count: SKD_CPNS_PREDIKSI_2026_2027_BANK.length,
+    official_format: false,
+    exam_track: 'CPNS',
+    examYear: '2026/2027',
+    sourceType: 'OFFICIAL_BLUEPRINT_2026_2027',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026',
+    provenanceLabel: 'Kisi-Kisi 674/2026',
+    badge: 'KISI-KISI 674/2026',
+    premium_highlight: 'Penalaran Induktif, Matriks 3×3, Empat Konsensus, Bahasa Indonesia & TKP AI/TIK',
+    description: 'Latihan prediksi berbasis kisi-kisi resmi KepmenPANRB No. 674 Tahun 2026 untuk seleksi SKD CPNS mendatang (dijadwalkan Feb 2027).',
+    passing_grade_note: 'Standar PG Umum: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166'
+  },
+  {
+    id: 'pppk-guru-2024-2026-set',
+    title: 'Pola FR PPPK Guru 2024–2025 & Pemutakhiran 2026',
+    mode: 'learn',
+    duration: 900,
+    count: PPPK_GURU_FR_2024_2026_BANK.length,
+    official_format: false,
+    exam_track: 'PPPK',
+    pppk_teknis_mode: 'GURU_SJT_1_5',
+    examYear: '2026',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    regulationRef: 'KepmenPANRB No. 348/2024 & PermenPANRB No. 7/2026',
+    provenanceLabel: 'Pola FR 2024–2026',
+    badge: 'POLA FR 2024–2026',
+    premium_highlight: 'SJT Diferensiasi, Kemitraan Orang Tua, Asesmen Diagnostik & Manajerial 1–4',
+    description: 'Rekonstruksi pola FR Guru 2024–2025 ditambah pemutakhiran Kurikulum & Asesmen 2026 (bukan naskah verbatim BKN).',
+    passing_grade_note: 'SJT Guru (1–5) · Manajerial (1–4) · Evaluasi Pemeringkatan'
+  },
+  {
+    id: 'pppk-nakes-2024-2026-set',
+    title: 'Pola FR PPPK Nakes 2024–2025 & Pemutakhiran 2026',
+    mode: 'learn',
+    duration: 900,
+    count: PPPK_NAKES_FR_2024_2026_BANK.length,
+    official_format: false,
+    exam_track: 'PPPK',
+    pppk_teknis_mode: 'BINARY_5_0',
+    examYear: '2026',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    regulationRef: 'KepmenPANRB No. 349/2024 & UU No. 17/2023',
+    provenanceLabel: 'Pola FR 2024–2026',
+    badge: 'POLA FR 2024–2026',
+    premium_highlight: '6 SKP, PPI Hand Hygiene, ILP 5 Klaster & Wawancara Integritas RS/Puskesmas',
+    description: 'Rekonstruksi pola FR PPPK Nakes 2024–2025 ditambah pemutakhiran protokol klinis & SOP 2026.',
+    passing_grade_note: 'Teknis (+5/0) · Wawancara (1–4) · Evaluasi Pemeringkatan'
+  },
+  {
+    id: 'pppk-teknis-2024-2026-set',
+    title: 'Pola FR PPPK Teknis & Operasional 2024–2026',
+    mode: 'learn',
+    duration: 900,
+    count: PPPK_TEKNIS_FR_2024_2026_BANK.length,
+    official_format: false,
+    exam_track: 'NON_GURU_ASN',
+    pppk_teknis_mode: 'BINARY_5_0',
+    examYear: '2026',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    regulationRef: 'KepmenPANRB No. 347/2024 & Perpres SPBE',
+    provenanceLabel: 'Pola FR 2024–2026',
+    badge: 'POLA FR 2024–2026',
+    premium_highlight: 'SRIKANDI/TTE, Kearsipan JRA, SP4N-LAPOR! & Mediasi Sosiokultural 2026',
+    description: 'Rekonstruksi pola FR Administrasi & Layanan Operasional 2024–2025 serta pemutakhiran tata kelola digital 2026.',
+    passing_grade_note: 'Teknis (+5/0) · Sosiokultural (1–4) · Evaluasi Pemeringkatan'
+  },
+  {
+    id: 'ukom-nakes-2024-2026-set',
+    title: 'Pola FR UKOM Nakes CBT 2024–2026 (Vignette Klinis)',
+    mode: 'learn',
+    duration: 900,
+    count: UKOM_NAKES_FR_2024_2026_BANK.length,
+    official_format: false,
+    exam_track: 'PPPK',
+    pppk_teknis_mode: 'BINARY_5_0',
+    examYear: '2026',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    regulationRef: 'UU No. 17 Tahun 2023 tentang Kesehatan',
+    provenanceLabel: 'Pola FR 2024–2026',
+    badge: 'VIGNETTE STR 2024–2026',
+    premium_highlight: 'Kasus IGD ABCDE, Preeklamsia Berat, High-Alert Insulin & Triase START',
+    description: 'Latihan vignette klinis pola UKOM Exit Exam STR 2024–2025 serta kasus terpadu 2026.',
+    passing_grade_note: 'Pace target 1 soal/menit · Standar setting nasional STR'
+  },
+  {
+    id: 'kedinasan-2024-2025-set',
+    title: 'Pola FR Sekolah Kedinasan 2024–2025 (406/2026)',
+    mode: 'learn',
+    duration: 900,
+    count: KEDINASAN_FR_2024_2025_BANK.length,
+    official_format: false,
+    exam_track: 'CPNS',
+    examYear: '2025',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    regulationRef: 'KepmenPANRB No. 406 Tahun 2026',
+    provenanceLabel: 'Pola FR 2024–2025 · 406/2026',
+    badge: 'POLA FR 2024–2025',
+    premium_highlight: 'TWK Konstitusi, Numerik Rasio Waktu, Deret & TKP Asrama/Diklat (PG ≥ 156)',
+    description: 'Rekonstruksi pola FR Sekolah Kedinasan 2024–2025 dikalibrasi dengan KepmenPANRB No. 406 Tahun 2026 (TKP ≥ 156).',
+    passing_grade_note: 'PG Kedinasan: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 156'
+  },
+  {
+    id: 'kedinasan-2026-set',
+    title: 'Pola FR Sekolah Kedinasan 2026 · KepmenPANRB 406/2026',
+    mode: 'learn',
+    duration: 900,
+    count: KEDINASAN_FR_2026_BANK.length,
+    official_format: false,
+    exam_track: 'CPNS',
+    examYear: '2026',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    regulationRef: 'KepmenPANRB No. 406 Tahun 2026',
+    provenanceLabel: 'Pola FR 2026 · 406/2026',
+    badge: 'KEDINASAN 2026 · 406/2026',
+    premium_highlight: 'Integritas Anggaran, Perbandingan Berbalik Nilai, Silogisme & TKP PG ≥ 156',
+    description: 'Rekonstruksi pola FR SKD Sekolah Kedinasan 2026 mengacu KepmenPANRB No. 406 Tahun 2026 (STAN, IPDN, STIS, Poltekimipas, Kemenhub).',
+    passing_grade_note: 'PG Kedinasan: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 156'
   }
 ];
 
@@ -2112,6 +2308,22 @@ export function getQuestionsForPackage2027(
       return SKD_CPNS_KEPMEN674_PAKET_A;
     case 'skd-cpns-paket-b':
       return SKD_CPNS_KEPMEN674_PAKET_B;
+    case 'cpns-fr-2024-set':
+      return SKD_CPNS_FR_2024_BANK;
+    case 'cpns-prediksi-2026-2027':
+      return SKD_CPNS_PREDIKSI_2026_2027_BANK;
+    case 'pppk-guru-2024-2026-set':
+      return PPPK_GURU_FR_2024_2026_BANK;
+    case 'pppk-nakes-2024-2026-set':
+      return PPPK_NAKES_FR_2024_2026_BANK;
+    case 'pppk-teknis-2024-2026-set':
+      return PPPK_TEKNIS_FR_2024_2026_BANK;
+    case 'ukom-nakes-2024-2026-set':
+      return UKOM_NAKES_FR_2024_2026_BANK;
+    case 'kedinasan-2024-2025-set':
+      return KEDINASAN_FR_2024_2025_BANK;
+    case 'kedinasan-2026-set':
+      return KEDINASAN_FR_2026_BANK;
     case 'twk-30':
       return SKD_CPNS_2027_QUESTIONS.slice(0, 30);
     case 'tiu-35':
@@ -2229,11 +2441,23 @@ export function getShowcaseQuestionsForProduct(params: {
     });
   };
 
-  if (id === 'pkg-01' || trackType === 'cpns_teknis' || trackType === 'kedinasan' || id === 'pkg-06') {
-    return dedupe(SKD_CPNS_2027_QUESTIONS);
+  if (id === 'pkg-06' || trackType === 'kedinasan') {
+    return dedupe([
+      ...KEDINASAN_FR_2026_BANK,
+      ...KEDINASAN_FR_2024_2025_BANK,
+      ...SKD_CPNS_2027_QUESTIONS
+    ]);
+  }
+  if (id === 'pkg-01' || trackType === 'cpns_teknis') {
+    return dedupe([
+      ...SKD_CPNS_PREDIKSI_2026_2027_BANK,
+      ...SKD_CPNS_FR_2024_BANK,
+      ...SKD_CPNS_2027_QUESTIONS
+    ]);
   }
   if (id === 'pkg-02' || trackType === 'pppk_guru_bidang' || bankTrackId === 'PPPK_GURU') {
     return dedupe([
+      ...PPPK_GURU_FR_2024_2026_BANK,
       ...PPPK_GURU_2027_PAKET_B.slice(0, 12),
       ...SKB_CPNS_GURU_2026_PAKET_A.slice(0, 8),
       ...PPPK_2027_QUESTIONS.filter(q => q.examTrack === 'PPPK' || q.examTrack === 'PPPK_KE_ASN')
@@ -2241,6 +2465,7 @@ export function getShowcaseQuestionsForProduct(params: {
   }
   if (id === 'pkg-05' || trackType === 'ukom_nakes') {
     return dedupe([
+      ...UKOM_NAKES_FR_2024_2026_BANK,
       ...SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026.slice(0, 12),
       ...SKB_PPPK_BIDAN_2026.slice(0, 8),
       ...SKB_PPPK_RADIOGRAFER_2026.slice(0, 6)
@@ -2248,6 +2473,7 @@ export function getShowcaseQuestionsForProduct(params: {
   }
   if (id === 'pkg-03' || trackType === 'pppk_nakes' || bankTrackId === 'PPPK_NAKES') {
     return dedupe([
+      ...PPPK_NAKES_FR_2024_2026_BANK,
       ...SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026.slice(0, 10),
       ...SKB_PPPK_BIDAN_2026.slice(0, 6),
       ...PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026.slice(0, 10),
@@ -2256,6 +2482,7 @@ export function getShowcaseQuestionsForProduct(params: {
   }
   if (id === 'pkg-04' || trackType === 'non_guru' || bankTrackId === 'PPPK_NONGURU_TEKNIS') {
     return dedupe([
+      ...PPPK_TEKNIS_FR_2024_2026_BANK,
       ...PPPK_2027_QUESTIONS.filter(q => q.examTrack === 'NON_GURU_ASN'),
       ...PPPK_2027_QUESTIONS.filter(q => q.examTrack === 'PPPK' || q.examTrack === 'PPPK_KE_ASN')
     ]);

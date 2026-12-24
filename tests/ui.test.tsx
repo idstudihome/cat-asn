@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import App from '../src/App';
 import { authenticateLocalUser, getOrders } from '../src/engine/localCatStorage';
+import { ALL_2027_QUESTIONS } from '../src/data/bank2027';
 
 afterEach(() => {
   cleanup();
@@ -248,7 +249,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(screen.getAllByRole('radio').length).toBe(5);
   });
 
-  it('menyembunyikan jumlah bank soal di publik, mengganti teks menjadi Kisi-kisi 2027, membuka popup QRIS dari Login, serta menampilkan 150 Butir di Dashboard VIP & Admin', () => {
+  it('menyembunyikan jumlah bank soal di publik, mengganti teks menjadi Kisi-kisi 2027, membuka popup QRIS dari Login, serta menampilkan total Butir di Dashboard VIP & Admin', () => {
     render(<App />);
     // Verifikasi hero testimoni Raydiant (1 CTA paket, tanpa navigasi) & harga paket Rp139.000
     expect(screen.getByTestId('hero-testimonial-carousel')).toBeTruthy();
@@ -258,6 +259,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(screen.queryByText(/ALUR BELAJAR TERSTRUKTUR · SISTEM CAT BKN 2027/)).toBeNull();
 
     // Di tampilan publik, keterangan jumlah bank soal ("150 Butir") disembunyikan
+    expect(screen.queryByText(`${ALL_2027_QUESTIONS.length} Butir`)).toBeNull();
     expect(screen.queryByText('150 Butir')).toBeNull();
     expect(document.querySelectorAll('.pkg6-card').length).toBe(6);
     expect(document.querySelectorAll('.pkg6-glass-overlay').length).toBe(6);
@@ -265,6 +267,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
 
     // Buka halaman Kisi-kisi 2027 di publik melalui menu Modul
     fireEvent.click(screen.getAllByRole('button', { name: /Kisi-kisi 2027|Modul/ })[0]);
+    expect(screen.queryByText(`${ALL_2027_QUESTIONS.length} Butir`)).toBeNull();
     expect(screen.queryByText('150 Butir')).toBeNull();
     expect(screen.queryByText(/KISI-KISI & MODUL SSCASN 2027/)).toBeNull();
     expect(screen.queryByText('150 Soal')).toBeNull();
@@ -320,7 +323,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     cleanup();
     expect(authenticateLocalUser('rina.guru@siapasn.local', 'DEV-GURU-01')).toBeTruthy();
     render(<App />);
-    expect(screen.getAllByText('150 Butir').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(`${ALL_2027_QUESTIONS.length} Butir`).length).toBeGreaterThan(0);
 
     // Pastikan navigasi member hanya 4 menu: Beranda, Latihan, Tryout, Akun
     const topNav = document.querySelector('.desktop-top-nav')!;
@@ -498,7 +501,7 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     const overlayBuyBtns = document.querySelectorAll('.pkg6-btn-overlay-primary');
     expect(overlayBuyBtns.length).toBe(6);
     overlayBuyBtns.forEach(btn => {
-      expect(btn.textContent?.trim()).toBe('Pilih & Aktifkan Paket');
+      expect(btn.textContent?.trim()).toBe('Beli Paket');
     });
     const mobileBuyBtns = document.querySelectorAll('.pkg6-btn-buy-mobile');
     expect(mobileBuyBtns.length).toBe(6);

@@ -34,7 +34,7 @@ export const CPNS_FORMATION_RULES: Record<CpnsFormationCategory, CpnsFormationRu
     tkpMin: 166,
     cumulativeMin: null,
     ruleSummary: 'TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 (Durasi 100 menit · Maks 550)',
-    legalRef: 'KepmenPANRB No. 321 Tahun 2024 (Standar SKD CPNS 2025–2027)'
+    legalRef: 'KepmenPANRB No. 674 Tahun 2026 (Standar SKD CPNS 2026/2027)'
   },
   CUMLAUDE_DIASPORA: {
     id: 'CUMLAUDE_DIASPORA',
@@ -47,7 +47,7 @@ export const CPNS_FORMATION_RULES: Record<CpnsFormationCategory, CpnsFormationRu
     tkpMin: null,
     cumulativeMin: 311,
     ruleSummary: 'Skor Kumulatif ≥ 311 · TIU ≥ 85 (Durasi 100 menit · Maks 550)',
-    legalRef: 'KepmenPANRB No. 321 Tahun 2024 · Kebutuhan Khusus Lulusan Terbaik/Diaspora'
+    legalRef: 'KepmenPANRB No. 674 Tahun 2026 · Kebutuhan Khusus Lulusan Terbaik/Diaspora'
   },
   DISABILITAS_PAPUA: {
     id: 'DISABILITAS_PAPUA',
@@ -60,7 +60,7 @@ export const CPNS_FORMATION_RULES: Record<CpnsFormationCategory, CpnsFormationRu
     tkpMin: null,
     cumulativeMin: 286,
     ruleSummary: 'Skor Kumulatif ≥ 286 · TIU ≥ 60 (Durasi 100 menit · Maks 550)',
-    legalRef: 'KepmenPANRB No. 321 Tahun 2024 · Kebutuhan Khusus Disabilitas/Papua'
+    legalRef: 'KepmenPANRB No. 674 Tahun 2026 · Kebutuhan Khusus Disabilitas/Papua'
   },
   DISABILITAS_NETRA: {
     id: 'DISABILITAS_NETRA',
@@ -73,7 +73,7 @@ export const CPNS_FORMATION_RULES: Record<CpnsFormationCategory, CpnsFormationRu
     tkpMin: null,
     cumulativeMin: 286,
     ruleSummary: 'Skor Kumulatif ≥ 286 · TIU ≥ 60 (Durasi Khusus 130 menit · Maks 550)',
-    legalRef: 'KepmenPANRB No. 321 Tahun 2024 · Penyesuaian Waktu Disabilitas Netra (+30 Menit)'
+    legalRef: 'KepmenPANRB No. 674 Tahun 2026 · Penyesuaian Waktu Disabilitas Netra (+30 Menit)'
   }
 };
 

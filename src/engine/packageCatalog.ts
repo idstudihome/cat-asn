@@ -179,6 +179,8 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'simulasi-110',
       'skd-cpns-paket-a',
       'skd-cpns-paket-b',
+      'cpns-fr-2024-set',
+      'cpns-prediksi-2026-2027',
       'twk-30',
       'tiu-35',
       'tkp-45',
@@ -229,6 +231,7 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'pppk-guru-2027',
       'pppk-guru-paket-2',
       'pppk-guru-paket-b-2027',
+      'pppk-guru-2024-2026-set',
       'skb-cpns-guru-paket-a',
       'skb-cpns-guru-paket-b',
       'pppk-ke-pns-2027'
@@ -278,6 +281,7 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'pppk-resmi-145',
       'pppk-nakes-2027',
       'pppk-nakes-paket-2',
+      'pppk-nakes-2024-2026-set',
       'skb-nakes-perawat-2027',
       'skb-nakes-bidan-2027',
       'skb-nakes-radiografer-2027',
@@ -327,7 +331,8 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
     examPackageIds: [
       'pppk-resmi-145',
       'non-guru-ke-asn-2027',
-      'teknis-lainnya-2027'
+      'teknis-lainnya-2027',
+      'pppk-teknis-2024-2026-set'
     ]
   },
   {
@@ -373,7 +378,8 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
       'skb-nakes-perawat-2027',
       'skb-nakes-bidan-2027',
       'skb-nakes-radiografer-2027',
-      'pppk-nakes-2027'
+      'pppk-nakes-2027',
+      'ukom-nakes-2024-2026-set'
     ]
   },
   {
@@ -398,7 +404,7 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
     bestStrategy:
       'Kejar skor TIU tinggi sebagai penentu peringkat sekaligus pastikan TKP menembus ambang batas 156.',
     formationResearch2027:
-      'Berbagi bank soal SKD KepmenPANRB 674/2026 dengan standar ambang batas khusus Sekolah Kedinasan.',
+      'Mengacu KepmenPANRB No. 406 Tahun 2026 untuk seleksi SKD Sekolah Kedinasan (TWK 65, TIU 80, TKP 156) dengan struktur materi selaras KepmenPANRB No. 674 Tahun 2026.',
     folderSubtracks: [
       'SKD Kedinasan Paket A (110 Soal)',
       'SKD Kedinasan Paket B (110 Soal)',
@@ -414,11 +420,13 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
     ],
     bankTrackId: 'CPNS_UMUM',
     demoTrackId: 'CPNS_UMUM',
-    regulationLabel: 'SKD Sekolah Kedinasan 2027 · PG TWK 65 / TIU 80 / TKP 156',
+    regulationLabel: 'KepmenPANRB No. 406 Tahun 2026 · PG TWK 65 / TIU 80 / TKP 156',
     examPackageIds: [
       'simulasi-110',
       'skd-cpns-paket-a',
       'skd-cpns-paket-b',
+      'kedinasan-2024-2025-set',
+      'kedinasan-2026-set',
       'twk-30',
       'tiu-35',
       'tkp-45',

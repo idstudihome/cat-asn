@@ -111,14 +111,14 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     stem: 'Semua ASN yang lulus seleksi wajib mengikuti pelatihan dasar. Sebagian peserta yang hadir di aula hari ini tidak wajib mengikuti pelatihan dasar. Simpulan yang paling tepat adalah ...',
     options: [
       { id: 'A', text: 'Semua peserta yang hadir di aula hari ini bukan ASN yang lulus seleksi.', score: 0, reason: 'Premis kedua pakai kata "Sebagian", tidak boleh disimpulkan "Semua".' },
-      { id: 'B', text: 'Sebagian peserta yang hadir di aula hari ini bukan ASN yang lulus seleksi.', score: 5, reason: 'Tepat: Modus Tollens + kuantor "Sebagian" menghasilkan simpulan "Sebagian ... bukan ...".' },
-      { id: 'C', text: 'Sebagian ASN yang lulus seleksi tidak hadir di aula hari ini.', score: 0, reason: 'Tidak ada premis yang meniadakan kehadiran ASN di aula.' },
-      { id: 'D', text: 'Semua yang wajib pelatihan dasar hadir di aula hari ini.', score: 0, reason: 'Membalik implikasi secara tidak sah.' },
-      { id: 'E', text: 'Tidak dapat ditarik kesimpulan yang sah.', score: 0, reason: 'Kesimpulan sah tetap bisa ditarik via Modus Tollens.' }
+      { id: 'B', text: 'Sebagian peserta yang hadir di aula hari ini memang ASN yang lulus seleksi.', score: 0, reason: 'Tidak bisa dipastikan dari kedua premis tanpa data tambahan.' },
+      { id: 'C', text: 'Sebagian ASN yang lulus seleksi juga tidak hadir di aula hari ini.', score: 0, reason: 'Tidak ada premis yang meniadakan kehadiran ASN di aula.' },
+      { id: 'D', text: 'Sebagian peserta yang hadir di aula hari ini bukan ASN lulus seleksi.', score: 5, reason: 'Tepat: Modus Tollens + kuantor "Sebagian" menghasilkan simpulan "Sebagian ... bukan ...".' },
+      { id: 'E', text: 'Semua peserta yang wajib ikut pelatihan dasar pasti hadir di aula ini.', score: 0, reason: 'Membalik implikasi secara tidak sah.' }
     ],
     explanation:
-      'Premis 1 berbentuk P → Q (Lulus → Wajib Latsar). Premis 2 menyebut sebagian peserta ~Q (Tidak wajib Latsar). Maka dengan Modus Tollens, sebagian peserta itu pasti ~P (bukan ASN yang lulus seleksi). Opsi B tepat.',
-    tip: 'Trik 7 detik: Jika ada kata "Sebagian" di salah satu premis, langsung coret semua opsi yang diawali kata "Semua". Lalu cari pasangan "Sebagian ... bukan ...".'
+      'Cara Cepat: Ada kata "sebagian" di premis? Coret semua opsi "semua" (A dan E), lalu cari pasangan "sebagian ... bukan". Penjelasan Sederhana: Lulus seleksi = wajib Latsar. Jika sebagian tamu aula tidak wajib Latsar, otomatis mereka bukan ASN lulus seleksi (D). Opsi C salah karena soal tidak pernah membahas siapa yang absen.',
+    tip: 'Trik 5 detik: Premis memuat "Sebagian" → langsung eliminasi semua opsi "Semua".'
   },
   {
     code: 'FR24-CPNS-03',
@@ -176,15 +176,15 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Loket pelayanan sudah tutup 5 menit lalu saat seorang lansia dari desa terpencil datang mengurus surat rujukan mendesak yang seluruh berkasnya ternyata sudah lengkap. Sikap Anda yang paling tepat adalah ...',
     options: [
-      { id: 'A', text: 'Menolak halus dan meminta beliau kembali besok pagi sesuai jam operasional.', score: 2, reason: 'Kaku secara prosedural tanpa empati layanan.' },
-      { id: 'B', text: 'Tetap melayani pengurusan berkas beliau hingga selesai dengan ramah karena berkas sudah lengkap dan kondisinya mendesak.', score: 5, reason: 'Skor 5: Berorientasi pelayanan publik prima, empatik, dan solutif tanpa melanggar aturan.' },
-      { id: 'C', text: 'Menerima berkasnya untuk diletakkan di meja dan diproses besok pagi agar beliau tidak perlu mengantre ulang.', score: 4, reason: 'Skor 4: Solutif, namun belum menyelesaikan kebutuhan mendesak hari itu.' },
-      { id: 'D', text: 'Meminta petugas keamanan menjelaskan bahwa loket sudah tutup.', score: 1, reason: 'Skor 1: Melempar tanggung jawab pelayanan.' },
-      { id: 'E', text: 'Melayani beliau dengan syarat beliau mau menunggu sampai saya selesai membereskan laporan.', score: 3, reason: 'Skor 3: Bersedia membantu tapi kurang memprioritaskan kelompok rentan.' }
+      { id: 'A', text: 'Menolak halus dan meminta beliau kembali besok pagi sesuai jam kerja loket.', score: 2, reason: 'Kaku secara prosedural tanpa empati layanan.' },
+      { id: 'B', text: 'Meminta petugas keamanan menjelaskan kepada beliau bahwa jam loket sudah selesai.', score: 1, reason: 'Skor 1: Melempar tanggung jawab pelayanan.' },
+      { id: 'C', text: 'Menerima berkasnya untuk diletakkan di meja dan diproses besok pagi saja.', score: 4, reason: 'Skor 4: Solutif, namun belum menyelesaikan kebutuhan mendesak hari itu.' },
+      { id: 'D', text: 'Melayani beliau dengan syarat mau menunggu sampai laporan harian selesai dibereskan.', score: 3, reason: 'Skor 3: Bersedia membantu tapi kurang memprioritaskan kelompok rentan.' },
+      { id: 'E', text: 'Tetap melayani berkas beliau sampai selesai ramah karena kondisi mendesak.', score: 5, reason: 'Skor 5: Berorientasi pelayanan publik prima, empatik, dan solutif tanpa melanggar aturan.' }
     ],
     explanation:
-      'Skor 5 adalah opsi B. Pada FR TKP Pelayanan Publik 2024–2025, setiap ada kelompok rentan (lansia, ibu hamil, disabilitas) dengan berkas lengkap dan mendesak, pilih tindakan yang langsung menyelesaikan kebutuhan warga secara ramah tanpa melanggar prosedur.',
-    tip: 'Pola skor 5 TKP Layanan: Kelompok rentan + berkas lengkap → langsung layani tuntas sekarang, jangan ditunda besok dan jangan lempar ke satpam.'
+      'Cara Cepat: Kelompok rentan (lansia/disabilitas) + berkas lengkap + mendesak → selesaikan hari ini juga. Penjelasan Sederhana: Ibarat apotek baru tutup gerbang tetapi ada orang butuh obat darurat dan resep lengkap, kita tetap layani dengan ramah (E). Opsi C kalah tipis karena menunda sampai besok padahal urusannya mendesak.',
+    tip: 'Pola skor 5 TKP Layanan: Kelompok rentan + berkas lengkap → layani tuntas sekarang, jangan lempar ke petugas lain.'
   },
 
   // ==================== 2. PPPK GURU (FR 2024 & 2025) ====================
@@ -200,15 +200,15 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Setelah asesmen formatif matematika, 4 dari 32 siswa masih belum menguasai konsep dasar pecahan, sedangkan 28 siswa lain siap lanjut ke materi baru. Tindakan pedagogik terbaik Anda adalah ...',
     options: [
-      { id: 'A', text: 'Mengulang materi pecahan untuk seluruh kelas hingga keempat siswa tersebut paham.', score: 2, reason: 'Menghambat perkembangan 28 siswa yang sudah siap.' },
-      { id: 'B', text: 'Tetap melanjutkan materi baru bagi seluruh kelas dan meminta 4 siswa belajar sendiri di rumah.', score: 1, reason: 'Mengabaikan kebutuhan belajar siswa yang tertinggal.' },
-      { id: 'C', text: 'Memberikan tugas pengayaan mandiri terstruktur bagi 28 siswa sambil memberikan bimbingan intensif/scaffolding kelompok kecil kepada 4 siswa tersebut.', score: 5, reason: 'Skor 5: Menerapkan pembelajaran berdiferensiasi yang adil bagi kedua kelompok.' },
-      { id: 'D', text: 'Meminta orang tua keempat siswa mencarikan les privat di luar sekolah.', score: 3, reason: 'Mengalihkan tanggung jawab pembelajaran ke luar sekolah.' },
-      { id: 'E', text: 'Menurunkan standar nilai KKM agar keempat siswa tetap lulus.', score: 1, reason: 'Menurunkan mutu capaian belajar.' }
+      { id: 'A', text: 'Mengulang materi pecahan bagi seluruh kelas hingga keempat siswa tersebut benar-benar paham.', score: 2, reason: 'Menghambat perkembangan 28 siswa yang sudah siap lanjut.' },
+      { id: 'B', text: 'Menurunkan standar nilai ketuntasan kelas lalu meminta keempat siswa belajar mandiri di rumah.', score: 1, reason: 'Menurunkan mutu capaian dan mengabaikan kebutuhan siswa yang tertinggal.' },
+      { id: 'C', text: 'Memberi latihan pengayaan mandiri ke 28 siswa sambil membimbing empat siswa.', score: 5, reason: 'Skor 5: Pembelajaran berdiferensiasi yang adil bagi kedua kelompok siswa.' },
+      { id: 'D', text: 'Melanjutkan materi baru bersama mayoritas siswa sambil memberi lembar tugas remedial tambahan.', score: 4, reason: 'Skor 4: Cukup adil, tetapi kurang pendampingan langsung bagi empat siswa.' },
+      { id: 'E', text: 'Menghubungi orang tua keempat siswa agar mencarikan les privat tambahan di luar sekolah.', score: 3, reason: 'Mengalihkan tanggung jawab pembelajaran ke luar jam sekolah.' }
     ],
     explanation:
-      'Skor 5 adalah opsi C. Kunci SJT Guru FR 2024–2025 ketika kemampuan kelas terbelah: jangan korbankan yang sudah paham, dan jangan tinggalkan yang tertinggal. Beri aktivitas bermakna bagi mayoritas, lalu beri pendampingan langsung ke kelompok kecil yang butuh bantuan.',
-    tip: 'Kunci skor 5 SJT Guru: Selalu pilih aksi diferensiasi + bimbingan langsung guru (scaffolding), bukan menyuruh les luar atau menunda seluruh kelas.'
+      'Cara Cepat: Kelas terbelah 2 kelompok → cari opsi diferensiasi + bimbingan langsung guru. Penjelasan Sederhana: Ibarat naik sepeda, yang sudah lancar diberi tantangan baru, yang belum lancar dipegangi guru sebentar supaya ikut maju (C). Opsi D kalah karena hanya memberi tugas kertas tanpa pendampingan langsung.',
+    tip: 'SJT Guru: Pilih diferensiasi + bimbingan langsung (scaffolding), hindari lempar les luar atau turunkan standar.'
   },
   {
     code: 'FR24-GURU-02',
@@ -222,15 +222,15 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'HOTS',
     stem: 'Anda melihat seorang siswa kelas VII terus-menerus diejek fisiknya oleh teman sekelompoknya hingga tampak murung dan enggan masuk kelas. Langkah prioritas Anda sebagai guru adalah ...',
     options: [
-      { id: 'A', text: 'Mengamankan dan mendampingi siswa korban secara empatik, menghentikan perilaku pelaku secara tegas tanpa mempermalukan di depan umum, serta berkoordinasi dengan guru BK/TPPK sekolah.', score: 5, reason: 'Skor 5: Melindungi korban, menghentikan kekerasan tanpa kekerasan balik, dan melibatkan tim resmi TPPK/BK.' },
-      { id: 'B', text: 'Memarahi para pelaku di depan seluruh kelas agar menimbulkan efek jera.', score: 2, reason: 'Mempermalukan di depan umum bukan pendekatan disiplin positif.' },
-      { id: 'C', text: 'Menasihati korban agar lebih kuat mental dan tidak mudah tersinggung.', score: 1, reason: 'Menyalahkan korban (victim blaming).' },
-      { id: 'D', text: 'Membiarkan dulu karena dianggap candaan biasa anak remaja.', score: 1, reason: 'Pembiaran kekerasan verbal.' },
-      { id: 'E', text: 'Langsung memanggil orang tua pelaku dan mengusulkan skorsing tanpa memeriksa kronologi.', score: 3, reason: 'Terlalu reaktif tanpa asesmen kasus dan pendampingan korban.' }
+      { id: 'A', text: 'Mendampingi korban, menghentikan pelaku secara privat, serta melibatkan BK dan TPPK.', score: 5, reason: 'Skor 5: Melindungi korban, disiplin positif privat, dan eskalasi tepat ke BK/TPPK.' },
+      { id: 'B', text: 'Memarahi pelaku di depan seluruh kelas supaya menimbulkan efek jera kepada siswa lain.', score: 2, reason: 'Skor 2: Mempermalukan di depan umum bukan pendekatan disiplin positif.' },
+      { id: 'C', text: 'Menasihati korban supaya lebih kuat mental dan tidak mudah tersinggung saat diejek.', score: 1, reason: 'Skor 1: Menyalahkan korban (victim blaming) tanpa menghentikan perundungan.' },
+      { id: 'D', text: 'Menegur pelaku secara langsung di kelas namun menunda pencatatan kasus sampai muncul laporan.', score: 3, reason: 'Skor 3: Mulai bertindak tetapi belum melindungi korban dan melibatkan TPPK.' },
+      { id: 'E', text: 'Memanggil orang tua kedua pihak setelah meminta klarifikasi tertulis dari ketua kelas.', score: 4, reason: 'Skor 4: Terstruktur melibatkan pihak sekolah, tetapi belum mengamankan korban dan koordinasi BK/TPPK.' }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Pada FR SJT Guru tentang perundungan (Permendikbudristek 46/2023), urutan wajibnya: (1) lindungi & tenangkan korban dulu, (2) hentikan pelaku dengan disiplin positif secara privat, (3) libatkan BK dan Tim Pencegahan dan Penanganan Kekerasan (TPPK).',
-    tip: 'Trik 5 detik kasus bullying SJT Guru: Cari 3 unsur sekaligus — lindungi korban + bina pelaku tanpa mempermalukan + koordinasi BK/TPPK.'
+      'Cara Cepat: Rumus 3 langkah anti-bullying = Lindungi korban + Bina pelaku privat + Libatkan BK/TPPK. Penjelasan Sederhana: Kalau ada teman diejek, tenangkan dulu yang sedih, ajak bicara pelaku secara baik-baik tanpa teriak di depan kelas, lalu sampaikan ke guru BK agar tuntas (A). Opsi E kalah karena melewati pendampingan awal korban dan TPPK.',
+    tip: 'Kasus perundungan SJT Guru: Cari unsur lindungi korban + disiplin positif privat + koordinasi BK/TPPK.'
   },
   {
     code: 'FR24-GURU-03',
@@ -244,15 +244,15 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Rekan guru senior di sekolah Anda enggan memakai aplikasi rapor digital karena merasa kesulitan dan terbiasa menulis manual, padahal tenggat pengisian tinggal 3 hari. Sikap terbaik Anda adalah ...',
     options: [
-      { id: 'A', text: 'Mengambil alih seluruh input nilai beliau agar sekolah tidak terlambat.', score: 3, reason: 'Membantu cepat tapi tidak memberdayakan rekan kerja.' },
-      { id: 'B', text: 'Melaporkan kepada kepala sekolah bahwa beliau menghambat pekerjaan.', score: 2, reason: 'Menimbulkan konflik sebelum ada upaya pendampingan.' },
-      { id: 'C', text: 'Mendekati beliau dengan sopan, menawarkan pendampingan praktik langkah demi langkah di waktu luang agar beliau mandiri menginput nilai sebelum tenggat.', score: 5, reason: 'Skor 5: Menggabungkan empati, hormat pada senior, kerja sama, dan pemberdayaan kompetensi.' },
-      { id: 'D', text: 'Mengirimkan link video tutorial panjang lewat grup WhatsApp dan membiarkannya belajar sendiri.', score: 4, reason: 'Baik, tetapi kurang efektif untuk rekan yang gagap teknologi dengan tenggat ketat.' },
-      { id: 'E', text: 'Fokus menyelesaikan rapor kelas sendiri karena itu tanggung jawab masing-masing.', score: 1, reason: 'Individualistis dan abai pada target tim sekolah.' }
+      { id: 'A', text: 'Mengambil alih seluruh input nilai beliau agar rapor sekolah selesai tepat waktu.', score: 3, reason: 'Membantu cepat tapi tidak memberdayakan rekan kerja.' },
+      { id: 'B', text: 'Melaporkan kepada kepala sekolah bahwa beliau menolak perubahan dan menghambat kerja.', score: 2, reason: 'Menimbulkan konflik sebelum ada upaya pendampingan.' },
+      { id: 'C', text: 'Mengirimkan tautan video tutorial panjang ke grup sekolah agar beliau belajar mandiri.', score: 4, reason: 'Baik, tetapi kurang efektif untuk rekan yang gagap teknologi dengan tenggat ketat.' },
+      { id: 'D', text: 'Mendampingi beliau praktik bertahap agar mandiri mengisi rapor sebelum tenggat.', score: 5, reason: 'Skor 5: Menggabungkan empati, hormat pada senior, kerja sama, dan pemberdayaan kompetensi.' },
+      { id: 'E', text: 'Fokus menyelesaikan rapor kelas sendiri karena setiap guru punya tugas masing-masing.', score: 1, reason: 'Individualistis dan abai pada target tim sekolah.' }
     ],
     explanation:
-      'Skor 5 adalah opsi C. Pada soal Manajerial "Mengelola Perubahan & Kerja Sama", jangan mengerjakan tugas orang lain (opsi A) dan jangan membiarkan (opsi E). Opsi terbaik selalu mendampingi secara sopan hingga rekan kerja mampu menyelesaikan sendiri.',
-    tip: 'Aturan emas Manajerial PPPK: "Dampingi sampai bisa mandiri" selalu menang (skor 5) dibanding "kerjakan semuanya untuk dia" (skor 3).'
+      'Cara Cepat: Rekan kesulitan teknologi → pilih "dampingi sampai bisa mandiri". Penjelasan Sederhana: Daripada mengerjakan semua tugasnya (A) atau membiarkannya (E), jauh lebih berguna menemani langkah demi langkah sampai beliau lancar sendiri (D). Opsi C kalah karena hanya mengirim tautan video saat tenggat tinggal 3 hari.',
+    tip: 'Aturan emas Manajerial: "Dampingi sampai mandiri" selalu mengalahkan "ambil alih pekerjaannya".'
   },
 
   // ==================== 3. PPPK NAKES (FR 2024 & 2025) ====================
@@ -270,7 +270,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     options: [
       { id: 'A', text: 'Korban sadar penuh, bisa berjalan, luka lecet di lengan.', score: 0, reason: 'Kategori HIJAU (Minor / Walking wounded).' },
       { id: 'B', text: 'Korban tidak bernapas meskipun jalan napas sudah dibuka (head tilt-chin lift).', score: 0, reason: 'Kategori HITAM (Expectant / meninggal) pada bencana massal START.' },
-      { id: 'C', text: 'Korban dengan frekuensi napas 34 kali/menit, CRT > 2 detik, dan penurunan kesadaran.', score: 5, reason: 'Tepat: RR > 30x/menit atau CRT > 2 detik atau tidak mampu mengikuti perintah sederhana = MERAH (Prioritas 1).' },
+      { id: 'C', text: 'Korban frekuensi napas 34 kali/menit, CRT > 2 detik, dan kesadaran menurun.', score: 5, reason: 'Tepat: RR > 30x/menit atau CRT > 2 detik atau tidak mampu mengikuti perintah sederhana = MERAH (Prioritas 1).' },
       { id: 'D', text: 'Korban fraktur tertutup tungkai bawah, napas 20x/menit, nadi radialis teraba kuat, mampu mengikuti perintah.', score: 0, reason: 'Kategori KUNING (Delayed).' },
       { id: 'E', text: 'Korban cemas berlebih namun tanda vital stabil dan bisa berjalan sendiri.', score: 0, reason: 'Kategori HIJAU.' }
     ],
@@ -290,15 +290,15 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'Standar',
     stem: 'Sebelum memberikan obat injeksi kepada pasien rawat inap, perawat wajib melakukan identifikasi pasien secara akurat. Kombinasi minimal dua penanda identitas yang SAH sesuai Sasaran Keselamatan Pasien (SKP 1) adalah ...',
     options: [
-      { id: 'A', text: 'Nama lengkap pasien dan nomor kamar/tempat tidur.', score: 0, reason: 'Nomor kamar/bed DILARANG dipakai sebagai penanda identitas karena pasien bisa pindah bed.' },
-      { id: 'B', text: 'Nama lengkap pasien dan tanggal lahir (atau nomor rekam medis).', score: 5, reason: 'Tepat: Minimal 2 dari 3 identitas sah — Nama lengkap, Tanggal lahir, atau Nomor Rekam Medis/NIK.' },
-      { id: 'C', text: 'Nomor tempat tidur dan jenis diagnosis penyakit.', score: 0, reason: 'Keduanya bukan identitas unik pasien.' },
-      { id: 'D', text: 'Nama panggilan pasien dan nama dokter penanggung jawab.', score: 0, reason: 'Tidak memenuhi standar SKP 1.' },
-      { id: 'E', text: 'Cukup mencocokkan wajah pasien yang sudah dikenal sejak shift pagi.', score: 0, reason: 'Sangat berisiko kesalahan obat (medication error).' }
+      { id: 'A', text: 'Nama lengkap pasien serta nomor kamar atau tempat tidur ruang rawat inap.', score: 0, reason: 'Nomor kamar/bed DILARANG dipakai sebagai penanda identitas karena pasien bisa pindah bed.' },
+      { id: 'B', text: 'Nama lengkap pasien serta tanggal lahir atau nomor rekam medis resmi.', score: 5, reason: 'Tepat: Minimal 2 dari 3 identitas sah — Nama lengkap, Tanggal lahir, atau Nomor Rekam Medis/NIK.' },
+      { id: 'C', text: 'Nomor tempat tidur pasien beserta jenis diagnosis penyakit utamanya saat masuk.', score: 0, reason: 'Keduanya bukan identitas unik pasien.' },
+      { id: 'D', text: 'Nama panggilan sehari-hari pasien beserta nama dokter penanggung jawab perawatan.', score: 0, reason: 'Tidak memenuhi standar SKP 1.' },
+      { id: 'E', text: 'Mencocokkan wajah pasien yang sudah dikenal akrab sejak giliran jaga pagi.', score: 0, reason: 'Sangat berisiko kesalahan obat (medication error).' }
     ],
     explanation:
-      'Jawaban tepat B. Aturan mutlak SKP 1 Keselamatan Pasien: wajib pakai minimal 2 identitas unik (Nama Lengkap + Tanggal Lahir / No. RM / NIK). Nomor kamar dan nomor tempat tidur HARAM dijadikan identitas karena pasien sering berpindah ruangan.',
-    tip: 'Trik eliminasi cepat soal SKP 1: Begitu lihat frasa "nomor kamar" atau "nomor tempat tidur", langsung coret opsi itu!'
+      'Cara Cepat: Lihat frasa "nomor kamar" atau "tempat tidur"? Coret seketika! Penjelasan Sederhana: Orang bisa pindah kamar, tetapi nama lengkap dan tanggal lahir tidak pernah pindah (B). Opsi A adalah jebakan paling umum karena nomor kamar terlihat resmi.',
+    tip: 'Eliminasi cepat SKP 1: Coret nomor kamar, nomor bed, dan nama panggilan.'
   },
   {
     code: 'FR24-NAKES-03',
@@ -312,15 +312,15 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Di wilayah kerja Puskesmas Anda, sejumlah keluarga menolak imunisasi dasar anak karena terpengaruh hoaks media sosial dan keraguan adat setempat. Pendekatan terbaik Anda sebagai tenaga kesehatan adalah ...',
     options: [
-      { id: 'A', text: 'Memaksa orang tua menandatangani surat pernyataan bersalah jika anak sakit nanti.', score: 1, reason: 'Mengintimidasi warga dan merusak kepercayaan.' },
-      { id: 'B', text: 'Mendengarkan kekhawatiran warga dengan empati, menggandeng tokoh masyarakat/tokoh agama setempat, dan menjelaskan manfaat serta keamanan imunisasi dengan bahasa sederhana.', score: 5, reason: 'Skor 5: Persuasif, menghormati budaya lokal, kolaboratif lintas tokoh, dan berbasis edukasi.' },
-      { id: 'C', text: 'Menghentikan layanan posyandu di dusun tersebut sampai warga mau berubah pikiran.', score: 1, reason: 'Melanggar hak pelayanan kesehatan masyarakat.' },
-      { id: 'D', text: 'Membagikan brosur medis berbahasa ilmiah lalu langsung meninggalkan lokasi.', score: 2, reason: 'Komunikasi satu arah dan sulit dipahami awam.' },
-      { id: 'E', text: 'Menyerahkan urusan edukasi sepenuhnya kepada kader desa tanpa ikut turun.', score: 3, reason: 'Kurang peran aktif tenaga kesehatan.' }
+      { id: 'A', text: 'Meminta orang tua membuat surat pernyataan resmi yang menolak seluruh layanan imunisasi.', score: 2, reason: 'Skor 2: Kaku dan defensif tanpa dialog edukatif untuk mengatasi hoaks.' },
+      { id: 'B', text: 'Menghentikan layanan posyandu sementara waktu hingga warga sepakat menerima imunisasi.', score: 1, reason: 'Skor 1: Melanggar hak pelayanan kesehatan dasar masyarakat.' },
+      { id: 'C', text: 'Menyampaikan materi imunisasi lewat kader desa dengan pengawasan jarak jauh rutin.', score: 3, reason: 'Skor 3: Mulai melibatkan komunitas tetapi tenaga kesehatan belum turun berdialog.' },
+      { id: 'D', text: 'Membuka sesi tanya jawab langsung bersama warga memakai bahasa awam dan data resmi.', score: 4, reason: 'Skor 4: Edukatif dan ramah, namun belum menggandeng tokoh masyarakat/agama setempat.' },
+      { id: 'E', text: 'Mendengar warga, menggandeng tokoh lokal, lalu mengedukasi memakai bahasa sederhana.', score: 5, reason: 'Skor 5: Persuasif, menghormati budaya lokal, kolaboratif lintas tokoh, dan berbasis edukasi.' }
     ],
     explanation:
-      'Skor 5 adalah opsi B. Pada FR Sosiokultural Nakes 2024–2025, setiap menghadapi penolakan warga berbasis budaya/hoaks, rumus jawaban poin 5 selalu: dengarkan empatik + libatkan tokoh masyarakat/agama lokal + edukasi bahasa sederhana.',
-    tip: 'Kata kunci skor 5 Nakes Komunitas: "Gandeng tokoh masyarakat/agama" + "bahasa sederhana" + "empati tanpa memaksa".'
+      'Cara Cepat: Penolakan warga akibat hoaks/adat → dengar + tokoh lokal + bahasa sederhana. Penjelasan Sederhana: Warga lebih percaya penjelasan hangat lewat tokoh yang mereka hormati dibanding paksaan atau brosur kaku (E). Opsi D kalah tipis karena belum menggandeng tokoh setempat.',
+    tip: 'Sosiokultural Nakes: Selalu cari kombinasi empati + tokoh lokal + bahasa mudah dipahami.'
   },
 
   // ==================== 4. PPPK NON-GURU & TEKNIS (FR 2024 & 2025) ====================
@@ -380,15 +380,15 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Seorang pemohon menyelipkan uang Rp100.000 di dalam map berkas sambil berbisik agar permohonannya dipercepat melewati antrean warga lain. Sikap berintegritas paling tepat adalah ...',
     options: [
-      { id: 'A', text: 'Mengembalikan uang tersebut dengan sopan namun tegas, menjelaskan bahwa seluruh layanan tanpa pungutan sesuai antrean, dan tetap memproses berkas sesuai prosedur.', score: 5, reason: 'Skor 5: Menolak tegas gratifikasi/pungli secara santun tanpa menelantarkan hak pelayanan warga.' },
-      { id: 'B', text: 'Memarahi pemohon di depan antrean dan menolak memproses berkasnya.', score: 2, reason: 'Emosional dan menghilangkan hak warga memperoleh layanan sah.' },
-      { id: 'C', text: 'Menerima uangnya lalu memasukkannya ke kotak amal kantor.', score: 1, reason: 'Tetap termasuk penerimaan gratifikasi terlarang.' },
-      { id: 'D', text: 'Menyimpan uangnya dulu lalu memproses berkasnya sesuai antrean biasa.', score: 1, reason: 'Tidak menolak pemberian tidak sah.' },
-      { id: 'E', text: 'Mengembalikan uangnya tanpa bicara apa pun lalu meminta rekan lain melayaninya.', score: 3, reason: 'Menolak uang tapi kurang edukatif dan melempar tugas.' }
+      { id: 'A', text: 'Menerima uang tersebut untuk dimasukkan ke kas kegiatan sosial kantor.', score: 1, reason: 'Skor 1: Tetap termasuk penerimaan gratifikasi terlarang meski untuk kegiatan sosial.' },
+      { id: 'B', text: 'Menolak tegas di depan antrean dan membatalkan pemrosesan berkas milik pemohon.', score: 2, reason: 'Skor 2: Emosional dan menghilangkan hak warga memperoleh layanan sah.' },
+      { id: 'C', text: 'Mengembalikan uang tersebut secara tenang sambil meminta rekan lain melayani berkas.', score: 3, reason: 'Skor 3: Menolak uang tapi kurang edukatif dan melempar tugas.' },
+      { id: 'D', text: 'Mengembalikan uang dengan sopan lalu memproses berkasnya sesuai antrean resmi.', score: 4, reason: 'Skor 4: Berintegritas dan tetap melayani, namun belum mengedukasi soal layanan bebas pungli.' },
+      { id: 'E', text: 'Mengembalikan uang sopan, menegaskan layanan gratis, dan memproses sesuai antrean.', score: 5, reason: 'Skor 5: Menolak tegas pungli secara santun, mengedukasi, dan tetap melayani sesuai prosedur.' }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Rumus pasti soal Wawancara Integritas FR 2024–2025: tolak uang secara sopan + tegas + edukasi bahwa layanan sesuai prosedur + tetap layani hak warga tersebut tanpa diskriminasi.',
-    tip: 'Pola skor 5 Wawancara Anti-Pungli: Tolak sopan & tegas + tetap proses sesuai antrean (jangan marah-marah dan jangan tolak berkas sahnya).'
+      'Cara Cepat: Anti-pungli = tolak sopan + edukasi gratis + tetap proses antrean. Penjelasan Sederhana: Uangnya dikembalikan dengan ramah, beri tahu bahwa semua layanan tanpa biaya, lalu berkas tetap diproses adil sesuai nomor urut (E). Opsi D kalah tipis karena tidak memberi edukasi aturan anti-pungli.',
+    tip: 'Wawancara Integritas: Tolak santun + edukasi bebas pungli + tetap layani sesuai antrean.'
   }
 ];
 

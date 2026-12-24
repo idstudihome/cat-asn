@@ -1010,12 +1010,17 @@ export function saveSalesPackages(
   const state = loadLocalCatState();
   state.salesPackages = packages.map(p => {
     const orig = Math.max(1000, Math.round(Number(p.originalPrice) || 499000));
-    const disc = Math.min(orig, Math.max(1000, Math.round(Number(p.discountPrice) || 149000)));
+    const promoExplicit = typeof p.promoEnabled === 'boolean' ? p.promoEnabled : undefined;
+    const rawDisc = Math.max(1000, Math.round(Number(p.discountPrice) || orig));
+    const disc = promoExplicit === false ? orig : Math.min(orig, rawDisc);
+    const resolvedPromoEnabled =
+      promoExplicit !== undefined ? promoExplicit : orig > disc;
     return {
       ...p,
       originalPrice: orig,
       discountPrice: disc,
       promoPrice: disc,
+      promoEnabled: resolvedPromoEnabled,
       cardSummary:
         typeof p.cardSummary === 'string' && p.cardSummary.trim()
           ? p.cardSummary.trim()
@@ -1662,6 +1667,30 @@ export function setLocalVipRole(
 export function formatRupiah(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
   return 'Rp' + safe.toLocaleString('id-ID');
+}
+
+export function formatRupiahDot(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+  return 'Rp.' + safe.toLocaleString('id-ID');
+}
+
+export function parseRupiahInput(raw: string): number {
+  const digits = String(raw || '').replace(/[^0-9]/g, '');
+  if (!digits) return 0;
+  const parsed = Number.parseInt(digits, 10);
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+}
+
+export function isPackagePromoActive(pkg: {
+  originalPrice: number;
+  discountPrice: number;
+  promoEnabled?: boolean;
+}): boolean {
+  if (pkg.promoEnabled === false) return false;
+  const orig = Number(pkg.originalPrice);
+  const disc = Number(pkg.discountPrice);
+  if (!Number.isFinite(orig) || !Number.isFinite(disc)) return false;
+  return disc > 0 && orig > disc;
 }
 
 export function calculateDiscountPercent(
