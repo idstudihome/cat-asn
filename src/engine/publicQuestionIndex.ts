@@ -8,8 +8,8 @@ import {
 } from './bankDomains';
 import {
   SEO_PILLAR_ROUTES,
-  getBidangSlugForDomain,
   getPillarBySlug,
+  resolveEffectiveBidangSlug,
   sanitizeQuestionForPublicSeo,
   type PublicSeoQuestion,
   type SeoBidangSlug,
@@ -100,7 +100,11 @@ export function buildPublicQuestionIndex(): PublicQuestionIndexData {
 
   for (const q of rawAll) {
     const domain: QuestionDomainId = classifyQuestionPrimaryDomain(q);
-    const slug = getBidangSlugForDomain(domain);
+    const slug = resolveEffectiveBidangSlug({
+      code: q.code,
+      packageCode: q.packageCode,
+      domainId: domain
+    });
     groupedRaw[slug].push(q);
   }
 

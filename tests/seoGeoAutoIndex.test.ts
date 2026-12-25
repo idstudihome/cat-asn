@@ -15,6 +15,7 @@ import {
   buildQuestionJsonLd,
   buildRobotsTxt,
   buildSitemapIndexXml,
+  resolveEffectiveBidangSlug,
   sanitizeQuestionForPublicSeo,
   stripTrailingUjiLive
 } from '../src/engine/seoCatalog';
@@ -536,5 +537,181 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     const push429Json = (await resPush429.json()) as { message: string; retryAfterSeconds: number };
     expect(push429Json.retryAfterSeconds).toBe(180);
     expect(push429Json.message).toContain('180');
+  });
+
+  it('maps UKOM* to ukom-nakes and KED* to sekolah-kedinasan across SQL RPC & Edge SSR with 10 free samples per bidang (60 total) and zero leak on paid rows', async () => {
+    expect(
+      resolveEffectiveBidangSlug({
+        code: 'UKOM27-CBT-001',
+        bidangSlug: 'cpns-pppk-nakes',
+        packageCode: 'PKG-03'
+      })
+    ).toBe('ukom-nakes');
+    expect(
+      resolveEffectiveBidangSlug({
+        code: 'ukom-ners-015',
+        bidangSlug: 'skd-cpns'
+      })
+    ).toBe('ukom-nakes');
+    expect(
+      resolveEffectiveBidangSlug({
+        code: 'KED27-SKD-001',
+        bidangSlug: 'skd-cpns',
+        packageCode: 'PKG-01'
+      })
+    ).toBe('sekolah-kedinasan');
+    expect(
+      resolveEffectiveBidangSlug({
+        code: 'ked27-tkp-009',
+        bidangSlug: 'pppk-teknis'
+      })
+    ).toBe('sekolah-kedinasan');
+
+    // Verify SQL migration enforces UKOM*/KED* mapping, ROW_NUMBER() <= 10, and NULL stripping for paid rows
+    const sqlSrc = readFileSync(
+      path.resolve(process.cwd(), 'install', 'sql', '19-public-seo-and-auto-index.sql'),
+      'utf8'
+    );
+    expect(sqlSrc).toContain("upper(q.code) like 'UKOM%' then 'UKOM_NAKES'");
+    expect(sqlSrc).toContain("upper(q.code) like 'KED%' then 'SEKOLAH_KEDINASAN'");
+    expect(sqlSrc).toMatch(/row_number\(\)\s+over\s*\(\s*partition by c\.effective_track/i);
+    expect(sqlSrc).toContain('(r.sample_rn <= 10) as is_free_sample');
+    expect(sqlSrc).toContain("'answer_key',");
+    expect(sqlSrc).toContain('else null');
+
+    // Simulate 6 bidang x 12 questions (10 free + 2 paid each = 60 free, 12 paid)
+    const mockSupabaseUrl = 'https://mockseo.supabase.co';
+    const specs: Array<{ prefix: string; rawSlug: string; expectedSlug: string }> = [
+      { prefix: 'CPNS27', rawSlug: 'skd-cpns', expectedSlug: 'skd-cpns' },
+      { prefix: 'GURU27', rawSlug: 'pppk-guru', expectedSlug: 'pppk-guru' },
+      { prefix: 'NAKES27', rawSlug: 'cpns-pppk-nakes', expectedSlug: 'cpns-pppk-nakes' },
+      { prefix: 'TEK27', rawSlug: 'pppk-teknis', expectedSlug: 'pppk-teknis' },
+      // Deliberately pass wrong raw bidang_slug to prove prefix rule overrides it
+      { prefix: 'UKOM27-CBT', rawSlug: 'cpns-pppk-nakes', expectedSlug: 'ukom-nakes' },
+      { prefix: 'KED27-SKD', rawSlug: 'skd-cpns', expectedSlug: 'sekolah-kedinasan' }
+    ];
+    const simulatedRows = specs.flatMap(spec =>
+      Array.from({ length: 12 }, (_, idx) => {
+        const isFree = idx < 10;
+        const code = `${spec.prefix}-${String(idx + 1).padStart(3, '0')}`;
+        return {
+          code,
+          bidang_slug: spec.rawSlug,
+          category: 'TWK',
+          topic: `Topik ${code}`,
+          regulationRef: 'KepmenPANRB No. 674 Tahun 2026',
+          stem: `Pertanyaan simulasi untuk kode ${code}?`,
+          options: isFree
+            ? [
+                { id: 'A', text: 'Jawaban benar', score: 5 },
+                { id: 'B', text: 'Jawaban pengecoh', score: 0 }
+              ]
+            : [
+                { id: 'A', text: 'Jawaban A' },
+                { id: 'B', text: 'Jawaban B' }
+              ],
+          answer_key: isFree ? 'A' : null,
+          explanation: isFree ? `Pembahasan lengkap ${code}.` : null,
+          tip: isFree ? `Trik cepat ${code}.` : null,
+          is_free_sample: isFree
+        };
+      })
+    );
+
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_questions`) {
+        const body = JSON.parse(String(init?.body || '{}')) as { p_offset?: number };
+        const page = (body.p_offset || 0) === 0 ? simulatedRows : [];
+        return new Response(JSON.stringify(page), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      return new Response('unexpected', { status: 404 });
+    });
+
+    const dataset = await loadSeoDataset({
+      SUPABASE_URL: mockSupabaseUrl,
+      SUPABASE_ANON_KEY: 'mock-anon'
+    });
+    expect(dataset.source).toBe('supabase_live');
+    expect(dataset.countsByBidang['ukom-nakes']).toBe(12);
+    expect(dataset.countsByBidang['sekolah-kedinasan']).toBe(12);
+
+    const audit = collectAuditPaywallReport(dataset, SEO_SITE_ORIGIN);
+    expect(audit.totalChecked).toBe(72);
+    expect(audit.freeSampleCount).toBe(60);
+    expect(audit.paidCount).toBe(12);
+    expect(audit.leaksFound).toBe(0);
+    expect(audit.jsonLdValid).toBe(true);
+
+    // Free sample UKOM27-CBT-001 -> open explanation, tip, Quiz/Question/acceptedAnswer
+    const ukomFree = renderQuestionSsrBody('ukom-nakes', 'UKOM27-CBT-001', dataset);
+    expect(ukomFree).toBeTruthy();
+    expect(ukomFree!.isFreeSample).toBe(true);
+    expect(ukomFree!.html).toContain('Sampel Gratis');
+    expect(ukomFree!.html).toContain('Pembahasan lengkap UKOM27-CBT-001.');
+    expect(ukomFree!.html).toContain('Trik cepat UKOM27-CBT-001.');
+    expect(JSON.stringify(ukomFree!.jsonLd)).toContain('"acceptedAnswer"');
+    expect(JSON.stringify(ukomFree!.jsonLd)).toContain('"suggestedAnswer"');
+
+    // Paid KED27-SKD-011 -> locked paywall, zero leak, isAccessibleForFree: false
+    const kedPaid = renderQuestionSsrBody('sekolah-kedinasan', 'KED27-SKD-011', dataset);
+    expect(kedPaid).toBeTruthy();
+    expect(kedPaid!.isFreeSample).toBe(false);
+    expect(kedPaid!.html).toContain('paywall-locked-explanation');
+    expect(kedPaid!.html).not.toContain('Pembahasan lengkap');
+    expect(kedPaid!.html).not.toContain('Trik cepat');
+    expect(JSON.stringify(kedPaid!.jsonLd)).toContain('"isAccessibleForFree":false');
+    expect(JSON.stringify(kedPaid!.jsonLd)).not.toContain('acceptedAnswer');
+
+    // llms-full.txt includes balanced 10 free samples per bidang (60 total)
+    const llmsFull = buildLlmsFullTxt({
+      totalUniqueQuestions: dataset.totalUnique,
+      countsByBidang: dataset.countsByBidang,
+      freeSamples: dataset.freeSamples
+    });
+    expect(llmsFull).toContain('## Sampel Gratis UKOM Nakes (10 Soal)');
+    expect(llmsFull).toContain('## Sampel Gratis Kedinasan (10 Soal)');
+    expect((llmsFull.match(/^### /gm) || []).length).toBe(60);
+  });
+
+  it('ships exact BrandLogoMark favicon assets in public/ and references them in index.html without removing verification meta tags', () => {
+    const requiredAssets = [
+      'favicon.svg',
+      'favicon-48x48.png',
+      'favicon-192x192.png',
+      'apple-touch-icon.png',
+      'favicon.ico'
+    ];
+    for (const file of requiredAssets) {
+      expect(existsSync(path.resolve(process.cwd(), 'public', file))).toBe(true);
+    }
+
+    const brandLogoSrc = readFileSync(
+      path.resolve(process.cwd(), 'src', 'components', 'BrandLogoMark.tsx'),
+      'utf8'
+    );
+    const faviconSvg = readFileSync(
+      path.resolve(process.cwd(), 'public', 'favicon.svg'),
+      'utf8'
+    );
+    expect(faviconSvg).toContain('#0F294A');
+    expect(faviconSvg).toContain('#F59E0B');
+    expect(faviconSvg).toContain('M172.53 82.50A68 68 0 1 0 172.53 173.50L145.78 149.41A32 32 0 1 1 145.78 106.59Z');
+    expect(brandLogoSrc).toContain('M172.53 82.50A68 68 0 1 0 172.53 173.50L145.78 149.41A32 32 0 1 1 145.78 106.59Z');
+
+    const indexHtml = readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=2" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=2" />');
+    expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />');
+    expect(indexHtml).toContain('name="google-site-verification" content="vVqbxMHGrjPUrztfCFFVQJykqwTExiiaLiv0Rh1QN4g"');
+    expect(indexHtml).toContain('name="msvalidate.01" content="AC216898037564F55B4542CA326E3535"');
+
+    const robots = readFileSync(path.resolve(process.cwd(), 'public', 'robots.txt'), 'utf8');
+    expect(robots).not.toMatch(/Disallow:\s*\/favicon/i);
+    expect(robots).not.toMatch(/Disallow:\s*\/apple-touch-icon/i);
   });
 });

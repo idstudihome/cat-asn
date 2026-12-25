@@ -259,7 +259,7 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
         const sourceText = formatSourceLabel(data.report.source || data.source);
         setNotice(
           data.report.leaksFound === 0
-            ? `Audit lulus (${sourceText}): 0 kebocoran pada ${data.report.paidCount} soal berbayar · JSON-LD ${data.report.jsonLdValid === false ? 'perlu cek' : 'valid'} · Canonical ${data.report.canonicalValid === false ? 'perlu cek' : 'valid'}.`
+            ? `Audit lulus (${sourceText}): Sampel Gratis ${data.report.freeSampleCount} · Soal Berbayar Terkunci ${data.report.paidCount} · 0 kebocoran · JSON-LD ${data.report.jsonLdValid === false ? 'perlu cek' : 'valid'} · Canonical ${data.report.canonicalValid === false ? 'perlu cek' : 'valid'}.`
             : `Ditemukan ${data.report.leaksFound} indikasi kebocoran paywall!`
         );
       } else {
@@ -429,7 +429,7 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
             <strong className="tabular-num">{auditReport.freeSampleCount}</strong>
           </div>
           <div>
-            <span>Soal Berbayar</span>
+            <span>Soal Berbayar Terkunci</span>
             <strong className="tabular-num">{auditReport.paidCount}</strong>
           </div>
           <div>

@@ -416,6 +416,48 @@ export function getBidangSlugForDomain(domainId: string): SeoBidangSlug {
   return getPillarByDomainId(domainId).slug;
 }
 
+/**
+ * Authoritative bidang slug mapping shared across SQL RPC, Edge SSR, sitemap,
+ * Atom feed, llms.txt, and auto-index pushes:
+ * - `UKOM*` (case-insensitive) -> ALWAYS `ukom-nakes`
+ * - `KED*` (case-insensitive)  -> ALWAYS `sekolah-kedinasan`
+ * - Otherwise checks packageCode / testTrack / domainId / explicit bidangSlug.
+ */
+export function resolveEffectiveBidangSlug(input: {
+  code?: string;
+  bidangSlug?: string;
+  packageCode?: string;
+  testTrack?: string;
+  domainId?: string;
+  effectiveTrack?: string;
+}): SeoBidangSlug {
+  const upperCode = String(input.code || '').trim().toUpperCase();
+  if (upperCode.startsWith('UKOM')) return 'ukom-nakes';
+  if (upperCode.startsWith('KED')) return 'sekolah-kedinasan';
+
+  const track = String(input.effectiveTrack || input.testTrack || input.domainId || '')
+    .trim()
+    .toUpperCase();
+  if (track === 'UKOM_NAKES') return 'ukom-nakes';
+  if (track === 'SEKOLAH_KEDINASAN') return 'sekolah-kedinasan';
+  if (track === 'PPPK_GURU') return 'pppk-guru';
+  if (track === 'PPPK_NAKES') return 'cpns-pppk-nakes';
+  if (track === 'PPPK_TEKNIS' || track === 'PPPK_NONGURU_TEKNIS') return 'pppk-teknis';
+  if (track === 'SKD_CPNS' || track === 'CPNS_UMUM') return 'skd-cpns';
+
+  const pkg = String(input.packageCode || '').trim().toUpperCase();
+  if (pkg === 'PKG-02') return 'pppk-guru';
+  if (pkg === 'PKG-03') return 'cpns-pppk-nakes';
+  if (pkg === 'PKG-04') return 'pppk-teknis';
+  if (pkg === 'PKG-05') return 'ukom-nakes';
+  if (pkg === 'PKG-06') return 'sekolah-kedinasan';
+
+  const slug = String(input.bidangSlug || '').trim().toLowerCase();
+  const bySlug = getPillarBySlug(slug);
+  if (bySlug) return bySlug.slug;
+  return 'skd-cpns';
+}
+
 export function escapeHtml(raw: unknown): string {
   return String(raw ?? '')
     .replace(/&/g, '&amp;')
@@ -817,21 +859,29 @@ export function buildLlmsFullTxt(input: LlmsSummaryInput): string {
     ''
   ];
 
-  // Limit strictly to verified free samples (max 10 per bidang = 60)
-  const safeSamples = input.freeSamples.filter(q => q.isFreeSample).slice(0, 60);
-  for (const q of safeSamples) {
-    const url = `${base}${buildQuestionPath(q.bidangSlug, q.code)}`;
-    sampleLines.push(`### ${q.code} — ${q.topic} (${q.domainLabel})`);
-    sampleLines.push(`URL: ${url}`);
-    sampleLines.push(`Regulasi: ${q.regulationRef}`);
-    sampleLines.push(`Soal: ${q.stem}`);
-    for (const opt of q.options) {
-      sampleLines.push(`- ${opt.id}. ${opt.text}`);
-    }
-    if (q.answerKey) sampleLines.push(`Kunci Sampel Gratis: ${q.answerKey}`);
-    if (q.explanation) sampleLines.push(`Pembahasan: ${truncateText(q.explanation, 420)}`);
-    if (q.tip) sampleLines.push(`Trik Cepat: ${truncateText(q.tip, 200)}`);
+  // Strictly balanced: up to 10 verified free samples per bidang (max 60 total)
+  const verifiedFree = input.freeSamples.filter(q => q.isFreeSample);
+  for (const pillar of SEO_PILLAR_ROUTES) {
+    const bucket = verifiedFree
+      .filter(q => q.bidangSlug === pillar.slug)
+      .slice(0, 10);
+    if (bucket.length === 0) continue;
+    sampleLines.push(`## Sampel Gratis ${pillar.shortName} (${bucket.length} Soal)`);
     sampleLines.push('');
+    for (const q of bucket) {
+      const url = `${base}${buildQuestionPath(q.bidangSlug, q.code)}`;
+      sampleLines.push(`### ${q.code} — ${q.topic} (${q.domainLabel})`);
+      sampleLines.push(`URL: ${url}`);
+      sampleLines.push(`Regulasi: ${q.regulationRef}`);
+      sampleLines.push(`Soal: ${q.stem}`);
+      for (const opt of q.options) {
+        sampleLines.push(`- ${opt.id}. ${opt.text}`);
+      }
+      if (q.answerKey) sampleLines.push(`Kunci Sampel Gratis: ${q.answerKey}`);
+      if (q.explanation) sampleLines.push(`Pembahasan: ${truncateText(q.explanation, 420)}`);
+      if (q.tip) sampleLines.push(`Trik Cepat: ${truncateText(q.tip, 200)}`);
+      sampleLines.push('');
+    }
   }
 
   return `${header}\n${sampleLines.join('\n')}`;

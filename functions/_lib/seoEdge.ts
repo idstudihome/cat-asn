@@ -31,6 +31,7 @@ import {
   injectEdgeSeoIntoHtml,
   isPrivateSeoPath,
   normalizeCanonicalPath,
+  resolveEffectiveBidangSlug,
   sanitizeQuestionForPublicSeo,
   stripTrailingUjiLive,
   truncateText,
@@ -208,8 +209,14 @@ async function fetchRemoteSeoQuestions(env: SeoEdgeEnv): Promise<RemoteSeoFetchR
     const mapped = rows
       .filter(r => typeof r.code === 'string' && r.code.trim().length > 0)
       .map(r => {
-        const rawSlug = String(r.bidang_slug || r.bidangSlug || 'skd-cpns').toLowerCase();
-        const pillar = getPillarBySlug(rawSlug) || SEO_PILLAR_ROUTES[0];
+        const effectiveSlug = resolveEffectiveBidangSlug({
+          code: String(r.code || ''),
+          bidangSlug: String(r.bidang_slug || r.bidangSlug || ''),
+          effectiveTrack: String(r.effective_track || ''),
+          packageCode: String(r.package_code || r.packageCode || ''),
+          testTrack: String(r.testTrack || r.test_track || '')
+        });
+        const pillar = getPillarBySlug(effectiveSlug) || SEO_PILLAR_ROUTES[0];
         const isFreeSample = Boolean(r.is_free_sample ?? r.isFreeSample ?? false);
         return sanitizeQuestionForPublicSeo(r, pillar.slug, isFreeSample);
       });
