@@ -37,9 +37,12 @@ import {
   isPrivateSeoPath,
   normalizeCanonicalPath,
   resolveEffectiveBidangSlug,
+  sanitizePublicSeoQuestionForHydration,
   sanitizeQuestionForPublicSeo,
   stripTrailingUjiLive,
   truncateText,
+  type PublicSeoHydrationItem,
+  type PublicSeoHydrationPayload,
   type PublicSeoQuestion,
   type SeoBidangSlug,
   type SeoFeedEntry,
@@ -793,6 +796,7 @@ function renderNotFoundHtml(baseHtml: string, pathTried: string): string {
     description: 'Halaman atau kode soal yang Anda cari tidak tersedia. Kembali ke beranda, daftar paket, atau kisi-kisi resmi.',
     canonicalUrl: buildCanonicalUrl('/'),
     robots: 'noindex, follow',
+    hydrationData: { kind: 'notfound', path: pathTried },
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: '404 Not Found' },
     bodyHtml: `${renderMinimalNavHeader()}<main data-ssr-route="not-found" style="max-width:720px;margin:48px auto;padding:28px 20px;text-align:center;font-family:system-ui,-apple-system,sans-serif;color:#0F172A;">
       <p style="font-size:13px;font-weight:700;letter-spacing:0.08em;color:#f59e0b;margin:0 0 8px;">ERROR 404</p>
@@ -820,6 +824,192 @@ function findQuestionCaseInsensitive(
     if (found) return found;
   }
   return null;
+}
+
+function toHydrationItem(q: PublicSeoQuestion): PublicSeoHydrationItem {
+  return {
+    code: q.code,
+    bidangSlug: q.bidangSlug,
+    topic: q.topic,
+    category: q.category,
+    regulationRef: q.regulationRef,
+    isFreeSample: Boolean(q.isFreeSample)
+  };
+}
+
+export function buildHydrationPayloadForRoute(
+  rawPath: string,
+  searchParams: URLSearchParams,
+  dataset: MergedSeoDataset
+): { status: 200 | 404; payload: PublicSeoHydrationPayload } {
+  const normPath = normalizeCanonicalPath(rawPath || '/');
+  const lower = normPath.toLowerCase();
+
+  if (lower === '/kisi-kisi') {
+    return {
+      status: 200,
+      payload: {
+        kind: 'kisiHub',
+        path: '/kisi-kisi',
+        totalUnique: dataset.totalUnique,
+        countsByBidang: dataset.countsByBidang,
+        updatedAt: dataset.updatedAt
+      }
+    };
+  }
+
+  if (lower === '/paket') {
+    return {
+      status: 200,
+      payload: {
+        kind: 'paketHub',
+        path: '/paket',
+        totalUnique: dataset.totalUnique,
+        countsByBidang: dataset.countsByBidang,
+        updatedAt: dataset.updatedAt
+      }
+    };
+  }
+
+  if (lower === '/soal') {
+    const verifiedFree = dataset.freeSamples.filter(q => q.isFreeSample);
+    const balanced: PublicSeoHydrationItem[] = [];
+    for (const pillar of SEO_PILLAR_ROUTES) {
+      const items = verifiedFree
+        .filter(q => q.bidangSlug === pillar.slug)
+        .slice(0, 10)
+        .map(toHydrationItem);
+      balanced.push(...items);
+    }
+    return {
+      status: 200,
+      payload: {
+        kind: 'soalHub',
+        path: '/soal',
+        totalUnique: dataset.totalUnique,
+        countsByBidang: dataset.countsByBidang,
+        updatedAt: dataset.updatedAt,
+        freeSamples: balanced
+      }
+    };
+  }
+
+  const paketMatch = /^\/paket\/([^/]+)$/i.exec(lower);
+  if (paketMatch) {
+    const meta = getPackageRouteBySlug(paketMatch[1]);
+    if (!meta) {
+      return { status: 404, payload: { kind: 'notfound', path: normPath } };
+    }
+    const pillar = getPillarBySlug(meta.bidangSlug)!;
+    const list = dataset.byBidang[pillar.slug] || [];
+    return {
+      status: 200,
+      payload: {
+        kind: 'paket',
+        path: `/paket/${meta.slug}`,
+        slug: meta.slug,
+        totalForPillar: list.length,
+        sampleItems: list.slice(0, 6).map(toHydrationItem)
+      }
+    };
+  }
+
+  const pillarMatch = /^\/kisi-kisi\/([^/]+)$/i.exec(lower);
+  if (pillarMatch) {
+    const pillar = getPillarBySlug(pillarMatch[1]);
+    if (!pillar) {
+      return { status: 404, payload: { kind: 'notfound', path: normPath } };
+    }
+    const list = dataset.byBidang[pillar.slug] || [];
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / SEO_QUESTIONS_PER_PAGE));
+    const pageParam = Number(searchParams.get('page') || '1') || 1;
+    const safePage = Math.max(1, Math.min(totalPages, Math.floor(pageParam)));
+    const start = (safePage - 1) * SEO_QUESTIONS_PER_PAGE;
+    const items = list.slice(start, start + SEO_QUESTIONS_PER_PAGE).map(toHydrationItem);
+    const canonicalPath =
+      safePage > 1 ? `/kisi-kisi/${pillar.slug}?page=${safePage}` : `/kisi-kisi/${pillar.slug}`;
+    return {
+      status: 200,
+      payload: {
+        kind: 'kisi',
+        path: canonicalPath,
+        slug: pillar.slug,
+        page: safePage,
+        total,
+        totalPages,
+        items
+      }
+    };
+  }
+
+  const soalMatch = /^\/soal\/([^/]+)\/([^/]+)$/i.exec(normPath);
+  if (soalMatch) {
+    let decodedCode = soalMatch[2];
+    try {
+      decodedCode = decodeURIComponent(soalMatch[2]);
+    } catch {
+      // Keep raw segment
+    }
+    const found = findQuestionCaseInsensitive(dataset, decodedCode);
+    if (!found) {
+      return { status: 404, payload: { kind: 'notfound', path: normPath } };
+    }
+    const list = dataset.byBidang[found.bidangSlug] || [];
+    const pos = list.findIndex(q => q.code.toLowerCase() === found.code.toLowerCase());
+    const q = pos >= 0 ? list[pos] : found;
+    const prev = pos > 0 ? { code: list[pos - 1].code, topic: list[pos - 1].topic } : null;
+    const next =
+      pos >= 0 && pos < list.length - 1
+        ? { code: list[pos + 1].code, topic: list[pos + 1].topic }
+        : null;
+    const related: Array<{ code: string; topic: string }> = [];
+    for (let i = 0; i < list.length && related.length < 5; i += 1) {
+      if (i === pos) continue;
+      if (list[i].category === q.category) {
+        related.push({ code: list[i].code, topic: list[i].topic });
+      }
+    }
+    for (let i = 0; i < list.length && related.length < 5; i += 1) {
+      if (i === pos || related.some(r => r.code === list[i].code)) continue;
+      related.push({ code: list[i].code, topic: list[i].topic });
+    }
+    return {
+      status: 200,
+      payload: {
+        kind: 'soal',
+        path: buildQuestionPath(q.bidangSlug, q.code),
+        slug: q.bidangSlug,
+        code: q.code,
+        question: sanitizePublicSeoQuestionForHydration(q),
+        prev,
+        next,
+        related
+      }
+    };
+  }
+
+  return { status: 404, payload: { kind: 'notfound', path: normPath } };
+}
+
+export async function resolvePublicSeoPageResponse(
+  rawPathWithQuery: string,
+  env: SeoEdgeEnv
+): Promise<{ status: 200 | 404; payload: PublicSeoHydrationPayload }> {
+  let pathname = '/';
+  let searchParams = new URLSearchParams();
+  try {
+    const parsed = new URL(rawPathWithQuery || '/', SEO_SITE_ORIGIN);
+    pathname = parsed.pathname;
+    searchParams = parsed.searchParams;
+  } catch {
+    return { status: 404, payload: { kind: 'notfound', path: String(rawPathWithQuery || '/') } };
+  }
+  if (isBotProbePath(pathname) || isPrivateSeoPath(pathname)) {
+    return { status: 404, payload: { kind: 'notfound', path: pathname } };
+  }
+  const dataset = await loadSeoDataset(env);
+  return buildHydrationPayloadForRoute(pathname, searchParams, dataset);
 }
 
 export async function handleSeoEdgeRequest(
@@ -1011,13 +1201,15 @@ export async function handleSeoEdgeRequest(
         }
       });
     }
+    const hydration = buildHydrationPayloadForRoute(canonicalPath, new URLSearchParams(), dataset);
     const html = injectEdgeSeoIntoHtml(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: rendered.canonicalUrl,
       ogType: 'article',
       jsonLd: rendered.jsonLd,
-      bodyHtml: rendered.html
+      bodyHtml: rendered.html,
+      hydrationData: hydration.payload
     });
     return new Response(html, {
       status: 200,
@@ -1063,13 +1255,15 @@ export async function handleSeoEdgeRequest(
   if (lowerNormPath === '/kisi-kisi') {
     const [baseHtml, dataset] = await Promise.all([loadBaseHtml(), loadSeoDataset(env)]);
     const rendered = renderKisiKisiHubSsrBody(dataset);
+    const hydration = buildHydrationPayloadForRoute('/kisi-kisi', url.searchParams, dataset);
     const html = injectEdgeSeoIntoHtml(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl('/kisi-kisi', origin),
       ogType: 'website',
       jsonLd: rendered.jsonLd,
-      bodyHtml: rendered.html
+      bodyHtml: rendered.html,
+      hydrationData: hydration.payload
     });
     return new Response(html, {
       status: 200,
@@ -1087,13 +1281,15 @@ export async function handleSeoEdgeRequest(
       fetchRemotePublicCatalog(env)
     ]);
     const rendered = renderPaketHubSsrBody(dataset, catalog?.salesPackages);
+    const hydration = buildHydrationPayloadForRoute('/paket', url.searchParams, dataset);
     const html = injectEdgeSeoIntoHtml(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl('/paket', origin),
       ogType: 'website',
       jsonLd: rendered.jsonLd,
-      bodyHtml: rendered.html
+      bodyHtml: rendered.html,
+      hydrationData: hydration.payload
     });
     return new Response(html, {
       status: 200,
@@ -1107,13 +1303,15 @@ export async function handleSeoEdgeRequest(
   if (lowerNormPath === '/soal') {
     const [baseHtml, dataset] = await Promise.all([loadBaseHtml(), loadSeoDataset(env)]);
     const rendered = renderSoalHubSsrBody(dataset);
+    const hydration = buildHydrationPayloadForRoute('/soal', url.searchParams, dataset);
     const html = injectEdgeSeoIntoHtml(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl('/soal', origin),
       ogType: 'website',
       jsonLd: rendered.jsonLd,
-      bodyHtml: rendered.html
+      bodyHtml: rendered.html,
+      hydrationData: hydration.payload
     });
     return new Response(html, {
       status: 200,
@@ -1141,13 +1339,15 @@ export async function handleSeoEdgeRequest(
         }
       });
     }
+    const hydration = buildHydrationPayloadForRoute(lowerNormPath, url.searchParams, dataset);
     const html = injectEdgeSeoIntoHtml(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl(lowerNormPath, origin),
       ogType: 'website',
       jsonLd: rendered.jsonLd,
-      bodyHtml: rendered.html
+      bodyHtml: rendered.html,
+      hydrationData: hydration.payload
     });
     return new Response(html, {
       status: 200,
@@ -1172,6 +1372,7 @@ export async function handleSeoEdgeRequest(
         }
       });
     }
+    const hydration = buildHydrationPayloadForRoute(lowerNormPath, url.searchParams, dataset);
     const html = injectEdgeSeoIntoHtml(baseHtml, {
       title: rendered.title,
       description: rendered.description,
@@ -1180,7 +1381,8 @@ export async function handleSeoEdgeRequest(
       jsonLd: rendered.jsonLd,
       bodyHtml: rendered.html,
       prevUrl: rendered.prevUrl,
-      nextUrl: rendered.nextUrl
+      nextUrl: rendered.nextUrl,
+      hydrationData: hydration.payload
     });
     return new Response(html, {
       status: 200,

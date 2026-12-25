@@ -27,6 +27,7 @@ import {
   collectAuditPaywallReport,
   handleSeoEdgeRequest,
   loadSeoDataset,
+  resolvePublicSeoPageResponse,
   type SeoEdgeEnv
 } from './functions/_lib/seoEdge';
 
@@ -375,6 +376,24 @@ async function createServer() {
     res.setHeader('Pragma', 'no-cache');
     const catalog = readStoredPublicCatalog();
     res.json({ ok: true, catalog });
+  });
+
+  app.get('/api/public-seo-page', async (req, res) => {
+    const rawPath = String(req.query.path || '/');
+    try {
+      const result = await resolvePublicSeoPageResponse(rawPath, getSeoEnv());
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      if (result.status === 404) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.status(404).json(result.payload);
+        return;
+      }
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      res.status(200).json(result.payload);
+    } catch {
+      res.status(500).json({ kind: 'notfound', path: rawPath });
+    }
   });
 
   app.get('/api/public-catalog/stream', (req, res) => {

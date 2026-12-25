@@ -1379,6 +1379,132 @@ export function buildQuestionJsonLd(
   };
 }
 
+export const SSR_SEO_DATA_SCRIPT_ID = '__CAT_SSR_SEO_DATA__';
+
+export interface PublicSeoHydrationItem {
+  code: string;
+  bidangSlug: SeoBidangSlug;
+  topic: string;
+  category?: string;
+  regulationRef?: string;
+  isFreeSample: boolean;
+}
+
+export type PublicSeoHydrationPayload =
+  | {
+      kind: 'kisiHub';
+      path: string;
+      totalUnique: number;
+      countsByBidang: Record<SeoBidangSlug, number>;
+      updatedAt: string;
+    }
+  | {
+      kind: 'paketHub';
+      path: string;
+      totalUnique: number;
+      countsByBidang: Record<SeoBidangSlug, number>;
+      updatedAt: string;
+    }
+  | {
+      kind: 'soalHub';
+      path: string;
+      totalUnique: number;
+      countsByBidang: Record<SeoBidangSlug, number>;
+      updatedAt: string;
+      freeSamples: PublicSeoHydrationItem[];
+    }
+  | {
+      kind: 'paket';
+      path: string;
+      slug: string;
+      totalForPillar: number;
+      sampleItems: PublicSeoHydrationItem[];
+    }
+  | {
+      kind: 'kisi';
+      path: string;
+      slug: SeoBidangSlug;
+      page: number;
+      total: number;
+      totalPages: number;
+      items: PublicSeoHydrationItem[];
+    }
+  | {
+      kind: 'soal';
+      path: string;
+      slug: SeoBidangSlug;
+      code: string;
+      question: PublicSeoQuestion;
+      prev: { code: string; topic: string } | null;
+      next: { code: string; topic: string } | null;
+      related: Array<{ code: string; topic: string }>;
+    }
+  | {
+      kind: 'notfound';
+      path: string;
+    };
+
+export function sanitizePublicSeoQuestionForHydration(
+  q: PublicSeoQuestion
+): PublicSeoQuestion {
+  const isFree = Boolean(q.isFreeSample);
+  const pillar = getPillarBySlug(q.bidangSlug);
+  const safeOptions = (q.options || []).map(opt => ({
+    id: String(opt.id || ''),
+    text: String(opt.text || '')
+  }));
+  const clean: PublicSeoQuestion = {
+    code: String(q.code || ''),
+    bidangSlug: q.bidangSlug,
+    domainId: q.domainId || pillar?.domainId || 'CPNS_UMUM',
+    domainLabel: String(q.domainLabel || pillar?.shortName || q.bidangSlug || ''),
+    category: String(q.category || ''),
+    subTrack: String(q.subTrack || q.category || ''),
+    topic: String(q.topic || ''),
+    regulationRef: String(q.regulationRef || pillar?.regulationRef || ''),
+    stem: String(q.stem || ''),
+    options: safeOptions,
+    isFreeSample: isFree,
+    updatedAt: String(q.updatedAt || '')
+  };
+  if (isFree) {
+    if (q.answerKey) clean.answerKey = String(q.answerKey);
+    if (q.explanation) clean.explanation = String(q.explanation);
+    if (q.tip) clean.tip = String(q.tip);
+  }
+  return clean;
+}
+
+export function serializeSafeJsonForScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+export function readSsrSeoHydrationData(): PublicSeoHydrationPayload | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const el = document.getElementById(SSR_SEO_DATA_SCRIPT_ID);
+    if (!el || !el.textContent) return null;
+    const parsed = JSON.parse(el.textContent) as PublicSeoHydrationPayload;
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.kind !== 'string') {
+      return null;
+    }
+    if (parsed.kind === 'soal' && parsed.question) {
+      return {
+        ...parsed,
+        question: sanitizePublicSeoQuestionForHydration(parsed.question)
+      };
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export interface EdgeSeoInjectionInput {
   title: string;
   description: string;
@@ -1390,6 +1516,7 @@ export interface EdgeSeoInjectionInput {
   prevUrl?: string;
   nextUrl?: string;
   extraLinks?: Array<{ rel: string; type?: string; href: string; title?: string }>;
+  hydrationData?: PublicSeoHydrationPayload;
 }
 
 export function injectEdgeSeoIntoHtml(
@@ -1405,7 +1532,7 @@ export function injectEdgeSeoIntoHtml(
     meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
   );
   const safeOgType = escapeHtml(meta.ogType || 'website');
-  const safeJsonLd = JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c');
+  const safeJsonLd = serializeSafeJsonForScript(meta.jsonLd);
 
   const headExtras: string[] = [];
 
@@ -1485,6 +1612,21 @@ export function injectEdgeSeoIntoHtml(
         `<link rel="${escapeHtml(l.rel)}"${l.type ? ` type="${escapeHtml(l.type)}"` : ''} href="${escapeHtml(l.href)}"${l.title ? ` title="${escapeHtml(l.title)}"` : ''} />`
       );
     }
+  }
+
+  const hydrationTag = meta.hydrationData
+    ? `<script id="${SSR_SEO_DATA_SCRIPT_ID}" type="application/json">${serializeSafeJsonForScript(
+        meta.hydrationData.kind === 'soal'
+          ? {
+              ...meta.hydrationData,
+              question: sanitizePublicSeoQuestionForHydration(meta.hydrationData.question)
+            }
+          : meta.hydrationData
+      )}</script>`
+    : '';
+
+  if (hydrationTag) {
+    headExtras.push(hydrationTag);
   }
 
   const ldTag = `<script type="application/ld+json">${safeJsonLd}</script>`;

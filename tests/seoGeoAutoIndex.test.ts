@@ -7,6 +7,7 @@ import {
   SEO_PILLAR_ROUTES,
   SEO_SITE_ORIGIN,
   SEO_STATIC_CORE_PAGE_COUNT,
+  SSR_SEO_DATA_SCRIPT_ID,
   WEBSUB_HUB_URL,
   buildAtomFeedXml,
   buildDomainQuestionsSitemapXml,
@@ -18,6 +19,7 @@ import {
   buildSitemapIndexXml,
   resolveEffectiveBidangSlug,
   sanitizeQuestionForPublicSeo,
+  serializeSafeJsonForScript,
   stripTrailingUjiLive
 } from '../src/engine/seoCatalog';
 import { buildPublicQuestionIndex } from '../src/engine/publicQuestionIndex';
@@ -34,16 +36,19 @@ import {
   validateAllowlistedSeoUrl
 } from '../functions/_lib/autoIndexEngine';
 import {
+  buildHydrationPayloadForRoute,
   collectAuditPaywallReport,
   handleSeoEdgeRequest,
   loadSeoDataset,
   paginateSupabaseRows,
-  renderQuestionSsrBody
+  renderQuestionSsrBody,
+  resolvePublicSeoPageResponse
 } from '../functions/_lib/seoEdge';
 import {
   onRequestGet as seoAdminGet,
   onRequestPost as seoAdminPost
 } from '../functions/api/seo-admin';
+import { onRequestGet as publicSeoPageGet } from '../functions/api/public-seo-page';
 
 describe('SEO, GEO & Full Auto-Indexing Push', () => {
   beforeEach(() => {
@@ -1069,5 +1074,169 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
         hasEventSource: true
       })
     ).toBe(true);
+  });
+
+  it('embeds XSS-safe sanitized __CAT_SSR_SEO_DATA__ JSON for SSR hydration and serves /api/public-seo-page with zero paid leak', async () => {
+    // 1. XSS safety check for script-tag serialization
+    const xssSample = serializeSafeJsonForScript({
+      text: '</script><script>alert(1)</script> & test\u2028\u2029'
+    });
+    expect(xssSample).not.toContain('</script>');
+    expect(xssSample).not.toContain('<script>');
+    expect(xssSample).toContain('\\u003c/script\\u003e');
+    expect(xssSample).toContain('\\u0026');
+    expect(xssSample).toContain('\\u2028');
+    expect(xssSample).toContain('\\u2029');
+
+    // 2. Mock live Supabase RPC with 1 paid UKOM question + 1 free sample UKOM question
+    const mockSupabaseUrl = 'https://mockhydration.supabase.co';
+    const liveRows = [
+      {
+        code: 'UKOM27-CBT-001',
+        bidang_slug: 'cpns-pppk-nakes',
+        category: 'KEPERAWATAN',
+        topic: 'KMB </script><script>alert(9)</script>',
+        regulationRef: 'Blueprint UKOM 180 Soal',
+        stem: 'Pasien dewasa mengalami sesak napas akut setelah transfusi darah. Tindakan prioritas perawat adalah?',
+        options: [
+          { id: 'A', text: 'Hentikan transfusi segera dan pertahankan akses IV NaCl 0,9%', score: 5 },
+          { id: 'B', text: 'Lanjutkan transfusi dengan kecepatan lambat', score: 0 }
+        ],
+        answer_key: 'RAHASIA-KUNCI-PAID-001',
+        explanation: 'RAHASIA-PEMBAHASAN-PAID-001',
+        tip: 'RAHASIA-TIP-PAID-001',
+        is_free_sample: false
+      },
+      {
+        code: 'UKOM27-CBT-002',
+        bidang_slug: 'ukom-nakes',
+        category: 'KEPERAWATAN',
+        topic: 'Keselamatan Pasien SKP 1',
+        regulationRef: 'Blueprint UKOM 180 Soal',
+        stem: 'Dua identitas wajib yang digunakan saat identifikasi pasien sebelum pemberian obat adalah?',
+        options: [
+          { id: 'A', text: 'Nama lengkap dan tanggal lahir atau nomor rekam medis', score: 5 },
+          { id: 'B', text: 'Nomor kamar dan warna gelang', score: 0 }
+        ],
+        answer_key: 'A',
+        explanation: 'SKP 1 mewajibkan minimal dua identitas unik pasien.',
+        tip: 'Jangan pernah gunakan nomor kamar sebagai identitas pasien.',
+        is_free_sample: true
+      }
+    ];
+
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_questions`) {
+        const body = JSON.parse(String(init?.body || '{}')) as { p_offset?: number };
+        const page = (body.p_offset || 0) === 0 ? liveRows : [];
+        return new Response(JSON.stringify(page), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      return new Response('not mocked', { status: 404 });
+    });
+
+    const env = {
+      SITE_URL: SEO_SITE_ORIGIN,
+      SUPABASE_URL: mockSupabaseUrl,
+      SUPABASE_ANON_KEY: 'mock-anon'
+    };
+    const baseTemplate = async () =>
+      '<!doctype html><html lang="id"><head><title>Base</title></head><body><div id="root"></div></body></html>';
+
+    // 3. SSR HTML for paid live UKOM27-CBT-001 embeds sanitized JSON payload (0 secret leak, XSS escaped)
+    const paidSsrRes = await handleSeoEdgeRequest(
+      new Request(`${SEO_SITE_ORIGIN}/soal/ukom-nakes/UKOM27-CBT-001`),
+      env,
+      baseTemplate
+    );
+    expect(paidSsrRes?.status).toBe(200);
+    const paidHtml = await paidSsrRes!.text();
+    const scriptRegex = new RegExp(
+      `<script id="${SSR_SEO_DATA_SCRIPT_ID}" type="application/json">([\\s\\S]*?)</script>`
+    );
+    const paidMatch = scriptRegex.exec(paidHtml);
+    expect(paidMatch).toBeTruthy();
+    const rawScriptContent = paidMatch![1];
+    expect(rawScriptContent).not.toContain('</script>');
+    expect(rawScriptContent).not.toContain('RAHASIA-KUNCI-PAID-001');
+    expect(rawScriptContent).not.toContain('RAHASIA-PEMBAHASAN-PAID-001');
+    expect(rawScriptContent).not.toContain('RAHASIA-TIP-PAID-001');
+    expect(rawScriptContent).not.toContain('"score"');
+    expect(rawScriptContent).not.toContain('"weight"');
+
+    const paidJson = JSON.parse(rawScriptContent) as {
+      kind: string;
+      code: string;
+      question: {
+        stem: string;
+        isFreeSample: boolean;
+        options: Array<Record<string, unknown>>;
+        answerKey?: string;
+        explanation?: string;
+        tip?: string;
+      };
+    };
+    expect(paidJson.kind).toBe('soal');
+    expect(paidJson.code).toBe('UKOM27-CBT-001');
+    expect(paidJson.question.isFreeSample).toBe(false);
+    expect(paidJson.question.stem).toContain('transfusi darah');
+    expect(paidJson.question.answerKey).toBeUndefined();
+    expect(paidJson.question.explanation).toBeUndefined();
+    expect(paidJson.question.tip).toBeUndefined();
+    expect(paidJson.question.options[0]).toEqual({
+      id: 'A',
+      text: 'Hentikan transfusi segera dan pertahankan akses IV NaCl 0,9%'
+    });
+
+    // 4. SSR HTML for free sample UKOM27-CBT-002 includes answerKey, explanation, tip
+    const freeSsrRes = await handleSeoEdgeRequest(
+      new Request(`${SEO_SITE_ORIGIN}/soal/ukom-nakes/UKOM27-CBT-002`),
+      env,
+      baseTemplate
+    );
+    expect(freeSsrRes?.status).toBe(200);
+    const freeMatch = scriptRegex.exec(await freeSsrRes!.text());
+    expect(freeMatch).toBeTruthy();
+    const freeJson = JSON.parse(freeMatch![1]) as {
+      question: { isFreeSample: boolean; answerKey?: string; explanation?: string; tip?: string };
+    };
+    expect(freeJson.question.isFreeSample).toBe(true);
+    expect(freeJson.question.answerKey).toBe('A');
+    expect(freeJson.question.explanation).toContain('SKP 1');
+    expect(freeJson.question.tip).toContain('nomor kamar');
+
+    // 5. /api/public-seo-page returns 200 sanitized payload for live question & 404 + noindex for unknown
+    const apiOkRes = await publicSeoPageGet({
+      request: new Request(`${SEO_SITE_ORIGIN}/api/public-seo-page?path=/soal/ukom-nakes/UKOM27-CBT-001`),
+      env
+    });
+    expect(apiOkRes.status).toBe(200);
+    const apiOkText = await apiOkRes.text();
+    expect(apiOkText).toContain('UKOM27-CBT-001');
+    expect(apiOkText).not.toContain('RAHASIA-KUNCI-PAID-001');
+    expect(apiOkText).not.toContain('RAHASIA-PEMBAHASAN-PAID-001');
+    expect(apiOkText).not.toContain('"score"');
+
+    const api404Res = await publicSeoPageGet({
+      request: new Request(`${SEO_SITE_ORIGIN}/api/public-seo-page?path=/soal/ukom-nakes/TIDAK-ADA-999`),
+      env
+    });
+    expect(api404Res.status).toBe(404);
+    expect(api404Res.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    const api404Json = (await api404Res.json()) as { kind: string };
+    expect(api404Json.kind).toBe('notfound');
+
+    // 6. Direct resolver & builder sanity for hubs
+    const resolvedHub = await resolvePublicSeoPageResponse('/kisi-kisi', env);
+    expect(resolvedHub.status).toBe(200);
+    expect(resolvedHub.payload.kind).toBe('kisiHub');
+
+    const dataset = await loadSeoDataset(env);
+    const built404 = buildHydrationPayloadForRoute('/soal/ukom-nakes/KOSONG-000', new URLSearchParams(), dataset);
+    expect(built404.status).toBe(404);
+    expect(built404.payload.kind).toBe('notfound');
   });
 });

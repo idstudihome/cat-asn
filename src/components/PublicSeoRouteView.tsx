@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,7 +16,10 @@ import {
   buildQuestionPath,
   getPackageRouteBySlug,
   getPillarBySlug,
-  stripTrailingUjiLive
+  readSsrSeoHydrationData,
+  sanitizePublicSeoQuestionForHydration,
+  stripTrailingUjiLive,
+  type PublicSeoHydrationPayload
 } from '../engine/seoCatalog';
 import {
   buildPublicQuestionIndex,
@@ -37,6 +40,160 @@ export interface PublicSeoRouteViewProps {
   dashboardCta?: { label: string; onClick: () => void };
 }
 
+const MAX_HYDRATION_CACHE = 80;
+const clientSeoCache = new Map<string, PublicSeoHydrationPayload>();
+
+function normalizeRouteKey(pathname: string, search: string): string {
+  const clean = (String(pathname || '/').replace(/\/+$/, '') || '/').toLowerCase();
+  if (/^\/kisi-kisi\/[^/]+$/i.test(clean)) {
+    const sp = new URLSearchParams(search || '');
+    const pageNum = Math.floor(Number(sp.get('page') || '1') || 1);
+    return pageNum > 1 ? `${clean}?page=${pageNum}` : clean;
+  }
+  return clean;
+}
+
+function writeClientCache(key: string, payload: PublicSeoHydrationPayload): void {
+  if (clientSeoCache.size >= MAX_HYDRATION_CACHE) {
+    const firstKey = clientSeoCache.keys().next().value;
+    if (firstKey) clientSeoCache.delete(firstKey);
+  }
+  clientSeoCache.set(key.toLowerCase(), payload);
+}
+
+function matchesRouteKey(
+  payload: PublicSeoHydrationPayload | null | undefined,
+  routeKey: string
+): payload is PublicSeoHydrationPayload {
+  if (!payload || typeof payload !== 'object') return false;
+  return normalizeRouteKey(payload.path, '') === routeKey ||
+    (payload.path && payload.path.toLowerCase() === routeKey) ||
+    (() => {
+      try {
+        const u = new URL(payload.path || '/', 'https://cat.studihome.id');
+        return normalizeRouteKey(u.pathname, u.search) === routeKey;
+      } catch {
+        return false;
+      }
+    })();
+}
+
+function buildLocalSeedPayload(
+  pathname: string,
+  search: string
+): PublicSeoHydrationPayload | null {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  const lower = clean.toLowerCase();
+  const key = normalizeRouteKey(pathname, search);
+
+  if (lower === '/kisi-kisi') {
+    const idx = buildPublicQuestionIndex();
+    return {
+      kind: 'kisiHub',
+      path: key,
+      totalUnique: idx.totalUnique,
+      countsByBidang: idx.countsByBidang,
+      updatedAt: new Date().toISOString()
+    };
+  }
+  if (lower === '/paket') {
+    const idx = buildPublicQuestionIndex();
+    return {
+      kind: 'paketHub',
+      path: key,
+      totalUnique: idx.totalUnique,
+      countsByBidang: idx.countsByBidang,
+      updatedAt: new Date().toISOString()
+    };
+  }
+  if (lower === '/soal') {
+    const idx = buildPublicQuestionIndex();
+    return {
+      kind: 'soalHub',
+      path: key,
+      totalUnique: idx.totalUnique,
+      countsByBidang: idx.countsByBidang,
+      updatedAt: new Date().toISOString(),
+      freeSamples: idx.freeSamples
+        .filter(q => q.isFreeSample)
+        .map(q => ({
+          code: q.code,
+          bidangSlug: q.bidangSlug,
+          topic: q.topic,
+          category: q.category,
+          regulationRef: q.regulationRef,
+          isFreeSample: true
+        }))
+    };
+  }
+  const paketMatch = /^\/paket\/([^/]+)$/i.exec(clean);
+  if (paketMatch) {
+    const meta = getPackageRouteBySlug(paketMatch[1]);
+    if (!meta) return null;
+    const pillar = getPillarBySlug(meta.bidangSlug)!;
+    const samplePage = getPublicQuestionsPage(pillar.slug, 1, 6);
+    return {
+      kind: 'paket',
+      path: `/paket/${meta.slug}`,
+      slug: meta.slug,
+      totalForPillar: samplePage?.total || 0,
+      sampleItems: (samplePage?.items || []).map(q => ({
+        code: q.code,
+        bidangSlug: pillar.slug,
+        topic: q.topic,
+        isFreeSample: q.isFreeSample
+      }))
+    };
+  }
+  const pillarMatch = /^\/kisi-kisi\/([^/]+)$/i.exec(clean);
+  if (pillarMatch) {
+    const pillar = getPillarBySlug(pillarMatch[1]);
+    if (!pillar) return null;
+    const sp = new URLSearchParams(search || '');
+    const pageNum = Number(sp.get('page') || '1') || 1;
+    const paged = getPublicQuestionsPage(pillar.slug, pageNum, SEO_QUESTIONS_PER_PAGE);
+    if (!paged) return null;
+    return {
+      kind: 'kisi',
+      path: paged.page > 1 ? `/kisi-kisi/${pillar.slug}?page=${paged.page}` : `/kisi-kisi/${pillar.slug}`,
+      slug: pillar.slug,
+      page: paged.page,
+      total: paged.total,
+      totalPages: paged.totalPages,
+      items: paged.items.map(q => ({
+        code: q.code,
+        bidangSlug: pillar.slug,
+        topic: q.topic,
+        isFreeSample: q.isFreeSample
+      }))
+    };
+  }
+  const soalMatch = /^\/soal\/([^/]+)\/([^/]+)$/i.exec(clean);
+  if (soalMatch) {
+    const pillar = getPillarBySlug(soalMatch[1]);
+    if (!pillar) return null;
+    let decoded = soalMatch[2];
+    try {
+      decoded = decodeURIComponent(soalMatch[2]);
+    } catch {
+      // Keep raw segment
+    }
+    const local = getPublicQuestionBySlugAndCode(pillar.slug, decoded);
+    if (!local) return null;
+    return {
+      kind: 'soal',
+      path: buildQuestionPath(pillar.slug, local.question.code),
+      slug: pillar.slug,
+      code: local.question.code,
+      question: sanitizePublicSeoQuestionForHydration(local.question),
+      prev: local.prev ? { code: local.prev.code, topic: local.prev.topic } : null,
+      next: local.next ? { code: local.next.code, topic: local.next.topic } : null,
+      related: local.related.map(r => ({ code: r.code, topic: r.topic }))
+    };
+  }
+  return null;
+}
+
 export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
   pathname,
   search,
@@ -48,22 +205,16 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
   onStartDemo,
   dashboardCta
 }) => {
-  const route = useMemo(() => {
+  const routeKey = useMemo(() => normalizeRouteKey(pathname, search), [pathname, search]);
+
+  const routeMeta = useMemo(() => {
     const clean = pathname.replace(/\/+$/, '') || '/';
     const lower = clean.toLowerCase();
-    if (lower === '/kisi-kisi') {
-      return { kind: 'kisiHub' as const };
-    }
-    if (lower === '/paket') {
-      return { kind: 'paketHub' as const };
-    }
-    if (lower === '/soal') {
-      return { kind: 'soalHub' as const };
-    }
+    if (lower === '/kisi-kisi') return { kind: 'kisiHub' as const };
+    if (lower === '/paket') return { kind: 'paketHub' as const };
+    if (lower === '/soal') return { kind: 'soalHub' as const };
     const paketMatch = /^\/paket\/([^/]+)$/i.exec(clean);
-    if (paketMatch) {
-      return { kind: 'paket' as const, slug: paketMatch[1] };
-    }
+    if (paketMatch) return { kind: 'paket' as const, slug: paketMatch[1] };
     const pillarMatch = /^\/kisi-kisi\/([^/]+)$/i.exec(clean);
     if (pillarMatch) {
       const sp = new URLSearchParams(search || '');
@@ -82,6 +233,102 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     }
     return { kind: 'notfound' as const };
   }, [pathname, search]);
+
+  const resolveInitialPayload = (key: string): PublicSeoHydrationPayload | null => {
+    const cached = clientSeoCache.get(key);
+    if (matchesRouteKey(cached, key)) return cached;
+
+    const ssrData = readSsrSeoHydrationData();
+    if (matchesRouteKey(ssrData, key)) {
+      writeClientCache(key, ssrData);
+      return ssrData;
+    }
+    return null;
+  };
+
+  const [livePayload, setLivePayload] = useState<PublicSeoHydrationPayload | null>(() =>
+    resolveInitialPayload(routeKey)
+  );
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (routeMeta.kind === 'notfound') return false;
+    return !resolveInitialPayload(routeKey);
+  });
+
+  useEffect(() => {
+    // 1. Check in-memory cache or embedded SSR payload (instant zero-flicker hydration)
+    const matched = resolveInitialPayload(routeKey);
+    if (matched) {
+      setLivePayload(matched);
+      setLoading(false);
+      return;
+    }
+
+    if (routeMeta.kind === 'notfound') {
+      setLivePayload({ kind: 'notfound', path: pathname });
+      setLoading(false);
+      return;
+    }
+
+    // 2. Client-side navigation to a route without SSR payload -> fetch live public endpoint
+    const controller = new AbortController();
+    setLoading(true);
+    setLivePayload(null);
+
+    const reqUrl = `/api/public-seo-page?path=${encodeURIComponent(routeKey)}`;
+    void fetch(reqUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal
+    })
+      .then(async res => {
+        if (controller.signal.aborted) return;
+        let data: PublicSeoHydrationPayload | null = null;
+        try {
+          data = (await res.json()) as PublicSeoHydrationPayload;
+        } catch {
+          data = null;
+        }
+        if (res.ok && data && data.kind !== 'notfound') {
+          const sanitized: PublicSeoHydrationPayload =
+            data.kind === 'soal'
+              ? {
+                  ...data,
+                  question: sanitizePublicSeoQuestionForHydration(data.question)
+                }
+              : data;
+          writeClientCache(routeKey, sanitized);
+          setLivePayload(sanitized);
+          setLoading(false);
+          return;
+        }
+        // Only show 404 after checking both live server and local seed fallback
+        const seedFallback = buildLocalSeedPayload(pathname, search);
+        if (seedFallback) {
+          setLivePayload(seedFallback);
+        } else {
+          setLivePayload({ kind: 'notfound', path: pathname });
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        const seedFallback = buildLocalSeedPayload(pathname, search);
+        setLivePayload(seedFallback || { kind: 'notfound', path: pathname });
+        setLoading(false);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [routeKey, routeMeta.kind, pathname, search]);
+
+  const activePayload = useMemo<PublicSeoHydrationPayload | null>(() => {
+    if (matchesRouteKey(livePayload, routeKey)) return livePayload;
+    if (!loading) {
+      return buildLocalSeedPayload(pathname, search);
+    }
+    return null;
+  }, [livePayload, routeKey, loading, pathname, search]);
 
   const handleInternalLink = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -142,8 +389,30 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     </section>
   );
 
-  if (route.kind === 'kisiHub') {
-    const idx = buildPublicQuestionIndex();
+  if (loading && !activePayload) {
+    return (
+      <section className="public-seo-shell" data-testid="seo-loading-page" aria-busy="true">
+        {renderDashboardReturnBar()}
+        <article className="public-seo-card">
+          <span className="public-seo-badge">Memuat Bank Soal Live</span>
+          <h1>Memuat data terbaru…</h1>
+          <p className="public-seo-lead">
+            Mengambil butir soal dan metadata publik terverifikasi.
+          </p>
+        </article>
+      </section>
+    );
+  }
+
+  if (routeMeta.kind === 'kisiHub') {
+    const fallbackIdx = activePayload?.kind === 'kisiHub' ? null : buildPublicQuestionIndex();
+    const totalUnique =
+      activePayload?.kind === 'kisiHub' ? activePayload.totalUnique : fallbackIdx!.totalUnique;
+    const countsByBidang =
+      activePayload?.kind === 'kisiHub'
+        ? activePayload.countsByBidang
+        : fallbackIdx!.countsByBidang;
+
     return (
       <section className="public-seo-shell" data-testid="seo-kisi-hub-page">
         {renderDashboardReturnBar()}
@@ -159,7 +428,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
           <p className="public-seo-lead">
             Ringkasan perbandingan regulasi terbaru (KepmenPANRB 674/2026, 406/2026,
             347–349/2024, dan Blueprint UKOM 180 soal), durasi, ambang batas, serta
-            jumlah butir soal aktif ({idx.totalUnique.toLocaleString('id-ID')} soal).
+            jumlah butir soal aktif ({totalUnique.toLocaleString('id-ID')} soal).
           </p>
 
           <div className="public-seo-table-wrap">
@@ -175,7 +444,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
               </thead>
               <tbody>
                 {SEO_PILLAR_ROUTES.map(pillar => {
-                  const count = idx.countsByBidang[pillar.slug] || 0;
+                  const count = countsByBidang[pillar.slug] || 0;
                   const duration = pillar.structureRows[1]?.value || '-';
                   return (
                     <tr key={pillar.slug}>
@@ -218,8 +487,13 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     );
   }
 
-  if (route.kind === 'paketHub') {
-    const idx = buildPublicQuestionIndex();
+  if (routeMeta.kind === 'paketHub') {
+    const fallbackIdx = activePayload?.kind === 'paketHub' ? null : buildPublicQuestionIndex();
+    const countsByBidang =
+      activePayload?.kind === 'paketHub'
+        ? activePayload.countsByBidang
+        : fallbackIdx!.countsByBidang;
+
     return (
       <section className="public-seo-shell" data-testid="seo-paket-hub-page">
         {renderDashboardReturnBar()}
@@ -246,7 +520,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
                 typeof live?.discountPrice === 'number' && live.discountPrice > 0
                   ? live.discountPrice
                   : meta.defaultPrice;
-              const count = idx.countsByBidang[meta.bidangSlug] || 0;
+              const count = countsByBidang[meta.bidangSlug] || 0;
               return (
                 <article key={meta.slug} className="public-seo-price-bar" style={{ margin: 0 }}>
                   <div style={{ flex: '1 1 280px' }}>
@@ -296,9 +570,19 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     );
   }
 
-  if (route.kind === 'soalHub') {
-    const idx = buildPublicQuestionIndex();
-    const verifiedFree = idx.freeSamples.filter(q => q.isFreeSample);
+  if (routeMeta.kind === 'soalHub') {
+    const fallbackIdx = activePayload?.kind === 'soalHub' ? null : buildPublicQuestionIndex();
+    const totalUnique =
+      activePayload?.kind === 'soalHub' ? activePayload.totalUnique : fallbackIdx!.totalUnique;
+    const countsByBidang =
+      activePayload?.kind === 'soalHub'
+        ? activePayload.countsByBidang
+        : fallbackIdx!.countsByBidang;
+    const verifiedFree =
+      activePayload?.kind === 'soalHub'
+        ? activePayload.freeSamples.filter(q => q.isFreeSample)
+        : fallbackIdx!.freeSamples.filter(q => q.isFreeSample);
+
     return (
       <section className="public-seo-shell" data-testid="seo-soal-hub-page">
         {renderDashboardReturnBar()}
@@ -312,7 +596,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
           <span className="public-seo-badge">Katalog Publik · Zero Leak</span>
           <h1>Bank Soal Latihan CAT BKN &amp; UKOM 2026/2027</h1>
           <p className="public-seo-lead">
-            Total <strong>{idx.totalUnique.toLocaleString('id-ID')} butir soal aktif</strong>{' '}
+            Total <strong>{totalUnique.toLocaleString('id-ID')} butir soal aktif</strong>{' '}
             terindeks rapi di 6 bidang seleksi. Soal berbayar tidak menampilkan kunci atau
             pembahasan di halaman publik; sampel gratis dapat dipelajari terbuka.
           </p>
@@ -327,7 +611,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
                 >
                   <strong>{pillar.shortName}</strong>
                 </a>
-                : {(idx.countsByBidang[pillar.slug] || 0).toLocaleString('id-ID')} soal aktif
+                : {(countsByBidang[pillar.slug] || 0).toLocaleString('id-ID')} soal aktif
               </li>
             ))}
           </ul>
@@ -367,8 +651,8 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     );
   }
 
-  if (route.kind === 'paket') {
-    const meta = getPackageRouteBySlug(route.slug);
+  if (routeMeta.kind === 'paket') {
+    const meta = getPackageRouteBySlug(routeMeta.slug);
     if (!meta) {
       return renderNotFoundCard(
         '404 — Paket Tidak Ditemukan',
@@ -395,7 +679,21 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
             'Pembahasan lengkap & evaluasi ambang batas',
             'Sekali bayar, akses materi selamanya'
           ];
-    const samplePage = getPublicQuestionsPage(pillar.slug, 1, 6);
+    const fallbackSample =
+      activePayload?.kind === 'paket' ? null : getPublicQuestionsPage(pillar.slug, 1, 6);
+    const totalForPillar =
+      activePayload?.kind === 'paket'
+        ? activePayload.totalForPillar
+        : fallbackSample?.total || 0;
+    const sampleItems =
+      activePayload?.kind === 'paket'
+        ? activePayload.sampleItems
+        : (fallbackSample?.items || []).map(q => ({
+            code: q.code,
+            bidangSlug: pillar.slug,
+            topic: q.topic,
+            isFreeSample: q.isFreeSample
+          }));
 
     return (
       <section className="public-seo-shell" data-testid="seo-package-page">
@@ -463,11 +761,11 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
               href={`/kisi-kisi/${pillar.slug}`}
               onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
             >
-              Lihat Semua ({samplePage?.total || 0} Soal) →
+              Lihat Semua ({totalForPillar} Soal) →
             </a>
           </div>
           <ul className="public-seo-q-list">
-            {(samplePage?.items || []).map(q => (
+            {sampleItems.map(q => (
               <li key={q.code}>
                 <a
                   href={buildQuestionPath(pillar.slug, q.code)}
@@ -497,15 +795,37 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     );
   }
 
-  if (route.kind === 'kisi') {
-    const pillar = getPillarBySlug(route.slug);
+  if (routeMeta.kind === 'kisi') {
+    const pillar = getPillarBySlug(routeMeta.slug);
     if (!pillar) {
       return renderNotFoundCard(
         '404 — Kisi-Kisi Tidak Ditemukan',
         'Jalur kisi-kisi yang Anda cari tidak tersedia di CAT — Cetak ASN Terbaik.'
       );
     }
-    const paged = getPublicQuestionsPage(pillar.slug, route.page, SEO_QUESTIONS_PER_PAGE)!;
+    const fallbackPaged =
+      activePayload?.kind === 'kisi'
+        ? null
+        : getPublicQuestionsPage(pillar.slug, routeMeta.page, SEO_QUESTIONS_PER_PAGE)!;
+    const paged =
+      activePayload?.kind === 'kisi'
+        ? {
+            page: activePayload.page,
+            total: activePayload.total,
+            totalPages: activePayload.totalPages,
+            items: activePayload.items
+          }
+        : {
+            page: fallbackPaged!.page,
+            total: fallbackPaged!.total,
+            totalPages: fallbackPaged!.totalPages,
+            items: fallbackPaged!.items.map(q => ({
+              code: q.code,
+              bidangSlug: pillar.slug,
+              topic: q.topic,
+              isFreeSample: q.isFreeSample
+            }))
+          };
     const startNum = (paged.page - 1) * SEO_QUESTIONS_PER_PAGE + 1;
     const prevPath =
       paged.page > 1
@@ -638,17 +958,38 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     );
   }
 
-  if (route.kind === 'soal') {
-    const pillar = getPillarBySlug(route.slug);
-    const data = pillar ? getPublicQuestionBySlugAndCode(pillar.slug, route.code) : null;
-    if (!pillar || !data) {
+  if (routeMeta.kind === 'soal') {
+    const pillar = getPillarBySlug(routeMeta.slug);
+    const hydratedQuestion = activePayload?.kind === 'soal' ? activePayload : null;
+    const localData =
+      !hydratedQuestion && pillar
+        ? getPublicQuestionBySlugAndCode(pillar.slug, routeMeta.code)
+        : null;
+
+    if (!pillar || (!hydratedQuestion && !localData)) {
       return renderNotFoundCard(
         '404 — Soal Tidak Ditemukan',
         'Kode soal yang Anda cari tidak tersedia di katalog publik.'
       );
     }
 
-    const { question: q, prev, next, related } = data;
+    const q = hydratedQuestion
+      ? sanitizePublicSeoQuestionForHydration(hydratedQuestion.question)
+      : sanitizePublicSeoQuestionForHydration(localData!.question);
+    const prev = hydratedQuestion
+      ? hydratedQuestion.prev
+      : localData!.prev
+        ? { code: localData!.prev.code, topic: localData!.prev.topic }
+        : null;
+    const next = hydratedQuestion
+      ? hydratedQuestion.next
+      : localData!.next
+        ? { code: localData!.next.code, topic: localData!.next.topic }
+        : null;
+    const related = hydratedQuestion
+      ? hydratedQuestion.related
+      : localData!.related.map(r => ({ code: r.code, topic: r.topic }));
+
     const contextSummary = buildPublicQuestionContextSummary(q, pillar);
 
     return (
