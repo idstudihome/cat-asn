@@ -22,6 +22,11 @@ import {
 } from '../src/engine/seoCatalog';
 import { buildPublicQuestionIndex } from '../src/engine/publicQuestionIndex';
 import {
+  PUBLIC_CATALOG_SSE_PATH,
+  isPublicSeoStaticPath,
+  shouldOpenPublicCatalogEventSource
+} from '../src/engine/publicCatalogSync';
+import {
   INDEXNOW_ENDPOINT,
   buildDeltaUrlsForQuestions,
   resetAutoIndexMemoryState,
@@ -993,5 +998,76 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     expect(redirRes.url).toBe(`${SEO_SITE_ORIGIN}/target-final`);
     expect(redirRes.status).toBe(302);
     expect(cachePuts.length).toBe(0);
+  });
+
+  it('prevents EventSource SSE MIME errors by disabling EventSource on SEO routes, 404s, and Cloudflare Pages production', () => {
+    expect(PUBLIC_CATALOG_SSE_PATH.startsWith('/')).toBe(true);
+    expect(PUBLIC_CATALOG_SSE_PATH).toBe('/api/public-catalog/stream');
+
+    // Public SEO & 404 paths
+    expect(isPublicSeoStaticPath('/kisi-kisi')).toBe(true);
+    expect(isPublicSeoStaticPath('/kisi-kisi/skd-cpns')).toBe(true);
+    expect(isPublicSeoStaticPath('/paket')).toBe(true);
+    expect(isPublicSeoStaticPath('/paket/skd-cpns-2027')).toBe(true);
+    expect(isPublicSeoStaticPath('/soal')).toBe(true);
+    expect(isPublicSeoStaticPath('/soal/ukom-nakes/UKOM27-CBT-001')).toBe(true);
+    expect(isPublicSeoStaticPath('/halaman-tidak-ada')).toBe(true);
+    expect(isPublicSeoStaticPath('/')).toBe(false);
+    expect(isPublicSeoStaticPath('/admin')).toBe(false);
+    expect(isPublicSeoStaticPath('/member')).toBe(false);
+
+    // Never open EventSource on public SEO routes even in dev
+    expect(
+      shouldOpenPublicCatalogEventSource('/soal/ukom-nakes/UKOM27-CBT-001', {
+        isDev: true,
+        isProd: false,
+        hostname: '127.0.0.1',
+        hasEventSource: true
+      })
+    ).toBe(false);
+
+    // Never open EventSource on Cloudflare Pages production (cat.studihome.id / *.pages.dev)
+    expect(
+      shouldOpenPublicCatalogEventSource('/', {
+        isDev: false,
+        isProd: true,
+        hostname: 'cat.studihome.id',
+        hasEventSource: true
+      })
+    ).toBe(false);
+    expect(
+      shouldOpenPublicCatalogEventSource('/', {
+        isDev: true,
+        isProd: false,
+        hostname: 'cat.studihome.id',
+        hasEventSource: true
+      })
+    ).toBe(false);
+    expect(
+      shouldOpenPublicCatalogEventSource('/', {
+        isDev: true,
+        isProd: false,
+        hostname: 'cat-siap-asn.pages.dev',
+        hasEventSource: true
+      })
+    ).toBe(false);
+
+    // Allow only on dev non-SEO routes
+    expect(
+      shouldOpenPublicCatalogEventSource('/', {
+        isDev: true,
+        isProd: false,
+        hostname: '127.0.0.1',
+        hasEventSource: true
+      })
+    ).toBe(true);
+    expect(
+      shouldOpenPublicCatalogEventSource('/admin', {
+        isDev: true,
+        isProd: false,
+        hostname: 'localhost',
+        hasEventSource: true
+      })
+    ).toBe(true);
   });
 });

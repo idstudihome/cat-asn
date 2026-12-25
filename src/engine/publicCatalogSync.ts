@@ -6,6 +6,53 @@ import type {
   Testimonial2027,
   TrialTrackId
 } from '../types';
+import { isPrivateSeoPath } from './seoCatalog';
+
+export const PUBLIC_CATALOG_SSE_PATH = '/api/public-catalog/stream';
+
+export function isPublicSeoStaticPath(pathname: string): boolean {
+  const clean =
+    String(pathname || '/')
+      .split('?')[0]
+      .split('#')[0]
+      .replace(/\/+$/, '') || '/';
+  const lower = clean.toLowerCase();
+  if (lower === '/' || lower === '/index.html') return false;
+  if (isPrivateSeoPath(lower)) return false;
+  return true;
+}
+
+export function shouldOpenPublicCatalogEventSource(
+  pathname?: string,
+  envOverride?: {
+    isDev?: boolean;
+    isProd?: boolean;
+    hostname?: string;
+    hasEventSource?: boolean;
+  }
+): boolean {
+  const hasEventSource = envOverride?.hasEventSource ?? typeof EventSource === 'function';
+  if (!hasEventSource) return false;
+
+  const activePath =
+    pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
+  if (isPublicSeoStaticPath(activePath)) return false;
+
+  const hostname =
+    envOverride?.hostname ?? (typeof window !== 'undefined' ? window.location.hostname : '');
+  if (
+    /(^|\.)studihome\.id$/i.test(hostname) ||
+    /\.pages\.dev$/i.test(hostname)
+  ) {
+    return false;
+  }
+
+  const isProd = envOverride?.isProd ?? Boolean(import.meta.env.PROD);
+  const isDev = envOverride?.isDev ?? Boolean(import.meta.env.DEV);
+  if (isProd || !isDev) return false;
+
+  return true;
+}
 
 export interface PublicCatalogFaqItem {
   id: string;
@@ -668,27 +715,54 @@ export function subscribeRemotePublicCatalog(
   // Immediate sync on mount
   void pollNow();
 
-  // Primary realtime push channel: Server-Sent Events (SSE)
-  if (typeof EventSource === 'function') {
-    try {
-      es = new EventSource('/api/public-catalog/stream');
-      es.addEventListener('catalog', event => {
-        if (disposed) return;
-        try {
-          const parsed = JSON.parse((event as MessageEvent).data) as { catalog?: unknown };
-          if (parsed?.catalog) {
-            deliverIfNewer(parsed.catalog);
-          }
-        } catch {
-          // Ignore malformed SSE event payloads
+  // Primary realtime push channel: Server-Sent Events (SSE) — dev/SSE-capable non-SEO routes only
+  let probeController: AbortController | null = null;
+  if (shouldOpenPublicCatalogEventSource()) {
+    probeController = new AbortController();
+    const activeProbe = probeController;
+    void fetch(PUBLIC_CATALOG_SSE_PATH, {
+      method: 'GET',
+      headers: { Accept: 'text/event-stream' },
+      cache: 'no-store',
+      signal: activeProbe.signal
+    })
+      .then(res => {
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        // Close probe stream immediately after reading response headers
+        activeProbe.abort();
+        if (disposed || !res.ok || !contentType.includes('text/event-stream')) {
+          return;
         }
+        try {
+          es = new EventSource(PUBLIC_CATALOG_SSE_PATH);
+          es.addEventListener('catalog', event => {
+            if (disposed) return;
+            try {
+              const parsed = JSON.parse((event as MessageEvent).data) as { catalog?: unknown };
+              if (parsed?.catalog) {
+                deliverIfNewer(parsed.catalog);
+              }
+            } catch {
+              // Ignore malformed SSE event payloads
+            }
+          });
+          es.onerror = () => {
+            if (es && es.readyState === EventSource.CLOSED) {
+              try {
+                es.close();
+              } catch {
+                // Ignore already closed stream
+              }
+              es = null;
+            }
+          };
+        } catch {
+          es = null;
+        }
+      })
+      .catch(() => {
+        // Endpoint SSE tidak tersedia; gunakan polling /api/public-catalog + BroadcastChannel/storage
       });
-      es.onerror = () => {
-        // Browser EventSource reconnects automatically; polling fallback covers buffered proxies.
-      };
-    } catch {
-      es = null;
-    }
   }
 
   const onVisibilityOrFocus = () => {
@@ -706,6 +780,14 @@ export function subscribeRemotePublicCatalog(
     disposed = true;
     window.removeEventListener('focus', onVisibilityOrFocus);
     document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    if (probeController) {
+      try {
+        probeController.abort();
+      } catch {
+        // Ignore abort error
+      }
+      probeController = null;
+    }
     if (pollTimer !== null) {
       window.clearInterval(pollTimer);
       pollTimer = null;
