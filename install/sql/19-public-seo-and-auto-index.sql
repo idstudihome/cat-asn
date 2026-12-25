@@ -43,11 +43,16 @@ begin
               'code', q.code,
               'bidang_slug',
                 case
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-02' then 'pppk-guru'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-03' then 'cpns-pppk-nakes'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-04' then 'pppk-teknis'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-05' then 'ukom-nakes'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-06' then 'sekolah-kedinasan'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-02'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'PPPK_GURU' then 'pppk-guru'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-03'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'PPPK_NAKES' then 'cpns-pppk-nakes'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-04'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'PPPK_NONGURU_TEKNIS' then 'pppk-teknis'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-05'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'UKOM_NAKES' then 'ukom-nakes'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-06'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'SEKOLAH_KEDINASAN' then 'sekolah-kedinasan'
                   else 'skd-cpns'
                 end,
               'category', coalesce(q.payload->>'category', 'TWK'),
@@ -68,11 +73,16 @@ begin
               'code', q.code,
               'bidang_slug',
                 case
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-02' then 'pppk-guru'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-03' then 'cpns-pppk-nakes'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-04' then 'pppk-teknis'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-05' then 'ukom-nakes'
-                  when upper(coalesce(q.package_code, q.payload->>'packageCode', '')) = 'PKG-06' then 'sekolah-kedinasan'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-02'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'PPPK_GURU' then 'pppk-guru'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-03'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'PPPK_NAKES' then 'cpns-pppk-nakes'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-04'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'PPPK_NONGURU_TEKNIS' then 'pppk-teknis'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-05'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'UKOM_NAKES' then 'ukom-nakes'
+                  when upper(coalesce(to_jsonb(q)->>'package_code', q.payload->>'packageCode', '')) = 'PKG-06'
+                    or upper(coalesce(q.payload->>'testTrack', '')) = 'SEKOLAH_KEDINASAN' then 'sekolah-kedinasan'
                   else 'skd-cpns'
                 end,
               'category', coalesce(q.payload->>'category', 'TWK'),
@@ -108,3 +118,45 @@ $$;
 
 revoke all on function public.cat_public_seo_questions(integer, integer) from public;
 grant execute on function public.cat_public_seo_questions(integer, integer) to anon, authenticated, service_role;
+
+-- Tabel log riwayat Auto-Push SEO (opsional — server fallback ke memori jika belum dijalankan)
+create table if not exists public.cat_seo_auto_index_logs (
+  id text primary key,
+  created_at timestamptz not null default now(),
+  trigger text not null,
+  delta_count integer not null default 0,
+  skipped_cooldown_count integer not null default 0,
+  rejected_count integer not null default 0,
+  indexnow_status text not null,
+  websub_status text not null,
+  note text not null default ''
+);
+
+alter table public.cat_seo_auto_index_logs enable row level security;
+
+drop policy if exists cat_seo_logs_owner_read on public.cat_seo_auto_index_logs;
+create policy cat_seo_logs_owner_read
+  on public.cat_seo_auto_index_logs
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from cat_private.users u
+      where u.id = auth.uid() and u.enabled and u.role in ('owner', 'admin')
+    )
+  );
+
+drop policy if exists cat_seo_logs_owner_insert on public.cat_seo_auto_index_logs;
+create policy cat_seo_logs_owner_insert
+  on public.cat_seo_auto_index_logs
+  for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from cat_private.users u
+      where u.id = auth.uid() and u.enabled and u.role in ('owner', 'admin')
+    )
+  );
+
+grant select, insert on table public.cat_seo_auto_index_logs to authenticated, service_role;
+

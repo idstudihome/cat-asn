@@ -6,6 +6,9 @@ import { SEO_PILLAR_ROUTES, SEO_SITE_ORIGIN, buildQuestionPath } from '../../src
 import {
   buildDeltaUrlsForCatalog,
   getAutoIndexMemoryState,
+  loadAutoIndexLogsFromSupabase,
+  mergeAutoIndexLogs,
+  persistAutoIndexLogToSupabase,
   runAutoIndexPush,
   setAutoIndexMemoryState,
   type AutoIndexEnvLike
@@ -13,14 +16,19 @@ import {
 import {
   collectAuditPaywallReport,
   loadSeoDataset,
+  resolveSupabaseRuntimeConfig,
   type SeoEdgeEnv
 } from '../_lib/seoEdge';
 
 interface PagesContext {
   request: Request;
   env: SeoEdgeEnv & AutoIndexEnvLike;
-  waitUntil: (promise: Promise<unknown>) => void;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
+
+export type AdminAuthResult =
+  | { ok: true; userId: string; email: string; role: string; accessToken: string }
+  | { ok: false; status: 401 | 403 | 500; code: string; message: string };
 
 function isProductionPagesEnv(env: SeoEdgeEnv): boolean {
   return env.CF_PAGES === '1' || Boolean((env.ALLOWED_ORIGINS || '').trim());
@@ -50,42 +58,174 @@ function buildHeaders(request: Request, env: SeoEdgeEnv): Record<string, string>
   };
 }
 
-async function verifyAdminAuth(request: Request, env: SeoEdgeEnv): Promise<boolean> {
-  const auth = (request.headers.get('Authorization') || '').trim();
-  if (!auth) return false;
-  const targetUrl = resolveConfiguredCatFunctionUrl({
-    envFunctionUrl: env.VITE_API_FUNCTION_URL,
-    envSupabaseUrl: env.VITE_SUPABASE_URL || env.SUPABASE_URL,
-    headerFunctionUrl: '',
-    allowHeaderOverride: false
-  });
-  if (!targetUrl) return false;
-  const anonKey = (
-    env.SUPABASE_ANON_KEY ||
-    env.VITE_SUPABASE_ANON_KEY ||
-    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    ''
-  ).trim();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Authorization: auth
-  };
-  if (anonKey) headers.apikey = anonKey;
+function extractBearerToken(request: Request): string {
+  const raw = (request.headers.get('Authorization') || '').trim();
+  if (!raw) return '';
+  const match = raw.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : '';
+}
+
+export async function verifyAdminAuthDetail(
+  request: Request,
+  env: SeoEdgeEnv,
+  fetchImpl: typeof fetch = fetch
+): Promise<AdminAuthResult> {
+  const accessToken = extractBearerToken(request);
+  if (!accessToken) {
+    return {
+      ok: false,
+      status: 401,
+      code: 'AUTH_MISSING',
+      message: '401 Sesi login admin tidak ditemukan — silakan muat ulang/login ulang.'
+    };
+  }
+
+  const runtime = resolveSupabaseRuntimeConfig(env);
+  if (!runtime.supabaseUrl || !runtime.anonKey) {
+    return {
+      ok: false,
+      status: 500,
+      code: 'SUPABASE_ENV_MISSING',
+      message: '500 Konfigurasi runtime SUPABASE_URL / SUPABASE_ANON_KEY belum terpasang di Cloudflare Pages.'
+    };
+  }
+
+  const functionUrl =
+    resolveConfiguredCatFunctionUrl({
+      envFunctionUrl: env.VITE_API_FUNCTION_URL,
+      envSupabaseUrl: runtime.supabaseUrl,
+      headerFunctionUrl: '',
+      allowHeaderOverride: false
+    }) || runtime.functionUrl;
+
+  if (!functionUrl) {
+    return {
+      ok: false,
+      status: 500,
+      code: 'FUNCTION_URL_MISSING',
+      message: '500 Gagal verifikasi ke Supabase: endpoint cat-api tidak dapat ditentukan.'
+    };
+  }
+
+  // Step 1: Verify JWT directly against Supabase Auth without requiring SUPABASE_SERVICE_ROLE_KEY
+  let verifiedUserId = '';
+  let verifiedEmail = '';
   try {
-    const res = await fetch(targetUrl, {
+    const userRes = await fetchImpl(`${runtime.supabaseUrl}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        apikey: runtime.anonKey,
+        Authorization: `Bearer ${accessToken}`
+      },
+      signal: AbortSignal.timeout(6_000)
+    });
+    if (userRes.status === 401 || userRes.status === 403) {
+      return {
+        ok: false,
+        status: 401,
+        code: 'AUTH_INVALID',
+        message: '401 Sesi login admin tidak valid atau kedaluwarsa — silakan login ulang.'
+      };
+    }
+    if (!userRes.ok) {
+      const errDetail = (await userRes.text().catch(() => '')).slice(0, 120);
+      return {
+        ok: false,
+        status: 500,
+        code: 'SUPABASE_AUTH_ERROR',
+        message: `500 Gagal verifikasi ke Supabase: Auth HTTP ${userRes.status}${errDetail ? ` (${errDetail})` : ''}.`
+      };
+    }
+    const userJson = (await userRes.json().catch(() => null)) as {
+      id?: string;
+      email?: string;
+    } | null;
+    if (!userJson?.id) {
+      return {
+        ok: false,
+        status: 401,
+        code: 'AUTH_INVALID',
+        message: '401 Sesi login admin tidak valid atau kedaluwarsa — silakan login ulang.'
+      };
+    }
+    verifiedUserId = String(userJson.id);
+    verifiedEmail = String(userJson.email || '');
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.slice(0, 100) : 'timeout/jaringan';
+    return {
+      ok: false,
+      status: 500,
+      code: 'SUPABASE_AUTH_NETWORK',
+      message: `500 Gagal verifikasi ke Supabase: ${msg}.`
+    };
+  }
+
+  // Step 2: Check active owner/admin role via cat-api profile action forwarding the admin's Bearer JWT
+  try {
+    const profileRes = await fetchImpl(functionUrl, {
       method: 'POST',
-      headers,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: runtime.anonKey,
+        Authorization: `Bearer ${accessToken}`
+      },
       body: JSON.stringify({ action: 'profile', data: {} }),
       signal: AbortSignal.timeout(6_000)
     });
-    if (!res.ok) return false;
-    const json = (await res.json().catch(() => null)) as {
-      data?: { user?: { role?: string }; profile?: { role?: string } };
+    if (profileRes.status === 401) {
+      return {
+        ok: false,
+        status: 401,
+        code: 'AUTH_INVALID',
+        message: '401 Sesi login admin tidak valid atau kedaluwarsa — silakan login ulang.'
+      };
+    }
+    if (!profileRes.ok) {
+      const errDetail = (await profileRes.text().catch(() => '')).slice(0, 120);
+      return {
+        ok: false,
+        status: 500,
+        code: 'SUPABASE_PROFILE_ERROR',
+        message: `500 Gagal verifikasi ke Supabase: cat-api profile HTTP ${profileRes.status}${errDetail ? ` (${errDetail})` : ''}.`
+      };
+    }
+    const json = (await profileRes.json().catch(() => null)) as {
+      data?: {
+        role?: string;
+        enabled?: boolean;
+        email?: string;
+        user?: { role?: string; enabled?: boolean; email?: string };
+        profile?: { role?: string; enabled?: boolean; email?: string };
+      };
     } | null;
-    const role = String(json?.data?.user?.role || json?.data?.profile?.role || '').toLowerCase();
-    return role === 'owner' || role === 'admin';
-  } catch {
-    return false;
+    // cat-api returns data.role and data.enabled directly; keep nested fallbacks for compatibility
+    const rawRole = json?.data?.role ?? json?.data?.user?.role ?? json?.data?.profile?.role ?? '';
+    const role = String(rawRole).trim().toLowerCase();
+    const enabled =
+      json?.data?.enabled ?? json?.data?.user?.enabled ?? json?.data?.profile?.enabled ?? true;
+    if (enabled === false || (role !== 'owner' && role !== 'admin')) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'FORBIDDEN_ROLE',
+        message: '403 Akun bukan role owner/admin aktif.'
+      };
+    }
+    return {
+      ok: true,
+      userId: verifiedUserId,
+      email: String(json?.data?.email || json?.data?.user?.email || json?.data?.profile?.email || verifiedEmail),
+      role,
+      accessToken
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.slice(0, 100) : 'timeout/jaringan';
+    return {
+      ok: false,
+      status: 500,
+      code: 'SUPABASE_PROFILE_NETWORK',
+      message: `500 Gagal verifikasi ke Supabase: ${msg}.`
+    };
   }
 }
 
@@ -94,19 +234,43 @@ export async function onRequestOptions(context: PagesContext): Promise<Response>
 }
 
 export async function onRequestGet(context: PagesContext): Promise<Response> {
-  const headers = buildHeaders(context.request, context.env);
-  const dataset = await loadSeoDataset(context.env);
+  const { request, env } = context;
+  const headers = buildHeaders(request, env);
+  const strictAuth = isProductionPagesEnv(env);
+  let verifiedToken = '';
+
+  if (strictAuth) {
+    const auth = await verifyAdminAuthDetail(request, env);
+    if (!auth.ok) {
+      return new Response(
+        JSON.stringify({ ok: false, error: auth.code, message: auth.message }),
+        { status: auth.status, headers }
+      );
+    }
+    verifiedToken = auth.accessToken;
+  } else {
+    verifiedToken = extractBearerToken(request);
+  }
+
+  const dataset = await loadSeoDataset(env);
   const state = getAutoIndexMemoryState();
+  const remoteLogs = verifiedToken
+    ? await loadAutoIndexLogsFromSupabase(env, verifiedToken)
+    : null;
+  const logs = remoteLogs ? mergeAutoIndexLogs(remoteLogs, state.logs) : state.logs;
+
   return new Response(
     JSON.stringify({
       ok: true,
       enabled: state.enabled,
-      indexNowConfigured: Boolean((context.env.INDEXNOW_KEY || '').trim()),
+      indexNowConfigured: Boolean((env.INDEXNOW_KEY || '').trim()),
       totalQuestionUrls: dataset.totalUnique,
       countsByBidang: dataset.countsByBidang,
       totalSitemapUrls: dataset.totalUnique + 13,
       feedEntriesCount: dataset.feedEntries.length,
-      logs: state.logs
+      source: dataset.source,
+      sourceDetail: dataset.sourceDetail,
+      logs
     }),
     { status: 200, headers }
   );
@@ -128,11 +292,28 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       cfPagesUrl: env.CF_PAGES_URL
     })
   ) {
-    return new Response(JSON.stringify({ error: 'ORIGIN_NOT_ALLOWED' }), { status: 403, headers });
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        error: 'ORIGIN_NOT_ALLOWED',
+        message: '403 Origin permintaan tidak diizinkan oleh kebijakan keamanan server.'
+      }),
+      { status: 403, headers }
+    );
   }
 
-  if (strictOrigin && !(await verifyAdminAuth(request, env))) {
-    return new Response(JSON.stringify({ error: 'FORBIDDEN' }), { status: 403, headers });
+  let verifiedToken = '';
+  if (strictOrigin) {
+    const auth = await verifyAdminAuthDetail(request, env);
+    if (!auth.ok) {
+      return new Response(
+        JSON.stringify({ ok: false, error: auth.code, message: auth.message }),
+        { status: auth.status, headers }
+      );
+    }
+    verifiedToken = auth.accessToken;
+  } else {
+    verifiedToken = extractBearerToken(request);
   }
 
   const body = (await request.json().catch(() => ({}))) as {
@@ -145,7 +326,11 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   if (action === 'toggle') {
     const next = { ...state, enabled: Boolean(body.enabled) };
     setAutoIndexMemoryState(next);
-    return new Response(JSON.stringify({ ok: true, enabled: next.enabled, logs: next.logs }), {
+    const remoteLogs = verifiedToken
+      ? await loadAutoIndexLogsFromSupabase(env, verifiedToken)
+      : null;
+    const logs = remoteLogs ? mergeAutoIndexLogs(remoteLogs, next.logs) : next.logs;
+    return new Response(JSON.stringify({ ok: true, enabled: next.enabled, logs }), {
       status: 200,
       headers
     });
@@ -153,13 +338,34 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
   if (action === 'audit_paywall') {
     const dataset = await loadSeoDataset(env);
-    const report = collectAuditPaywallReport(dataset);
-    return new Response(JSON.stringify({ ok: true, report }), { status: 200, headers });
+    const siteOrigin = (env.SITE_URL || env.VITE_SITE_URL || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
+    const report = collectAuditPaywallReport(dataset, siteOrigin);
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        source: dataset.source,
+        sourceDetail: dataset.sourceDetail,
+        report
+      }),
+      { status: 200, headers }
+    );
   }
 
   if (action === 'push_all') {
     const dataset = await loadSeoDataset(env);
     const siteOrigin = (env.SITE_URL || env.VITE_SITE_URL || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
+    const indexNowKey = (env.INDEXNOW_KEY || '').trim();
+    if (!indexNowKey) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'INDEXNOW_KEY_MISSING',
+          message: '400 INDEXNOW_KEY belum terpasang di environment runtime Cloudflare Pages.'
+        }),
+        { status: 400, headers }
+      );
+    }
+
     const allUrls = [
       ...buildDeltaUrlsForCatalog(siteOrigin),
       ...SEO_PILLAR_ROUTES.flatMap(p =>
@@ -175,11 +381,72 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       force: true,
       publishWebSub: true
     });
-    return new Response(JSON.stringify({ ok: true, result, logs: getAutoIndexMemoryState().logs }), {
-      status: 200,
-      headers
-    });
+
+    if (verifiedToken) {
+      const persistTask = persistAutoIndexLogToSupabase(env, verifiedToken, result.logEntry);
+      if (typeof context.waitUntil === 'function') {
+        context.waitUntil(persistTask);
+      } else {
+        await persistTask;
+      }
+    }
+
+    const remoteLogs = verifiedToken
+      ? await loadAutoIndexLogsFromSupabase(env, verifiedToken)
+      : null;
+    const logs = remoteLogs
+      ? mergeAutoIndexLogs([result.logEntry, ...remoteLogs], getAutoIndexMemoryState().logs)
+      : getAutoIndexMemoryState().logs;
+
+    if (result.indexNowStatus === 429) {
+      const waitSec = result.retryAfterSeconds ?? 600;
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'INDEXNOW_RATE_LIMITED',
+          retryAfterSeconds: waitSec,
+          message: `429 IndexNow meminta jeda ${waitSec} detik.`,
+          result,
+          logs
+        }),
+        {
+          status: 429,
+          headers: { ...headers, 'Retry-After': String(waitSec) }
+        }
+      );
+    }
+
+    if (!result.ok) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'INDEXNOW_PUSH_FAILED',
+          message: `502 Initial push gagal: ${result.logEntry.note}`,
+          result,
+          logs
+        }),
+        { status: 502, headers }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        source: dataset.source,
+        sourceDetail: dataset.sourceDetail,
+        result,
+        logs
+      }),
+      { status: 200, headers }
+    );
   }
 
-  return new Response(JSON.stringify({ error: 'UNKNOWN_ACTION' }), { status: 400, headers });
+  return new Response(
+    JSON.stringify({
+      ok: false,
+      error: 'UNKNOWN_ACTION',
+      message: `400 Aksi SEO tidak dikenali: ${action || '(kosong)'}.`
+    }),
+    { status: 400, headers }
+  );
 }

@@ -132,37 +132,80 @@ async function fetchRemotePublicCatalog(env: SeoEdgeEnv): Promise<RemoteSeoCatal
   }
 }
 
-async function fetchRemoteSeoQuestions(env: SeoEdgeEnv): Promise<PublicSeoQuestion[] | null> {
-  const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+interface RemoteSeoFetchResult {
+  rows: PublicSeoQuestion[] | null;
+  detail: string;
+}
+
+export function resolveSupabaseRuntimeConfig(env: SeoEdgeEnv): {
+  supabaseUrl: string;
+  anonKey: string;
+  functionUrl: string;
+} {
+  let supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const explicitFn = (env.VITE_API_FUNCTION_URL || '').trim().replace(/\/+$/, '');
+  if (!supabaseUrl && explicitFn) {
+    try {
+      supabaseUrl = new URL(explicitFn).origin;
+    } catch {
+      supabaseUrl = '';
+    }
+  }
   const anonKey = (
     env.SUPABASE_ANON_KEY ||
     env.VITE_SUPABASE_ANON_KEY ||
     env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     ''
   ).trim();
-  if (!supabaseUrl || !anonKey) return null;
+  const functionUrl = explicitFn || (supabaseUrl ? `${supabaseUrl}/functions/v1/cat-api` : '');
+  return { supabaseUrl, anonKey, functionUrl };
+}
 
+async function fetchRemoteSeoQuestions(env: SeoEdgeEnv): Promise<RemoteSeoFetchResult> {
+  const { supabaseUrl, anonKey } = resolveSupabaseRuntimeConfig(env);
+  if (!supabaseUrl || !anonKey) {
+    return {
+      rows: null,
+      detail: 'Env runtime SUPABASE_URL / SUPABASE_ANON_KEY belum tersedia di server.'
+    };
+  }
+
+  let fetchError = '';
   try {
     const rows = await paginateSupabaseRows<Record<string, unknown>>(async (from, to) => {
       const endpoint = `${supabaseUrl}/rest/v1/rpc/cat_public_seo_questions`;
+      // NOTE: Do NOT send PostgREST Range header for scalar jsonb RPC — it causes HTTP 416 on offset >= 1000.
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`,
-          Range: `${from}-${to}`
+          Authorization: `Bearer ${anonKey}`
         },
         body: JSON.stringify({ p_limit: to - from + 1, p_offset: from }),
-        signal: AbortSignal.timeout(5_000)
+        signal: AbortSignal.timeout(8_000)
       });
-      if (!res.ok) return [];
-      const data = await res.json().catch(() => []);
-      return Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        fetchError = `RPC cat_public_seo_questions HTTP ${res.status}${errBody ? `: ${errBody.slice(0, 120)}` : ''}`;
+        return [];
+      }
+      const data = await res.json().catch(() => null);
+      if (!Array.isArray(data)) {
+        fetchError = 'Respons RPC cat_public_seo_questions bukan array JSON.';
+        return [];
+      }
+      return data as Record<string, unknown>[];
     }, SUPABASE_PAGE_SIZE);
 
-    if (rows.length === 0) return null;
-    return rows
+    if (rows.length === 0) {
+      return {
+        rows: null,
+        detail: fetchError || 'Tabel soal live Supabase kosong (0 baris dikembalikan RPC).'
+      };
+    }
+
+    const mapped = rows
       .filter(r => typeof r.code === 'string' && r.code.trim().length > 0)
       .map(r => {
         const rawSlug = String(r.bidang_slug || r.bidangSlug || 'skd-cpns').toLowerCase();
@@ -170,10 +213,27 @@ async function fetchRemoteSeoQuestions(env: SeoEdgeEnv): Promise<PublicSeoQuesti
         const isFreeSample = Boolean(r.is_free_sample ?? r.isFreeSample ?? false);
         return sanitizeQuestionForPublicSeo(r, pillar.slug, isFreeSample);
       });
-  } catch {
-    return null;
+
+    if (mapped.length === 0) {
+      return {
+        rows: null,
+        detail: 'Tidak ada baris soal valid dari RPC cat_public_seo_questions.'
+      };
+    }
+
+    return {
+      rows: mapped,
+      detail: `Terhubung langsung ke public.cat_public_seo_questions (${mapped.length} soal).`
+    };
+  } catch (err) {
+    return {
+      rows: null,
+      detail: `Gagal menghubungi Supabase RPC: ${err instanceof Error ? err.message.slice(0, 120) : 'timeout/jaringan'}`
+    };
   }
 }
+
+export type SeoDatasetSource = 'supabase_live' | 'fallback_seed';
 
 export interface MergedSeoDataset {
   totalUnique: number;
@@ -183,16 +243,18 @@ export interface MergedSeoDataset {
   sitemapEntriesByBidang: Record<SeoBidangSlug, SeoSitemapEntry[]>;
   feedEntries: SeoFeedEntry[];
   updatedAt: string;
+  source: SeoDatasetSource;
+  sourceDetail: string;
 }
 
 export async function loadSeoDataset(
   env: SeoEdgeEnv,
   localFallback?: PublicQuestionIndexData
 ): Promise<MergedSeoDataset> {
-  const base = localFallback || buildPublicQuestionIndex();
-  const remoteRows = await fetchRemoteSeoQuestions(env);
+  const remote = await fetchRemoteSeoQuestions(env);
 
-  if (!remoteRows || remoteRows.length === 0) {
+  if (!remote.rows || remote.rows.length === 0) {
+    const base = localFallback || buildPublicQuestionIndex();
     return {
       totalUnique: base.totalUnique,
       byBidang: base.byBidang,
@@ -200,17 +262,16 @@ export async function loadSeoDataset(
       freeSamples: base.freeSamples,
       sitemapEntriesByBidang: base.sitemapEntriesByBidang,
       feedEntries: base.feedEntries,
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
+      source: 'fallback_seed',
+      sourceDetail: remote.detail
     };
   }
 
-  // Merge remote Supabase rows with local bundled bank (deduplicated by bidang:code, remote wins)
-  const mergedMap = new Map<string, PublicSeoQuestion>();
-  for (const q of base.allQuestions) {
-    mergedMap.set(`${q.bidangSlug}:${q.code.toLowerCase()}`, q);
-  }
-  for (const q of remoteRows) {
-    mergedMap.set(`${q.bidangSlug}:${q.code.toLowerCase()}`, q);
+  // Supabase Live is authoritative when available (prevents resurrecting archived/deleted seed rows)
+  const dedupMap = new Map<string, PublicSeoQuestion>();
+  for (const q of remote.rows) {
+    dedupMap.set(`${q.bidangSlug}:${q.code.toLowerCase()}`, q);
   }
 
   const byBidang: Record<SeoBidangSlug, PublicSeoQuestion[]> = {
@@ -230,9 +291,9 @@ export async function loadSeoDataset(
     'sekolah-kedinasan': []
   };
   const freeSamples: PublicSeoQuestion[] = [];
-  const allMerged: PublicSeoQuestion[] = [];
+  const allLive: PublicSeoQuestion[] = [];
 
-  for (const q of mergedMap.values()) {
+  for (const q of dedupMap.values()) {
     byBidang[q.bidangSlug].push(q);
     sitemapEntriesByBidang[q.bidangSlug].push({
       code: q.code,
@@ -240,7 +301,7 @@ export async function loadSeoDataset(
       updatedAt: q.updatedAt
     });
     if (q.isFreeSample) freeSamples.push(q);
-    allMerged.push(q);
+    allLive.push(q);
   }
 
   for (const pillar of SEO_PILLAR_ROUTES) {
@@ -256,8 +317,8 @@ export async function loadSeoDataset(
     'sekolah-kedinasan': byBidang['sekolah-kedinasan'].length
   };
 
-  allMerged.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-  const feedEntries: SeoFeedEntry[] = allMerged.slice(0, 100).map(q => ({
+  allLive.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const feedEntries: SeoFeedEntry[] = allLive.slice(0, 100).map(q => ({
     code: q.code,
     bidangSlug: q.bidangSlug,
     topic: q.topic,
@@ -269,13 +330,15 @@ export async function loadSeoDataset(
   }));
 
   return {
-    totalUnique: allMerged.length,
+    totalUnique: allLive.length,
     byBidang,
     countsByBidang,
     freeSamples,
     sitemapEntriesByBidang,
     feedEntries,
-    updatedAt: allMerged[0]?.updatedAt || `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`
+    updatedAt: allLive[0]?.updatedAt || `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`,
+    source: 'supabase_live',
+    sourceDetail: remote.detail
   };
 }
 
@@ -815,28 +878,59 @@ export async function handleSeoEdgeRequest(
   return null;
 }
 
-export function collectAuditPaywallReport(dataset: MergedSeoDataset): {
+export function collectAuditPaywallReport(
+  dataset: MergedSeoDataset,
+  origin = SEO_SITE_ORIGIN
+): {
   totalChecked: number;
   freeSampleCount: number;
   paidCount: number;
   leaksFound: number;
   missingDescriptionCount: number;
+  source: SeoDatasetSource;
+  sourceDetail: string;
+  jsonLdValid: boolean;
+  canonicalValid: boolean;
 } {
   let freeSampleCount = 0;
   let paidCount = 0;
   let leaksFound = 0;
   let missingDescriptionCount = 0;
+  let jsonLdValid = true;
+  const safeOrigin = (origin || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
+  const canonicalValid = safeOrigin.startsWith('https://') && buildCanonicalUrl('/', safeOrigin) === `${safeOrigin}/`;
 
   for (const pillar of SEO_PILLAR_ROUTES) {
     const list = dataset.byBidang[pillar.slug] || [];
+    let checkedPaidSchema = false;
+    let checkedFreeSchema = false;
     for (const q of list) {
       if (!q.stem || !q.stem.trim()) missingDescriptionCount += 1;
       if (q.isFreeSample) {
         freeSampleCount += 1;
+        if (!checkedFreeSchema) {
+          const ld = JSON.stringify(buildQuestionJsonLd(q, pillar, safeOrigin));
+          if (!ld.includes('https://schema.org') || !ld.includes('"@type":"Quiz"')) {
+            jsonLdValid = false;
+          }
+          checkedFreeSchema = true;
+        }
       } else {
         paidCount += 1;
         if (q.answerKey || q.optionScores || q.explanation || q.tip) {
           leaksFound += 1;
+        }
+        if (!checkedPaidSchema) {
+          const ld = JSON.stringify(buildQuestionJsonLd(q, pillar, safeOrigin));
+          if (
+            !ld.includes('"isAccessibleForFree":false') ||
+            !ld.includes('.paywall-locked-explanation') ||
+            ld.includes('acceptedAnswer') ||
+            ld.includes('answerKey')
+          ) {
+            jsonLdValid = false;
+          }
+          checkedPaidSchema = true;
         }
       }
     }
@@ -847,6 +941,10 @@ export function collectAuditPaywallReport(dataset: MergedSeoDataset): {
     freeSampleCount,
     paidCount,
     leaksFound,
-    missingDescriptionCount
+    missingDescriptionCount,
+    source: dataset.source,
+    sourceDetail: dataset.sourceDetail,
+    jsonLdValid,
+    canonicalValid
   };
 }

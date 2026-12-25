@@ -29653,9 +29653,17 @@ body:has(.pkg6-detail-overlay) .back-to-top-glass{
   font-weight:600;
 }
 
+.adm-seo-source-detail{
+  display:block;
+  margin-top:4px;
+  font-size:11px;
+  line-height:1.4;
+  color:#64748b;
+}
+
 .adm-seo-audit-grid{
   display:grid;
-  grid-template-columns:repeat(4, minmax(0, 1fr));
+  grid-template-columns:repeat(auto-fit, minmax(135px, 1fr));
   gap:10px;
   margin:12px 0;
 }
@@ -29674,7 +29682,7 @@ body:has(.pkg6-detail-overlay) .back-to-top-glass{
 }
 
 .adm-seo-audit-grid strong{
-  font-size:18px;
+  font-size:16px;
   color:#0b1f3a;
 }
 

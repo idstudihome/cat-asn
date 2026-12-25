@@ -6,6 +6,7 @@ import {
   buildDeltaUrlsForCatalog,
   buildDeltaUrlsForQuestions,
   getAutoIndexMemoryState,
+  persistAutoIndexLogToSupabase,
   runAutoIndexPush,
   setAutoIndexMemoryState
 } from '../_lib/autoIndexEngine';
@@ -14,6 +15,9 @@ interface Env {
   ALLOWED_ORIGINS?: string;
   SUPABASE_URL?: string;
   VITE_SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   VITE_API_FUNCTION_URL?: string;
   SITE_URL?: string;
   VITE_SITE_URL?: string;
@@ -170,6 +174,17 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       const actionName = String(parsed.action || '');
       const dataObj = ((parsed as { data?: Record<string, unknown> }).data || {}) as Record<string, unknown>;
       const siteOrigin = (env.SITE_URL || env.VITE_SITE_URL || undefined);
+      const authToken = forwardHeaders.Authorization || '';
+      const pushAndPersist = (opts: Parameters<typeof runAutoIndexPush>[0]) =>
+        runAutoIndexPush(opts)
+          .then(res => {
+            if (authToken) {
+              return persistAutoIndexLogToSupabase(env, authToken, res.logEntry);
+            }
+            return false;
+          })
+          .catch(() => undefined);
+
       if (actionName === 'admin_import' && Array.isArray(dataObj.questions)) {
         const items = dataObj.questions.map(q => {
           const obj = (q || {}) as Record<string, unknown>;
@@ -182,36 +197,36 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         });
         const trigger = items.length >= 10 ? `Auto: Unggah XLS (${items.length} soal)` : `Auto: Edit Soal (${items.length})`;
         context.waitUntil(
-          runAutoIndexPush({
+          pushAndPersist({
             rawUrls: buildDeltaUrlsForQuestions(items, siteOrigin),
             trigger,
             env,
             state: getAutoIndexMemoryState(),
             saveState: next => setAutoIndexMemoryState(next),
             publishWebSub: true
-          }).catch(() => undefined)
+          })
         );
       } else if (actionName === 'admin_archive' && typeof dataObj.code === 'string') {
         context.waitUntil(
-          runAutoIndexPush({
+          pushAndPersist({
             rawUrls: buildDeltaUrlsForQuestions([{ code: dataObj.code }], siteOrigin),
             trigger: 'Auto: Arsip/Hapus Soal',
             env,
             state: getAutoIndexMemoryState(),
             saveState: next => setAutoIndexMemoryState(next),
             publishWebSub: true
-          }).catch(() => undefined)
+          })
         );
       } else if (actionName === 'admin_save_public_catalog') {
         context.waitUntil(
-          runAutoIndexPush({
+          pushAndPersist({
             rawUrls: buildDeltaUrlsForCatalog(siteOrigin),
             trigger: 'Auto: Simpan Katalog',
             env,
             state: getAutoIndexMemoryState(),
             saveState: next => setAutoIndexMemoryState(next),
             publishWebSub: false
-          }).catch(() => undefined)
+          })
         );
       }
     }

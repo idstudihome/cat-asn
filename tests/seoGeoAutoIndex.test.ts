@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -33,10 +33,18 @@ import {
   paginateSupabaseRows,
   renderQuestionSsrBody
 } from '../functions/_lib/seoEdge';
+import {
+  onRequestGet as seoAdminGet,
+  onRequestPost as seoAdminPost
+} from '../functions/api/seo-admin';
 
 describe('SEO, GEO & Full Auto-Indexing Push', () => {
   beforeEach(() => {
     resetAutoIndexMemoryState();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('strictly strips paid question secrets from public SEO objects, HTML SSR, and JSON-LD', async () => {
@@ -309,5 +317,224 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     );
     expect(showcaseSrc).toContain('data-track={demoTrack}');
     expect(showcaseSrc).not.toContain('className="sr-only">{demoTrack}');
+  });
+
+  it('verifies admin Bearer JWT without service role key, reads live cat_public_seo_questions without Range header, and returns diagnostic status codes', async () => {
+    const supabaseUrl = 'https://mockproj.supabase.co';
+    const anonKey = 'mock-anon-key';
+    const env = {
+      CF_PAGES: '1',
+      ALLOWED_ORIGINS: SEO_SITE_ORIGIN,
+      SITE_URL: SEO_SITE_ORIGIN,
+      VITE_SUPABASE_URL: supabaseUrl,
+      VITE_SUPABASE_ANON_KEY: anonKey,
+      INDEXNOW_KEY: 'mock-indexnow-key'
+    };
+
+    const recordedCalls: Array<{ url: string; headers: Record<string, string> }> = [];
+    const buildHeadersRecord = (h?: HeadersInit): Record<string, string> => {
+      const out: Record<string, string> = {};
+      if (!h) return out;
+      if (h instanceof Headers) {
+        h.forEach((v, k) => {
+          out[k.toLowerCase()] = v;
+        });
+      } else if (Array.isArray(h)) {
+        for (const [k, v] of h) out[k.toLowerCase()] = v;
+      } else {
+        for (const [k, v] of Object.entries(h)) out[k.toLowerCase()] = String(v);
+      }
+      return out;
+    };
+
+    const liveRows = [
+      {
+        code: 'LIVE-FREE-01',
+        bidang_slug: 'skd-cpns',
+        category: 'TWK',
+        topic: 'Pancasila Sila Pertama',
+        regulationRef: 'KepmenPANRB No. 674 Tahun 2026',
+        stem: 'Makna sila pertama Pancasila dalam tata kelola pelayanan publik adalah?',
+        options: [
+          { id: 'A', text: 'Menjamin kebebasan beragama dan toleransi' },
+          { id: 'B', text: 'Mengutamakan golongan tertentu' }
+        ],
+        answerKey: 'A',
+        explanation: 'Pembahasan sampel gratis.',
+        is_free_sample: true
+      },
+      {
+        code: 'LIVE-PAID-01',
+        bidang_slug: 'ukom-nakes',
+        category: 'KEPERAWATAN',
+        topic: 'High-Alert Medication',
+        regulationRef: 'Blueprint UKOM 180 Soal',
+        stem: 'Tindakan paling aman sebelum memberikan obat kategori high-alert adalah?',
+        options: [
+          { id: 'A', text: 'Verifikasi ganda independen oleh dua perawat' },
+          { id: 'B', text: 'Memberikan langsung tanpa label' }
+        ],
+        is_free_sample: false
+      }
+    ];
+
+    let indexNowReturnStatus = 202;
+    let roleToReturn = 'participant';
+    let enabledToReturn = true;
+
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const hdrs = buildHeadersRecord(init?.headers);
+      recordedCalls.push({ url, headers: hdrs });
+
+      if (url === `${supabaseUrl}/auth/v1/user`) {
+        if (hdrs.authorization === 'Bearer valid-jwt') {
+          return new Response(JSON.stringify({ id: 'u-1', email: 'owner@studihome.id' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        return new Response(JSON.stringify({ message: 'Invalid JWT' }), { status: 401 });
+      }
+      if (url === `${supabaseUrl}/functions/v1/cat-api`) {
+        return new Response(
+          JSON.stringify({
+            data: { role: roleToReturn, enabled: enabledToReturn, email: 'owner@studihome.id' }
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === `${supabaseUrl}/rest/v1/rpc/cat_public_seo_questions`) {
+        // Ensure PostgREST Range header is NEVER sent for scalar jsonb RPC
+        expect(hdrs.range).toBeUndefined();
+        const bodyObj = JSON.parse(String(init?.body || '{}')) as { p_offset?: number };
+        const pageData = (bodyObj.p_offset || 0) === 0 ? liveRows : [];
+        return new Response(JSON.stringify(pageData), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      if (url.startsWith(`${supabaseUrl}/rest/v1/cat_seo_auto_index_logs`)) {
+        // Simulate optional log table not yet created — must never break API with 500
+        return new Response(JSON.stringify({ message: 'relation does not exist' }), { status: 404 });
+      }
+      if (url === INDEXNOW_ENDPOINT) {
+        return indexNowReturnStatus === 429
+          ? new Response('Too Many Requests', { status: 429, headers: { 'retry-after': '180' } })
+          : new Response(null, { status: indexNowReturnStatus });
+      }
+      if (url === WEBSUB_HUB_URL) {
+        return new Response(null, { status: 204 });
+      }
+      return new Response('not mocked', { status: 404 });
+    });
+
+    const mkPost = (body: Record<string, unknown>, auth?: string) =>
+      new Request(`${SEO_SITE_ORIGIN}/api/seo-admin`, {
+        method: 'POST',
+        headers: {
+          Origin: SEO_SITE_ORIGIN,
+          Host: 'cat.studihome.id',
+          'Content-Type': 'application/json',
+          ...(auth ? { Authorization: auth } : {})
+        },
+        body: JSON.stringify(body)
+      });
+
+    // 1. Missing Bearer token -> 401 with specific diagnostic message
+    const res401 = await seoAdminPost({ request: mkPost({ action: 'audit_paywall' }), env });
+    expect(res401.status).toBe(401);
+    const body401 = (await res401.json()) as { message: string };
+    expect(body401.message).toContain('401');
+
+    // 2. Non-admin role -> 403 with specific diagnostic message
+    roleToReturn = 'participant';
+    const res403 = await seoAdminPost({
+      request: mkPost({ action: 'audit_paywall' }, 'Bearer valid-jwt'),
+      env
+    });
+    expect(res403.status).toBe(403);
+    const body403 = (await res403.json()) as { message: string };
+    expect(body403.message).toContain('owner/admin');
+
+    // 3. Disabled owner -> 403
+    roleToReturn = 'owner';
+    enabledToReturn = false;
+    const resDisabled = await seoAdminPost({
+      request: mkPost({ action: 'audit_paywall' }, 'Bearer valid-jwt'),
+      env
+    });
+    expect(resDisabled.status).toBe(403);
+
+    // 4. Active owner (exact cat-api flat shape: data.role + data.enabled) -> GET status returns supabase_live
+    roleToReturn = 'owner';
+    enabledToReturn = true;
+    const resGet = await seoAdminGet({
+      request: new Request(`${SEO_SITE_ORIGIN}/api/seo-admin`, {
+        method: 'GET',
+        headers: { Host: 'cat.studihome.id', Authorization: 'Bearer valid-jwt' }
+      }),
+      env
+    });
+    expect(resGet.status).toBe(200);
+    const statusJson = (await resGet.json()) as {
+      ok: boolean;
+      source: string;
+      totalQuestionUrls: number;
+    };
+    expect(statusJson.ok).toBe(true);
+    expect(statusJson.source).toBe('supabase_live');
+    expect(statusJson.totalQuestionUrls).toBe(2);
+
+    // 5. Audit Paywall & Meta -> 200 OK with enriched JSON-LD & canonical validation
+    const resAudit = await seoAdminPost({
+      request: mkPost({ action: 'audit_paywall' }, 'Bearer valid-jwt'),
+      env
+    });
+    expect(resAudit.status).toBe(200);
+    const auditJson = (await resAudit.json()) as {
+      ok: boolean;
+      source: string;
+      report: {
+        totalChecked: number;
+        leaksFound: number;
+        jsonLdValid: boolean;
+        canonicalValid: boolean;
+        source: string;
+      };
+    };
+    expect(auditJson.ok).toBe(true);
+    expect(auditJson.source).toBe('supabase_live');
+    expect(auditJson.report.totalChecked).toBe(2);
+    expect(auditJson.report.leaksFound).toBe(0);
+    expect(auditJson.report.jsonLdValid).toBe(true);
+    expect(auditJson.report.canonicalValid).toBe(true);
+
+    // 6. Initial Push -> 200 OK (IndexNow + WebSub called even though log table returned 404)
+    const resPushOk = await seoAdminPost({
+      request: mkPost({ action: 'push_all' }, 'Bearer valid-jwt'),
+      env
+    });
+    expect(resPushOk.status).toBe(200);
+    const pushOkJson = (await resPushOk.json()) as {
+      ok: boolean;
+      result: { indexNowStatus: number; webSubStatus: number };
+    };
+    expect(pushOkJson.ok).toBe(true);
+    expect(pushOkJson.result.indexNowStatus).toBe(202);
+    expect(pushOkJson.result.webSubStatus).toBe(204);
+    expect(recordedCalls.some(c => c.url === INDEXNOW_ENDPOINT)).toBe(true);
+    expect(recordedCalls.some(c => c.url === WEBSUB_HUB_URL)).toBe(true);
+
+    // 7. IndexNow HTTP 429 -> surfaces exact 429 status & Retry-After message
+    indexNowReturnStatus = 429;
+    const resPush429 = await seoAdminPost({
+      request: mkPost({ action: 'push_all' }, 'Bearer valid-jwt'),
+      env
+    });
+    expect(resPush429.status).toBe(429);
+    const push429Json = (await resPush429.json()) as { message: string; retryAfterSeconds: number };
+    expect(push429Json.retryAfterSeconds).toBe(180);
+    expect(push429Json.message).toContain('180');
   });
 });

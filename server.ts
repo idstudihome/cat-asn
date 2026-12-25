@@ -489,7 +489,19 @@ async function createServer() {
     });
   });
 
-  app.get('/api/seo-admin', async (_req, res) => {
+  app.get('/api/seo-admin', async (req, res) => {
+    if (
+      isProduction &&
+      Boolean((process.env.ALLOWED_ORIGINS || '').trim()) &&
+      !String(req.headers.authorization || '').trim()
+    ) {
+      res.status(401).json({
+        ok: false,
+        error: 'AUTH_MISSING',
+        message: '401 Sesi login admin tidak ditemukan — silakan muat ulang/login ulang.'
+      });
+      return;
+    }
     try {
       const envLike = getSeoEnv();
       const dataset = await loadSeoDataset(envLike);
@@ -503,16 +515,26 @@ async function createServer() {
         countsByBidang: dataset.countsByBidang,
         totalSitemapUrls: dataset.totalUnique + 13,
         feedEntriesCount: dataset.feedEntries.length,
+        source: dataset.source,
+        sourceDetail: dataset.sourceDetail,
         logs: state.logs
       });
-    } catch {
-      res.status(500).json({ error: 'SEO_STATUS_FAILED' });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: 'SEO_STATUS_FAILED',
+        message: `500 Gagal memuat status SEO: ${err instanceof Error ? err.message.slice(0, 120) : 'galat server'}.`
+      });
     }
   });
 
   app.post('/api/seo-admin', async (req, res) => {
     if (!isAllowedCatProxyOrigin(req)) {
-      res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
+      res.status(403).json({
+        ok: false,
+        error: 'ORIGIN_NOT_ALLOWED',
+        message: '403 Origin permintaan tidak diizinkan oleh kebijakan keamanan server.'
+      });
       return;
     }
     if (
@@ -520,7 +542,11 @@ async function createServer() {
       Boolean((process.env.ALLOWED_ORIGINS || '').trim()) &&
       !String(req.headers.authorization || '').trim()
     ) {
-      res.status(401).json({ error: 'AUTH_REQUIRED' });
+      res.status(401).json({
+        ok: false,
+        error: 'AUTH_MISSING',
+        message: '401 Sesi login admin tidak ditemukan — silakan muat ulang/login ulang.'
+      });
       return;
     }
     const envLike = getSeoEnv();
@@ -536,12 +562,27 @@ async function createServer() {
 
     if (action === 'audit_paywall') {
       const dataset = await loadSeoDataset(envLike);
-      const report = collectAuditPaywallReport(dataset);
-      res.json({ ok: true, report });
+      const siteOrigin = (envLike.SITE_URL || SEO_SITE_ORIGIN).replace(/\/+$/, '');
+      const report = collectAuditPaywallReport(dataset, siteOrigin);
+      res.json({
+        ok: true,
+        source: dataset.source,
+        sourceDetail: dataset.sourceDetail,
+        report
+      });
       return;
     }
 
     if (action === 'push_all') {
+      const indexNowKey = (envLike.INDEXNOW_KEY || '').trim();
+      if (!indexNowKey) {
+        res.status(400).json({
+          ok: false,
+          error: 'INDEXNOW_KEY_MISSING',
+          message: '400 INDEXNOW_KEY belum terpasang di environment server.'
+        });
+        return;
+      }
       const dataset = await loadSeoDataset(envLike);
       const siteOrigin = (envLike.SITE_URL || SEO_SITE_ORIGIN).replace(/\/+$/, '');
       const allUrls = [
@@ -561,11 +602,45 @@ async function createServer() {
         force: true,
         publishWebSub: true
       });
-      res.json({ ok: true, result, logs: readAutoIndexState().logs });
+      const logs = readAutoIndexState().logs;
+      if (result.indexNowStatus === 429) {
+        const waitSec = result.retryAfterSeconds ?? 600;
+        res.setHeader('Retry-After', String(waitSec));
+        res.status(429).json({
+          ok: false,
+          error: 'INDEXNOW_RATE_LIMITED',
+          retryAfterSeconds: waitSec,
+          message: `429 IndexNow meminta jeda ${waitSec} detik.`,
+          result,
+          logs
+        });
+        return;
+      }
+      if (!result.ok) {
+        res.status(502).json({
+          ok: false,
+          error: 'INDEXNOW_PUSH_FAILED',
+          message: `502 Initial push gagal: ${result.logEntry.note}`,
+          result,
+          logs
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        source: dataset.source,
+        sourceDetail: dataset.sourceDetail,
+        result,
+        logs
+      });
       return;
     }
 
-    res.status(400).json({ error: 'UNKNOWN_ACTION' });
+    res.status(400).json({
+      ok: false,
+      error: 'UNKNOWN_ACTION',
+      message: `400 Aksi SEO tidak dikenali: ${action || '(kosong)'}.`
+    });
   });
 
   // SEO/GEO/SSR Edge-Parity Middleware for Express (dev + production Node)

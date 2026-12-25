@@ -21,6 +21,8 @@ interface AutoIndexLogEntry {
   note: string;
 }
 
+type SeoSourceKind = 'supabase_live' | 'fallback_seed';
+
 interface SeoStatusPayload {
   ok: boolean;
   enabled: boolean;
@@ -28,6 +30,8 @@ interface SeoStatusPayload {
   totalQuestionUrls: number;
   totalSitemapUrls: number;
   feedEntriesCount: number;
+  source?: SeoSourceKind;
+  sourceDetail?: string;
   logs: AutoIndexLogEntry[];
 }
 
@@ -37,6 +41,16 @@ interface PaywallAuditReport {
   paidCount: number;
   leaksFound: number;
   missingDescriptionCount: number;
+  source?: SeoSourceKind;
+  sourceDetail?: string;
+  jsonLdValid?: boolean;
+  canonicalValid?: boolean;
+}
+
+interface SeoErrorBody {
+  message?: string;
+  error?: string;
+  retryAfterSeconds?: number;
 }
 
 function formatLogTime(iso: string): string {
@@ -53,6 +67,26 @@ function formatLogTime(iso: string): string {
   }
 }
 
+function formatSourceLabel(source?: SeoSourceKind): string {
+  return source === 'supabase_live' ? 'Supabase Live' : 'Fallback Seed';
+}
+
+function formatApiError(res: Response, body: SeoErrorBody | null, fallbackLabel: string): string {
+  const detail = String(body?.message || body?.error || '').trim();
+  if (detail) return detail;
+  if (res.status === 401) {
+    return '401 Sesi login admin tidak ditemukan — silakan muat ulang/login ulang.';
+  }
+  if (res.status === 403) {
+    return '403 Akun bukan role owner/admin aktif.';
+  }
+  if (res.status === 429) {
+    const waitSec = body?.retryAfterSeconds ?? 600;
+    return `429 IndexNow meminta jeda ${waitSec} detik.`;
+  }
+  return `${res.status} ${fallbackLabel}`;
+}
+
 export const AdminSeoAutoIndexPanel: React.FC = () => {
   const [status, setStatus] = useState<SeoStatusPayload | null>(null);
   const [loading, setLoading] = useState(false);
@@ -60,35 +94,65 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
   const [notice, setNotice] = useState<string>('');
   const [auditReport, setAuditReport] = useState<PaywallAuditReport | null>(null);
 
+  const authorizedFetch = useCallback(async (init: RequestInit): Promise<Response> => {
+    const buildHeaders = (token: string): Record<string, string> => {
+      const base: Record<string, string> = {
+        ...((init.headers as Record<string, string> | undefined) || {})
+      };
+      if (token) base.Authorization = `Bearer ${token}`;
+      return base;
+    };
+
+    const firstToken = await getFreshAccessToken().catch(() => '');
+    const firstRes = await fetch('/api/seo-admin', {
+      ...init,
+      headers: buildHeaders(firstToken)
+    });
+
+    if (firstRes.status === 401) {
+      const refreshedToken = await getFreshAccessToken(true).catch(() => '');
+      if (refreshedToken && refreshedToken !== firstToken) {
+        return fetch('/api/seo-admin', {
+          ...init,
+          headers: buildHeaders(refreshedToken)
+        });
+      }
+    }
+
+    return firstRes;
+  }, []);
+
   const loadStatus = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/seo-admin', { cache: 'no-store' });
-      if (res.ok) {
-        const data = (await res.json()) as SeoStatusPayload;
-        if (data?.ok) setStatus(data);
+      const res = await authorizedFetch({ method: 'GET', cache: 'no-store' });
+      const data = (await res.json().catch(() => null)) as (SeoStatusPayload & SeoErrorBody) | null;
+      if (res.ok && data?.ok) {
+        setStatus(data);
+        setNotice('');
+      } else {
+        setNotice(formatApiError(res, data, 'Gagal memuat status SEO/Auto-Indexing dari server.'));
       }
     } catch {
-      setNotice('Gagal memuat status SEO/Auto-Indexing dari server.');
+      setNotice('Gagal menghubungi server untuk memuat status SEO/Auto-Indexing.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authorizedFetch]);
 
   useEffect(() => {
     void loadStatus();
   }, [loadStatus]);
 
-  const callSeoAction = useCallback(async (payload: Record<string, unknown>) => {
-    const token = await getFreshAccessToken().catch(() => '');
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers.Authorization = `Bearer ${token}`;
-    return fetch('/api/seo-admin', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload)
-    });
-  }, []);
+  const callSeoAction = useCallback(
+    async (payload: Record<string, unknown>) =>
+      authorizedFetch({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }),
+    [authorizedFetch]
+  );
 
   const handleToggle = async () => {
     if (!status || busyAction) return;
@@ -97,11 +161,11 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
     try {
       const nextEnabled = !status.enabled;
       const res = await callSeoAction({ action: 'toggle', enabled: nextEnabled });
-      const data = (await res.json().catch(() => null)) as {
+      const data = (await res.json().catch(() => null)) as ({
         ok?: boolean;
         enabled?: boolean;
         logs?: AutoIndexLogEntry[];
-      } | null;
+      } & SeoErrorBody) | null;
       if (res.ok && data?.ok) {
         setStatus(prev =>
           prev
@@ -118,7 +182,7 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
             : 'Auto-Push Indexing dinonaktifkan sementara.'
         );
       } else {
-        setNotice('Gagal mengubah status Auto-Push.');
+        setNotice(formatApiError(res, data, 'Gagal mengubah status Auto-Push.'));
       }
     } catch {
       setNotice('Koneksi ke endpoint SEO gagal.');
@@ -133,21 +197,32 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
     setNotice('');
     try {
       const res = await callSeoAction({ action: 'push_all' });
-      const data = (await res.json().catch(() => null)) as {
+      const data = (await res.json().catch(() => null)) as ({
         ok?: boolean;
+        source?: SeoSourceKind;
+        sourceDetail?: string;
         result?: { deltaCount?: number; logEntry?: { note?: string } };
         logs?: AutoIndexLogEntry[];
-      } | null;
-      if (res.ok && data?.ok) {
+      } & SeoErrorBody) | null;
+      if (Array.isArray(data?.logs)) {
         setStatus(prev =>
-          prev && Array.isArray(data.logs) ? { ...prev, logs: data.logs } : prev
+          prev
+            ? {
+                ...prev,
+                ...(data.source ? { source: data.source } : {}),
+                ...(data.sourceDetail ? { sourceDetail: data.sourceDetail } : {}),
+                logs: data.logs || prev.logs
+              }
+            : prev
         );
+      }
+      if (res.ok && data?.ok) {
         setNotice(
           data.result?.logEntry?.note ||
             `Initial push selesai diproses (${data.result?.deltaCount ?? 0} URL).`
         );
       } else {
-        setNotice('Initial push gagal dijalankan. Pastikan INDEXNOW_KEY dan izin admin aktif.');
+        setNotice(formatApiError(res, data, 'Initial push gagal dijalankan.'));
       }
     } catch {
       setNotice('Gagal menghubungi server untuk Initial Push.');
@@ -162,19 +237,33 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
     setNotice('');
     try {
       const res = await callSeoAction({ action: 'audit_paywall' });
-      const data = (await res.json().catch(() => null)) as {
+      const data = (await res.json().catch(() => null)) as ({
         ok?: boolean;
+        source?: SeoSourceKind;
+        sourceDetail?: string;
         report?: PaywallAuditReport;
-      } | null;
+      } & SeoErrorBody) | null;
       if (res.ok && data?.ok && data.report) {
         setAuditReport(data.report);
+        if (data.source || data.report.source) {
+          setStatus(prev =>
+            prev
+              ? {
+                  ...prev,
+                  source: data.source || data.report?.source || prev.source,
+                  sourceDetail: data.sourceDetail || data.report?.sourceDetail || prev.sourceDetail
+                }
+              : prev
+          );
+        }
+        const sourceText = formatSourceLabel(data.report.source || data.source);
         setNotice(
           data.report.leaksFound === 0
-            ? `Audit lulus: 0 kebocoran pada ${data.report.paidCount} soal berbayar.`
+            ? `Audit lulus (${sourceText}): 0 kebocoran pada ${data.report.paidCount} soal berbayar · JSON-LD ${data.report.jsonLdValid === false ? 'perlu cek' : 'valid'} · Canonical ${data.report.canonicalValid === false ? 'perlu cek' : 'valid'}.`
             : `Ditemukan ${data.report.leaksFound} indikasi kebocoran paywall!`
         );
       } else {
-        setNotice('Audit paywall gagal dijalankan.');
+        setNotice(formatApiError(res, data, 'Audit paywall & meta gagal dijalankan.'));
       }
     } catch {
       setNotice('Gagal menghubungi endpoint audit.');
@@ -184,6 +273,7 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
   };
 
   const enabled = status?.enabled ?? true;
+  const isLiveSource = status?.source === 'supabase_live';
 
   return (
     <section
@@ -224,16 +314,25 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
         <div className="adm2-health-card">
           <div className="adm2-health-card-top">
             <span className="adm2-health-kicker">Total URL Sitemap</span>
-            <span className="adm2-status-text is-ok">
-              <Globe size={14} /> Live
+            <span
+              className={`adm2-status-text ${isLiveSource ? 'is-ok' : 'is-warn'}`}
+              data-testid="admin-seo-source-badge"
+            >
+              <Globe size={14} />{' '}
+              {status ? `Sumber Sitemap: ${formatSourceLabel(status.source)}` : 'Memuat…'}
             </span>
           </div>
           <strong className="tabular-num">
             {status ? `${status.totalSitemapUrls.toLocaleString('id-ID')} URL` : '—'}
           </strong>
           <small className="tabular-num">
-            {status ? `${status.totalQuestionUrls.toLocaleString('id-ID')} soal + 13 halaman inti` : 'Memuat jumlah…'}
+            {status
+              ? `${status.totalQuestionUrls.toLocaleString('id-ID')} soal + 13 halaman inti`
+              : 'Memuat jumlah…'}
           </small>
+          {status?.sourceDetail && (
+            <small className="adm-seo-source-detail">{status.sourceDetail}</small>
+          )}
         </div>
 
         <div className="adm2-health-card">
@@ -336,6 +435,18 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
           <div>
             <span>Kebocoran Kunci</span>
             <strong className="tabular-num">{auditReport.leaksFound}</strong>
+          </div>
+          <div>
+            <span>JSON-LD</span>
+            <strong>{auditReport.jsonLdValid === false ? 'Perlu Cek' : 'Valid'}</strong>
+          </div>
+          <div>
+            <span>Canonical</span>
+            <strong>{auditReport.canonicalValid === false ? 'Perlu Cek' : 'Valid'}</strong>
+          </div>
+          <div>
+            <span>Sumber Data</span>
+            <strong>{formatSourceLabel(auditReport.source)}</strong>
           </div>
         </div>
       )}

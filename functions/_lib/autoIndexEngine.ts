@@ -45,6 +45,7 @@ export interface AutoIndexPushResult {
   indexNowStatus: number | 'SKIPPED' | 'ERROR';
   webSubRequests: number;
   webSubStatus: number | 'SKIPPED' | 'ERROR';
+  retryAfterSeconds?: number;
   logEntry: AutoIndexLogEntry;
 }
 
@@ -52,6 +53,12 @@ export interface AutoIndexEnvLike {
   INDEXNOW_KEY?: string;
   SITE_URL?: string;
   VITE_SITE_URL?: string;
+  SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  VITE_API_FUNCTION_URL?: string;
 }
 
 export interface DeltaQuestionInput {
@@ -291,6 +298,7 @@ export async function runAutoIndexPush(
 
   let indexNowRequests = 0;
   let indexNowStatus: number | 'SKIPPED' | 'ERROR' = 'SKIPPED';
+  let retryAfterSeconds: number | undefined;
   let sentCount = 0;
   let webSubRequests = 0;
   let webSubStatus: number | 'SKIPPED' | 'ERROR' = 'SKIPPED';
@@ -299,7 +307,9 @@ export async function runAutoIndexPush(
   if (eligibleUrls.length > 0 && !indexNowKey) {
     notes.push('INDEXNOW_KEY belum diset di environment server.');
   } else if (eligibleUrls.length > 0 && nowMs < state.retryAfterUntil && !options.force) {
-    notes.push('Ditahan sementara mengikuti header Retry-After IndexNow (anti-429).');
+    retryAfterSeconds = Math.max(1, Math.ceil((state.retryAfterUntil - nowMs) / 1000));
+    indexNowStatus = 429;
+    notes.push(`Ditahan sementara mengikuti header Retry-After IndexNow (${retryAfterSeconds} detik).`);
   } else if (eligibleUrls.length > 0) {
     const keyLocation = `${origin}/indexnow-key.txt`;
     for (let i = 0; i < eligibleUrls.length; i += INDEXNOW_MAX_BATCH) {
@@ -321,8 +331,9 @@ export async function runAutoIndexPush(
         if (res.status === 429) {
           const retryHeader = Number(res.headers.get('retry-after') || '600');
           const waitMs = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader * 1000 : URL_COOLDOWN_MS;
+          retryAfterSeconds = Math.max(1, Math.round(waitMs / 1000));
           state.retryAfterUntil = nowMs + waitMs;
-          notes.push(`IndexNow HTTP 429; jeda ${Math.round(waitMs / 1000)} detik.`);
+          notes.push(`IndexNow HTTP 429; jeda ${retryAfterSeconds} detik.`);
           break;
         }
         if (res.ok || res.status === 202) {
@@ -393,7 +404,11 @@ export async function runAutoIndexPush(
   await (options.saveState ? options.saveState(state) : setAutoIndexMemoryState(state));
 
   return {
-    ok: indexNowStatus !== 'ERROR' && webSubStatus !== 'ERROR',
+    ok:
+      indexNowStatus !== 'ERROR' &&
+      indexNowStatus !== 429 &&
+      !(typeof indexNowStatus === 'number' && indexNowStatus >= 400) &&
+      webSubStatus !== 'ERROR',
     deltaCount: eligibleUrls.length,
     sentCount,
     skippedCooldownCount,
@@ -402,6 +417,126 @@ export async function runAutoIndexPush(
     indexNowStatus,
     webSubRequests,
     webSubStatus,
+    ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
     logEntry: entry
   };
 }
+
+function resolveLogSupabaseConfig(env: AutoIndexEnvLike): {
+  supabaseUrl: string;
+  anonKey: string;
+} {
+  let supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const explicitFn = (env.VITE_API_FUNCTION_URL || '').trim().replace(/\/+$/, '');
+  if (!supabaseUrl && explicitFn) {
+    try {
+      supabaseUrl = new URL(explicitFn).origin;
+    } catch {
+      supabaseUrl = '';
+    }
+  }
+  const anonKey = (
+    env.SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
+  return { supabaseUrl, anonKey };
+}
+
+function normalizeStatusCell(raw: unknown): number | 'SKIPPED' | 'ERROR' {
+  const s = String(raw ?? '').trim().toUpperCase();
+  if (s === 'SKIPPED') return 'SKIPPED';
+  if (s === 'ERROR') return 'ERROR';
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : 'SKIPPED';
+}
+
+export async function loadAutoIndexLogsFromSupabase(
+  env: AutoIndexEnvLike,
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<AutoIndexLogEntry[] | null> {
+  const token = String(accessToken || '').trim().replace(/^Bearer\s+/i, '');
+  const { supabaseUrl, anonKey } = resolveLogSupabaseConfig(env);
+  if (!token || !supabaseUrl || !anonKey) return null;
+  try {
+    const url = `${supabaseUrl}/rest/v1/cat_seo_auto_index_logs?select=id,created_at,trigger,delta_count,skipped_cooldown_count,rejected_count,indexnow_status,websub_status,note&order=created_at.desc&limit=${MAX_AUTO_INDEX_LOGS}`;
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${token}`
+      },
+      signal: AbortSignal.timeout(4_500)
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json().catch(() => null)) as Array<Record<string, unknown>> | null;
+    if (!Array.isArray(rows)) return null;
+    return rows.map(r => ({
+      id: String(r.id || ''),
+      at: String(r.created_at || new Date().toISOString()),
+      trigger: String(r.trigger || 'Auto-Push'),
+      deltaCount: Number(r.delta_count || 0),
+      skippedCooldownCount: Number(r.skipped_cooldown_count || 0),
+      rejectedCount: Number(r.rejected_count || 0),
+      indexNowStatus: normalizeStatusCell(r.indexnow_status),
+      webSubStatus: normalizeStatusCell(r.websub_status),
+      note: String(r.note || '')
+    }));
+  } catch {
+    return null;
+  }
+}
+
+export async function persistAutoIndexLogToSupabase(
+  env: AutoIndexEnvLike,
+  accessToken: string,
+  entry: AutoIndexLogEntry,
+  fetchImpl: typeof fetch = fetch
+): Promise<boolean> {
+  const token = String(accessToken || '').trim().replace(/^Bearer\s+/i, '');
+  const { supabaseUrl, anonKey } = resolveLogSupabaseConfig(env);
+  if (!token || !supabaseUrl || !anonKey) return false;
+  try {
+    const res = await fetchImpl(`${supabaseUrl}/rest/v1/cat_seo_auto_index_logs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+        Authorization: `Bearer ${token}`,
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify({
+        id: entry.id,
+        created_at: entry.at,
+        trigger: entry.trigger,
+        delta_count: entry.deltaCount,
+        skipped_cooldown_count: entry.skippedCooldownCount,
+        rejected_count: entry.rejectedCount,
+        indexnow_status: String(entry.indexNowStatus),
+        websub_status: String(entry.webSubStatus),
+        note: entry.note
+      }),
+      signal: AbortSignal.timeout(4_500)
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function mergeAutoIndexLogs(
+  primary: AutoIndexLogEntry[],
+  secondary: AutoIndexLogEntry[]
+): AutoIndexLogEntry[] {
+  const byId = new Map<string, AutoIndexLogEntry>();
+  for (const item of [...primary, ...secondary]) {
+    if (!item?.id) continue;
+    if (!byId.has(item.id)) byId.set(item.id, item);
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
+    .slice(0, MAX_AUTO_INDEX_LOGS);
+}
+
