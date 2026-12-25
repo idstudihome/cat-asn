@@ -19,6 +19,7 @@ import {
   stripTrailingUjiLive
 } from '../engine/seoCatalog';
 import {
+  buildPublicQuestionIndex,
   getPublicQuestionBySlugAndCode,
   getPublicQuestionsPage
 } from '../engine/publicQuestionIndex';
@@ -47,6 +48,16 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
 }) => {
   const route = useMemo(() => {
     const clean = pathname.replace(/\/+$/, '') || '/';
+    const lower = clean.toLowerCase();
+    if (lower === '/kisi-kisi') {
+      return { kind: 'kisiHub' as const };
+    }
+    if (lower === '/paket') {
+      return { kind: 'paketHub' as const };
+    }
+    if (lower === '/soal') {
+      return { kind: 'soalHub' as const };
+    }
     const paketMatch = /^\/paket\/([^/]+)$/i.exec(clean);
     if (paketMatch) {
       return { kind: 'paket' as const, slug: paketMatch[1] };
@@ -76,19 +87,263 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     onNavigate(path);
   };
 
+  const renderNotFoundCard = (heading: string, message: string) => (
+    <section className="public-seo-shell" data-testid="seo-not-found-page">
+      <div className="public-seo-card" style={{ textAlign: 'center', padding: '32px 24px' }}>
+        <span className="public-seo-badge">ERROR 404</span>
+        <h1>{heading}</h1>
+        <p className="public-seo-lead">{message}</p>
+        <div className="public-seo-cta-row" style={{ justifyContent: 'center' }}>
+          <button type="button" className="btn primary" onClick={onBackHome}>
+            Beranda
+          </button>
+          <a
+            href="/paket"
+            className="btn secondary"
+            onClick={e => handleInternalLink(e, '/paket')}
+          >
+            Daftar Paket
+          </a>
+          <a
+            href="/kisi-kisi"
+            className="btn secondary"
+            onClick={e => handleInternalLink(e, '/kisi-kisi')}
+          >
+            Kisi-Kisi 6 Jalur
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+
+  if (route.kind === 'kisiHub') {
+    const idx = buildPublicQuestionIndex();
+    return (
+      <section className="public-seo-shell" data-testid="seo-kisi-hub-page">
+        <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
+          <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
+          <span>›</span>
+          <span>Kisi-Kisi</span>
+        </nav>
+
+        <article className="public-seo-card">
+          <span className="public-seo-badge">6 Jalur Seleksi · 2026/2027</span>
+          <h1>Kisi-Kisi Resmi CAT BKN &amp; UKOM 2026/2027 (6 Jalur Lengkap)</h1>
+          <p className="public-seo-lead">
+            Ringkasan perbandingan regulasi terbaru (KepmenPANRB 674/2026, 406/2026,
+            347–349/2024, dan Blueprint UKOM 180 soal), durasi, ambang batas, serta
+            jumlah butir soal aktif ({idx.totalUnique.toLocaleString('id-ID')} soal).
+          </p>
+
+          <div className="public-seo-table-wrap">
+            <table className="public-seo-table">
+              <thead>
+                <tr>
+                  <th>Jalur / Bidang</th>
+                  <th>Regulasi Acuan</th>
+                  <th>Struktur &amp; Durasi</th>
+                  <th>Ambang Batas / Skor</th>
+                  <th>Soal Live</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SEO_PILLAR_ROUTES.map(pillar => {
+                  const count = idx.countsByBidang[pillar.slug] || 0;
+                  const duration = pillar.structureRows[1]?.value || '-';
+                  return (
+                    <tr key={pillar.slug}>
+                      <td>
+                        <a
+                          href={`/kisi-kisi/${pillar.slug}`}
+                          onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
+                        >
+                          <strong>{pillar.shortName}</strong>
+                        </a>
+                      </td>
+                      <td>{pillar.regulationRef}</td>
+                      <td>{duration}</td>
+                      <td>{pillar.passingGradeSummary}</td>
+                      <td>{count.toLocaleString('id-ID')}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="public-seo-divider" />
+          <h2>Pilih Panduan Kisi-Kisi</h2>
+          <ul className="public-seo-q-list">
+            {SEO_PILLAR_ROUTES.map(p => (
+              <li key={p.slug}>
+                <a
+                  href={`/kisi-kisi/${p.slug}`}
+                  onClick={e => handleInternalLink(e, `/kisi-kisi/${p.slug}`)}
+                >
+                  <strong>{p.title}</strong>
+                </a>{' '}
+                — {p.answerFirstSummary}
+              </li>
+            ))}
+          </ul>
+        </article>
+      </section>
+    );
+  }
+
+  if (route.kind === 'paketHub') {
+    const idx = buildPublicQuestionIndex();
+    return (
+      <section className="public-seo-shell" data-testid="seo-paket-hub-page">
+        <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
+          <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
+          <span>›</span>
+          <span>Paket Tryout</span>
+        </nav>
+
+        <article className="public-seo-card">
+          <span className="public-seo-badge">Sekali Bayar · Akses Selamanya</span>
+          <h1>Daftar 6 Paket Tryout CAT BKN &amp; UKOM 2026/2027</h1>
+          <p className="public-seo-lead">
+            Pilih paket simulasi CAT BKN &amp; UKOM Nakes CBT sesuai formasi target Anda,
+            lengkap dengan pembahasan terstruktur dan evaluasi ambang batas otomatis.
+          </p>
+
+          <div style={{ display: 'grid', gap: 14 }}>
+            {SEO_PACKAGE_ROUTES.map(meta => {
+              const live = salesPackages.find(p => p.id === meta.packageId);
+              const title = live?.title ? stripTrailingUjiLive(live.title) : meta.title;
+              const desc = (live?.subtitle || live?.cardSummary || meta.shortSummary).trim();
+              const price =
+                typeof live?.discountPrice === 'number' && live.discountPrice > 0
+                  ? live.discountPrice
+                  : meta.defaultPrice;
+              const count = idx.countsByBidang[meta.bidangSlug] || 0;
+              return (
+                <article key={meta.slug} className="public-seo-price-bar" style={{ margin: 0 }}>
+                  <div style={{ flex: '1 1 280px' }}>
+                    <h2 style={{ margin: '0 0 6px' }}>
+                      <a
+                        href={`/paket/${meta.slug}`}
+                        onClick={e => handleInternalLink(e, `/paket/${meta.slug}`)}
+                      >
+                        {title}
+                      </a>
+                    </h2>
+                    <p style={{ margin: '0 0 6px', fontSize: 14, color: '#334155' }}>{desc}</p>
+                    <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>
+                      <strong>Rp.{price.toLocaleString('id-ID')}</strong> (sekali bayar) ·{' '}
+                      {count.toLocaleString('id-ID')} soal aktif ·{' '}
+                      <a
+                        href={`/kisi-kisi/${meta.bidangSlug}`}
+                        onClick={e => handleInternalLink(e, `/kisi-kisi/${meta.bidangSlug}`)}
+                      >
+                        Lihat Kisi-Kisi
+                      </a>
+                    </p>
+                  </div>
+                  <div className="public-seo-cta-row">
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={() => onBuyPackage(meta.packageId)}
+                    >
+                      <ShoppingBag size={15} aria-hidden="true" />
+                      <span>Beli Paket</span>
+                    </button>
+                    <a
+                      href={`/paket/${meta.slug}`}
+                      className="btn secondary"
+                      onClick={e => handleInternalLink(e, `/paket/${meta.slug}`)}
+                    >
+                      Detail
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </article>
+      </section>
+    );
+  }
+
+  if (route.kind === 'soalHub') {
+    const idx = buildPublicQuestionIndex();
+    const verifiedFree = idx.freeSamples.filter(q => q.isFreeSample);
+    return (
+      <section className="public-seo-shell" data-testid="seo-soal-hub-page">
+        <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
+          <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
+          <span>›</span>
+          <span>Bank Soal</span>
+        </nav>
+
+        <article className="public-seo-card">
+          <span className="public-seo-badge">Katalog Publik · Zero Leak</span>
+          <h1>Bank Soal Latihan CAT BKN &amp; UKOM 2026/2027</h1>
+          <p className="public-seo-lead">
+            Total <strong>{idx.totalUnique.toLocaleString('id-ID')} butir soal aktif</strong>{' '}
+            terindeks rapi di 6 bidang seleksi. Soal berbayar tidak menampilkan kunci atau
+            pembahasan di halaman publik; sampel gratis dapat dipelajari terbuka.
+          </p>
+
+          <h2>Statistik Soal Live per Bidang</h2>
+          <ul className="public-seo-q-list">
+            {SEO_PILLAR_ROUTES.map(pillar => (
+              <li key={pillar.slug}>
+                <a
+                  href={`/kisi-kisi/${pillar.slug}`}
+                  onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
+                >
+                  <strong>{pillar.shortName}</strong>
+                </a>
+                : {(idx.countsByBidang[pillar.slug] || 0).toLocaleString('id-ID')} soal aktif
+              </li>
+            ))}
+          </ul>
+
+          <div className="public-seo-divider" />
+          <h2>Direktori Soal Sampel Gratis (Hingga 60 Soal)</h2>
+          {SEO_PILLAR_ROUTES.map(pillar => {
+            const items = verifiedFree
+              .filter(q => q.bidangSlug === pillar.slug)
+              .slice(0, 10);
+            if (items.length === 0) return null;
+            return (
+              <section key={pillar.slug} style={{ marginTop: 14 }}>
+                <h3 style={{ margin: '0 0 6px', fontSize: 15, color: '#0b1f3a' }}>
+                  Sampel Gratis {pillar.shortName} ({items.length} Soal)
+                </h3>
+                <ul className="public-seo-q-list">
+                  {items.map(q => (
+                    <li key={q.code}>
+                      <a
+                        href={buildQuestionPath(pillar.slug, q.code)}
+                        onClick={e =>
+                          handleInternalLink(e, buildQuestionPath(pillar.slug, q.code))
+                        }
+                      >
+                        <strong>{q.code}</strong> — {q.topic}
+                      </a>
+                      <span className="public-seo-free-chip">Sampel Gratis</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </article>
+      </section>
+    );
+  }
+
   if (route.kind === 'paket') {
     const meta = getPackageRouteBySlug(route.slug);
     if (!meta) {
-      return (
-        <section className="public-seo-shell">
-          <div className="public-seo-card">
-            <h1>404 — Paket Tidak Ditemukan</h1>
-            <p>Halaman paket yang Anda cari tidak tersedia.</p>
-            <button type="button" className="btn primary" onClick={onBackHome}>
-              Kembali ke Beranda
-            </button>
-          </div>
-        </section>
+      return renderNotFoundCard(
+        '404 — Paket Tidak Ditemukan',
+        'Halaman paket yang Anda cari tidak tersedia di CAT — Cetak ASN Terbaik.'
       );
     }
     const pillar = getPillarBySlug(meta.bidangSlug)!;
@@ -117,6 +372,8 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
       <section className="public-seo-shell" data-testid="seo-package-page">
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
+          <span>›</span>
+          <a href="/paket" onClick={e => handleInternalLink(e, '/paket')}>Paket Tryout</a>
           <span>›</span>
           <span>{title}</span>
         </nav>
@@ -213,15 +470,9 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
   if (route.kind === 'kisi') {
     const pillar = getPillarBySlug(route.slug);
     if (!pillar) {
-      return (
-        <section className="public-seo-shell">
-          <div className="public-seo-card">
-            <h1>404 — Kisi-Kisi Tidak Ditemukan</h1>
-            <button type="button" className="btn primary" onClick={onBackHome}>
-              Kembali ke Beranda
-            </button>
-          </div>
-        </section>
+      return renderNotFoundCard(
+        '404 — Kisi-Kisi Tidak Ditemukan',
+        'Jalur kisi-kisi yang Anda cari tidak tersedia di CAT — Cetak ASN Terbaik.'
       );
     }
     const paged = getPublicQuestionsPage(pillar.slug, route.page, SEO_QUESTIONS_PER_PAGE)!;
@@ -241,6 +492,8 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
       <section className="public-seo-shell" data-testid="seo-pillar-page">
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
+          <span>›</span>
+          <a href="/kisi-kisi" onClick={e => handleInternalLink(e, '/kisi-kisi')}>Kisi-Kisi</a>
           <span>›</span>
           <span>Kisi-Kisi {pillar.shortName}</span>
         </nav>
@@ -358,16 +611,9 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     const pillar = getPillarBySlug(route.slug);
     const data = pillar ? getPublicQuestionBySlugAndCode(pillar.slug, route.code) : null;
     if (!pillar || !data) {
-      return (
-        <section className="public-seo-shell">
-          <div className="public-seo-card">
-            <h1>404 — Soal Tidak Ditemukan</h1>
-            <p>Kode soal yang Anda cari tidak tersedia di katalog publik.</p>
-            <button type="button" className="btn primary" onClick={onBackHome}>
-              Kembali ke Beranda
-            </button>
-          </div>
-        </section>
+      return renderNotFoundCard(
+        '404 — Soal Tidak Ditemukan',
+        'Kode soal yang Anda cari tidak tersedia di katalog publik.'
       );
     }
 
@@ -378,6 +624,8 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
       <section className="public-seo-shell" data-testid="seo-question-page">
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
+          <span>›</span>
+          <a href="/kisi-kisi" onClick={e => handleInternalLink(e, '/kisi-kisi')}>Kisi-Kisi</a>
           <span>›</span>
           <a
             href={`/kisi-kisi/${pillar.slug}`}
@@ -502,15 +750,9 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     );
   }
 
-  return (
-    <section className="public-seo-shell">
-      <div className="public-seo-card">
-        <h1>404 — Halaman Tidak Ditemukan</h1>
-        <button type="button" className="btn primary" onClick={onBackHome}>
-          Kembali ke Beranda
-        </button>
-      </div>
-    </section>
+  return renderNotFoundCard(
+    'Halaman Tidak Ditemukan',
+    `Alamat ${pathname} tidak tersedia di CAT — Cetak ASN Terbaik.`
   );
 };
 

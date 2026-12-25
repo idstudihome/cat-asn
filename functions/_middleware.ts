@@ -1,4 +1,4 @@
-import { isPrivateSeoPath } from '../src/engine/seoCatalog';
+import { isBotProbePath, isPrivateSeoPath } from '../src/engine/seoCatalog';
 import { handleSeoEdgeRequest, type SeoEdgeEnv } from './_lib/seoEdge';
 
 interface PagesMiddlewareContext {
@@ -18,6 +18,18 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
   // Never intercept API endpoints here (they have their own Pages Functions)
   if (pathname.startsWith('/api/')) {
     return next();
+  }
+
+  // Fast-reject common bot scanner probes immediately (zero DB hit, zero SPA fallback)
+  if (isBotProbePath(pathname)) {
+    return new Response('404 Not Found', {
+      status: 404,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Cache-Control': 'public, max-age=3600'
+      }
+    });
   }
 
   // Enforce X-Robots-Tag: noindex, nofollow on private routes

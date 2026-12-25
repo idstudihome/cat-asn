@@ -184,6 +184,9 @@ export function buildDeltaUrlsForCatalog(origin = SEO_SITE_ORIGIN): string[] {
   const base = origin.replace(/\/+$/, '');
   return [
     `${base}/`,
+    `${base}/paket`,
+    `${base}/kisi-kisi`,
+    `${base}/soal`,
     ...SEO_PACKAGE_ROUTES.map(p => `${base}/paket/${p.slug}`),
     ...SEO_PILLAR_ROUTES.map(p => `${base}/kisi-kisi/${p.slug}`)
   ];

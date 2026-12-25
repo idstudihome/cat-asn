@@ -11,7 +11,9 @@ import { sanitizePublicCatalogPayload } from './src/engine/publicCatalogSync';
 import {
   SEO_PILLAR_ROUTES,
   SEO_SITE_ORIGIN,
+  SEO_STATIC_CORE_PAGE_COUNT,
   buildQuestionPath,
+  isBotProbePath,
   isPrivateSeoPath
 } from './src/engine/seoCatalog';
 import {
@@ -513,7 +515,7 @@ async function createServer() {
         indexNowConfigured: Boolean((envLike.INDEXNOW_KEY || '').trim()),
         totalQuestionUrls: dataset.totalUnique,
         countsByBidang: dataset.countsByBidang,
-        totalSitemapUrls: dataset.totalUnique + 13,
+        totalSitemapUrls: dataset.totalUnique + SEO_STATIC_CORE_PAGE_COUNT,
         feedEntriesCount: dataset.feedEntries.length,
         source: dataset.source,
         sourceDetail: dataset.sourceDetail,
@@ -650,8 +652,21 @@ async function createServer() {
       return;
     }
     const reqPath = req.path || '/';
-    if (reqPath.startsWith('/api/') || reqPath.startsWith('/@') || reqPath.startsWith('/src/') || reqPath.startsWith('/node_modules/')) {
+    if (
+      reqPath.startsWith('/api/') ||
+      reqPath.startsWith('/@') ||
+      reqPath.startsWith('/src/') ||
+      reqPath.startsWith('/node_modules/')
+    ) {
       next();
+      return;
+    }
+    // Fast-reject common bot scanner probes immediately (zero DB hit)
+    if (isBotProbePath(reqPath)) {
+      res.status(404);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.send('404 Not Found');
       return;
     }
     if (isPrivateSeoPath(reqPath)) {
@@ -659,22 +674,15 @@ async function createServer() {
       next();
       return;
     }
-    const isSeoAsset =
-      reqPath === '/robots.txt' ||
-      reqPath === '/sitemap.xml' ||
-      reqPath === '/sitemap-pages.xml' ||
-      /^\/sitemap-soal-[a-z0-9-]+\.xml$/i.test(reqPath) ||
-      reqPath === '/feed-soal.xml' ||
-      reqPath === '/llms.txt' ||
-      reqPath === '/llms-full.txt' ||
-      reqPath === '/indexnow-key.txt' ||
-      (Boolean((process.env.INDEXNOW_KEY || '').trim()) &&
-        reqPath === `/${(process.env.INDEXNOW_KEY || '').trim()}.txt`) ||
-      reqPath.startsWith('/paket/') ||
-      reqPath.startsWith('/kisi-kisi/') ||
-      reqPath.startsWith('/soal/');
-
-    if (!isSeoAsset && reqPath !== '/') {
+    // Skip real static files quickly (let express.static / Vite serve them)
+    if (
+      reqPath.startsWith('/assets/') ||
+      reqPath.startsWith('/images/') ||
+      reqPath === '/sw.js' ||
+      reqPath === '/manifest.webmanifest' ||
+      reqPath === '/favicon.ico' ||
+      /\.(png|jpg|jpeg|webp|svg|ico|js|mjs|css|woff2?|ttf|map|json)$/i.test(reqPath)
+    ) {
       next();
       return;
     }
@@ -713,11 +721,14 @@ async function createServer() {
         next();
         return;
       }
-      // For HTML routes in dev mode (non-asset), keep Vite client module loading intact by injecting SSR only for bots/direct curl on /paket /kisi-kisi /soal
       res.status(seoRes.status);
       seoRes.headers.forEach((value, key) => {
         res.setHeader(key, value);
       });
+      if (seoRes.status >= 300 && seoRes.status < 400) {
+        res.end();
+        return;
+      }
       let bodyText = await seoRes.text();
       const contentType = seoRes.headers.get('content-type') || '';
       if (!isProduction && viteServerRef && contentType.includes('text/html')) {

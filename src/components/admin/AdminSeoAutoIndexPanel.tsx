@@ -327,7 +327,7 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
           </strong>
           <small className="tabular-num">
             {status
-              ? `${status.totalQuestionUrls.toLocaleString('id-ID')} soal + 13 halaman inti`
+              ? `${status.totalQuestionUrls.toLocaleString('id-ID')} soal + 16 halaman inti`
               : 'Memuat jumlah…'}
           </small>
           {status?.sourceDetail && (

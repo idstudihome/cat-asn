@@ -208,19 +208,22 @@ import LottieLightBadge from './components/motion/LottieLightBadge';
 
 import {
   SEO_PACKAGE_ROUTES,
-  SEO_PILLAR_ROUTES
+  SEO_PILLAR_ROUTES,
+  isPrivateSeoPath
 } from './engine/seoCatalog';
 
 const Admin = lazy(() => import('./Admin'));
 const PublicSeoRouteView = lazy(() => import('./components/PublicSeoRouteView'));
 
 function isPublicSeoPathname(pathname: string): boolean {
-  const clean = String(pathname || '/').toLowerCase();
-  return (
-    clean.startsWith('/paket/') ||
-    clean.startsWith('/kisi-kisi/') ||
-    clean.startsWith('/soal/')
-  );
+  const clean =
+    String(pathname || '/')
+      .split('?')[0]
+      .split('#')[0]
+      .replace(/\/+$/, '') || '/';
+  if (clean === '/' || clean.toLowerCase() === '/index.html') return false;
+  if (isPrivateSeoPath(clean)) return false;
+  return true;
 }
 
 type Page =

@@ -6,6 +6,8 @@ export const SEO_SITE_NAME = 'CAT — Cetak ASN Terbaik';
 export const WEBSUB_HUB_URL = 'https://pubsubhubbub.appspot.com/';
 export const SEO_QUESTIONS_PER_PAGE = 50;
 export const SEO_DEFAULT_DATE_MODIFIED = '2026-12-25';
+/** 1 beranda + 3 hub (/paket, /kisi-kisi, /soal) + 6 /paket/:slug + 6 /kisi-kisi/:bidang */
+export const SEO_STATIC_CORE_PAGE_COUNT = 16;
 
 export type SeoBidangSlug =
   | 'skd-cpns'
@@ -502,6 +504,39 @@ export function isPrivateSeoPath(pathname: string): boolean {
   );
 }
 
+/**
+ * Fast-reject common bot scanner / CMS exploit probes without touching Supabase.
+ */
+export function isBotProbePath(pathname: string): boolean {
+  const clean = String(pathname || '').split('?')[0].split('#')[0].toLowerCase();
+  if (!clean) return false;
+  return (
+    clean === '/wp-admin' ||
+    clean.startsWith('/wp-admin/') ||
+    clean === '/wp-login' ||
+    clean.startsWith('/wp-login') ||
+    clean === '/xmlrpc.php' ||
+    clean.endsWith('.php') ||
+    clean === '/.env' ||
+    clean.startsWith('/.env') ||
+    clean === '/.git' ||
+    clean.startsWith('/.git/') ||
+    clean.startsWith('/.git')
+  );
+}
+
+/**
+ * Keeps only valid pagination query (`?page=N` when N >= 2) and strips junk tracking params.
+ */
+export function buildCleanPaginationSearch(searchParams: URLSearchParams, allowPage: boolean): string {
+  if (!allowPage) return '';
+  const rawPage = searchParams.get('page');
+  if (!rawPage) return '';
+  const n = Math.floor(Number(rawPage));
+  if (!Number.isFinite(n) || n <= 1) return '';
+  return `?page=${n}`;
+}
+
 export function normalizeCanonicalPath(pathname: string): string {
   const raw = String(pathname || '/').split('?')[0].split('#')[0].trim();
   if (!raw || raw === '/') return '/';
@@ -700,6 +735,9 @@ export function buildPagesSitemapXml(
 
   const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
     { loc: `${base}/`, priority: '1.0', changefreq: 'daily' },
+    { loc: `${base}/paket`, priority: '0.95', changefreq: 'weekly' },
+    { loc: `${base}/kisi-kisi`, priority: '0.95', changefreq: 'weekly' },
+    { loc: `${base}/soal`, priority: '0.9', changefreq: 'daily' },
     ...SEO_PACKAGE_ROUTES.map(p => ({
       loc: `${base}/paket/${p.slug}`,
       priority: '0.9',
@@ -819,7 +857,10 @@ export function buildLlmsTxt(input: LlmsSummaryInput): string {
     '',
     `Diperbarui: ${updated}`,
     '',
-    '## Feed & Sitemap Resmi',
+    '## Feed, Hub & Sitemap Resmi',
+    `- [Daftar 6 Paket Tryout](${base}/paket)`,
+    `- [Kisi-Kisi Resmi 6 Jalur](${base}/kisi-kisi)`,
+    `- [Direktori Bank Soal & 60 Sampel Gratis](${base}/soal)`,
     `- [Sitemap Index](${base}/sitemap.xml)`,
     `- [Atom Feed Soal Terbaru](${base}/feed-soal.xml)`,
     `- [Panduan Lengkap GEO](${base}/llms-full.txt)`,
@@ -1029,7 +1070,172 @@ export function buildPackageJsonLd(
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
-          { '@type': 'ListItem', position: 2, name, item: url }
+          { '@type': 'ListItem', position: 2, name: 'Paket Tryout', item: `${base}/paket` },
+          { '@type': 'ListItem', position: 3, name, item: url }
+        ]
+      }
+    ]
+  };
+}
+
+export function buildKisiKisiHubJsonLd(
+  countsByBidang: Record<SeoBidangSlug, number>,
+  dateModified = new Date().toISOString(),
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const safeDate = Number.isFinite(Date.parse(dateModified))
+    ? new Date(dateModified).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+  const url = `${base}/kisi-kisi`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: 'Kisi-Kisi Resmi CAT BKN & UKOM 2026/2027 (6 Jalur Lengkap)',
+        description:
+          'Perbandingan lengkap kisi-kisi, regulasi, durasi, jumlah soal live, dan ambang batas 6 jalur seleksi CAT BKN & UKOM Nakes CBT 2026/2027.',
+        url,
+        inLanguage: 'id-ID',
+        dateModified: safeDate
+      },
+      {
+        '@type': 'ItemList',
+        name: '6 Jalur Kisi-Kisi CAT BKN & UKOM 2026/2027',
+        numberOfItems: SEO_PILLAR_ROUTES.length,
+        itemListElement: SEO_PILLAR_ROUTES.map((pillar, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: pillar.title,
+          url: `${base}/kisi-kisi/${pillar.slug}`,
+          description: `${pillar.regulationRef} · ${countsByBidang[pillar.slug] || 0} soal aktif · ${pillar.passingGradeSummary}`
+        }))
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+          { '@type': 'ListItem', position: 2, name: 'Kisi-Kisi', item: url }
+        ]
+      }
+    ]
+  };
+}
+
+export function buildPaketHubJsonLd(
+  salesPackages?: readonly Partial<SalesPackage2027>[],
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const url = `${base}/paket`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: 'Daftar 6 Paket Tryout CAT BKN & UKOM 2026/2027',
+        description:
+          'Katalog lengkap 6 paket simulasi tryout CAT BKN & UKOM Nakes CBT sekali bayar sesuai kisi-kisi resmi 2026/2027.',
+        url,
+        inLanguage: 'id-ID'
+      },
+      {
+        '@type': 'ItemList',
+        name: '6 Paket Tryout CAT BKN & UKOM 2026/2027',
+        numberOfItems: SEO_PACKAGE_ROUTES.length,
+        itemListElement: SEO_PACKAGE_ROUTES.map((meta, idx) => {
+          const live = salesPackages?.find(p => p.id === meta.packageId);
+          const title = live?.title ? stripTrailingUjiLive(live.title) : meta.title;
+          const desc = (live?.subtitle || live?.cardSummary || meta.shortSummary).trim();
+          const price =
+            typeof live?.discountPrice === 'number' && live.discountPrice > 0
+              ? live.discountPrice
+              : meta.defaultPrice;
+          const pkgUrl = `${base}/paket/${meta.slug}`;
+          return {
+            '@type': 'ListItem',
+            position: idx + 1,
+            item: {
+              '@type': 'Course',
+              name: title,
+              description: desc,
+              url: pkgUrl,
+              provider: {
+                '@type': 'EducationalOrganization',
+                name: SEO_SITE_NAME,
+                url: `${base}/`
+              },
+              offers: {
+                '@type': 'Offer',
+                url: pkgUrl,
+                price: String(Math.round(price)),
+                priceCurrency: 'IDR',
+                availability: 'https://schema.org/InStock'
+              }
+            }
+          };
+        })
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+          { '@type': 'ListItem', position: 2, name: 'Paket Tryout', item: url }
+        ]
+      }
+    ]
+  };
+}
+
+export function buildSoalHubJsonLd(
+  countsByBidang: Record<SeoBidangSlug, number>,
+  freeSamples: readonly PublicSeoQuestion[],
+  dateModified = new Date().toISOString(),
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const safeDate = Number.isFinite(Date.parse(dateModified))
+    ? new Date(dateModified).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+  const url = `${base}/soal`;
+  const total = SEO_PILLAR_ROUTES.reduce((acc, p) => acc + (countsByBidang[p.slug] || 0), 0);
+  const safeFree = freeSamples.filter(q => q.isFreeSample).slice(0, 60);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: 'Bank Soal Latihan CAT BKN & UKOM 2026/2027',
+        description: `Direktori ${total.toLocaleString('id-ID')} butir soal latihan CAT BKN & UKOM Nakes CBT lintas 6 jalur seleksi beserta 60 sampel gratis terbuka.`,
+        url,
+        inLanguage: 'id-ID',
+        dateModified: safeDate
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Direktori Sampel Gratis & Jalur Bank Soal',
+        numberOfItems: safeFree.length > 0 ? safeFree.length : SEO_PILLAR_ROUTES.length,
+        itemListElement:
+          safeFree.length > 0
+            ? safeFree.map((q, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: `${q.code} — ${q.topic}`,
+                url: `${base}${buildQuestionPath(q.bidangSlug, q.code)}`
+              }))
+            : SEO_PILLAR_ROUTES.map((pillar, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: `Bank Soal ${pillar.shortName} (${countsByBidang[pillar.slug] || 0} soal)`,
+                url: `${base}/kisi-kisi/${pillar.slug}`
+              }))
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+          { '@type': 'ListItem', position: 2, name: 'Bank Soal', item: url }
         ]
       }
     ]
@@ -1079,7 +1285,8 @@ export function buildPillarJsonLd(
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
-          { '@type': 'ListItem', position: 2, name: `Kisi-Kisi ${pillar.shortName}`, item: url }
+          { '@type': 'ListItem', position: 2, name: 'Kisi-Kisi', item: `${base}/kisi-kisi` },
+          { '@type': 'ListItem', position: 3, name: `Kisi-Kisi ${pillar.shortName}`, item: url }
         ]
       }
     ]
@@ -1098,13 +1305,14 @@ export function buildQuestionJsonLd(
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+      { '@type': 'ListItem', position: 2, name: 'Kisi-Kisi', item: `${base}/kisi-kisi` },
       {
         '@type': 'ListItem',
-        position: 2,
+        position: 3,
         name: `Kisi-Kisi ${pillar.shortName}`,
         item: `${base}/kisi-kisi/${pillar.slug}`
       },
-      { '@type': 'ListItem', position: 3, name: q.code, item: url }
+      { '@type': 'ListItem', position: 4, name: q.code, item: url }
     ]
   };
 
@@ -1199,20 +1407,38 @@ export function injectEdgeSeoIntoHtml(
   const safeOgType = escapeHtml(meta.ogType || 'website');
   const safeJsonLd = JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c');
 
-  // Replace existing core tags safely
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
-  html = html.replace(
-    /<meta\s+name="description"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta name="description" content="${safeDesc}" />`
-  );
-  html = html.replace(
-    /<meta\s+name="robots"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta name="robots" content="${safeRobots}" />`
-  );
-  html = html.replace(
-    /<link\s+rel="canonical"\s+href="[\s\S]*?"\s*\/?>/i,
-    `<link rel="canonical" href="${safeCanonical}" />`
-  );
+  const headExtras: string[] = [];
+
+  // Replace existing core tags safely (or append if absent from base template)
+  if (/<title>[\s\S]*?<\/title>/i.test(html)) {
+    html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+  } else {
+    headExtras.push(`<title>${safeTitle}</title>`);
+  }
+  if (/<meta\s+name="description"\s+content="[\s\S]*?"\s*\/?>/i.test(html)) {
+    html = html.replace(
+      /<meta\s+name="description"\s+content="[\s\S]*?"\s*\/?>/i,
+      `<meta name="description" content="${safeDesc}" />`
+    );
+  } else {
+    headExtras.push(`<meta name="description" content="${safeDesc}" />`);
+  }
+  if (/<meta\s+name="robots"\s+content="[\s\S]*?"\s*\/?>/i.test(html)) {
+    html = html.replace(
+      /<meta\s+name="robots"\s+content="[\s\S]*?"\s*\/?>/i,
+      `<meta name="robots" content="${safeRobots}" />`
+    );
+  } else {
+    headExtras.push(`<meta name="robots" content="${safeRobots}" />`);
+  }
+  if (/<link\s+rel="canonical"\s+href="[\s\S]*?"\s*\/?>/i.test(html)) {
+    html = html.replace(
+      /<link\s+rel="canonical"\s+href="[\s\S]*?"\s*\/?>/i,
+      `<link rel="canonical" href="${safeCanonical}" />`
+    );
+  } else {
+    headExtras.push(`<link rel="canonical" href="${safeCanonical}" />`);
+  }
   html = html.replace(
     /<meta\s+property="og:type"\s+content="[\s\S]*?"\s*\/?>/i,
     `<meta property="og:type" content="${safeOgType}" />`
@@ -1241,7 +1467,6 @@ export function injectEdgeSeoIntoHtml(
   // Replace %VITE_SITE_URL% placeholders if present
   html = html.replace(/%VITE_SITE_URL%/g, SEO_SITE_ORIGIN);
 
-  const headExtras: string[] = [];
   if (!/\/feed-soal\.xml/i.test(html)) {
     headExtras.push(
       `<link rel="alternate" type="application/atom+xml" title="Feed Soal CAT BKN" href="${SEO_SITE_ORIGIN}/feed-soal.xml" />`

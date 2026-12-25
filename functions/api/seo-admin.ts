@@ -2,7 +2,12 @@ import {
   isAllowedCatProxyOrigin,
   resolveConfiguredCatFunctionUrl
 } from '../../src/engine/catProxyHelpers';
-import { SEO_PILLAR_ROUTES, SEO_SITE_ORIGIN, buildQuestionPath } from '../../src/engine/seoCatalog';
+import {
+  SEO_PILLAR_ROUTES,
+  SEO_SITE_ORIGIN,
+  SEO_STATIC_CORE_PAGE_COUNT,
+  buildQuestionPath
+} from '../../src/engine/seoCatalog';
 import {
   buildDeltaUrlsForCatalog,
   getAutoIndexMemoryState,
@@ -266,7 +271,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       indexNowConfigured: Boolean((env.INDEXNOW_KEY || '').trim()),
       totalQuestionUrls: dataset.totalUnique,
       countsByBidang: dataset.countsByBidang,
-      totalSitemapUrls: dataset.totalUnique + 13,
+      totalSitemapUrls: dataset.totalUnique + SEO_STATIC_CORE_PAGE_COUNT,
       feedEntriesCount: dataset.feedEntries.length,
       source: dataset.source,
       sourceDetail: dataset.sourceDetail,

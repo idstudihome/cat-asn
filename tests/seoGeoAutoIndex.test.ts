@@ -6,6 +6,7 @@ import {
   SEO_PACKAGE_ROUTES,
   SEO_PILLAR_ROUTES,
   SEO_SITE_ORIGIN,
+  SEO_STATIC_CORE_PAGE_COUNT,
   WEBSUB_HUB_URL,
   buildAtomFeedXml,
   buildDomainQuestionsSitemapXml,
@@ -263,9 +264,10 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     expect(totalQuestionLocs).toBe(idx.totalUnique);
 
     const pagesXml = buildPagesSitemapXml(new Date().toISOString(), SEO_SITE_ORIGIN);
-    expect((pagesXml.match(/<loc>/g) || []).length).toBe(
-      1 + SEO_PACKAGE_ROUTES.length + SEO_PILLAR_ROUTES.length
-    );
+    expect((pagesXml.match(/<loc>/g) || []).length).toBe(SEO_STATIC_CORE_PAGE_COUNT);
+    expect(pagesXml).toContain(`${SEO_SITE_ORIGIN}/kisi-kisi</loc>`);
+    expect(pagesXml).toContain(`${SEO_SITE_ORIGIN}/paket</loc>`);
+    expect(pagesXml).toContain(`${SEO_SITE_ORIGIN}/soal</loc>`);
 
     const atom = buildAtomFeedXml(idx.feedEntries, new Date().toISOString(), SEO_SITE_ORIGIN);
     expect(atom).toContain('<feed xmlns="http://www.w3.org/2005/Atom">');
@@ -713,5 +715,146 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     const robots = readFileSync(path.resolve(process.cwd(), 'public', 'robots.txt'), 'utf8');
     expect(robots).not.toMatch(/Disallow:\s*\/favicon/i);
     expect(robots).not.toMatch(/Disallow:\s*\/apple-touch-icon/i);
+  });
+
+  it('normalizes trailing slash & casing with single-hop 301, serves 3 hub pages (CollectionPage, 0 leak), and returns real 404 with noindex,nofollow', async () => {
+    const baseTemplate = async () =>
+      '<!doctype html><html lang="id"><head></head><body><div id="root"></div></body></html>';
+    const env = { SITE_URL: SEO_SITE_ORIGIN };
+
+    // 1. Trailing slash & uppercase normalization + keep valid ?page=N, drop utm junk
+    const idx = buildPublicQuestionIndex();
+    const skdSample = idx.byBidang['skd-cpns'][0];
+    const ukomSeedSample = idx.byBidang['ukom-nakes'][0];
+    expect(skdSample).toBeTruthy();
+    expect(ukomSeedSample).toBeTruthy();
+
+    const redirectCases: Array<[string, string]> = [
+      ['/kisi-kisi/', `${SEO_SITE_ORIGIN}/kisi-kisi`],
+      ['/paket/', `${SEO_SITE_ORIGIN}/paket`],
+      ['/soal/', `${SEO_SITE_ORIGIN}/soal`],
+      [
+        '/Kisi-Kisi/SKD-CPNS/?page=2&utm_source=fb',
+        `${SEO_SITE_ORIGIN}/kisi-kisi/skd-cpns?page=2`
+      ],
+      ['/soal/skd-cpns', `${SEO_SITE_ORIGIN}/kisi-kisi/skd-cpns`],
+      [
+        `/soal/cpns-pppk-nakes/${ukomSeedSample.code}`,
+        `${SEO_SITE_ORIGIN}/soal/ukom-nakes/${ukomSeedSample.code}`
+      ],
+      [
+        `/soal/skd-cpns/${skdSample.code.toLowerCase()}`,
+        `${SEO_SITE_ORIGIN}/soal/skd-cpns/${skdSample.code}`
+      ]
+    ];
+
+    for (const [inputPath, expectedLoc] of redirectCases) {
+      const res = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}${inputPath}`),
+        env,
+        baseTemplate
+      );
+      expect(res?.status, inputPath).toBe(301);
+      expect(res?.headers.get('Location'), inputPath).toBe(expectedLoc);
+    }
+
+    // 1b. Live Supabase question moved bidang (UKOM27-CBT-001) -> single-hop 301
+    const mockSupabaseUrl = 'https://mockukom301.supabase.co';
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_questions`) {
+        const body = JSON.parse(String(init?.body || '{}')) as { p_offset?: number };
+        const page =
+          (body.p_offset || 0) === 0
+            ? [
+                {
+                  code: 'UKOM27-CBT-001',
+                  bidang_slug: 'cpns-pppk-nakes',
+                  category: 'KEPERAWATAN',
+                  topic: 'Triage Gawat Darurat',
+                  stem: 'Pasien prioritas merah pada triase IGD?',
+                  options: [
+                    { id: 'A', text: 'Opsi A' },
+                    { id: 'B', text: 'Opsi B' }
+                  ],
+                  is_free_sample: false
+                }
+              ]
+            : [];
+        return new Response(JSON.stringify(page), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      return new Response('unexpected', { status: 404 });
+    });
+    const movedUkomRes = await handleSeoEdgeRequest(
+      new Request(`${SEO_SITE_ORIGIN}/soal/cpns-pppk-nakes/UKOM27-CBT-001`),
+      { ...env, SUPABASE_URL: mockSupabaseUrl, SUPABASE_ANON_KEY: 'mock' },
+      baseTemplate
+    );
+    expect(movedUkomRes?.status).toBe(301);
+    expect(movedUkomRes?.headers.get('Location')).toBe(
+      `${SEO_SITE_ORIGIN}/soal/ukom-nakes/UKOM27-CBT-001`
+    );
+    vi.unstubAllGlobals();
+
+    // 2. Three parent hub directory pages -> HTTP 200 SSR + CollectionPage + ItemList + BreadcrumbList
+    for (const hubPath of ['/kisi-kisi', '/paket', '/soal']) {
+      const res = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}${hubPath}`),
+        env,
+        baseTemplate
+      );
+      expect(res?.status, hubPath).toBe(200);
+      const html = await res!.text();
+      expect(html, hubPath).toContain('"@type":"CollectionPage"');
+      expect(html, hubPath).toContain('"@type":"ItemList"');
+      expect(html, hubPath).toContain('"@type":"BreadcrumbList"');
+      if (hubPath === '/soal') {
+        expect(html).not.toContain('paywall-locked-explanation');
+        expect(html).not.toContain('"answerKey"');
+        expect(html).not.toContain('optionScores');
+      }
+    }
+
+    // 3. Unknown routes & bot probes -> real HTTP 404 + X-Robots-Tag: noindex, nofollow
+    const fetchSpy = vi.fn(async () => new Response('unexpected', { status: 500 }));
+    vi.stubGlobal('fetch', fetchSpy);
+
+    for (const probePath of ['/wp-login.php', '/.env', '/xmlrpc.php']) {
+      const res = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}${probePath}`),
+        { ...env, SUPABASE_URL: 'https://mockproj.supabase.co', SUPABASE_ANON_KEY: 'mock' },
+        baseTemplate
+      );
+      expect(res?.status, probePath).toBe(404);
+      expect(res?.headers.get('X-Robots-Tag'), probePath).toBe('noindex, nofollow');
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    for (const missingPath of ['/halaman-tidak-ada', '/kisi-kisi/ngawur']) {
+      const res = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}${missingPath}`),
+        env,
+        baseTemplate
+      );
+      expect(res?.status, missingPath).toBe(404);
+      expect(res?.headers.get('X-Robots-Tag'), missingPath).toBe('noindex, nofollow');
+      const html = await res!.text();
+      expect(html).toContain('name="robots" content="noindex, follow"');
+      expect(html).toContain('href="/paket"');
+      expect(html).toContain('href="/kisi-kisi"');
+    }
+
+    // 4. llms.txt references all 3 hub pages
+    const llms = buildLlmsTxt({
+      totalUniqueQuestions: idx.totalUnique,
+      countsByBidang: idx.countsByBidang,
+      freeSamples: idx.freeSamples
+    });
+    expect(llms).toContain(`${SEO_SITE_ORIGIN}/kisi-kisi`);
+    expect(llms).toContain(`${SEO_SITE_ORIGIN}/paket`);
+    expect(llms).toContain(`${SEO_SITE_ORIGIN}/soal`);
   });
 });
