@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCheck } from 'lucide-react';
 import type { Testimonial2027 } from '../types';
 
@@ -77,6 +77,54 @@ export function inferTestimonialDomain(
   return 'PPPK_TEKNIS';
 }
 
+export interface AlternatingTestimonialPair {
+  leftIdx: number;
+  rightIdx: number;
+  /** Which side swaps on the next rotation tick (used for staggered exit fade). */
+  nextSwapSide: 'left' | 'right';
+}
+
+/**
+ * Computes non-duplicate left & right indices that update alternately on each
+ * rotation tick — right side refreshes on odd ticks, left side on even ticks —
+ * so readers can finish reading one bubble while the opposite side animates.
+ */
+export function getAlternatingTestimonialPair(
+  activeIdx: number,
+  total: number
+): AlternatingTestimonialPair {
+  const n = Math.max(1, Math.floor(total));
+  if (n === 1) {
+    return { leftIdx: 0, rightIdx: 0, nextSwapSide: 'right' };
+  }
+  if (n === 2) {
+    return { leftIdx: 0, rightIdx: 1, nextSwapSide: 'right' };
+  }
+  const s = Math.abs(Math.floor(activeIdx)) % n;
+  let leftIdx = 0;
+  let rightIdx = 1;
+  let nextSwapSide: 'left' | 'right' = 'right';
+  let cursor = 2;
+
+  for (let step = 1; step <= s; step += 1) {
+    let candidate = cursor % n;
+    cursor += 1;
+    // Guarantee the newly entering item differs from both currently visible items
+    for (let guard = 0; guard < n && (candidate === leftIdx || candidate === rightIdx); guard += 1) {
+      candidate = (candidate + 1) % n;
+    }
+    if (nextSwapSide === 'right') {
+      rightIdx = candidate;
+      nextSwapSide = 'left';
+    } else {
+      leftIdx = candidate;
+      nextSwapSide = 'right';
+    }
+  }
+
+  return { leftIdx, rightIdx, nextSwapSide };
+}
+
 function splitAuthor(rawName: string): {
   personName: string;
   profession: string;
@@ -112,12 +160,43 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
+function useIsDesktopTestimonialViewport(): boolean {
+  const getInitial = () => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return true;
+    }
+    return window.matchMedia('(min-width: 769px)').matches;
+  };
+
+  const [isDesktop, setIsDesktop] = useState<boolean>(getInitial);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(min-width: 769px)');
+    const onChange = (event: MediaQueryListEvent) => {
+      setIsDesktop(event.matches);
+    };
+    setIsDesktop(mq.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
+
+  return isDesktop;
+}
+
 export interface WhatsappTestimonialCardProps {
   testimonials: Testimonial2027[];
   activeIdx: number;
   fading?: boolean;
   sectionTestId: string;
   cardTestId?: string;
+  dualDesktop?: boolean;
   onSelectIndex?: (nextGlobalIdx: number) => void;
 }
 
@@ -126,8 +205,11 @@ export function WhatsappTestimonialCard({
   activeIdx,
   fading = false,
   sectionTestId,
-  cardTestId
+  cardTestId,
+  dualDesktop = false
 }: WhatsappTestimonialCardProps) {
+  const isDesktop = useIsDesktopTestimonialViewport();
+
   const enriched = useMemo(
     () =>
       testimonials.map((item, globalIdx) => ({
@@ -140,31 +222,32 @@ export function WhatsappTestimonialCard({
 
   if (enriched.length === 0) return null;
 
-  const safeIdx = Math.abs(activeIdx) % enriched.length;
-  const activeEntry = enriched[safeIdx] || enriched[0];
-  const currentTesti = activeEntry.item;
-  const { personName, profession, separator } = splitAuthor(currentTesti.name);
-  const initials = getInitials(personName);
-  const msgTime = CHAT_TIMES[activeEntry.globalIdx % CHAT_TIMES.length];
-  const isRightSide = safeIdx % 2 === 1;
+  const showDual = dualDesktop && isDesktop && enriched.length >= 2;
+  const pair = getAlternatingTestimonialPair(activeIdx, enriched.length);
 
-  return (
-    <section
-      className="ugc-testimonial-stage speech-bubble-stage wa-minimal-stage"
-      aria-label="Apa kata mereka?"
-      data-testid={sectionTestId}
-    >
-      <h2 className="wa-minimal-heading">Apa kata mereka?</h2>
+  const renderBubbleCard = (
+    entry: (typeof enriched)[number],
+    side: 'left' | 'right',
+    isCardFading: boolean,
+    opts: { testId?: string; slotClassName: string; isSecondary?: boolean }
+  ) => {
+    const { personName, profession, separator } = splitAuthor(entry.item.name);
+    const initials = getInitials(personName);
+    const msgTime = CHAT_TIMES[entry.globalIdx % CHAT_TIMES.length];
+
+    return (
       <article
+        key={opts.isSecondary ? 'dual-secondary' : 'dual-primary'}
         className={`ugc-testimonial-card speech-bubble-card callout-testimonial-card wa-minimal-card ${
-          isRightSide ? 'is-side-right' : 'is-side-left'
-        } ${fading ? 'is-fading-out' : 'is-fading-in'}`}
-        data-testid={cardTestId}
-        data-domain={activeEntry.domain}
+          side === 'right' ? 'is-side-right' : 'is-side-left'
+        } ${isCardFading ? 'is-fading-out' : 'is-fading-in'} ${opts.slotClassName}`}
+        data-testid={opts.testId}
+        data-domain={entry.domain}
+        data-side={side}
         aria-live="polite"
       >
         <div
-          key={activeEntry.globalIdx}
+          key={entry.globalIdx}
           className="ugc-speech-bubble callout-speech-bubble wa-minimal-bubble"
         >
           <span className="callout-verified-badge wa-minimal-sr-only">
@@ -189,7 +272,7 @@ export function WhatsappTestimonialCard({
           </div>
 
           <p className="ugc-testimonial-text wa-minimal-text">
-            {currentTesti.text}
+            {entry.item.text}
           </p>
 
           <div className="wa-minimal-meta" aria-hidden="true">
@@ -198,6 +281,52 @@ export function WhatsappTestimonialCard({
           </div>
         </div>
       </article>
+    );
+  };
+
+  if (showDual) {
+    const leftEntry = enriched[pair.leftIdx] || enriched[0];
+    const rightEntry = enriched[pair.rightIdx] || enriched[1];
+    const isLeftFading = fading && pair.nextSwapSide === 'left';
+    const isRightFading = fading && pair.nextSwapSide === 'right';
+
+    return (
+      <section
+        className="ugc-testimonial-stage speech-bubble-stage wa-minimal-stage is-dual-desktop"
+        aria-label="Apa kata mereka?"
+        data-testid={sectionTestId}
+      >
+        <h2 className="wa-minimal-heading">Apa kata mereka?</h2>
+        <div className="wa-dual-grid" data-testid="dual-testimonial-grid">
+          {renderBubbleCard(leftEntry, 'left', isLeftFading, {
+            testId: cardTestId,
+            slotClassName: 'wa-dual-card wa-dual-card-left'
+          })}
+          {renderBubbleCard(rightEntry, 'right', isRightFading, {
+            testId: cardTestId ? `${cardTestId}-secondary` : undefined,
+            slotClassName: 'wa-dual-card wa-dual-card-right',
+            isSecondary: true
+          })}
+        </div>
+      </section>
+    );
+  }
+
+  const safeIdx = Math.abs(activeIdx) % enriched.length;
+  const activeEntry = enriched[safeIdx] || enriched[0];
+  const singleSide: 'left' | 'right' = safeIdx % 2 === 1 ? 'right' : 'left';
+
+  return (
+    <section
+      className="ugc-testimonial-stage speech-bubble-stage wa-minimal-stage"
+      aria-label="Apa kata mereka?"
+      data-testid={sectionTestId}
+    >
+      <h2 className="wa-minimal-heading">Apa kata mereka?</h2>
+      {renderBubbleCard(activeEntry, singleSide, fading, {
+        testId: cardTestId,
+        slotClassName: ''
+      })}
     </section>
   );
 }

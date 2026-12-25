@@ -1520,6 +1520,7 @@ export default function App() {
         fading={testiFading}
         sectionTestId={sectionTestId}
         cardTestId={cardTestId}
+        dualDesktop={sectionTestId === 'dashboard-testimonial-section'}
         onSelectIndex={nextIdx => {
           setTestiFading(false);
           setActiveTestiIdx(nextIdx);

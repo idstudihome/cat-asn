@@ -14,7 +14,10 @@ import {
   DEFAULT_SALES_PACKAGES_2027,
   DEFAULT_TESTIMONIALS_2027
 } from '../src/engine/localCatStorage';
-import { inferTestimonialDomain } from '../src/components/WhatsappTestimonialCard';
+import {
+  getAlternatingTestimonialPair,
+  inferTestimonialDomain
+} from '../src/components/WhatsappTestimonialCard';
 
 describe('smartPackageAudit & WhatsApp 6-domain testimonials', () => {
   it('audits aligned package as synced and keeps SQL 4-track compatibility', () => {
@@ -100,5 +103,48 @@ describe('smartPackageAudit & WhatsApp 6-domain testimonials', () => {
     expect(counts.get('PPPK_TEKNIS')).toBeGreaterThanOrEqual(2);
     expect(counts.get('UKOM_NAKES')).toBeGreaterThanOrEqual(2);
     expect(counts.get('KEDINASAN')).toBeGreaterThanOrEqual(2);
+  });
+
+  it('alternates left and right testimonial slots without duplicates on desktop dual view', () => {
+    expect(getAlternatingTestimonialPair(0, 1)).toEqual({
+      leftIdx: 0,
+      rightIdx: 0,
+      nextSwapSide: 'right'
+    });
+    expect(getAlternatingTestimonialPair(0, 2)).toEqual({
+      leftIdx: 0,
+      rightIdx: 1,
+      nextSwapSide: 'right'
+    });
+
+    for (const total of [3, 5, 16]) {
+      const p0 = getAlternatingTestimonialPair(0, total);
+      expect(p0.leftIdx).toBe(0);
+      expect(p0.rightIdx).toBe(1);
+      expect(p0.nextSwapSide).toBe('right');
+
+      const seen = new Set<number>([p0.leftIdx, p0.rightIdx]);
+      let prev = p0;
+      for (let step = 1; step < total; step += 1) {
+        const cur = getAlternatingTestimonialPair(step, total);
+        expect(cur.leftIdx).not.toBe(cur.rightIdx);
+        expect(cur.leftIdx).toBeGreaterThanOrEqual(0);
+        expect(cur.leftIdx).toBeLessThan(total);
+        expect(cur.rightIdx).toBeGreaterThanOrEqual(0);
+        expect(cur.rightIdx).toBeLessThan(total);
+        // Only the previously scheduled side swaps on each tick
+        if (prev.nextSwapSide === 'right') {
+          expect(cur.leftIdx).toBe(prev.leftIdx);
+          expect(cur.rightIdx).not.toBe(prev.rightIdx);
+        } else {
+          expect(cur.rightIdx).toBe(prev.rightIdx);
+          expect(cur.leftIdx).not.toBe(prev.leftIdx);
+        }
+        seen.add(cur.leftIdx);
+        seen.add(cur.rightIdx);
+        prev = cur;
+      }
+      expect(seen.size).toBe(total);
+    }
   });
 });

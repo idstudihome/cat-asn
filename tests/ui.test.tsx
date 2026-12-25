@@ -528,6 +528,13 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(testiCard.querySelector('.ugc-author-icon')).toBeTruthy();
     expect(testiCard.querySelector('.ugc-author-person')?.textContent).toBe('Rina Marlina, S.Pd.');
     expect(testiCard.querySelector('.ugc-author-profession')?.textContent).toContain('PPPK Guru SD');
+    expect(screen.getByTestId('dual-testimonial-grid')).toBeTruthy();
+    const secondaryCard = screen.getByTestId('active-testimonial-card-secondary');
+    expect(secondaryCard).toBeTruthy();
+    expect(secondaryCard.classList.contains('is-side-right')).toBe(true);
+    expect(secondaryCard.querySelector('.ugc-testimonial-text')?.textContent).not.toBe(
+      testiCard.querySelector('.ugc-testimonial-text')?.textContent
+    );
 
     // Verifikasi popup login bersih, modern, profesional dengan tombol Google-only
     fireEvent.click(screen.getByRole('button', { name: /^Masuk/ }));
@@ -562,6 +569,9 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     expect(screen.getByTestId('demo-promo-card')).toBeTruthy();
     expect(screen.getByTestId('demo-testimonial-section')).toBeTruthy();
     expect(screen.getByTestId('demo-active-testimonial-card')).toBeTruthy();
+    expect(
+      screen.getByTestId('demo-testimonial-section').querySelector('[data-testid="dual-testimonial-grid"]')
+    ).toBeNull();
   });
 
   it('menerapkan mode Fail-Closed pada production build: memblokir fallback demo/bypass admin sementara 10 soal diagnostik publik tetap berjalan normal', async () => {
