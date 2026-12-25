@@ -1,38 +1,100 @@
-# CAT Siap ASN 2027 — Robots & AI Search Discovery Policy
+# CAT — Cetak ASN Terbaik (Search & AI Citation Crawler Policy 2026)
+
 User-agent: Googlebot
 Allow: /
 Disallow: /admin
-Disallow: /api
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
 Disallow: /reset-password
 
 User-agent: Bingbot
 Allow: /
 Disallow: /admin
-Disallow: /api
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
+Disallow: /reset-password
+
+User-agent: Slurp
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
 Disallow: /reset-password
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /admin
-Disallow: /api
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
+Disallow: /reset-password
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
+Disallow: /reset-password
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
+Disallow: /reset-password
+
+User-agent: Claude-User
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
 Disallow: /reset-password
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /admin
-Disallow: /api
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
+Disallow: /reset-password
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
+Disallow: /reset-password
+
+User-agent: Applebot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
 Disallow: /reset-password
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin
-Disallow: /api
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
 Disallow: /reset-password
 
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /api
+Disallow: /api/
+Disallow: /member
+Disallow: /ujian
 Disallow: /reset-password
 
 Sitemap: https://cat.studihome.id/sitemap.xml
+Sitemap: https://cat.studihome.id/feed-soal.xml

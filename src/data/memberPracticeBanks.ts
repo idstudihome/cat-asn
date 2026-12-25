@@ -328,6 +328,31 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       'Cara Cepat: Penolakan warga akibat hoaks/adat → dengar + tokoh lokal + bahasa sederhana. Penjelasan Sederhana: Warga lebih percaya penjelasan hangat lewat tokoh yang mereka hormati dibanding paksaan atau brosur kaku (E). Opsi D kalah tipis karena belum menggandeng tokoh setempat.',
     tip: 'Sosiokultural Nakes: Selalu cari kombinasi empati + tokoh lokal + bahasa mudah dipahami.'
   },
+  {
+    code: 'FR24-UKOM-01',
+    category: 'TWK',
+    subTrack: 'TEKNIS',
+    examTrack: 'PPPK',
+    testTrack: 'PPPK_NAKES',
+    packageCode: 'PKG-05',
+    packageCodes: ['PKG-05'],
+    examEdition: '2025',
+    sourceType: 'FR_PATTERN_RECONSTRUCTION',
+    topic: 'Pola UKOM CBT · High-Alert Medication (SKP 3 KCl Pekat)',
+    regulationRef: 'Permenkes No. 11/2017 (SKP 3) · Rekonstruksi Pola UKOM Nakes CBT',
+    difficulty: 'HOTS',
+    stem: 'Pasien dewasa dengan hipokalemia berat (K+ 2,4 mEq/L) mendapat instruksi koreksi KCl pekat intravena. Saat mengecek troli obat, Anda melihat vial KCl konsentrat berada di samping vial NaCl 0,9% dengan label hampir mirip. Tindakan pertama paling aman sesuai Sasaran Keselamatan Pasien (SKP 3) adalah ...',
+    options: [
+      { id: 'A', text: 'Segera menyuntikkan KCl konsentrat secara bolus perlahan agar kadar kalium cepat naik.', score: 0, reason: 'Berbahaya fatal: KCl konsentrat TIDAK BOLEH diberikan bolus IV langsung karena risiko henti jantung.' },
+      { id: 'B', text: 'Mengencerkan KCl sendiri tanpa verifikasi ulang selama dosis sudah tertera pada resep.', score: 0, reason: 'Melanggar prinsip independent double-check untuk obat High-Alert.' },
+      { id: 'C', text: 'Meminta pasien menandatangani persetujuan lalu memberikan cairan tanpa label tambahan.', score: 0, reason: 'Obat High-Alert wajib diberi label kewaspadaan tinggi dan tidak boleh tanpa verifikasi.' },
+      { id: 'D', text: 'Verifikasi ganda dua petugas, encerkan sesuai protokol, dan pisahkan berlabel High-Alert.', score: 5, reason: 'Tepat: Obat High-Alert/LASA wajib disimpan terpisah berlabel khusus, diencerkan sesuai protokol, dan diverifikasi ganda secara independen.' },
+      { id: 'E', text: 'Menunda seluruh terapi kalium sampai pergantian shift berikutnya tanpa melaporkan ke DPJP.', score: 0, reason: 'Hipokalemia berat berisiko aritmia; tindakan tepat adalah verifikasi aman dan pelaksanaan sesuai protokol, bukan penundaan pasif.' }
+    ],
+    explanation:
+      'Jawaban tepat adalah D. Kalium klorida (KCl) konsentrat termasuk obat High-Alert (SKP 3) dan Look-Alike Sound-Alike (LASA) yang berpotensi fatal bila diberikan bolus IV langsung. Protokol keselamatan wajib mencakup pemisahan penyimpanan berlabel High-Alert, pengenceran sesuai panduan, serta independent double-check oleh dua tenaga kesehatan kompeten sebelum pemberian infus.',
+    tip: 'Prinsip SKP 3 High-Alert: KCl pekat dilarang bolus langsung — selalu Encerkan + Label Tinggi + Double-Check 2 Petugas.'
+  },
 
   // ==================== 4. PPPK NON-GURU & TEKNIS (FR 2024 & 2025) ====================
   {

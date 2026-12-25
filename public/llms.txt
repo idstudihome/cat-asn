@@ -1,45 +1,34 @@
-# CAT Siap ASN 2027 — Simulasi Mandiri CAT BKN (CPNS & PPPK)
+# CAT — Cetak ASN Terbaik
 
-> Platform latihan dan simulasi mandiri tes komputer CAT BKN SSCASN 2027 untuk pelamar CPNS dan PPPK di Indonesia. Menyediakan uji coba 10 soal diagnostik gratis tanpa akun, pembahasan bahasa sederhana, evaluasi ambang batas (Passing Grade) otomatis, serta 4 paket belajar spesialis sesuai bidang formasi. Bukan aplikasi resmi BKN dan tidak memerlukan kredensial akun SSCASN BKN peserta.
+> Platform latihan dan simulasi mandiri tes komputer CAT BKN 2026/2027 (CAT Siap ASN 2027) lintas 6 bidang seleksi (SKD CPNS, PPPK Guru, CPNS & PPPK Nakes, PPPK Teknis & Operasional, UKOM Nakes CBT, dan Sekolah Kedinasan). Seluruh soal adalah rekonstruksi latihan orisinal setara pola kisi-kisi resmi sesuai Peraturan BKN No. 5 Tahun 2024, bukan naskah asli verbatim BKN.
 
-## Ringkasan Produk & Keunggulan Utama
+## Feed & Sitemap Resmi
 
-- **Nama Aplikasi**: CAT Siap ASN 2027
-- **Kategori**: Aplikasi Edukasi & Simulasi Ujian CAT BKN (Web & Mobile)
-- **Bahasa**: Bahasa Indonesia (`id-ID`)
-- **Uji Coba Gratis Tanpa Login**: 10 soal diagnostik prioritas lintas subtes (TWK, TIU, TKP, Alih Status PPPK ke PNS, Non-Guru ke ASN, dan Kompetensi Teknis/Manajerial PPPK) langsung di menu **Ruang Belajar**.
-- **Antarmuka Identik Layar CAT BKN**: Indikator warna standar CAT BKN (**Hijau** = Sudah Dijawab, **Merah** = Belum Dijawab, **Kuning** = Ragu-ragu), timer hitung mundur `JJ:MM:DD`, dan tabel evaluasi kelulusan Passing Grade.
-- **Privasi & Keamanan**: Sesi peserta terproteksi dan tidak pernah meminta NIK akun atau password SSCASN BKN resmi.
+- [Sitemap Index](https://cat.studihome.id/sitemap.xml)
+- [Sitemap Halaman Utama & Paket](https://cat.studihome.id/sitemap-pages.xml)
+- [Atom Feed Soal Terbaru](https://cat.studihome.id/feed-soal.xml)
+- [Panduan Lengkap GEO & Sampel Gratis](https://cat.studihome.id/llms-full.txt)
 
-## 4 Paket Belajar Spesialis CAT BKN 2027 (Data Aktual Aplikasi)
+## 6 Paket Belajar Kanonik
 
-### 1. Paket PPPK Guru & Bidang Lainnya (`paket-pppk-guru-bidang`)
-- **Harga**: Rp149.000 (Harga normal Rp499.000, sekali bayar)
-- **Sasaran Formasi**: Guru SD / SMP / SMA / SMK, Guru Kelas & Mata Pelajaran, Guru Honorer & Lulusan PPG, Pengawas & Tenaga Kependidikan (~410.000+ proyeksi formasi wajib CAT BKN).
-- **Ambang Batas Acuan**: Tes Kasus Mengajar / Situational Judgment Test (Bobot 1–5), Manajerial & Sosiokultural minimal 117/180, Wawancara minimal 24/40.
-- **Materi & Modul**: Simulasi CAT BKN Studi Kasus Mengajar & Kelas (SJT Guru), Manajerial-Sosiokultural & Wawancara bobot 1–5, serta materi Alih Status PPPK ke PNS Guru sesuai UU ASN No. 20 Tahun 2023.
+- [Paket SKD CPNS 2026/2027](https://cat.studihome.id/paket/skd-cpns-2027) — 2 paket penuh SKD (TWK, TIU, TKP), visual figural & matriks 3×3 sesuai KepmenPANRB 674/2026.
+- [Paket Lengkap PPPK Guru & SKB Guru 2026/2027](https://cat.studihome.id/paket/pppk-guru) — Simulasi PPPK Guru (145 soal SJT) & SKB CPNS Guru sesuai KepmenPANRB 348/2024 & PermenPANRB 7/2026.
+- [Paket Lengkap CPNS & PPPK Nakes 2026/2027](https://cat.studihome.id/paket/cpns-pppk-nakes) — Latihan klinis Perawat, Bidan, Radiografer, Dokter, Apoteker + ManSosWaw sesuai KepmenPANRB 349/2024 & UU 17/2023.
+- [Paket PPPK Teknis & Operasional 2026/2027](https://cat.studihome.id/paket/pppk-teknis) — 145 soal Administrasi Perkantoran, SRIKANDI, Layanan Operasional & ManSosWaw sesuai KepmenPANRB 347/2024.
+- [Paket UKOM Nakes CBT Exit Exam STR 2026/2027](https://cat.studihome.id/paket/ukom-nakes-cbt) — 180 vignette klinis Exit Exam STR (180 menit) untuk Ners, Perawat, Bidan & Apoteker sesuai UU 17/2023.
+- [Paket SKD Sekolah Kedinasan 2026/2027](https://cat.studihome.id/paket/sekolah-kedinasan-2027) — Simulasi SKD 110 soal STAN, IPDN, STIS, Poltekimipas & Kemenhub dengan ambang batas TKP ≥ 156 sesuai KepmenPANRB 406/2026.
 
-### 2. Paket PPPK-PNS Tenaga Kesehatan (`paket-pppk-nakes`)
-- **Harga**: Rp149.000 (Harga normal Rp499.000, sekali bayar)
-- **Sasaran Formasi**: Perawat, Bidan, Dokter Umum/Gigi, Apoteker & Asisten Apoteker, Analis Laboratorium, Penyuluh Kesehatan, Perekam Medis & Sanitarian (~265.000+ proyeksi formasi wajib CAT BKN).
-- **Ambang Batas Acuan**: Kompetensi Teknis Medis minimal 65%–70%, Manajerial-Sosiokultural minimal 117/180, Wawancara minimal 24/40.
-- **Materi & Modul**: Simulasi CAT BKN kasus klinis, triase gawat darurat, 6 sasaran keselamatan pasien, regulasi UU Kesehatan terbaru, serta Manajerial-Sosiokultural & Wawancara fasilitas kesehatan (Puskesmas/RSUD/Kemenkes).
+## 6 Halaman Pilar Kisi-Kisi 2026/2027
 
-### 3. Paket Non-Guru — SMA/SMK, D3 & S1 Semua Jurusan (`paket-non-guru`)
-- **Harga**: Rp139.000 (Harga normal Rp499.000, sekali bayar)
-- **Sasaran Formasi**: Operator Layanan Operasional (SMA/SMK), Pengelola Layanan Operasional (D3), Penata Layanan Operasional (S1 Semua Jurusan), Staf Administrasi Kantor, Penjaga Tahanan & Satpol PP (~480.000+ proyeksi formasi wajib CAT BKN).
-- **Ambang Batas Acuan**: Tes Teknis Operasional Kantor, Manajerial-Sosiokultural minimal 117/180, Wawancara minimal 24/40, serta SKD 110 soal.
-- **Materi & Modul**: Simulasi CAT BKN pelayanan publik bebas pungli, tata naskah dinas elektronik (SRIKANDI), manajemen kearsipan kantor, serta simulasi penuh CAT BKN 110 soal.
+- [Kisi-Kisi SKD CPNS 2026/2027](https://cat.studihome.id/kisi-kisi/skd-cpns)
+- [Kisi-Kisi PPPK Guru 2026/2027](https://cat.studihome.id/kisi-kisi/pppk-guru)
+- [Kisi-Kisi PPPK Nakes 2026/2027](https://cat.studihome.id/kisi-kisi/cpns-pppk-nakes)
+- [Kisi-Kisi PPPK Teknis & Non-Guru](https://cat.studihome.id/kisi-kisi/pppk-teknis)
+- [Kisi-Kisi UKOM Nakes CBT](https://cat.studihome.id/kisi-kisi/ukom-nakes)
+- [Kisi-Kisi SKD Sekolah Kedinasan](https://cat.studihome.id/kisi-kisi/sekolah-kedinasan)
 
-### 4. Paket CPNS & Bidang Teknis Lainnya (`paket-cpns-teknis`)
-- **Harga**: Rp149.000 (Harga normal Rp499.000, sekali bayar)
-- **Sasaran Formasi**: Pelamar Umum & Fresh Graduate (S1/D4/D3) untuk formasi Auditor (BPK/BPKP/Inspektorat), Pranata Komputer & IT, Analis Kebijakan & Hukum, Pengawas Keuangan & Pajak, serta Arsiparis & Perencana (~320.000+ proyeksi formasi wajib CAT BKN).
-- **Ambang Batas Acuan**: SKD 110 soal (100 menit) dengan ambang batas TWK minimal 65, TIU minimal 80, TKP minimal 166 (total minimal 311, target skor aman perankingan ≥ 435/550), dilanjutkan SKB CAT Teknis (bobot SKD 40% + SKB 60%).
-- **Materi & Modul**: Simulasi penuh SKD CAT BKN (110 soal / 100 menit), trik hitung cepat TIU 30 detik, penalaran konstitusi TWK, strategi opsi skor 5 TKP, dan studi kasus SKB Teknis.
+## Catatan Privasi & Paywall
 
-## Alur Penggunaan & Aktivasi Akses
-
-1. **Uji Coba Diagnostik Gratis (Tanpa Login)**: Buka menu **Ruang Belajar** untuk mengerjakan 10 soal diagnostik gratis dan melihat skor serta pembahasan instan.
-2. **Eksplorasi Kisi-kisi 2027**: Buka menu **Modul / Kisi-kisi 2027** untuk melihat peta materi, regulasi acuan, ambang batas resmi, dan sampel soal per jalur seleksi.
-3. **Pemilihan Paket & Pembayaran QRIS**: Pilih salah satu dari 4 paket di Beranda, klik **DAPATKAN**, isi Nama Lengkap, Email, dan Nomor WhatsApp, lalu pindai kode QRIS dan klik **Konfirmasi** ke WhatsApp Admin.
-4. **Login Ruang Belajar VIP**: Masuk menggunakan Email/Nomor WhatsApp terdaftar dan **8 Angka Kode Masuk** yang diterbitkan setelah verifikasi pembayaran. Dashboard peserta otomatis disesuaikan hanya menampilkan modul paket bidang yang dipilih.
+- Halaman soal sampel gratis (10 per bidang) memuat kunci, pembahasan, dan trik cepat untuk pembelajaran terbuka.
+- Halaman soal berbayar hanya menampilkan konteks kisi-kisi, stem soal, dan opsi jawaban tanpa kunci, bobot, pembahasan, maupun trik cepat.
+- Aplikasi ini tidak pernah meminta NIK atau kata sandi akun SSCASN BKN resmi.

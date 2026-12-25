@@ -677,6 +677,9 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
   }, []);
 
   const handleTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      return;
+    }
     if (touchStartXRef.current === null || touchStartYRef.current === null || touchSwipedRef.current) {
       return;
     }
@@ -821,15 +824,6 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                 aria-hidden={isClone ? true : undefined}
                 data-clone={isClone ? 'true' : undefined}
                 data-stack-offset={isClone ? undefined : String(stackOffset)}
-                onClick={
-                  !isClone && stackOffset !== 0
-                    ? () => {
-                        if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-                          handleDotClick(realIndex);
-                        }
-                      }
-                    : undefined
-                }
                 className={`pkg6-card-perspective${isActiveSlide ? ' is-slide-active' : ' is-slide-side'}`}
               >
                 <article
@@ -841,6 +835,7 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                   id={isClone ? undefined : `pkg-card-${sp.id}`}
                   data-package-id={sp.id}
                   data-package-code={sp.packageCode || sp.id.toUpperCase()}
+                  data-track={demoTrack}
                   data-featured={isFeatured ? 'true' : undefined}
                   tabIndex={isClone ? -1 : 0}
                   className={articleClass}
@@ -1015,7 +1010,6 @@ export const PackageShowcase: React.FC<PackageShowcaseProps> = ({
                       </button>
                     </div>
 
-                    {!isClone && <span className="sr-only">{demoTrack}</span>}
                   </div>
                 </article>
               </div>

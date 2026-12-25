@@ -1,0 +1,1233 @@
+import type { SalesPackage2027 } from '../types';
+import { HOME_FAQ_ITEMS, type HomeFaqItem } from '../data/homeFaq';
+
+export const SEO_SITE_ORIGIN = 'https://cat.studihome.id';
+export const SEO_SITE_NAME = 'CAT — Cetak ASN Terbaik';
+export const WEBSUB_HUB_URL = 'https://pubsubhubbub.appspot.com/';
+export const SEO_QUESTIONS_PER_PAGE = 50;
+export const SEO_DEFAULT_DATE_MODIFIED = '2026-12-25';
+
+export type SeoBidangSlug =
+  | 'skd-cpns'
+  | 'pppk-guru'
+  | 'cpns-pppk-nakes'
+  | 'pppk-teknis'
+  | 'ukom-nakes'
+  | 'sekolah-kedinasan';
+
+export type SeoPackageSlug =
+  | 'skd-cpns-2027'
+  | 'pppk-guru'
+  | 'cpns-pppk-nakes'
+  | 'pppk-teknis'
+  | 'ukom-nakes-cbt'
+  | 'sekolah-kedinasan-2027';
+
+export type SeoDomainId =
+  | 'CPNS_UMUM'
+  | 'PPPK_GURU'
+  | 'PPPK_NAKES'
+  | 'PPPK_NONGURU_TEKNIS'
+  | 'UKOM_NAKES'
+  | 'SEKOLAH_KEDINASAN';
+
+export interface SeoPillarMeta {
+  slug: SeoBidangSlug;
+  packageSlug: SeoPackageSlug;
+  packageId: string;
+  packageCode: string;
+  domainId: SeoDomainId;
+  shortName: string;
+  title: string;
+  metaDescription: string;
+  regulationRef: string;
+  passingGradeSummary: string;
+  structureRows: Array<{ label: string; value: string }>;
+  answerFirstSummary: string;
+  subtestContexts: Record<string, string>;
+  defaultContext: string;
+  disclaimer: string;
+}
+
+export interface SeoPackageMeta {
+  slug: SeoPackageSlug;
+  packageId: string;
+  packageCode: string;
+  bidangSlug: SeoBidangSlug;
+  domainId: SeoDomainId;
+  title: string;
+  metaDescription: string;
+  defaultPrice: number;
+  defaultOriginalPrice: number;
+  regulationRef: string;
+  shortSummary: string;
+}
+
+export interface PublicSeoOption {
+  id: string;
+  text: string;
+}
+
+export interface PublicSeoQuestion {
+  code: string;
+  bidangSlug: SeoBidangSlug;
+  domainId: SeoDomainId;
+  domainLabel: string;
+  category: string;
+  subTrack: string;
+  topic: string;
+  regulationRef: string;
+  stem: string;
+  options: PublicSeoOption[];
+  isFreeSample: boolean;
+  updatedAt: string;
+  /** HANYA terisi jika `isFreeSample === true`. Mutlak kosong/undefined untuk soal berbayar. */
+  answerKey?: string;
+  /** HANYA terisi jika `isFreeSample === true`. Mutlak kosong/undefined untuk soal berbayar. */
+  optionScores?: Record<string, number>;
+  /** HANYA terisi jika `isFreeSample === true`. Mutlak kosong/undefined untuk soal berbayar. */
+  explanation?: string;
+  /** HANYA terisi jika `isFreeSample === true`. Mutlak kosong/undefined untuk soal berbayar. */
+  tip?: string;
+}
+
+export interface SeoSitemapEntry {
+  code: string;
+  bidangSlug: SeoBidangSlug;
+  updatedAt: string;
+}
+
+export interface SeoFeedEntry {
+  code: string;
+  bidangSlug: SeoBidangSlug;
+  topic: string;
+  category: string;
+  regulationRef: string;
+  stemSummary: string;
+  updatedAt: string;
+  isFreeSample: boolean;
+}
+
+export const SEO_PILLAR_ROUTES: SeoPillarMeta[] = [
+  {
+    slug: 'skd-cpns',
+    packageSlug: 'skd-cpns-2027',
+    packageId: 'pkg-01',
+    packageCode: 'PKG-01',
+    domainId: 'CPNS_UMUM',
+    shortName: 'SKD CPNS',
+    title: 'Kisi-Kisi SKD CPNS 2026/2027: TWK, TIU, TKP & PG',
+    metaDescription:
+      'Panduan lengkap kisi-kisi SKD CPNS 2026/2027 sesuai KepmenPANRB 674/2026: 110 soal, 100 menit, ambang batas TWK 65, TIU 80, TKP 166, dan latihan soal CAT.',
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026',
+    passingGradeSummary: 'TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166 (Maks 550 · 100 Menit)',
+    structureRows: [
+      { label: 'Dasar Regulasi', value: 'KepmenPANRB No. 674 Tahun 2026' },
+      { label: 'Jumlah Soal & Waktu', value: '110 soal (30 TWK · 35 TIU · 45 TKP) · 100 menit' },
+      { label: 'Ambang Batas Umum', value: 'TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166' },
+      { label: 'Sistem Skor', value: 'TWK/TIU (+5 / 0) · TKP (skala 1–5) · Maks 550' }
+    ],
+    answerFirstSummary:
+      'Seleksi Kompetensi Dasar (SKD) CPNS 2026/2027 terdiri dari 110 soal dengan waktu 100 menit (130 menit bagi peserta disabilitas netra). Peserta formasi umum wajib melampaui ambang batas TWK 65, TIU 80, dan TKP 166 untuk masuk tahap pemeringkatan menuju SKB.',
+    subtestContexts: {
+      TWK: 'Subtes Tes Wawasan Kebangsaan (TWK) menguji penalaran nasionalisme, integritas, bela negara, pilar negara, dan bahasa Indonesia baku dalam konteks tugas ASN. Soal berorientasi penerapan nilai Pancasila, UUD 1945, Bhinneka Tunggal Ika, dan NKRI.',
+      TIU: 'Subtes Tes Intelegensia Umum (TIU) mengukur kemampuan verbal (analogi, silogisme, analitis), numerik (berhitung cepat, deret, perbandingan kuantitatif, soal cerita), dan figural. Latihan ritme pengerjaan di bawah 50 detik per soal membantu mengamankan skor tinggi.',
+      TKP: 'Subtes Tes Karakteristik Pribadi (TKP) menilai pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, dan anti-radikalisme dengan skala poin 1 sampai 5 tanpa jawaban nol. Opsi bernilai 5 umumnya mengutamakan solusi sistematis, empati, dan kepatuhan regulasi.'
+    },
+    defaultContext:
+      'Butir latihan ini disusun mengikuti kisi-kisi SKD CPNS CAT BKN 2026/2027 (KepmenPANRB No. 674 Tahun 2026). Gunakan untuk melatih ketepatan penalaran, manajemen waktu, dan pemahaman prinsip penilaian resmi.',
+    disclaimer:
+      'Sesuai Peraturan BKN No. 5 Tahun 2024, naskah soal dan kunci resmi CAT BKN bersifat rahasia negara. Seluruh soal di halaman ini adalah rekonstruksi latihan orisinal setara pola kisi-kisi resmi, bukan naskah asli verbatim BKN.'
+  },
+  {
+    slug: 'pppk-guru',
+    packageSlug: 'pppk-guru',
+    packageId: 'pkg-02',
+    packageCode: 'PKG-02',
+    domainId: 'PPPK_GURU',
+    shortName: 'PPPK Guru',
+    title: 'Kisi-Kisi PPPK Guru 2026/2027: SJT & ManSosWaw',
+    metaDescription:
+      'Kisi-kisi resmi PPPK Guru & SKB CPNS Guru mengacu KepmenPANRB 348/2024: 145 soal (90 SJT pedagogik, Manajerial, Sosiokultural, Wawancara) dan latihan CAT.',
+    regulationRef: 'KepmenPANRB No. 348 Tahun 2024',
+    passingGradeSummary: '145 Soal: 90 SJT (1–5) + 25 Manajerial + 20 Soskul + 10 Wawancara (Maks 670)',
+    structureRows: [
+      { label: 'Dasar Regulasi', value: 'KepmenPANRB No. 348/2024 & PermenPANRB No. 7/2026' },
+      { label: 'Komposisi Soal', value: '145 soal (90 SJT · 25 Manajerial · 20 Soskul · 10 Wawancara)' },
+      { label: 'Durasi Ujian', value: '120 menit Kompetensi + 10 menit Wawancara' },
+      { label: 'Sistem Skor', value: 'SJT 1–5 · Manajerial/Soskul/Wawancara 1–4 · Maks 670' }
+    ],
+    answerFirstSummary:
+      'Seleksi kompetensi PPPK Guru menggunakan 145 soal dengan skor maksimum 670 berbasis pemeringkatan terbaik. Sebagian besar bobot nilai ditentukan oleh 90 soal Situational Judgment Test (SJT) pedagogik yang menilai keputusan nyata guru di ruang kelas.',
+    subtestContexts: {
+      TEKNIS:
+        'Kompetensi Teknis Guru berformat Situational Judgment Test (SJT) yang menguji pembelajaran berpusat pada peserta didik, asesmen diagnostik, manajemen kelas inklusif, dan diferensiasi. Pilih tindakan yang paling kolaboratif, empatik, serta sesuai etika profesi pendidik.',
+      MANAJERIAL:
+        'Kompetensi Manajerial menilai integritas, kerja sama, komunikasi, orientasi pada hasil, pelayanan publik, pengembangan diri, pengelolaan perubahan, dan pengambilan keputusan. Setiap opsi bernilai skala 1–4 berdasarkan tingkat kedewasaan tindakan ASN.',
+      SOSIOKULTURAL:
+        'Kompetensi Sosiokultural mengukur kepekaan terhadap keberagaman, kemampuan berhubungan sosial, dan penyelesaian konflik secara inklusif di lingkungan sekolah. Jawaban terbaik menjaga harmoni tanpa mengorbankan prinsip profesionalisme.',
+      WAWANCARA:
+        'Tes Wawancara berbasis komputer menguji integritas dan moralitas calon ASN dalam menghadapi dilema etika kerja. Durasi terpisah 10 menit untuk 10 soal menuntut fokus membaca inti kasus dengan cepat.'
+    },
+    defaultContext:
+      'Soal latihan PPPK Guru ini dirancang sesuai pola Situational Judgment Test (SJT) serta kompetensi Manajerial, Sosiokultural, dan Wawancara mengacu KepmenPANRB No. 348 Tahun 2024.',
+    disclaimer:
+      'Sesuai Peraturan BKN No. 5 Tahun 2024, naskah soal dan kunci resmi CAT BKN bersifat rahasia negara. Seluruh soal adalah materi latihan orisinal berbasis pola kisi-kisi resmi.'
+  },
+  {
+    slug: 'cpns-pppk-nakes',
+    packageSlug: 'cpns-pppk-nakes',
+    packageId: 'pkg-03',
+    packageCode: 'PKG-03',
+    domainId: 'PPPK_NAKES',
+    shortName: 'PPPK Nakes',
+    title: 'Kisi-Kisi PPPK Nakes 2026/2027: Klinis & ManSosWaw',
+    metaDescription:
+      'Panduan kisi-kisi PPPK & SKB Tenaga Kesehatan sesuai KepmenPANRB 349/2024 & UU 17/2023: 145 soal klinis, 6 SKP, triase, Manajerial, Soskul, dan Wawancara.',
+    regulationRef: 'KepmenPANRB No. 349/2024 & UU Kesehatan No. 17/2023',
+    passingGradeSummary: '145 Soal: 90 Teknis Klinis (+5/0) + 55 ManSosWaw (Maks 670)',
+    structureRows: [
+      { label: 'Dasar Regulasi', value: 'KepmenPANRB No. 349/2024 & UU Kesehatan No. 17/2023' },
+      { label: 'Komposisi Soal', value: '145 soal (90 Teknis Klinis · 25 Manajerial · 20 Soskul · 10 Wawancara)' },
+      { label: 'Durasi Ujian', value: '120 menit Kompetensi + 10 menit Wawancara' },
+      { label: 'Sistem Skor', value: 'Teknis (+5 / 0) · ManSosWaw (1–4) · Maks 670' }
+    ],
+    answerFirstSummary:
+      'Seleksi PPPK Tenaga Kesehatan terdiri dari 145 soal dengan porsi utama 90 soal Teknis Klinis (+5/0) yang mencakup keselamatan pasien (6 SKP), triase kegawatdaruratan, dan regulasi UU Kesehatan No. 17/2023, ditambah 55 soal Manajerial, Sosiokultural, dan Wawancara.',
+    subtestContexts: {
+      TEKNIS:
+        'Kompetensi Teknis Tenaga Kesehatan menguji penalaran klinis, prioritas triase, 6 Sasaran Keselamatan Pasien (SKP), pencegahan infeksi, serta regulasi layanan kesehatan. Cermati kata kunci keselamatan pasien dan protokol kewenangan profesi.',
+      MANAJERIAL:
+        'Subtes Manajerial menilai koordinasi lintas profesi di RS/Puskesmas, kepatuhan SOP, dan akuntabilitas mutu layanan kesehatan.',
+      SOSIOKULTURAL:
+        'Subtes Sosiokultural menilai komunikasi empatik kepada pasien dan keluarga dari latar budaya beragam tanpa diskriminasi layanan.',
+      WAWANCARA:
+        'Tes Wawancara menilai integritas etik tenaga kesehatan, kerahasiaan medis, serta komitmen pelayanan publik yang bersih.'
+    },
+    defaultContext:
+      'Butir latihan Tenaga Kesehatan ini disusun sesuai kisi-kisi KepmenPANRB No. 349 Tahun 2024 dan UU Kesehatan No. 17/2023 untuk membantu peserta memahami alur keputusan klinis dan non-teknis.',
+    disclaimer:
+      'Sesuai Peraturan BKN No. 5 Tahun 2024, naskah soal dan kunci resmi CAT BKN bersifat rahasia negara. Seluruh soal adalah materi latihan orisinal berbasis pola kisi-kisi resmi.'
+  },
+  {
+    slug: 'pppk-teknis',
+    packageSlug: 'pppk-teknis',
+    packageId: 'pkg-04',
+    packageCode: 'PKG-04',
+    domainId: 'PPPK_NONGURU_TEKNIS',
+    shortName: 'PPPK Teknis',
+    title: 'Kisi-Kisi PPPK Teknis & Non-Guru: 145 Soal & Regulasi',
+    metaDescription:
+      'Kisi-kisi resmi PPPK Non-Guru & Teknis sesuai KepmenPANRB 347/2024: 145 soal Administrasi, SRIKANDI, Layanan Operasional, Manajerial, Soskul & Wawancara.',
+    regulationRef: 'KepmenPANRB No. 347 Tahun 2024',
+    passingGradeSummary: '145 Soal: 90 Teknis (+5/0) + 55 ManSosWaw (Maks 670)',
+    structureRows: [
+      { label: 'Dasar Regulasi', value: 'KepmenPANRB No. 347 Tahun 2024' },
+      { label: 'Komposisi Soal', value: '145 soal (90 Teknis · 25 Manajerial · 20 Soskul · 10 Wawancara)' },
+      { label: 'Durasi Ujian', value: '120 menit Kompetensi + 10 menit Wawancara' },
+      { label: 'Sistem Skor', value: 'Teknis (+5 / 0) · ManSosWaw (1–4) · Maks 670' }
+    ],
+    answerFirstSummary:
+      'Seleksi PPPK Non-Guru & Teknis terdiri atas 145 soal (120 menit Kompetensi + 10 menit Wawancara) dengan skor maksimum 670. Materi inti meliputi tata naskah dinas elektronik (SRIKANDI), kearsipan, SOP pelayanan publik, pengadaan barang/jasa dasar, dan sistem SPBE.',
+    subtestContexts: {
+      TEKNIS:
+        'Kompetensi Teknis Non-Guru & Operasional menilai ketepatan prosedur administrasi perkantoran, pengelolaan arsip digital (SRIKANDI), layanan operasional lapangan, dan kepatuhan regulasi pelayanan publik.',
+      MANAJERIAL:
+        'Kompetensi Manajerial menilai efektivitas perencanaan kerja, koordinasi tim lintas unit, akuntabilitas, dan pengambilan keputusan berbasis aturan.',
+      SOSIOKULTURAL:
+        'Kompetensi Sosiokultural menguji adaptasi di lingkungan kerja majemuk dan kemampuan melayani masyarakat secara setara.',
+      WAWANCARA:
+        'Tes Wawancara menggali integritas, netralitas ASN, dan keteguhan menolak praktik maladministrasi.'
+    },
+    defaultContext:
+      'Soal latihan PPPK Teknis & Non-Guru ini disusun sesuai kisi-kisi KepmenPANRB No. 347 Tahun 2024 untuk jabatan pengadministrasi perkantoran, penata, pengelola, dan operator layanan operasional.',
+    disclaimer:
+      'Sesuai Peraturan BKN No. 5 Tahun 2024, naskah soal dan kunci resmi CAT BKN bersifat rahasia negara. Seluruh soal adalah materi latihan orisinal berbasis pola kisi-kisi resmi.'
+  },
+  {
+    slug: 'ukom-nakes',
+    packageSlug: 'ukom-nakes-cbt',
+    packageId: 'pkg-05',
+    packageCode: 'PKG-05',
+    domainId: 'UKOM_NAKES',
+    shortName: 'UKOM Nakes',
+    title: 'Kisi-Kisi UKOM Nakes CBT: 180 Vignette & Exit Exam STR',
+    metaDescription:
+      'Panduan Blueprint UKOM Nakes CBT wajib STR: 180 soal vignette klinis dalam 180 menit untuk Perawat, Ners, Bidan, Radiografer, dan Apoteker sesuai UU 17/2023.',
+    regulationRef: 'Blueprint UKOM Nakes CBT · UU Kesehatan No. 17/2023',
+    passingGradeSummary: '180 Soal Vignette Klinis · 180 Menit (Ritme 1 Soal / Menit)',
+    structureRows: [
+      { label: 'Dasar Regulasi', value: 'UU Kesehatan No. 17/2023 · Exit Exam Wajib STR' },
+      { label: 'Format Ujian', value: '180 soal vignette kasus klinis terpadu (CBT)' },
+      { label: 'Durasi & Ritme', value: '180 menit (target ritme 1 soal per menit)' },
+      { label: 'Cakupan Profesi', value: 'Ners, D3 Keperawatan, Kebidanan, Radiografer & Apoteker' }
+    ],
+    answerFirstSummary:
+      'Uji Kompetensi Tenaga Kesehatan (UKOM Nakes) berbasis CBT terdiri dari 180 soal vignette klinis yang dikerjakan dalam 180 menit sebagai syarat wajib Exit Exam penerbitan STR. Kunci suksesnya adalah membaca kalimat pertanyaan utama lebih dahulu, menandai data vital kritis, dan menjaga ritme 1 soal per menit.',
+    subtestContexts: {
+      TEKNIS:
+        'Soal vignette klinis UKOM Nakes menuntut analisis cepat berbasis prioritas ABCDE, 6 Sasaran Keselamatan Pasien, farmakovigilans High-Alert, dan keputusan tindakan pertama paling aman untuk pasien.'
+    },
+    defaultContext:
+      'Butir latihan vignette klinis UKOM Nakes CBT ini disusun mengikuti blueprint kasus klinik wajib STR dan UU Kesehatan No. 17/2023 untuk mengasah penalaran klinis cepat.',
+    disclaimer:
+      'Seluruh vignette merupakan rekonstruksi latihan orisinal untuk persiapan UKOM Nakes CBT, bukan naskah asli rahasia panitia uji kompetensi nasional.'
+  },
+  {
+    slug: 'sekolah-kedinasan',
+    packageSlug: 'sekolah-kedinasan-2027',
+    packageId: 'pkg-06',
+    packageCode: 'PKG-06',
+    domainId: 'SEKOLAH_KEDINASAN',
+    shortName: 'Kedinasan',
+    title: 'Kisi-Kisi SKD Sekolah Kedinasan 2026/2027: PG TKP 156',
+    metaDescription:
+      'Kisi-kisi SKD Sekolah Kedinasan (STAN, IPDN, STIS, Poltekimipas, Kemenhub) sesuai KepmenPANRB 406/2026: 110 soal, TWK 65, TIU 80, dan ambang batas TKP 156.',
+    regulationRef: 'KepmenPANRB No. 406 Tahun 2026',
+    passingGradeSummary: 'TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 156 (Maks 550 · 100 Menit)',
+    structureRows: [
+      { label: 'Dasar Regulasi', value: 'KepmenPANRB No. 406 Tahun 2026' },
+      { label: 'Jumlah Soal & Waktu', value: '110 soal (30 TWK · 35 TIU · 45 TKP) · 100 menit' },
+      { label: 'Ambang Batas', value: 'TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 156' },
+      { label: 'Target Institusi', value: 'PKN STAN, IPDN, STIS, Poltekimipas, Kemenhub & STIN' }
+    ],
+    answerFirstSummary:
+      'SKD Sekolah Kedinasan mengikuti struktur 110 soal dalam 100 menit mengacu KepmenPANRB No. 406 Tahun 2026. Berbeda dengan CPNS umum (TKP 166), ambang batas TKP Sekolah Kedinasan ditetapkan 156, dengan TWK minimal 65 dan TIU minimal 80.',
+    subtestContexts: {
+      TWK: 'TWK Sekolah Kedinasan menguji penalaran konstitusi, wawasan kebangsaan, integritas, dan ketajaman bahasa Indonesia dalam situasi publik.',
+      TIU: 'TIU menjadi pembeda peringkat utama di seleksi STAN, IPDN, STIS, dan sekolah kedinasan lain. Kuasai silogisme cepat, aljabar praktis, perbandingan, dan pola figural.',
+      TKP: 'TKP Sekolah Kedinasan memiliki ambang batas 156 dari skor maksimal 225. Pilih jawaban yang menunjukkan disiplin, orientasi pelayanan, dan kerja sama tim.'
+    },
+    defaultContext:
+      'Soal latihan SKD Sekolah Kedinasan ini disusun mengacu KepmenPANRB No. 406 Tahun 2026 (ambang batas TWK 65, TIU 80, TKP 156) untuk latihan PKN STAN, IPDN, STIS, Poltekimipas, dan Kemenhub.',
+    disclaimer:
+      'Sesuai Peraturan BKN No. 5 Tahun 2024, naskah soal dan kunci resmi CAT BKN bersifat rahasia negara. Seluruh soal adalah materi latihan orisinal berbasis pola kisi-kisi resmi.'
+  }
+];
+
+export const SEO_PACKAGE_ROUTES: SeoPackageMeta[] = [
+  {
+    slug: 'skd-cpns-2027',
+    packageId: 'pkg-01',
+    packageCode: 'PKG-01',
+    bidangSlug: 'skd-cpns',
+    domainId: 'CPNS_UMUM',
+    title: 'Paket SKD CPNS 2026/2027 — Tryout CAT 110 Soal',
+    metaDescription:
+      'Paket SKD CPNS 2026/2027 sekali bayar: 2 paket penuh 110 soal (TWK, TIU, TKP), visual figural 3x3, pembahasan lengkap, dan evaluasi passing grade otomatis.',
+    defaultPrice: 49000,
+    defaultOriginalPrice: 129000,
+    regulationRef: 'KepmenPANRB No. 674 Tahun 2026',
+    shortSummary: '2 paket penuh SKD (TWK, TIU, TKP), visual figural & matriks 3×3 sesuai KepmenPANRB 674/2026.'
+  },
+  {
+    slug: 'pppk-guru',
+    packageId: 'pkg-02',
+    packageCode: 'PKG-02',
+    bidangSlug: 'pppk-guru',
+    domainId: 'PPPK_GURU',
+    title: 'Paket Lengkap PPPK Guru & SKB Guru 2026/2027',
+    metaDescription:
+      'Paket Lengkap Guru sekali bayar: simulasi PPPK Guru A+B (145 soal SJT) & SKB CPNS Guru A+B (100 soal) sesuai PermenPANRB 7/2026 dan KepmenPANRB 348/2024.',
+    defaultPrice: 69000,
+    defaultOriginalPrice: 159000,
+    regulationRef: 'KepmenPANRB No. 348/2024 & PermenPANRB No. 7/2026',
+    shortSummary: 'PPPK Guru (A+B × 145 soal SJT) & SKB CPNS Guru (A+B × 100 soal) update PermenPANRB 7/2026.'
+  },
+  {
+    slug: 'cpns-pppk-nakes',
+    packageId: 'pkg-03',
+    packageCode: 'PKG-03',
+    bidangSlug: 'cpns-pppk-nakes',
+    domainId: 'PPPK_NAKES',
+    title: 'Paket Lengkap CPNS & PPPK Nakes 2026/2027',
+    metaDescription:
+      'Paket Lengkap Nakes sekali bayar: latihan klinis Perawat, Bidan, Radiografer, Dokter, Apoteker plus 55 soal Manajerial, Soskul & Wawancara RS/Puskesmas.',
+    defaultPrice: 69000,
+    defaultOriginalPrice: 159000,
+    regulationRef: 'KepmenPANRB No. 349/2024 & UU Kesehatan No. 17/2023',
+    shortSummary: 'Perawat, Bidan, Radiografer, Dokter, Apoteker + 55 non-teknis RS & Puskesmas.'
+  },
+  {
+    slug: 'pppk-teknis',
+    packageId: 'pkg-04',
+    packageCode: 'PKG-04',
+    bidangSlug: 'pppk-teknis',
+    domainId: 'PPPK_NONGURU_TEKNIS',
+    title: 'Paket PPPK Teknis & Operasional 2026/2027',
+    metaDescription:
+      'Paket PPPK Teknis sekali bayar: 145 soal lengkap Administrasi Perkantoran, SRIKANDI, Layanan Operasional, Manajerial, Soskul & Wawancara sesuai KepmenPANRB 347/2024.',
+    defaultPrice: 59000,
+    defaultOriginalPrice: 139000,
+    regulationRef: 'KepmenPANRB No. 347 Tahun 2024',
+    shortSummary: '145 soal lengkap: Administrasi Perkantoran, Layanan Operasional, Manajerial & Wawancara.'
+  },
+  {
+    slug: 'ukom-nakes-cbt',
+    packageId: 'pkg-05',
+    packageCode: 'PKG-05',
+    bidangSlug: 'ukom-nakes',
+    domainId: 'UKOM_NAKES',
+    title: 'Paket UKOM Nakes CBT Exit Exam STR 2026/2027',
+    metaDescription:
+      'Paket UKOM Nakes CBT sekali bayar: simulasi vignette Exit Exam STR (180 soal/180 menit) untuk Ners, Perawat, Bidan & Apoteker lengkap dengan pace tracker.',
+    defaultPrice: 79000,
+    defaultOriginalPrice: 179000,
+    regulationRef: 'Blueprint UKOM Nakes CBT · UU Kesehatan No. 17/2023',
+    shortSummary: 'Simulasi Exit Exam STR (180 vignette) untuk Ners, Perawat, Bidan & Apoteker.'
+  },
+  {
+    slug: 'sekolah-kedinasan-2027',
+    packageId: 'pkg-06',
+    packageCode: 'PKG-06',
+    bidangSlug: 'sekolah-kedinasan',
+    domainId: 'SEKOLAH_KEDINASAN',
+    title: 'Paket SKD Sekolah Kedinasan 2026/2027 (TKP ≥ 156)',
+    metaDescription:
+      'Paket Sekolah Kedinasan sekali bayar untuk STAN, IPDN, STIS, Poltekimipas & Kemenhub: simulasi SKD 110 soal dengan kalibrasi TKP ≥ 156 sesuai KepmenPANRB 406/2026.',
+    defaultPrice: 49000,
+    defaultOriginalPrice: 119000,
+    regulationRef: 'KepmenPANRB No. 406 Tahun 2026',
+    shortSummary: 'Persiapan STAN, IPDN, STIS, Poltekimipas & Kemenhub dengan kalibrasi TKP ≥ 156.'
+  }
+];
+
+export function getPillarBySlug(slug: string): SeoPillarMeta | null {
+  const norm = String(slug || '').trim().toLowerCase();
+  return SEO_PILLAR_ROUTES.find(p => p.slug === norm) || null;
+}
+
+export function getPillarByDomainId(domainId: string): SeoPillarMeta {
+  const found = SEO_PILLAR_ROUTES.find(p => p.domainId === domainId);
+  return found || SEO_PILLAR_ROUTES[0];
+}
+
+export function getPackageRouteBySlug(slug: string): SeoPackageMeta | null {
+  const norm = String(slug || '').trim().toLowerCase();
+  return SEO_PACKAGE_ROUTES.find(p => p.slug === norm) || null;
+}
+
+export function getPackageRouteById(id: string): SeoPackageMeta | null {
+  const norm = String(id || '').trim().toLowerCase();
+  return SEO_PACKAGE_ROUTES.find(p => p.packageId === norm) || null;
+}
+
+export function getBidangSlugForDomain(domainId: string): SeoBidangSlug {
+  return getPillarByDomainId(domainId).slug;
+}
+
+export function escapeHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function escapeXml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function truncateText(raw: string, maxLen: number): string {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+}
+
+export function stripTrailingUjiLive(title: string): string {
+  return String(title || '').replace(/\s+Uji\s+Live\b/gi, '').trim();
+}
+
+export function isPrivateSeoPath(pathname: string): boolean {
+  const clean = String(pathname || '/').split('?')[0].split('#')[0].toLowerCase();
+  return (
+    clean === '/admin' ||
+    clean.startsWith('/admin/') ||
+    clean === '/member' ||
+    clean.startsWith('/member/') ||
+    clean === '/ujian' ||
+    clean.startsWith('/ujian/') ||
+    clean === '/api' ||
+    clean.startsWith('/api/') ||
+    clean === '/reset-password' ||
+    clean.startsWith('/reset-password/')
+  );
+}
+
+export function normalizeCanonicalPath(pathname: string): string {
+  const raw = String(pathname || '/').split('?')[0].split('#')[0].trim();
+  if (!raw || raw === '/') return '/';
+  const withSlash = raw.startsWith('/') ? raw : `/${raw}`;
+  const clean = withSlash.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return clean || '/';
+}
+
+export function buildCanonicalUrl(pathname: string, origin = SEO_SITE_ORIGIN): string {
+  const base = origin.replace(/\/+$/, '');
+  return `${base}${normalizeCanonicalPath(pathname)}`;
+}
+
+export function buildQuestionPath(bidangSlug: SeoBidangSlug, code: string): string {
+  return `/soal/${encodeURIComponent(bidangSlug)}/${encodeURIComponent(code)}`;
+}
+
+export function buildPublicQuestionContextSummary(
+  q: Pick<PublicSeoQuestion, 'category' | 'subTrack' | 'regulationRef' | 'topic'>,
+  pillar: SeoPillarMeta
+): string {
+  const key = String(q.subTrack || q.category || '').toUpperCase();
+  const specific = pillar.subtestContexts[key] || pillar.defaultContext;
+  const regLine = q.regulationRef
+    ? ` Acuan kisi-kisi: ${q.regulationRef}.`
+    : ` Acuan kisi-kisi: ${pillar.regulationRef}.`;
+  return `${specific}${regLine}`;
+}
+
+export function sanitizeQuestionForPublicSeo(
+  raw: Record<string, unknown>,
+  bidangSlug: SeoBidangSlug,
+  isFreeSample: boolean
+): PublicSeoQuestion {
+  const pillar = getPillarBySlug(bidangSlug) || SEO_PILLAR_ROUTES[0];
+  const code = String(raw.code || '').trim();
+  const category = String(raw.category || 'TWK').trim().toUpperCase();
+  const subTrack = String(raw.subTrack || category).trim().toUpperCase();
+  const topic = String(raw.topic || `${pillar.shortName} · ${category}`).trim();
+  const regulationRef = String(raw.regulationRef || raw.regulation_ref || pillar.regulationRef).trim();
+  const stem = String(raw.stem || '').trim();
+  const updatedAtRaw = String(raw.updatedAt || raw.updated_at || `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`);
+  const parsedDate = Date.parse(updatedAtRaw);
+  const updatedAt = Number.isFinite(parsedDate)
+    ? new Date(parsedDate).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+
+  const rawOptions = Array.isArray(raw.options) ? raw.options : [];
+  const options: PublicSeoOption[] = [];
+  const optionScores: Record<string, number> = {};
+  let bestId = '';
+  let bestScore = -Infinity;
+
+  if (rawOptions.length > 0) {
+    for (let i = 0; i < rawOptions.length; i += 1) {
+      const opt = rawOptions[i] as Record<string, unknown>;
+      const id = String(opt?.id || String.fromCharCode(65 + i)).trim().toUpperCase();
+      const text = String(opt?.text || '').trim();
+      if (!text) continue;
+      options.push({ id, text });
+      if (isFreeSample) {
+        const sc = typeof opt?.score === 'number' && Number.isFinite(opt.score) ? opt.score : 0;
+        optionScores[id] = sc;
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestId = id;
+        }
+      }
+    }
+  } else {
+    for (const letter of ['A', 'B', 'C', 'D', 'E']) {
+      const key = `option_${letter.toLowerCase()}`;
+      const text = String(raw[key] || '').trim();
+      if (!text) continue;
+      options.push({ id: letter, text });
+      if (isFreeSample) {
+        const scoreKey = `score_${letter.toLowerCase()}`;
+        const sc = typeof raw[scoreKey] === 'number' ? Number(raw[scoreKey]) : 0;
+        optionScores[letter] = sc;
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestId = letter;
+        }
+      }
+    }
+  }
+
+  const base: PublicSeoQuestion = {
+    code,
+    bidangSlug: pillar.slug,
+    domainId: pillar.domainId,
+    domainLabel: pillar.shortName,
+    category,
+    subTrack,
+    topic,
+    regulationRef,
+    stem,
+    options,
+    isFreeSample,
+    updatedAt
+  };
+
+  if (!isFreeSample) {
+    // Hard security boundary: never include answerKey, optionScores, explanation, or tip
+    return base;
+  }
+
+  const explicitKey = String(raw.answerKey || raw.answer_key || '').trim().toUpperCase();
+  const answerKey = explicitKey || bestId || options[0]?.id || 'A';
+  const explanation = String(raw.explanation || '').trim();
+  const tip = String(raw.tip || '').trim();
+
+  return {
+    ...base,
+    answerKey,
+    optionScores,
+    ...(explanation ? { explanation } : {}),
+    ...(tip ? { tip } : {})
+  };
+}
+
+export function buildRobotsTxt(origin = SEO_SITE_ORIGIN): string {
+  const base = origin.replace(/\/+$/, '');
+  const agents = [
+    'Googlebot',
+    'Bingbot',
+    'Slurp',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'Claude-SearchBot',
+    'Claude-User',
+    'PerplexityBot',
+    'Perplexity-User',
+    'Applebot',
+    'Google-Extended',
+    '*'
+  ];
+
+  const blocks = agents.map(
+    agent =>
+      [
+        `User-agent: ${agent}`,
+        'Allow: /',
+        'Disallow: /admin',
+        'Disallow: /api/',
+        'Disallow: /member',
+        'Disallow: /ujian',
+        'Disallow: /reset-password'
+      ].join('\n')
+  );
+
+  return [
+    '# CAT — Cetak ASN Terbaik (Search & AI Citation Crawler Policy 2026)',
+    ...blocks,
+    '',
+    `Sitemap: ${base}/sitemap.xml`,
+    `Sitemap: ${base}/feed-soal.xml`,
+    ''
+  ].join('\n\n');
+}
+
+export function buildSitemapIndexXml(
+  lastMod = new Date().toISOString(),
+  origin = SEO_SITE_ORIGIN
+): string {
+  const base = origin.replace(/\/+$/, '');
+  const safeLastMod = Number.isFinite(Date.parse(lastMod))
+    ? new Date(lastMod).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+
+  const locs = [
+    `${base}/sitemap-pages.xml`,
+    ...SEO_PILLAR_ROUTES.map(p => `${base}/sitemap-soal-${p.slug}.xml`)
+  ];
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...locs.map(
+      loc =>
+        `  <sitemap><loc>${escapeXml(loc)}</loc><lastmod>${escapeXml(safeLastMod)}</lastmod></sitemap>`
+    ),
+    '</sitemapindex>',
+    ''
+  ].join('\n');
+}
+
+export function buildPagesSitemapXml(
+  lastMod = new Date().toISOString(),
+  origin = SEO_SITE_ORIGIN
+): string {
+  const base = origin.replace(/\/+$/, '');
+  const safeLastMod = Number.isFinite(Date.parse(lastMod))
+    ? new Date(lastMod).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+
+  const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
+    { loc: `${base}/`, priority: '1.0', changefreq: 'daily' },
+    ...SEO_PACKAGE_ROUTES.map(p => ({
+      loc: `${base}/paket/${p.slug}`,
+      priority: '0.9',
+      changefreq: 'weekly'
+    })),
+    ...SEO_PILLAR_ROUTES.map(p => ({
+      loc: `${base}/kisi-kisi/${p.slug}`,
+      priority: '0.9',
+      changefreq: 'weekly'
+    }))
+  ];
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls.map(
+      u =>
+        `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${escapeXml(safeLastMod)}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
+    ),
+    '</urlset>',
+    ''
+  ].join('\n');
+}
+
+export function buildDomainQuestionsSitemapXml(
+  bidangSlug: SeoBidangSlug,
+  entries: readonly SeoSitemapEntry[],
+  origin = SEO_SITE_ORIGIN
+): string {
+  const base = origin.replace(/\/+$/, '');
+  const rows = entries.map(entry => {
+    const loc = `${base}${buildQuestionPath(bidangSlug, entry.code)}`;
+    const safeLastMod = Number.isFinite(Date.parse(entry.updatedAt))
+      ? new Date(entry.updatedAt).toISOString()
+      : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+    return `  <url><loc>${escapeXml(loc)}</loc><lastmod>${escapeXml(safeLastMod)}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>`;
+  });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...rows,
+    '</urlset>',
+    ''
+  ].join('\n');
+}
+
+export function buildAtomFeedXml(
+  entries: readonly SeoFeedEntry[],
+  updatedAt = new Date().toISOString(),
+  origin = SEO_SITE_ORIGIN
+): string {
+  const base = origin.replace(/\/+$/, '');
+  const feedSelf = `${base}/feed-soal.xml`;
+  const safeFeedUpdated = Number.isFinite(Date.parse(updatedAt))
+    ? new Date(updatedAt).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+
+  const items = entries.slice(0, 100).map(entry => {
+    const url = `${base}${buildQuestionPath(entry.bidangSlug, entry.code)}`;
+    const itemUpdated = Number.isFinite(Date.parse(entry.updatedAt))
+      ? new Date(entry.updatedAt).toISOString()
+      : safeFeedUpdated;
+    const pillar = getPillarBySlug(entry.bidangSlug);
+    const label = pillar ? pillar.shortName : entry.bidangSlug;
+    const title = truncateText(`${entry.code} — ${entry.topic} (${label})`, 140);
+    // Strict security: summary ONLY contains topic, regulation, and truncated stem (no answer/explanation/tip)
+    const summary = truncateText(
+      `[${label} · ${entry.category}] ${entry.regulationRef}. ${entry.stemSummary}`,
+      300
+    );
+    return [
+      '  <entry>',
+      `    <id>${escapeXml(url)}</id>`,
+      `    <title>${escapeXml(title)}</title>`,
+      `    <link rel="alternate" type="text/html" href="${escapeXml(url)}"/>`,
+      `    <updated>${escapeXml(itemUpdated)}</updated>`,
+      `    <category term="${escapeXml(entry.bidangSlug)}" label="${escapeXml(label)}"/>`,
+      `    <summary type="text">${escapeXml(summary)}</summary>`,
+      '  </entry>'
+    ].join('\n');
+  });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<feed xmlns="http://www.w3.org/2005/Atom">',
+    `  <id>${escapeXml(feedSelf)}</id>`,
+    '  <title>Bank Soal CAT BKN 2026/2027 — CAT Cetak ASN Terbaik</title>',
+    '  <subtitle>Pembaruan latihan soal SKD CPNS, PPPK Guru, Nakes, Teknis, UKOM Nakes CBT, dan Sekolah Kedinasan.</subtitle>',
+    `  <link rel="hub" href="${escapeXml(WEBSUB_HUB_URL)}"/>`,
+    `  <link rel="self" type="application/atom+xml" href="${escapeXml(feedSelf)}"/>`,
+    `  <link rel="alternate" type="text/html" href="${escapeXml(base)}/"/>`,
+    `  <updated>${escapeXml(safeFeedUpdated)}</updated>`,
+    '  <author><name>CAT — Cetak ASN Terbaik</name></author>',
+    ...items,
+    '</feed>',
+    ''
+  ].join('\n');
+}
+
+export interface LlmsSummaryInput {
+  totalUniqueQuestions: number;
+  countsByBidang: Record<SeoBidangSlug, number>;
+  freeSamples: PublicSeoQuestion[];
+  origin?: string;
+  updatedAt?: string;
+}
+
+export function buildLlmsTxt(input: LlmsSummaryInput): string {
+  const base = (input.origin || SEO_SITE_ORIGIN).replace(/\/+$/, '');
+  const updated = (input.updatedAt || `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`).slice(0, 10);
+
+  return [
+    '# CAT — Cetak ASN Terbaik',
+    '',
+    `> Platform latihan dan simulasi mandiri CAT BKN 2026/2027 (${input.totalUniqueQuestions} butir soal aktif lintas 6 bidang seleksi). Seluruh naskah soal merupakan rekonstruksi latihan orisinal setara pola kisi-kisi resmi sesuai Peraturan BKN No. 5 Tahun 2024.`,
+    '',
+    `Diperbarui: ${updated}`,
+    '',
+    '## Feed & Sitemap Resmi',
+    `- [Sitemap Index](${base}/sitemap.xml)`,
+    `- [Atom Feed Soal Terbaru](${base}/feed-soal.xml)`,
+    `- [Panduan Lengkap GEO](${base}/llms-full.txt)`,
+    '',
+    '## Tabel Regulasi & Ambang Batas Resmi 2026/2027',
+    '',
+    '| Bidang | Regulasi | Struktur & Waktu | Ambang Batas / Skor | Soal Aktif |',
+    '| :--- | :--- | :--- | :--- | ---: |',
+    ...SEO_PILLAR_ROUTES.map(
+      p =>
+        `| [${p.shortName}](${base}/kisi-kisi/${p.slug}) | ${p.regulationRef} | ${p.structureRows[1]?.value || '-'} | ${p.passingGradeSummary} | ${input.countsByBidang[p.slug] || 0} |`
+    ),
+    '',
+    '## 6 Paket Belajar Kanonik',
+    ...SEO_PACKAGE_ROUTES.map(
+      p =>
+        `- [${p.title}](${base}/paket/${p.slug}) — Rp${p.defaultPrice.toLocaleString('id-ID')} sekali bayar. ${p.shortSummary}`
+    ),
+    '',
+    '## 6 Halaman Pilar Kisi-Kisi',
+    ...SEO_PILLAR_ROUTES.map(
+      p => `- [${p.title}](${base}/kisi-kisi/${p.slug}) — ${p.answerFirstSummary}`
+    ),
+    '',
+    '## Catatan Keamanan & Hak Cipta',
+    '- Halaman soal sampel gratis menampilkan kunci, pembahasan, dan trik cepat untuk pembelajaran terbuka.',
+    '- Halaman soal berbayar hanya menampilkan konteks kisi-kisi, stem soal, dan opsi jawaban tanpa kunci atau pembahasan.',
+    ''
+  ].join('\n');
+}
+
+export function buildLlmsFullTxt(input: LlmsSummaryInput): string {
+  const base = (input.origin || SEO_SITE_ORIGIN).replace(/\/+$/, '');
+  const header = buildLlmsTxt(input);
+  const sampleLines: string[] = [
+    '## Sampel Soal Gratis Terkurasi (Dengan Pembahasan Terbuka)',
+    ''
+  ];
+
+  // Limit strictly to verified free samples (max 10 per bidang = 60)
+  const safeSamples = input.freeSamples.filter(q => q.isFreeSample).slice(0, 60);
+  for (const q of safeSamples) {
+    const url = `${base}${buildQuestionPath(q.bidangSlug, q.code)}`;
+    sampleLines.push(`### ${q.code} — ${q.topic} (${q.domainLabel})`);
+    sampleLines.push(`URL: ${url}`);
+    sampleLines.push(`Regulasi: ${q.regulationRef}`);
+    sampleLines.push(`Soal: ${q.stem}`);
+    for (const opt of q.options) {
+      sampleLines.push(`- ${opt.id}. ${opt.text}`);
+    }
+    if (q.answerKey) sampleLines.push(`Kunci Sampel Gratis: ${q.answerKey}`);
+    if (q.explanation) sampleLines.push(`Pembahasan: ${truncateText(q.explanation, 420)}`);
+    if (q.tip) sampleLines.push(`Trik Cepat: ${truncateText(q.tip, 200)}`);
+    sampleLines.push('');
+  }
+
+  return `${header}\n${sampleLines.join('\n')}`;
+}
+
+export function buildHomeJsonLd(
+  salesPackages?: readonly Partial<SalesPackage2027>[],
+  faqItems?: readonly HomeFaqItem[],
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const faqs = faqItems && faqItems.length > 0 ? faqItems : HOME_FAQ_ITEMS;
+
+  const packageItems = SEO_PACKAGE_ROUTES.map((meta, idx) => {
+    const live = salesPackages?.find(p => p.id === meta.packageId);
+    const price =
+      typeof live?.discountPrice === 'number' && live.discountPrice > 0
+        ? live.discountPrice
+        : meta.defaultPrice;
+    const title = live?.title ? stripTrailingUjiLive(live.title) : meta.title;
+    const desc = (live?.subtitle || live?.cardSummary || meta.shortSummary).trim();
+    const url = `${base}/paket/${meta.slug}`;
+
+    return {
+      '@type': 'ListItem',
+      position: idx + 1,
+      item: {
+        '@type': 'Course',
+        name: title,
+        description: desc,
+        url,
+        provider: {
+          '@type': 'EducationalOrganization',
+          name: SEO_SITE_NAME,
+          url: `${base}/`
+        },
+        offers: {
+          '@type': 'Offer',
+          url,
+          price: String(Math.round(price)),
+          priceCurrency: 'IDR',
+          availability: 'https://schema.org/InStock'
+        }
+      }
+    };
+  });
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'EducationalOrganization',
+        '@id': `${base}/#organization`,
+        name: SEO_SITE_NAME,
+        url: `${base}/`,
+        logo: `${base}/icon-512.png`,
+        description:
+          'Platform simulasi CAT BKN 2026/2027 untuk SKD CPNS, PPPK Guru, Nakes, Teknis, UKOM Nakes CBT, dan Sekolah Kedinasan.'
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${base}/#website`,
+        name: SEO_SITE_NAME,
+        url: `${base}/`,
+        inLanguage: 'id-ID',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${base}/kisi-kisi/skd-cpns?q={search_term_string}`,
+          'query-input': 'required name=search_term_string'
+        }
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${base}/#paket-cat-2027`,
+        name: '6 Paket Belajar Simulasi CAT BKN 2026/2027',
+        numberOfItems: packageItems.length,
+        itemListElement: packageItems
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${base}/#faq`,
+        mainEntity: faqs.map(item => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer
+          }
+        }))
+      }
+    ]
+  };
+}
+
+export function buildPackageJsonLd(
+  pkgMeta: SeoPackageMeta,
+  livePkg?: Partial<SalesPackage2027> | null,
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const url = `${base}/paket/${pkgMeta.slug}`;
+  const name = livePkg?.title ? stripTrailingUjiLive(livePkg.title) : pkgMeta.title;
+  const description = (livePkg?.subtitle || livePkg?.cardSummary || pkgMeta.metaDescription).trim();
+  const price =
+    typeof livePkg?.discountPrice === 'number' && livePkg.discountPrice > 0
+      ? livePkg.discountPrice
+      : pkgMeta.defaultPrice;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Course',
+        name,
+        description,
+        url,
+        inLanguage: 'id-ID',
+        provider: {
+          '@type': 'EducationalOrganization',
+          name: SEO_SITE_NAME,
+          url: `${base}/`
+        },
+        offers: {
+          '@type': 'Offer',
+          url,
+          price: String(Math.round(price)),
+          priceCurrency: 'IDR',
+          availability: 'https://schema.org/InStock'
+        }
+      },
+      {
+        '@type': 'Product',
+        sku: pkgMeta.packageId,
+        name,
+        description,
+        offers: {
+          '@type': 'Offer',
+          url,
+          price: String(Math.round(price)),
+          priceCurrency: 'IDR',
+          availability: 'https://schema.org/InStock'
+        }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+          { '@type': 'ListItem', position: 2, name, item: url }
+        ]
+      }
+    ]
+  };
+}
+
+export function buildPillarJsonLd(
+  pillar: SeoPillarMeta,
+  totalQuestions: number,
+  dateModified = new Date().toISOString(),
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const url = `${base}/kisi-kisi/${pillar.slug}`;
+  const safeDate = Number.isFinite(Date.parse(dateModified))
+    ? new Date(dateModified).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Article',
+        headline: pillar.title,
+        description: pillar.metaDescription,
+        inLanguage: 'id-ID',
+        dateModified: safeDate,
+        mainEntityOfPage: url,
+        author: { '@type': 'Organization', name: SEO_SITE_NAME },
+        publisher: {
+          '@type': 'EducationalOrganization',
+          name: SEO_SITE_NAME,
+          logo: { '@type': 'ImageObject', url: `${base}/icon-512.png` }
+        }
+      },
+      {
+        '@type': 'LearningResource',
+        name: pillar.title,
+        description: `${pillar.answerFirstSummary} Mencakup ${totalQuestions} butir latihan.`,
+        educationalLevel: 'Seleksi ASN / Exit Exam',
+        inLanguage: 'id-ID',
+        dateModified: safeDate,
+        url,
+        isAccessibleForFree: true
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+          { '@type': 'ListItem', position: 2, name: `Kisi-Kisi ${pillar.shortName}`, item: url }
+        ]
+      }
+    ]
+  };
+}
+
+export function buildQuestionJsonLd(
+  q: PublicSeoQuestion,
+  pillar: SeoPillarMeta,
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const url = `${base}${buildQuestionPath(pillar.slug, q.code)}`;
+
+  const breadcrumb = {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: `Kisi-Kisi ${pillar.shortName}`,
+        item: `${base}/kisi-kisi/${pillar.slug}`
+      },
+      { '@type': 'ListItem', position: 3, name: q.code, item: url }
+    ]
+  };
+
+  if (q.isFreeSample && q.answerKey) {
+    const accepted = q.options.find(o => o.id === q.answerKey);
+    const suggested = q.options
+      .filter(o => o.id !== q.answerKey)
+      .map(o => ({
+        '@type': 'Answer',
+        text: `${o.id}. ${o.text}`
+      }));
+
+    return {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Quiz',
+          name: `Latihan ${pillar.shortName} — ${q.code}`,
+          educationalAlignment: {
+            '@type': 'AlignmentObject',
+            alignmentType: 'teaches',
+            targetName: q.topic
+          },
+          hasPart: [
+            {
+              '@type': 'Question',
+              name: `${q.code}: ${q.topic}`,
+              text: q.stem,
+              eduQuestionType: 'Multiple choice',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: `${q.answerKey}. ${accepted?.text || ''}${q.explanation ? ` — ${q.explanation}` : ''}`
+              },
+              suggestedAnswer: suggested
+            }
+          ]
+        },
+        breadcrumb
+      ]
+    };
+  }
+
+  // Paid question: strict Google Paywalled Content schema (no answers, no scores, no explanation, class selector only)
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        name: `${q.code} — ${q.topic} (${pillar.shortName})`,
+        description: truncateText(`${q.regulationRef}. ${q.stem}`, 155),
+        url,
+        inLanguage: 'id-ID',
+        isAccessibleForFree: false,
+        hasPart: [
+          {
+            '@type': 'WebPageElement',
+            isAccessibleForFree: false,
+            cssSelector: '.paywall-locked-explanation'
+          }
+        ]
+      },
+      breadcrumb
+    ]
+  };
+}
+
+export interface EdgeSeoInjectionInput {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  robots?: string;
+  ogType?: 'website' | 'article';
+  jsonLd: Record<string, unknown>;
+  bodyHtml?: string;
+  prevUrl?: string;
+  nextUrl?: string;
+  extraLinks?: Array<{ rel: string; type?: string; href: string; title?: string }>;
+}
+
+export function injectEdgeSeoIntoHtml(
+  baseHtml: string,
+  meta: EdgeSeoInjectionInput
+): string {
+  let html = baseHtml || '<!doctype html><html lang="id"><head><meta charset="UTF-8" /><title>CAT — Cetak ASN Terbaik</title></head><body><div id="root"></div></body></html>';
+
+  const safeTitle = escapeHtml(truncateText(meta.title, 65));
+  const safeDesc = escapeHtml(truncateText(meta.description, 158));
+  const safeCanonical = escapeHtml(meta.canonicalUrl);
+  const safeRobots = escapeHtml(
+    meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+  );
+  const safeOgType = escapeHtml(meta.ogType || 'website');
+  const safeJsonLd = JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c');
+
+  // Replace existing core tags safely
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
+  html = html.replace(
+    /<meta\s+name="description"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta name="description" content="${safeDesc}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="robots"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta name="robots" content="${safeRobots}" />`
+  );
+  html = html.replace(
+    /<link\s+rel="canonical"\s+href="[\s\S]*?"\s*\/?>/i,
+    `<link rel="canonical" href="${safeCanonical}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:type"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta property="og:type" content="${safeOgType}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:title"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta property="og:title" content="${safeTitle}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:description"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta property="og:description" content="${safeDesc}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:url"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta property="og:url" content="${safeCanonical}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:title"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta name="twitter:title" content="${safeTitle}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:description"\s+content="[\s\S]*?"\s*\/?>/i,
+    `<meta name="twitter:description" content="${safeDesc}" />`
+  );
+
+  // Replace %VITE_SITE_URL% placeholders if present
+  html = html.replace(/%VITE_SITE_URL%/g, SEO_SITE_ORIGIN);
+
+  const headExtras: string[] = [];
+  if (!/\/feed-soal\.xml/i.test(html)) {
+    headExtras.push(
+      `<link rel="alternate" type="application/atom+xml" title="Feed Soal CAT BKN" href="${SEO_SITE_ORIGIN}/feed-soal.xml" />`
+    );
+  }
+  if (!/\/llms\.txt/i.test(html)) {
+    headExtras.push(
+      `<link rel="alternate" type="text/markdown" title="Ringkasan LLM GEO" href="${SEO_SITE_ORIGIN}/llms.txt" />`
+    );
+  }
+  if (meta.prevUrl) headExtras.push(`<link rel="prev" href="${escapeHtml(meta.prevUrl)}" />`);
+  if (meta.nextUrl) headExtras.push(`<link rel="next" href="${escapeHtml(meta.nextUrl)}" />`);
+  if (meta.extraLinks) {
+    for (const l of meta.extraLinks) {
+      headExtras.push(
+        `<link rel="${escapeHtml(l.rel)}"${l.type ? ` type="${escapeHtml(l.type)}"` : ''} href="${escapeHtml(l.href)}"${l.title ? ` title="${escapeHtml(l.title)}"` : ''} />`
+      );
+    }
+  }
+
+  const ldTag = `<script type="application/ld+json">${safeJsonLd}</script>`;
+  if (/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i.test(html)) {
+    html = html.replace(
+      /<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i,
+      `${ldTag}\n    ${headExtras.join('\n    ')}`
+    );
+  } else {
+    html = html.replace(/<\/head>/i, `    ${ldTag}\n    ${headExtras.join('\n    ')}\n  </head>`);
+  }
+
+  if (meta.bodyHtml) {
+    html = html.replace(
+      /<div\s+id="root">\s*<\/div>/i,
+      `<div id="root">${meta.bodyHtml}</div>`
+    );
+  }
+
+  return html;
+}

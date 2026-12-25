@@ -88,7 +88,7 @@ describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
     expect(authenticateLocalUser('admin.demo@siapasn.local', 'DEV-ADMIN-2027')).toBeTruthy();
     render(<App />);
 
-    expect(await screen.findByTestId('admin-contextual-subnav')).toBeTruthy();
+    expect(await screen.findByTestId('admin-contextual-subnav', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByText(/Dashboard Pengelola/i)).toBeNull();
     expect(screen.queryByText(/Panel Admin \/ Order & Akun/i)).toBeNull();
 

@@ -463,7 +463,11 @@ describe('SSCASN 2027 CAT BKN Simulation, 10-Soal Demo & Strict Premium Gate', (
     render(<App />);
 
     // Tunggu lazy component Admin selesai dimuat: tombol & kolom Kode sudah dihapus, persetujuan langsung untuk Gmail
-    const approveBtns = await screen.findAllByRole('button', { name: /Setujui/ });
+    const approveBtns = await screen.findAllByRole(
+      'button',
+      { name: /Setujui/ },
+      { timeout: 5000 }
+    );
     expect(approveBtns.length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /^Kode$/i })).toBeNull();
     expect(screen.queryByTestId('user-login-code')).toBeNull();

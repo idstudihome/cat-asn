@@ -12,6 +12,7 @@ import type {
   EntitlementsSyncVisualState,
   PublicSyncVisualState
 } from './adminTypes';
+import { AdminSeoAutoIndexPanel } from './AdminSeoAutoIndexPanel';
 
 export interface AdminSystemHealthPanelProps {
   useRemoteAdminApi: boolean;
@@ -89,6 +90,7 @@ export const AdminSystemHealthPanel: React.FC<AdminSystemHealthPanelProps> = ({
           : 'is-neutral';
 
   return (
+    <>
     <section
       className="question-card admin-section-card adm2-panel"
       data-testid="admin-system-health-section"
@@ -271,6 +273,9 @@ export const AdminSystemHealthPanel: React.FC<AdminSystemHealthPanelProps> = ({
         </div>
       </div>
     </section>
+
+    <AdminSeoAutoIndexPanel />
+    </>
   );
 };
 

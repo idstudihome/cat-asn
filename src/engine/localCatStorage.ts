@@ -310,82 +310,82 @@ export const DEFAULT_TESTIMONIALS_2027: Testimonial2027[] = [
   {
     id: 'testi-1',
     name: 'Rina Marlina, S.Pd. — PPPK Guru SD',
-    text: 'Awalnya bingung soal SJT pedagogik yang pilihannya mirip semua. Setelah latihan rutin di sini, akhirnya paham pola jawaban bobot 5 yang fokus ke murid.'
+    text: 'Awalnya bingung soal SJT pedagogik yg opsinya mirip banget 😅. Alhamdulillah habis rutin latihan malem di sini, sekarang udah kebaca pola jawaban bobot 5 yg fokus ke murid.'
   },
   {
     id: 'testi-2',
-    name: 'Dedi Kurniawan, S.Pd. — PPPK Guru Matematika SMP',
-    text: 'Tryout CAT-nya beneran mirip waktu tes kemarin. Pembahasan alih status PPPK ke PNS juga ngebantu banget buat persiapan tahun depan.'
+    name: 'Fajar Nugroho, S.Kom. — CPNS Pranata Komputer',
+    text: 'Min mau cerita dong, tryout SKD-nya beneran bikin melek. TWK penalaran sama TKP dilema birokrasinya mirip bgt rasanya pas ujian. Skor TIU ku jg pelan2 naik gara2 timer 100 menitnya.'
   },
   {
     id: 'testi-3',
-    name: 'Siti Nurhaliza, S.Pd. — PPPK Guru Kelas SD',
-    text: 'Suka banget karena nggak perlu baca materi tebal-tebal. Langsung latihan soal kasus kelas dan pembahasannya to the point.'
+    name: 'Ns. Fitri Handayani, S.Kep. — PPPK Perawat RSUD',
+    text: 'Jujur terbantu bgt sih. Pulang shift malem tinggal buka HP latihan 15 menit udah dapet pembahasan triase sama 6 SKP yg ringkas, ga bikin ngantuk baca teori panjang.'
   },
   {
     id: 'testi-4',
-    name: 'Hendra Wijaya, S.Pd. — PPPK Guru Bahasa Indonesia SMA',
-    text: 'Biasanya kehabisan waktu di soal cerita yang panjang. Latihan pakai timer di sini bikin manajemen waktu saya jauh lebih tenang.'
+    name: 'Budi Santoso, S.AP. — PPPK Penata Layanan Operasional',
+    text: 'Akhirnya nemu latihan teknis non-guru yg nyambung sm kerjaan kantor. Soal tata naskah SRIKANDI sm arsip digitalnya rapi, enak bgt buat ngejar formasi tahun ini.'
   },
   {
     id: 'testi-5',
-    name: 'Lilis Suryani, S.Pd. — PPPK Guru BK SMP',
-    text: 'Soal manajerial dan sosiokulturalnya pas banget sama kondisi nyata di sekolah. Nggak nyesel ambil paket guru, praktis dibuka dari HP.'
+    name: 'Apt. Nabila Putri, S.Farm. — UKOM Nakes Apoteker CBT',
+    text: 'Gila sih vignette UKOM-nya berasa banget vibes exit exam beneran 😭. Tadi latihan 1 soal 1 menit awalnya keteteran, seminggu dibiasain akhirnya lebih kalem ngejar target STR.'
   },
   {
     id: 'testi-6',
-    name: 'Ahmad Fauzi, S.Pd.I. — PPPK Guru PAI SD',
-    text: 'Habis ngajar tinggal buka ruang belajar 20 menit sehari. Penjelasan bobot nilainya jelas, jadi tahu kenapa opsi A lebih tinggi dari opsi B.'
+    name: 'Raka Pratama — Calon Taruna PKN STAN (Kedinasan)',
+    text: 'Keren min paket Kedinasan-nya udah dipisah PG TKP 156 sesuai aturan baru. Kemarin sempat nge-stuck di deret & silogisme, untung pembahasan cepatnya gampang diikutin.'
   },
   {
     id: 'testi-7',
-    name: 'Ratna Dewi, S.Pd. — PPPK Guru IPA SMP',
-    text: 'Kisi-kisi 2027-nya rapi dan fokus ke formasi guru. Nggak campur aduk sama materi yang nggak keluar di jabatan kita.'
+    name: 'Dedi Kurniawan, S.Pd. — PPPK Guru Matematika SMP',
+    text: 'Simulasi CAT-nya ringan bgt dibuka di HP kentang sekalipun wkwk. Habis ngajar sore tinggal cicil 1 paket, pembahasan kasus kelasnya to the point ga muter-muter.'
   },
   {
     id: 'testi-8',
-    name: 'Wahyu Pratama, S.Pd. — PPPK Guru PJOK SD',
-    text: 'Dari skor awal masih pas-pasan, sekarang tryout sudah tembus di atas ambang batas. Tampilan aplikasinya juga bersih dan ringan di HP.'
+    name: 'Salsa Aulia, S.E. — CPNS Analis Kebijakan',
+    text: 'Dulu tiap TO SKD selalu gugur di TKP padahal TWK TIU aman. Pas baca evaluasi passing grade otomatis di sini baru ngeh mana aspek yg sering kepeleset, ngebantu pol!'
   },
   {
     id: 'testi-9',
-    name: 'Nining Rahmawati, S.Pd. — PPPK Guru TK/PAUD',
-    text: 'Bahasa pembahasannya enak dibaca, nggak kaku. Buat guru honorer yang sibuk ngajar kayak saya, pola belajarnya sangat efisien.'
+    name: 'dr. Maya Putri — PPPK Dokter Puskesmas',
+    text: 'Kasus keselamatan pasien sama regulasi UU Kesehatan terbaru di paket Nakes ini akurat bgt sih. Ga campur aduk sm soal bidang lain, jadi hemat waktu buat yg praktek tiap hari.'
   },
   {
     id: 'testi-10',
-    name: 'Agus Setiawan, S.Pd. — PPPK Guru Produktif SMK',
-    text: 'Baru kali ini nemu latihan CAT yang bedah kasus pembelajarannya relevan sama kurikulum sekarang. Sangat direkomendasikan buat rekan guru.'
+    name: 'Rizky Ramadhan — PPPK Operator Layanan Operasional',
+    text: 'Awalnya minder sm soal manajerial & sosiokultural krn baru pertama daftar. Ternyata setelah dibedah per opsi nilainya di sini jadi tau kenapa opsi A skor 4 bukan yg B.'
   },
   {
     id: 'testi-11',
-    name: 'Yuniarti, S.Pd. — PPPK Guru IPS SMP',
-    text: 'Latihan soal wawancaranya ngebuka wawasan soal integritas ASN. Jadi jauh lebih pede menghadapi seleksi.'
+    name: 'Bdn. Intan Permata, S.Tr.Keb. — UKOM Nakes Bidan CBT',
+    text: 'Temen satu angkatan pada nyaranin buat persiapan UKOM Nakes, ternyata beneran ngena. Soal kasus kebidanan & kegawatdaruratannya jelas alur ABCDE-nya, bismillah sekali uji langsung kompeten!'
   },
   {
     id: 'testi-12',
-    name: 'dr. Maya Putri — PPPK Tenaga Kesehatan',
-    text: 'Kasus triase, keselamatan pasien, sama regulasi UU Kesehatan terbaru lengkap dibahas. Ringkas dan langsung nyambung ke praktik faskes.'
+    name: 'Dimas Saputra — Pejuang STIS & IPDN (Kedinasan)',
+    text: 'Serius enak bgt ritme latihannya buat anak sekolah kedinasan. Pulang bimbel tinggal ulang soal yg masih merah aja, jadi ga capek ngulang dari nol lagi.'
   },
   {
     id: 'testi-13',
-    name: 'Ns. Fitri Handayani, S.Kep. — PPPK Perawat RSUD',
-    text: 'Pulang shift malam masih bisa latihan 1–2 subtes karena tampilannya nyaman di mata dan langsung ada pembahasan.'
+    name: 'Lilis Suryani, S.Pd. — PPPK Guru BK SMP',
+    text: 'Yang paling kepake buat aku fitur pembahasan tiap opsinya sih. Dulu sering nebak doang di soal SJT & wawancara integritas, sekarang jauh lebih pede pas klik simpan.'
   },
   {
     id: 'testi-14',
-    name: 'Budi Santoso, S.AP. — PPPK Penata Layanan Operasional',
-    text: 'Soal tata naskah SRIKANDI dan arsip digitalnya akurat banget. Pas buat teman-teman non-guru teknis administrasi.'
+    name: 'Andi Wijaya, S.T. — CPNS Pengawas Jalan & Jembatan',
+    text: 'Suka karena ga banyak iklan atau tombol ribet. Login langsung latihan SKD 110 soal, timer jalan rapi, habis selesai langsung keluar ranking sm evaluasi subtes.'
   },
   {
     id: 'testi-15',
-    name: 'Rizky Ramadhan — PPPK Operator Layanan Operasional',
-    text: 'Dulu takut sama soal prosedur operasional dan pelayanan publik. Setelah coba tryout di sini jadi paham trik pilih jawaban tertinggi.'
+    name: 'Ratna Komala, A.Md.Kes. — PPPK Radiografer RS',
+    text: 'Cocok banget buat nakes yg jadwalnya ga tentu. Ga perlu buka laptop terus, pas jam istirahat jaga bisa kerjain 10-15 soal klinis dari HP dan progresnya langsung kesimpen.'
   },
   {
     id: 'testi-16',
-    name: 'Fajar Nugroho, S.Kom. — CPNS Pranata Komputer',
-    text: 'TWK penalaran dan TKP dilema birokrasinya berbobot. Evaluasi passing grade otomatisnya bikin kita tahu subtes mana yang harus dikejar.'
+    name: 'Taufik Hidayat, S.Sos. — PPPK Teknis Administrasi',
+    text: 'Terima kasih min, buat kita pejuang teknis non-guru bahasanya enak dibaca ga kaku kayak modul diktat. Dari skor awal masih mepet sekarang TO udah aman terus di atas target.'
   }
 ];
 
@@ -1093,8 +1093,27 @@ export function saveHeroSlides(slides: HeroSlideConfig[]): HeroSlideConfig[] {
   return state.heroSlides;
 }
 
+export function isStaleLegacyTestimonialsSeed(list: Testimonial2027[]): boolean {
+  return (
+    list.length === 16 &&
+    list.some(
+      t =>
+        t.id === 'testi-2' &&
+        /Dedi Kurniawan/i.test(t.name) &&
+        /Tryout CAT-nya beneran mirip/i.test(t.text)
+    ) &&
+    !list.some(t =>
+      /\b(ukom|kedinasan|stan|ipdn|stis)\b/i.test(`${t.name} ${t.text}`)
+    )
+  );
+}
+
 export function getTestimonials(): Testimonial2027[] {
-  return loadLocalCatState().testimonials;
+  const stored = loadLocalCatState().testimonials;
+  if (isStaleLegacyTestimonialsSeed(stored)) {
+    return structuredClone(DEFAULT_TESTIMONIALS_2027);
+  }
+  return stored;
 }
 
 export function saveTestimonials(list: Testimonial2027[]): Testimonial2027[] {

@@ -3,6 +3,12 @@ import {
   resolveConfiguredCatFunctionUrl
 } from '../../src/engine/catProxyHelpers';
 import { sanitizePublicCatalogPayload } from '../../src/engine/publicCatalogSync';
+import {
+  buildDeltaUrlsForCatalog,
+  getAutoIndexMemoryState,
+  runAutoIndexPush,
+  setAutoIndexMemoryState
+} from '../_lib/autoIndexEngine';
 
 interface Env {
   ALLOWED_ORIGINS?: string;
@@ -12,6 +18,9 @@ interface Env {
   VITE_SUPABASE_ANON_KEY?: string;
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   SUPABASE_ANON_KEY?: string;
+  SITE_URL?: string;
+  VITE_SITE_URL?: string;
+  INDEXNOW_KEY?: string;
   CF_PAGES?: string;
   CF_PAGES_URL?: string;
 }
@@ -19,6 +28,7 @@ interface Env {
 interface PagesContext {
   request: Request;
   env: Env;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 function isProductionPagesEnv(env: Env): boolean {
@@ -254,6 +264,17 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const savedCatalog = json.data?.catalog
       ? sanitizePublicCatalogPayload(json.data.catalog) || sanitized
       : sanitized;
+    const pushPromise = runAutoIndexPush({
+      rawUrls: buildDeltaUrlsForCatalog(env.SITE_URL || env.VITE_SITE_URL),
+      trigger: 'Auto: Simpan Katalog',
+      env,
+      state: getAutoIndexMemoryState(),
+      saveState: next => setAutoIndexMemoryState(next),
+      publishWebSub: false
+    }).catch(() => undefined);
+    if (typeof context.waitUntil === 'function') {
+      context.waitUntil(pushPromise);
+    }
     return new Response(JSON.stringify({ ok: true, catalog: savedCatalog }), {
       status: 200,
       headers: corsHeaders

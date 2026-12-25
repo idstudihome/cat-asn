@@ -8,6 +8,25 @@ import {
   resolveConfiguredCatFunctionUrl as resolveCatFnUrl
 } from './src/engine/catProxyHelpers';
 import { sanitizePublicCatalogPayload } from './src/engine/publicCatalogSync';
+import {
+  SEO_PILLAR_ROUTES,
+  SEO_SITE_ORIGIN,
+  buildQuestionPath,
+  isPrivateSeoPath
+} from './src/engine/seoCatalog';
+import {
+  buildDeltaUrlsForCatalog,
+  buildDeltaUrlsForQuestions,
+  createDefaultAutoIndexState,
+  runAutoIndexPush,
+  type AutoIndexState
+} from './functions/_lib/autoIndexEngine';
+import {
+  collectAuditPaywallReport,
+  handleSeoEdgeRequest,
+  loadSeoDataset,
+  type SeoEdgeEnv
+} from './functions/_lib/seoEdge';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -207,6 +226,48 @@ async function createServer() {
           signal: controller.signal
         });
         const text = await upstream.text();
+        if (upstream.ok) {
+          const actionName = String(body.action || '');
+          const dataObj = ((body as { data?: Record<string, unknown> }).data || {}) as Record<string, unknown>;
+          const envLike = getSeoEnv();
+          if (actionName === 'admin_import' && Array.isArray(dataObj.questions)) {
+            const items = dataObj.questions.map(q => {
+              const obj = (q || {}) as Record<string, unknown>;
+              return {
+                code: String(obj.code || ''),
+                packageCode: String(obj.packageCode || ''),
+                domainId: String(obj.testTrack || ''),
+                category: String(obj.category || '')
+              };
+            });
+            void runAutoIndexPush({
+              rawUrls: buildDeltaUrlsForQuestions(items, envLike.SITE_URL),
+              trigger: items.length >= 10 ? `Auto: Unggah XLS (${items.length} soal)` : `Auto: Edit Soal (${items.length})`,
+              env: envLike,
+              state: readAutoIndexState(),
+              saveState: saveAutoIndexState,
+              publishWebSub: true
+            }).catch(() => undefined);
+          } else if (actionName === 'admin_archive' && typeof dataObj.code === 'string') {
+            void runAutoIndexPush({
+              rawUrls: buildDeltaUrlsForQuestions([{ code: dataObj.code }], envLike.SITE_URL),
+              trigger: 'Auto: Arsip/Hapus Soal',
+              env: envLike,
+              state: readAutoIndexState(),
+              saveState: saveAutoIndexState,
+              publishWebSub: true
+            }).catch(() => undefined);
+          } else if (actionName === 'admin_save_public_catalog') {
+            void runAutoIndexPush({
+              rawUrls: buildDeltaUrlsForCatalog(envLike.SITE_URL),
+              trigger: 'Auto: Simpan Katalog',
+              env: envLike,
+              state: readAutoIndexState(),
+              saveState: saveAutoIndexState,
+              publishWebSub: false
+            }).catch(() => undefined);
+          }
+        }
         res
           .status(upstream.status)
           .type(upstream.headers.get('content-type') || 'application/json')
@@ -221,9 +282,58 @@ async function createServer() {
 
   const publicCatalogDir = path.resolve(__dirname, '.data');
   const publicCatalogPath = path.join(publicCatalogDir, 'public-catalog.json');
+  const autoIndexStatePath = path.join(publicCatalogDir, 'auto-index-state.json');
   const catalogSseClients = new Set<express.Response>();
   let catalogRevision = 0;
   let lastKnownCatalog: ReturnType<typeof sanitizePublicCatalogPayload> = null;
+  let cachedAutoIndexState: AutoIndexState = createDefaultAutoIndexState();
+  let viteServerRef: { transformIndexHtml: (url: string, html: string) => Promise<string> } | null = null;
+
+  function getSeoEnv(): SeoEdgeEnv {
+    return {
+      SUPABASE_URL: process.env.SUPABASE_URL,
+      VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL,
+      SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+      VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY,
+      VITE_SUPABASE_PUBLISHABLE_KEY: process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      VITE_API_FUNCTION_URL: process.env.VITE_API_FUNCTION_URL,
+      SITE_URL: process.env.SITE_URL || process.env.VITE_SITE_URL || SEO_SITE_ORIGIN,
+      VITE_SITE_URL: process.env.VITE_SITE_URL,
+      INDEXNOW_KEY: process.env.INDEXNOW_KEY,
+      ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS
+    };
+  }
+
+  function readAutoIndexState(): AutoIndexState {
+    try {
+      if (existsSync(autoIndexStatePath)) {
+        const raw = JSON.parse(readFileSync(autoIndexStatePath, 'utf8')) as Partial<AutoIndexState>;
+        cachedAutoIndexState = {
+          enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
+          lastWebSubAt: typeof raw.lastWebSubAt === 'number' ? raw.lastWebSubAt : 0,
+          urlCooldownMap:
+            raw.urlCooldownMap && typeof raw.urlCooldownMap === 'object' ? raw.urlCooldownMap : {},
+          logs: Array.isArray(raw.logs) ? raw.logs.slice(0, 20) : [],
+          retryAfterUntil: typeof raw.retryAfterUntil === 'number' ? raw.retryAfterUntil : 0
+        };
+      }
+    } catch {
+      // Keep memory state on read error
+    }
+    return cachedAutoIndexState;
+  }
+
+  function saveAutoIndexState(next: AutoIndexState): void {
+    cachedAutoIndexState = next;
+    try {
+      mkdirSync(publicCatalogDir, { recursive: true });
+      const tmpPath = `${autoIndexStatePath}.${process.pid}.${Date.now()}.tmp`;
+      writeFileSync(tmpPath, JSON.stringify(next), 'utf8');
+      renameSync(tmpPath, autoIndexStatePath);
+    } catch {
+      // Keep memory state even if filesystem is read-only
+    }
+  }
 
   function readStoredPublicCatalog() {
     try {
@@ -350,6 +460,15 @@ async function createServer() {
         writeFileSync(tmpPath, JSON.stringify(nextCatalog), 'utf8');
         renameSync(tmpPath, publicCatalogPath);
         broadcastCatalogUpdate(nextCatalog);
+        const envLike = getSeoEnv();
+        void runAutoIndexPush({
+          rawUrls: buildDeltaUrlsForCatalog(envLike.SITE_URL),
+          trigger: 'Auto: Simpan Katalog',
+          env: envLike,
+          state: readAutoIndexState(),
+          saveState: saveAutoIndexState,
+          publishWebSub: false
+        }).catch(() => undefined);
         res.setHeader('Cache-Control', 'no-store, max-age=0');
         res.setHeader('Pragma', 'no-cache');
         res.json({ ok: true, catalog: nextCatalog });
@@ -368,6 +487,171 @@ async function createServer() {
         (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
       )
     });
+  });
+
+  app.get('/api/seo-admin', async (_req, res) => {
+    try {
+      const envLike = getSeoEnv();
+      const dataset = await loadSeoDataset(envLike);
+      const state = readAutoIndexState();
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        enabled: state.enabled,
+        indexNowConfigured: Boolean((envLike.INDEXNOW_KEY || '').trim()),
+        totalQuestionUrls: dataset.totalUnique,
+        countsByBidang: dataset.countsByBidang,
+        totalSitemapUrls: dataset.totalUnique + 13,
+        feedEntriesCount: dataset.feedEntries.length,
+        logs: state.logs
+      });
+    } catch {
+      res.status(500).json({ error: 'SEO_STATUS_FAILED' });
+    }
+  });
+
+  app.post('/api/seo-admin', async (req, res) => {
+    if (!isAllowedCatProxyOrigin(req)) {
+      res.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' });
+      return;
+    }
+    if (
+      isProduction &&
+      Boolean((process.env.ALLOWED_ORIGINS || '').trim()) &&
+      !String(req.headers.authorization || '').trim()
+    ) {
+      res.status(401).json({ error: 'AUTH_REQUIRED' });
+      return;
+    }
+    const envLike = getSeoEnv();
+    const state = readAutoIndexState();
+    const action = String(req.body?.action || '').trim();
+
+    if (action === 'toggle') {
+      const next: AutoIndexState = { ...state, enabled: Boolean(req.body?.enabled) };
+      saveAutoIndexState(next);
+      res.json({ ok: true, enabled: next.enabled, logs: next.logs });
+      return;
+    }
+
+    if (action === 'audit_paywall') {
+      const dataset = await loadSeoDataset(envLike);
+      const report = collectAuditPaywallReport(dataset);
+      res.json({ ok: true, report });
+      return;
+    }
+
+    if (action === 'push_all') {
+      const dataset = await loadSeoDataset(envLike);
+      const siteOrigin = (envLike.SITE_URL || SEO_SITE_ORIGIN).replace(/\/+$/, '');
+      const allUrls = [
+        ...buildDeltaUrlsForCatalog(siteOrigin),
+        ...SEO_PILLAR_ROUTES.flatMap(p =>
+          (dataset.byBidang[p.slug] || []).map(
+            q => `${siteOrigin}${buildQuestionPath(p.slug, q.code)}`
+          )
+        )
+      ];
+      const result = await runAutoIndexPush({
+        rawUrls: allUrls,
+        trigger: 'Manual Seed',
+        env: envLike,
+        state,
+        saveState: saveAutoIndexState,
+        force: true,
+        publishWebSub: true
+      });
+      res.json({ ok: true, result, logs: readAutoIndexState().logs });
+      return;
+    }
+
+    res.status(400).json({ error: 'UNKNOWN_ACTION' });
+  });
+
+  // SEO/GEO/SSR Edge-Parity Middleware for Express (dev + production Node)
+  app.use(async (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    const reqPath = req.path || '/';
+    if (reqPath.startsWith('/api/') || reqPath.startsWith('/@') || reqPath.startsWith('/src/') || reqPath.startsWith('/node_modules/')) {
+      next();
+      return;
+    }
+    if (isPrivateSeoPath(reqPath)) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      next();
+      return;
+    }
+    const isSeoAsset =
+      reqPath === '/robots.txt' ||
+      reqPath === '/sitemap.xml' ||
+      reqPath === '/sitemap-pages.xml' ||
+      /^\/sitemap-soal-[a-z0-9-]+\.xml$/i.test(reqPath) ||
+      reqPath === '/feed-soal.xml' ||
+      reqPath === '/llms.txt' ||
+      reqPath === '/llms-full.txt' ||
+      reqPath === '/indexnow-key.txt' ||
+      (Boolean((process.env.INDEXNOW_KEY || '').trim()) &&
+        reqPath === `/${(process.env.INDEXNOW_KEY || '').trim()}.txt`) ||
+      reqPath.startsWith('/paket/') ||
+      reqPath.startsWith('/kisi-kisi/') ||
+      reqPath.startsWith('/soal/');
+
+    if (!isSeoAsset && reqPath !== '/') {
+      next();
+      return;
+    }
+
+    // For '/' in dev, let Vite serve its transformed HTML except when bot/SSR query requests it
+    const userAgent = String(req.headers['user-agent'] || '');
+    const isBotOrCurl = /googlebot|bingbot|slurp|oai-searchbot|chatgpt-user|claude-searchbot|claude-user|perplexitybot|perplexity-user|applebot|google-extended|curl|wget/i.test(
+      userAgent
+    );
+    if (reqPath === '/' && !isProduction && !isBotOrCurl) {
+      next();
+      return;
+    }
+
+    try {
+      const envLike = getSeoEnv();
+      const baseOrigin = envLike.SITE_URL || SEO_SITE_ORIGIN;
+      const webReq = new Request(`${baseOrigin.replace(/\/+$/, '')}${req.originalUrl}`, {
+        method: req.method,
+        headers: { 'user-agent': userAgent }
+      });
+      const templatePath = isProduction
+        ? path.resolve(__dirname, 'dist', 'index.html')
+        : path.resolve(__dirname, 'index.html');
+      const seoRes = await handleSeoEdgeRequest(webReq, envLike, async () => {
+        try {
+          if (existsSync(templatePath)) {
+            return readFileSync(templatePath, 'utf8');
+          }
+        } catch {
+          // Ignore template read errors
+        }
+        return '';
+      });
+      if (!seoRes) {
+        next();
+        return;
+      }
+      // For HTML routes in dev mode (non-asset), keep Vite client module loading intact by injecting SSR only for bots/direct curl on /paket /kisi-kisi /soal
+      res.status(seoRes.status);
+      seoRes.headers.forEach((value, key) => {
+        res.setHeader(key, value);
+      });
+      let bodyText = await seoRes.text();
+      const contentType = seoRes.headers.get('content-type') || '';
+      if (!isProduction && viteServerRef && contentType.includes('text/html')) {
+        bodyText = await viteServerRef.transformIndexHtml(req.originalUrl, bodyText);
+      }
+      res.send(bodyText);
+    } catch {
+      next();
+    }
   });
 
   app.post('/api/tts', async (req, res) => {
@@ -500,6 +784,7 @@ export class ErrorOverlay extends HTMLElement {}
       server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa'
     });
+    viteServerRef = vite;
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');

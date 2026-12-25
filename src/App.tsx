@@ -78,6 +78,7 @@ import MemberLatihanView from './components/MemberLatihanView';
 import MemberSimulasiView from './components/MemberSimulasiView';
 import MemberAccountView from './components/MemberAccountView';
 import HeroTestimonialCarousel from './components/HeroTestimonialCarousel';
+import { WhatsappTestimonialCard } from './components/WhatsappTestimonialCard';
 import PackageShowcase from './components/PackageShowcase';
 import BrandLogoMark from './components/BrandLogoMark';
 import AnimatedBrandWordmark from './components/AnimatedBrandWordmark';
@@ -119,6 +120,7 @@ import {
   getPublicContent,
   getSalesPackages,
   getTestimonials,
+  isStaleLegacyTestimonialsSeed,
   isPendingApprovalUser,
   isValidLoginIdentifier,
   resumeLocalAttemptWithRemainingSeconds,
@@ -204,7 +206,22 @@ import type { Session } from '@supabase/supabase-js';
 import { useLandingMotion } from './components/motion/useLandingMotion';
 import LottieLightBadge from './components/motion/LottieLightBadge';
 
+import {
+  SEO_PACKAGE_ROUTES,
+  SEO_PILLAR_ROUTES
+} from './engine/seoCatalog';
+
 const Admin = lazy(() => import('./Admin'));
+const PublicSeoRouteView = lazy(() => import('./components/PublicSeoRouteView'));
+
+function isPublicSeoPathname(pathname: string): boolean {
+  const clean = String(pathname || '/').toLowerCase();
+  return (
+    clean.startsWith('/paket/') ||
+    clean.startsWith('/kisi-kisi/') ||
+    clean.startsWith('/soal/')
+  );
+}
 
 type Page =
   | 'home'
@@ -216,7 +233,8 @@ type Page =
   | 'exam'
   | 'result'
   | 'demo'
-  | 'bank2027';
+  | 'bank2027'
+  | 'seo';
 
 export default function App() {
   const prodMode = isProdMode();
@@ -248,9 +266,31 @@ export default function App() {
   const [qrisInitialPackageId, setQrisInitialPackageId] = useState<
     string | undefined
   >(undefined);
-  const [page, setPage] = useState<Page>(() =>
-    !isProdMode() && getLocalVipRole() === 'admin' ? 'admin' : 'home'
-  );
+  const [seoLoc, setSeoLoc] = useState<{ pathname: string; search: string }>(() => ({
+    pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+    search: typeof window !== 'undefined' ? window.location.search : ''
+  }));
+  const [page, setPage] = useState<Page>(() => {
+    if (typeof window !== 'undefined' && isPublicSeoPathname(window.location.pathname)) {
+      return 'seo';
+    }
+    return !isProdMode() && getLocalVipRole() === 'admin' ? 'admin' : 'home';
+  });
+
+  useEffect(() => {
+    const onPopState = () => {
+      const nextPath = window.location.pathname;
+      const nextSearch = window.location.search;
+      setSeoLoc({ pathname: nextPath, search: nextSearch });
+      if (isPublicSeoPathname(nextPath)) {
+        setPage('seo');
+      } else if (nextPath === '/' || nextPath === '') {
+        setPage(prev => (prev === 'seo' ? 'home' : prev));
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Live-sync catalog, QRIS, hero slides & public content across tabs and views
   useEffect(() => {
@@ -322,8 +362,10 @@ export default function App() {
           setHeroSlides(savedSlides);
         }
         if (remote.testimonials && remote.testimonials.length > 0) {
-          const savedTestis = saveTestimonials(remote.testimonials);
-          setTestimonials(savedTestis);
+          if (!isStaleLegacyTestimonialsSeed(remote.testimonials)) {
+            const savedTestis = saveTestimonials(remote.testimonials);
+            setTestimonials(savedTestis);
+          }
         }
         if (remote.faqItems && remote.faqItems.length > 0) {
           const savedFaq = saveFaqItems(remote.faqItems, { silentEvent: true });
@@ -1444,81 +1486,51 @@ export default function App() {
     };
   }, [page, testimonials.length]);
 
-  function splitTestimonialAuthor(rawName: string): {
-    personName: string;
-    profession: string;
-    separator: string;
-  } {
-    const emDashIdx = rawName.indexOf(' — ');
-    if (emDashIdx !== -1) {
-      return {
-        personName: rawName.slice(0, emDashIdx),
-        profession: rawName.slice(emDashIdx + 3),
-        separator: ' — '
-      };
-    }
-    const hyphenIdx = rawName.indexOf(' - ');
-    if (hyphenIdx !== -1) {
-      return {
-        personName: rawName.slice(0, hyphenIdx),
-        profession: rawName.slice(hyphenIdx + 3),
-        separator: ' - '
-      };
-    }
-    return { personName: rawName, profession: '', separator: '' };
-  }
-
   function renderSpeechBubbleTestimonial(
     sectionTestId: string,
     cardTestId?: string
   ) {
     if (testimonials.length === 0) return null;
-    const currentIdx = activeTestiIdx % testimonials.length;
-    const currentTesti = testimonials[currentIdx] || testimonials[0];
-    const { personName, profession, separator } = splitTestimonialAuthor(
-      currentTesti.name
-    );
     return (
-      <section
-        className="ugc-testimonial-stage speech-bubble-stage"
-        aria-label="Testimoni peserta CAT Siap ASN"
-        data-testid={sectionTestId}
-      >
-        <article
-          className={`ugc-testimonial-card speech-bubble-card callout-testimonial-card ${
-            testiFading ? 'is-fading-out' : 'is-fading-in'
-          }`}
-          data-testid={cardTestId}
-          aria-live="polite"
-        >
-          <div className="ugc-speech-bubble callout-speech-bubble">
-            <div className="callout-bubble-top">
-              <span className="callout-verified-badge">
-                <CheckCircle2 size={12} /> ULASAN PESERTA TERVERIFIKASI
-              </span>
-            </div>
-            <p className="ugc-testimonial-text">“{currentTesti.text}”</p>
-          </div>
-          <div className="ugc-testimonial-name callout-author-bar">
-            <span className="ugc-author-icon" aria-hidden="true">
-              <User size={15} />
-            </span>
-            <span className="ugc-author-meta">
-              <strong className="ugc-author-person">{personName}</strong>
-              {profession && (
-                <span className="ugc-author-profession">
-                  {separator}
-                  {profession}
-                </span>
-              )}
-            </span>
-          </div>
-        </article>
-      </section>
+      <WhatsappTestimonialCard
+        testimonials={testimonials}
+        activeIdx={activeTestiIdx}
+        fading={testiFading}
+        sectionTestId={sectionTestId}
+        cardTestId={cardTestId}
+        onSelectIndex={nextIdx => {
+          setTestiFading(false);
+          setActiveTestiIdx(nextIdx);
+        }}
+      />
     );
   }
 
+  function navigateSeoPath(nextPath: string) {
+    try {
+      const target = new URL(nextPath, window.location.origin);
+      if (window.location.pathname + window.location.search !== target.pathname + target.search) {
+        window.history.pushState({}, '', target.pathname + target.search);
+      }
+      setSeoLoc({ pathname: target.pathname, search: target.search });
+      setPage(isPublicSeoPathname(target.pathname) ? 'seo' : 'home');
+      window.scrollTo(0, 0);
+    } catch {
+      setPage('home');
+    }
+    setSidebar(false);
+    setError('');
+  }
+
   function go(p: Page) {
+    if (p !== 'seo' && typeof window !== 'undefined' && isPublicSeoPathname(window.location.pathname)) {
+      try {
+        window.history.pushState({}, '', '/');
+        setSeoLoc({ pathname: '/', search: '' });
+      } catch {
+        // Ignore history restrictions
+      }
+    }
     setPage(p);
     if (p === 'demo') {
       setDemoStarted(false);
@@ -2070,7 +2082,8 @@ export default function App() {
     demo: 'Uji Coba CAT BKN',
     bank2027: isPremiumUser
       ? 'Dashboard Bank Soal 2027'
-      : 'Kisi-kisi 2027'
+      : 'Kisi-kisi 2027',
+    seo: 'Halaman Publik & Kisi-Kisi'
   };
 
   // Produk peserta HANYA berasal dari order yang sudah diverifikasi Admin (tanpa fallback ke paket lain)
@@ -3896,17 +3909,73 @@ export default function App() {
             </Suspense>
           )}
 
+          {page === 'seo' && (
+            <Suspense fallback={<p>Memuat halaman…</p>}>
+              <PublicSeoRouteView
+                pathname={seoLoc.pathname}
+                search={seoLoc.search}
+                salesPackages={salesPackages}
+                onNavigate={navigateSeoPath}
+                onBackHome={() => navigateSeoPath('/')}
+                onBuyPackage={pkgId => openQrisForPackage(pkgId)}
+                onOpenLogin={() => openLoginModal()}
+                onStartDemo={pkgId => {
+                  const sp = salesPackages.find(p => p.id === pkgId);
+                  if (sp) {
+                    const track = sp.demoTrackId || sp.bankTrackId || 'CPNS_UMUM';
+                    setDemoTrack(track);
+                  }
+                  go('demo');
+                }}
+              />
+            </Suspense>
+          )}
+
           {!isExamFullscreen && (
             <footer
               className="single-line-footer navy-framed-footer"
               data-testid="single-line-footer"
             >
-              <div className="footer-navy-frame-inner footer-logo-only-inner">
+              <div className="footer-navy-frame-inner footer-seo-wrap">
                 <AnimatedBrandWordmark
                   variant="footer"
                   tone="light"
                   iconSize={30}
                 />
+                <nav className="footer-seo-links" aria-label="Peta halaman publik">
+                  <div className="footer-seo-row">
+                    <span className="footer-seo-label">Paket</span>
+                    {SEO_PILLAR_ROUTES.map(pillar => (
+                      <a
+                        key={`pkg-${pillar.packageSlug}`}
+                        href={`/paket/${pillar.packageSlug}`}
+                        onClick={e => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          navigateSeoPath(`/paket/${pillar.packageSlug}`);
+                        }}
+                      >
+                        {pillar.shortName}
+                      </a>
+                    ))}
+                  </div>
+                  <div className="footer-seo-row">
+                    <span className="footer-seo-label">Kisi-Kisi</span>
+                    {SEO_PILLAR_ROUTES.map(pillar => (
+                      <a
+                        key={`pillar-${pillar.slug}`}
+                        href={`/kisi-kisi/${pillar.slug}`}
+                        onClick={e => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          navigateSeoPath(`/kisi-kisi/${pillar.slug}`);
+                        }}
+                      >
+                        {pillar.shortName}
+                      </a>
+                    ))}
+                  </div>
+                </nav>
               </div>
             </footer>
           )}

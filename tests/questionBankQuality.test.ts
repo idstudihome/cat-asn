@@ -143,10 +143,10 @@ function isSkdCpnsOrKedinasan(bankName: string, q: Question): boolean {
 }
 
 describe('Standar Psikometri & Kepatuhan Bank Soal CAT BKN (18 file)', () => {
-  it('mempertahankan inventaris lengkap 18 bank soal dan 1.393 butir soal tanpa duplikat kode', () => {
+  it('mempertahankan inventaris lengkap 18 bank soal dan 1.394 butir soal tanpa duplikat kode', () => {
     expect(ALL_BANKS).toHaveLength(18);
     const total = ALL_BANKS.reduce((sum, b) => sum + b.questions.length, 0);
-    expect(total).toBe(1393);
+    expect(total).toBe(1394);
 
     for (const bank of ALL_BANKS) {
       const seen = new Set<string>();

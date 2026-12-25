@@ -114,7 +114,6 @@ import {
   getDomainForPackageCode,
   getQuestionDomainLabel,
   getQuestionDomainMeta,
-  isCrossDomainModuleConflict,
   QUESTION_DOMAINS,
   questionMatchesDomain,
   resolveDomainDefaultsForCreation,
@@ -122,6 +121,14 @@ import {
   toDbTrackId,
   type QuestionDomainId
 } from './engine/bankDomains';
+import {
+  auditPackageBankHealth,
+  buildSmartAlignedPackage,
+  removeCrossDomainModules,
+  smartAlignAllPackages,
+  summarizeFleetHealth,
+  toggleModuleGroupIds
+} from './engine/smartPackageAudit';
 import { getOrderedPracticeQuestions } from './data/memberPracticeBanks';
 import {
   approveOrder,
@@ -530,6 +537,8 @@ export default function Admin({
   const [newTestiText, setNewTestiText] = useState('');
   const [showNewTestiForm, setShowNewTestiForm] = useState(false);
   const [expandedSalesPkgId, setExpandedSalesPkgId] = useState<string | null>(null);
+  const [pkgModuleFilterByPkg, setPkgModuleFilterByPkg] = useState<Record<string, 'recommended' | 'all'>>({});
+  const [pkgSmartNotice, setPkgSmartNotice] = useState<string | null>(null);
   const [expandedTestiId, setExpandedTestiId] = useState<string | null>(
     () => getTestimonials()[0]?.id ?? null
   );
@@ -3517,6 +3526,64 @@ export default function Admin({
           )}
 
           <form onSubmit={handleSavePackagesAndPromo} className="package-form">
+            {(() => {
+              const fleet = summarizeFleetHealth(
+                salesPackages,
+                PACKAGES_2027,
+                (pkg, domain, dbTrack) =>
+                  getOrderedPracticeQuestions(pkg.id, {
+                    shuffle: false,
+                    bankTrackId: dbTrack,
+                    domainId: domain
+                  }).length
+              );
+              const needsAction = fleet.needsSync + fleet.conflict;
+              return (
+                <div
+                  className={`admin-pkg-smart-banner${needsAction > 0 ? ' has-alert' : ' is-healthy'}`}
+                  data-testid="admin-pkg-smart-banner"
+                >
+                  <div className="admin-pkg-smart-banner-copy">
+                    <div className="admin-pkg-smart-banner-title">
+                      <Sparkles size={15} aria-hidden="true" />
+                      <strong>Otomasi Sinkronisasi Bank Soal {fleet.total} Paket</strong>
+                    </div>
+                    <p>
+                      {needsAction === 0
+                        ? `Semua ${fleet.synced} paket sudah sinkron dengan modul, regulasi, dan 6 bidang bank soal.`
+                        : `${fleet.synced} sinkron · ${fleet.needsSync} perlu diselaraskan · ${fleet.conflict} konflik lintas bidang.`}
+                    </p>
+                  </div>
+                  <div className="admin-pkg-smart-banner-actions">
+                    <button
+                      type="button"
+                      className="btn small admin-pkg-smart-align-all"
+                      data-testid="admin-smart-align-all-pkgs"
+                      onClick={() => {
+                        const result = smartAlignAllPackages(salesPackages);
+                        if (result.changedCount === 0) {
+                          setPkgSmartNotice(
+                            'Semua paket sudah selaras dengan rekomendasi 6 bidang.'
+                          );
+                          return;
+                        }
+                        setSalesPackages(result.nextPackages);
+                        setPkgSmartNotice(
+                          `${result.changedCount} paket diselaraskan otomatis. Klik "Simpan Perubahan" untuk menerapkan ke publik & member.`
+                        );
+                      }}
+                    >
+                      <RefreshCw size={13} aria-hidden="true" /> Selaraskan Otomatis {fleet.total} Paket
+                    </button>
+                  </div>
+                  {pkgSmartNotice && (
+                    <div className="admin-pkg-smart-notice" role="status">
+                      {pkgSmartNotice}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             <div className="admin-accordion-list">
               {salesPackages.map((sp, idx) => {
                 const isOpen = expandedSalesPkgId === sp.id;
@@ -3876,19 +3943,57 @@ export default function Admin({
                       bankTrackId: activeTrack,
                       domainId: activeDomain
                     }).length;
-                    const selectedIds = new Set(sp.examPackageIds || []);
-                    const hasCrossWarning = isCrossDomainModuleConflict(
-                      activeDomain,
-                      selectedIds
+                    const health = auditPackageBankHealth(
+                      sp,
+                      PACKAGES_2027,
+                      latihanCount
                     );
+                    const selectedIds = new Set(sp.examPackageIds || []);
+                    const viewMode = pkgModuleFilterByPkg[sp.id] || 'recommended';
+                    const sortedGroups = [...EXAM_MODULE_GROUPS].sort((a, b) => {
+                      const am =
+                        a.domainHint === activeDomain ||
+                        (!a.domainHint && a.trackHint === activeTrack)
+                          ? 0
+                          : 1;
+                      const bm =
+                        b.domainHint === activeDomain ||
+                        (!b.domainHint && b.trackHint === activeTrack)
+                          ? 0
+                          : 1;
+                      return am - bm;
+                    });
+                    const visibleGroups =
+                      viewMode === 'recommended'
+                        ? sortedGroups.filter(group => {
+                            const isOwn =
+                              group.domainHint === activeDomain ||
+                              (!group.domainHint && group.trackHint === activeTrack);
+                            const hasSelected = group.moduleIds.some(mid =>
+                              selectedIds.has(mid)
+                            );
+                            return isOwn || hasSelected;
+                          })
+                        : sortedGroups;
 
                     return (
                       <div className="admin-pkg-bank-config">
                         <div className="admin-pkg-bank-head">
                           <strong>Kategori Bank Soal &amp; Hak Akses Bidang</strong>
-                          <span className="admin-pkg-bank-meta">
-                            {latihanCount} soal latihan · {selectedIds.size} modul aktif
-                          </span>
+                          <div className="admin-pkg-health-chips">
+                            <span
+                              className={`admin-pkg-health-pill is-${health.status}`}
+                              data-testid={`pkg-health-pill-${sp.id}`}
+                            >
+                              {health.status === 'synced' && <CheckCircle2 size={12} aria-hidden="true" />}
+                              {health.status === 'conflict' && <ShieldAlert size={12} aria-hidden="true" />}
+                              {health.status === 'needs_sync' && <Clock3 size={12} aria-hidden="true" />}
+                              {health.summaryLabel}
+                            </span>
+                            <span className="admin-pkg-bank-meta">
+                              {health.latihanCount} latihan · {health.totalTryoutQuestions} soal tryout · {health.activeCount}/{health.recommendedCount} rekomendasi
+                            </span>
+                          </div>
                         </div>
 
                         <div className="admin-pkg-bank-row">
@@ -3925,31 +4030,51 @@ export default function Admin({
                               ))}
                             </select>
                           </label>
-                          <button
-                            type="button"
-                            className="btn secondary small admin-pkg-sync-btn"
-                            onClick={() =>
-                              setSalesPackages(prev =>
-                                prev.map(item =>
-                                  item.id === sp.id
-                                    ? {
-                                        ...item,
-                                        bankTrackId: activeTrack,
-                                        demoTrackId: activeTrack,
-                                        trackType: domainIdToTrackType(activeDomain),
-                                        regulationLabel:
-                                          DOMAIN_DEFAULT_REGULATION[activeDomain],
-                                        examPackageIds: [
-                                          ...DOMAIN_DEFAULT_MODULE_IDS[activeDomain]
-                                        ]
-                                      }
-                                    : item
-                                )
-                              )
-                            }
-                          >
-                            <RefreshCw size={13} /> Sesuaikan Modul Bidang
-                          </button>
+                          <div className="admin-pkg-smart-actions">
+                            <button
+                              type="button"
+                              className="btn secondary small admin-pkg-sync-btn"
+                              data-testid={`pkg-apply-rec-${sp.id}`}
+                              onClick={() => {
+                                setSalesPackages(prev =>
+                                  prev.map(item =>
+                                    item.id === sp.id
+                                      ? buildSmartAlignedPackage(item)
+                                      : item
+                                  )
+                                );
+                                setPkgSmartNotice(
+                                  `Paket "${sp.title}" diselaraskan ke ${health.recommendedCount} modul standar ${health.domainLabel}.`
+                                );
+                              }}
+                            >
+                              <Sparkles size={13} aria-hidden="true" /> Terapkan Rekomendasi Bidang
+                            </button>
+                            {health.crossConflictIds.length > 0 && (
+                              <button
+                                type="button"
+                                className="btn danger small admin-pkg-sync-btn"
+                                data-testid={`pkg-clear-conflict-${sp.id}`}
+                                onClick={() =>
+                                  setSalesPackages(prev =>
+                                    prev.map(item =>
+                                      item.id === sp.id
+                                        ? {
+                                            ...item,
+                                            examPackageIds: removeCrossDomainModules(
+                                              activeDomain,
+                                              item.examPackageIds || []
+                                            )
+                                          }
+                                        : item
+                                    )
+                                  )
+                                }
+                              >
+                                <XCircle size={13} aria-hidden="true" /> Hapus Lintas Bidang ({health.crossConflictIds.length})
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         <label>
@@ -3972,13 +4097,13 @@ export default function Admin({
                           />
                         </label>
 
-                        {hasCrossWarning && (
+                        {health.crossConflictIds.length > 0 && (
                           <div
                             className="admin-pkg-cross-warning"
                             role="status"
                           >
-                            Ada modul lintas bidang (CPNS/Kedinasan vs PPPK/UKOM) yang masih
-                            tercentang. Klik &ldquo;Sesuaikan Modul Bidang&rdquo;
+                            Ada {health.crossConflictIds.length} modul lintas bidang (CPNS/Kedinasan vs PPPK/UKOM) yang masih
+                            tercentang. Klik &ldquo;Hapus Lintas Bidang&rdquo; atau &ldquo;Terapkan Rekomendasi Bidang&rdquo;
                             agar akses member tetap ketat sesuai bidang.
                           </div>
                         )}
@@ -3987,25 +4112,46 @@ export default function Admin({
                           className="admin-pkg-modules-wrap"
                           data-testid={`pkg-modules-group-${sp.id}`}
                         >
-                          <span className="admin-pkg-modules-label">
-                            Modul Tryout &amp; Latihan yang Diizinkan untuk Paket Ini
-                          </span>
+                          <div className="admin-pkg-modules-bar">
+                            <span className="admin-pkg-modules-label">
+                              Modul Tryout &amp; Latihan ({health.activeCount} aktif)
+                            </span>
+                            <div
+                              className="admin-pkg-view-toggle"
+                              role="group"
+                              aria-label="Filter grup modul"
+                            >
+                              <button
+                                type="button"
+                                className={`admin-pkg-view-btn${viewMode === 'recommended' ? ' is-active' : ''}`}
+                                data-testid={`pkg-filter-rec-${sp.id}`}
+                                onClick={() =>
+                                  setPkgModuleFilterByPkg(prev => ({
+                                    ...prev,
+                                    [sp.id]: 'recommended'
+                                  }))
+                                }
+                              >
+                                Hanya Sesuai Bidang
+                              </button>
+                              <button
+                                type="button"
+                                className={`admin-pkg-view-btn${viewMode === 'all' ? ' is-active' : ''}`}
+                                data-testid={`pkg-filter-all-${sp.id}`}
+                                onClick={() =>
+                                  setPkgModuleFilterByPkg(prev => ({
+                                    ...prev,
+                                    [sp.id]: 'all'
+                                  }))
+                                }
+                              >
+                                Semua Grup ({sortedGroups.length})
+                              </button>
+                            </div>
+                          </div>
+
                           <div className="admin-pkg-modules-groups">
-                            {[...EXAM_MODULE_GROUPS]
-                              .sort((a, b) => {
-                                const am =
-                                  a.domainHint === activeDomain ||
-                                  (!a.domainHint && a.trackHint === activeTrack)
-                                    ? 0
-                                    : 1;
-                                const bm =
-                                  b.domainHint === activeDomain ||
-                                  (!b.domainHint && b.trackHint === activeTrack)
-                                    ? 0
-                                    : 1;
-                                return am - bm;
-                              })
-                              .map(group => {
+                            {visibleGroups.map(group => {
                               const groupMods = group.moduleIds
                                 .map(mid => PACKAGES_2027.find(m => m.id === mid))
                                 .filter(
@@ -4016,26 +4162,60 @@ export default function Admin({
                               const isOwnTrack =
                                 group.domainHint === activeDomain ||
                                 (!group.domainHint && group.trackHint === activeTrack);
+                              const validIds = groupMods.map(m => m.id);
+                              const checkedInGroup = validIds.filter(mid =>
+                                selectedIds.has(mid)
+                              ).length;
+                              const allCheckedInGroup = checkedInGroup === validIds.length;
                               return (
                                 <div
                                   key={group.key}
                                   className={`admin-pkg-mod-group${isOwnTrack ? ' is-match' : ''}`}
                                 >
                                   <div className="admin-pkg-mod-group-title">
-                                    {group.label}
-                                    {isOwnTrack && (
-                                      <span className="admin-pkg-mod-match-tag">
-                                        Sesuai Bidang
+                                    <span className="admin-pkg-mod-group-heading">
+                                      <span>{group.label}</span>
+                                      {isOwnTrack && (
+                                        <span className="admin-pkg-mod-match-tag">
+                                          Sesuai Bidang
+                                        </span>
+                                      )}
+                                      <span className="admin-pkg-mod-count-tag tabular-num">
+                                        {checkedInGroup}/{validIds.length}
                                       </span>
-                                    )}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="admin-pkg-group-toggle-btn"
+                                      data-testid={`pkg-group-toggle-${sp.id}-${group.key}`}
+                                      onClick={() =>
+                                        setSalesPackages(prev =>
+                                          prev.map(item =>
+                                            item.id === sp.id
+                                              ? {
+                                                  ...item,
+                                                  examPackageIds: toggleModuleGroupIds(
+                                                    item.examPackageIds || [],
+                                                    validIds,
+                                                    allCheckedInGroup ? 'remove' : 'add'
+                                                  )
+                                                }
+                                              : item
+                                          )
+                                        )
+                                      }
+                                    >
+                                      {allCheckedInGroup ? 'Kosongkan' : 'Pilih Grup'}
+                                    </button>
                                   </div>
                                   <div className="admin-pkg-mod-list">
                                     {groupMods.map(mod => {
                                       const checked = selectedIds.has(mod.id);
+                                      const isConflictMod = health.crossConflictIds.includes(mod.id);
                                       return (
                                         <label
                                           key={mod.id}
-                                          className={`admin-pkg-mod-check${checked ? ' is-checked' : ''}`}
+                                          className={`admin-pkg-mod-check${checked ? ' is-checked' : ''}${isConflictMod ? ' is-conflict' : ''}`}
                                         >
                                           <input
                                             type="checkbox"
@@ -4064,7 +4244,12 @@ export default function Admin({
                                             }
                                           />
                                           <span className="admin-pkg-mod-text">
-                                            <strong>{mod.title}</strong>
+                                            <strong>
+                                              {mod.title}
+                                              {isConflictMod && (
+                                                <em className="admin-pkg-conflict-badge">Lintas bidang</em>
+                                              )}
+                                            </strong>
                                             <small>
                                               {mod.count || 0} soal ·{' '}
                                               {Math.round(mod.duration / 60)}m ·{' '}
