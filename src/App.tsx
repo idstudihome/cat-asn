@@ -280,6 +280,8 @@ export default function App() {
     return !isProdMode() && getLocalVipRole() === 'admin' ? 'admin' : 'home';
   });
 
+  const isAdminUserRef = useRef(false);
+
   useEffect(() => {
     const onPopState = () => {
       const nextPath = window.location.pathname;
@@ -287,8 +289,10 @@ export default function App() {
       setSeoLoc({ pathname: nextPath, search: nextSearch });
       if (isPublicSeoPathname(nextPath)) {
         setPage('seo');
+      } else if (nextPath.toLowerCase().startsWith('/admin') && isAdminUserRef.current) {
+        setPage('admin');
       } else if (nextPath === '/' || nextPath === '') {
-        setPage(prev => (prev === 'seo' ? 'home' : prev));
+        setPage(prev => (prev === 'seo' ? (isAdminUserRef.current ? 'admin' : 'home') : prev));
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -527,12 +531,17 @@ export default function App() {
     Boolean(session && profile && profile.role === 'participant') ||
     (!prodMode && localRole === 'participant');
 
-  // Pastikan Dashboard Admin selalu terpisah penuh dari Dashboard Pengguna
+  isAdminUserRef.current = isAdminUser;
+
+  // Pastikan Dashboard Admin selalu terpisah penuh dari Dashboard Pengguna,
+  // namun rute publik SEO (/kisi-kisi, /paket, /soal, 404) tetap punya prioritas lebih tinggi.
+  const isOnPublicSeoRoute =
+    page === 'seo' || isPublicSeoPathname(seoLoc.pathname);
   useEffect(() => {
-    if (isAdminUser && page !== 'admin') {
+    if (isAdminUser && !isOnPublicSeoRoute && page !== 'admin') {
       setPage('admin');
     }
-  }, [isAdminUser, page]);
+  }, [isAdminUser, isOnPublicSeoRoute, page]);
 
   const isLandingMotionActive =
     page === 'home' &&
@@ -707,7 +716,12 @@ export default function App() {
     }
     if (p.enabled) {
       if (p.role !== 'participant') {
-        setPage('admin');
+        setPage(prev =>
+          prev === 'seo' ||
+          (typeof window !== 'undefined' && isPublicSeoPathname(window.location.pathname))
+            ? 'seo'
+            : 'admin'
+        );
       } else if (activeSession) {
         setActiveUser({
           id: activeSession.user.id,
@@ -756,7 +770,12 @@ export default function App() {
           setShowQris(true);
         } else if (alreadyOwned && p.role === 'participant') {
           setShowQris(false);
-          setPage('home');
+          setPage(prev =>
+            prev === 'seo' ||
+            (typeof window !== 'undefined' && isPublicSeoPathname(window.location.pathname))
+              ? 'seo'
+              : 'home'
+          );
         }
       }
     } catch {
@@ -2607,7 +2626,7 @@ export default function App() {
                     onClick={() => go('home')}
                   >
                     <LayoutDashboard size={16} />
-                    <span>Beranda</span>
+                    <span>{page === 'seo' ? 'Dashboard Member' : 'Beranda'}</span>
                   </button>
                   <button
                     type="button"
@@ -3922,6 +3941,13 @@ export default function App() {
                 onBackHome={() => navigateSeoPath('/')}
                 onBuyPackage={pkgId => openQrisForPackage(pkgId)}
                 onOpenLogin={() => openLoginModal()}
+                dashboardCta={
+                  isAdminUser
+                    ? { label: 'Dashboard Admin', onClick: () => go('admin') }
+                    : isSignedInParticipant
+                      ? { label: 'Dashboard Member', onClick: () => go('home') }
+                      : undefined
+                }
                 onStartDemo={pkgId => {
                   const sp = salesPackages.find(p => p.id === pkgId);
                   if (sp) {

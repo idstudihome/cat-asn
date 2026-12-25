@@ -34,6 +34,7 @@ export interface PublicSeoRouteViewProps {
   onBuyPackage: (packageId: string) => void;
   onOpenLogin: () => void;
   onStartDemo: (packageId: string) => void;
+  dashboardCta?: { label: string; onClick: () => void };
 }
 
 export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
@@ -44,7 +45,8 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
   onBackHome,
   onBuyPackage,
   onOpenLogin,
-  onStartDemo
+  onStartDemo,
+  dashboardCta
 }) => {
   const route = useMemo(() => {
     const clean = pathname.replace(/\/+$/, '') || '/';
@@ -87,8 +89,32 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     onNavigate(path);
   };
 
+  const renderDashboardReturnBar = () => {
+    if (!dashboardCta) return null;
+    return (
+      <div
+        className="public-seo-dashboard-return"
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginBottom: 12
+        }}
+      >
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={dashboardCta.onClick}
+        >
+          <ShieldCheck size={15} aria-hidden="true" />
+          <span>{dashboardCta.label}</span>
+        </button>
+      </div>
+    );
+  };
+
   const renderNotFoundCard = (heading: string, message: string) => (
     <section className="public-seo-shell" data-testid="seo-not-found-page">
+      {renderDashboardReturnBar()}
       <div className="public-seo-card" style={{ textAlign: 'center', padding: '32px 24px' }}>
         <span className="public-seo-badge">ERROR 404</span>
         <h1>{heading}</h1>
@@ -120,6 +146,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     const idx = buildPublicQuestionIndex();
     return (
       <section className="public-seo-shell" data-testid="seo-kisi-hub-page">
+        {renderDashboardReturnBar()}
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
           <span>›</span>
@@ -195,6 +222,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     const idx = buildPublicQuestionIndex();
     return (
       <section className="public-seo-shell" data-testid="seo-paket-hub-page">
+        {renderDashboardReturnBar()}
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
           <span>›</span>
@@ -273,6 +301,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     const verifiedFree = idx.freeSamples.filter(q => q.isFreeSample);
     return (
       <section className="public-seo-shell" data-testid="seo-soal-hub-page">
+        {renderDashboardReturnBar()}
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
           <span>›</span>
@@ -370,6 +399,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
 
     return (
       <section className="public-seo-shell" data-testid="seo-package-page">
+        {renderDashboardReturnBar()}
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
           <span>›</span>
@@ -490,6 +520,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
 
     return (
       <section className="public-seo-shell" data-testid="seo-pillar-page">
+        {renderDashboardReturnBar()}
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
           <span>›</span>
@@ -622,6 +653,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
 
     return (
       <section className="public-seo-shell" data-testid="seo-question-page">
+        {renderDashboardReturnBar()}
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
           <span>›</span>

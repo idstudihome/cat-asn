@@ -857,4 +857,141 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     expect(llms).toContain(`${SEO_SITE_ORIGIN}/paket`);
     expect(llms).toContain(`${SEO_SITE_ORIGIN}/soal`);
   });
+
+  it('bypasses SEO/redirect/metadata & trailing-slash routes in public/sw.js and never returns redirected responses or caches opaqueredirect', async () => {
+    const swSrc = readFileSync(path.resolve(process.cwd(), 'public', 'sw.js'), 'utf8');
+    expect(swSrc).toContain("const CACHE_VERSION = 'v9';");
+    expect(swSrc).toContain('self.skipWaiting()');
+    expect(swSrc).toContain('self.clients.claim()');
+    expect(swSrc).toContain("redirect: 'manual'");
+
+    const vm = await import('node:vm');
+    const listeners = new Map<string, (e: Record<string, unknown>) => void>();
+    const cachePuts: string[] = [];
+    const mockCache = {
+      put: async (key: string) => {
+        cachePuts.push(String(key));
+      },
+      match: async () => undefined,
+      add: async () => undefined
+    };
+
+    let fetchHandler: (url: string, init?: RequestInit) => Promise<Record<string, unknown>> =
+      async () => ({
+        ok: true,
+        status: 200,
+        type: 'basic',
+        redirected: false,
+        url: SEO_SITE_ORIGIN,
+        clone: () => ({})
+      });
+
+    const sandbox = {
+      URL,
+      Set,
+      Promise,
+      Response: {
+        redirect: (url: string, status: number) => ({
+          __isSyntheticRedirect: true,
+          url,
+          status
+        })
+      },
+      self: {
+        location: { origin: SEO_SITE_ORIGIN },
+        skipWaiting: () => Promise.resolve(),
+        clients: { claim: () => Promise.resolve() },
+        addEventListener: (type: string, fn: (e: Record<string, unknown>) => void) => {
+          listeners.set(type, fn);
+        }
+      },
+      caches: {
+        open: async () => mockCache,
+        match: async () => undefined,
+        keys: async () => [],
+        delete: async () => true
+      },
+      fetch: (url: string, init?: RequestInit) => fetchHandler(url, init)
+    };
+
+    vm.runInNewContext(swSrc, sandbox);
+    const onFetch = listeners.get('fetch');
+    expect(onFetch).toBeTypeOf('function');
+
+    const dispatchFetch = (rawUrl: string, mode = 'navigate') => {
+      let responded: Promise<unknown> | null = null;
+      const pending: Array<Promise<unknown>> = [];
+      onFetch!({
+        request: { url: rawUrl, method: 'GET', mode },
+        respondWith: (p: Promise<unknown>) => {
+          responded = p;
+        },
+        waitUntil: (p: Promise<unknown>) => {
+          pending.push(p);
+        }
+      });
+      return { responded, pending };
+    };
+
+    // Bypassed SEO / metadata / trailing-slash URLs must NEVER call event.respondWith
+    const bypassed = [
+      '/kisi-kisi',
+      '/kisi-kisi/',
+      '/kisi-kisi/skd-cpns',
+      '/paket',
+      '/paket/',
+      '/paket/skd-cpns-2027',
+      '/soal',
+      '/soal/',
+      '/soal/cpns-pppk-nakes/UKOM27-CBT-001',
+      '/sitemap.xml',
+      '/sitemap-pages.xml',
+      '/feed-soal.xml',
+      '/llms.txt',
+      '/llms-full.txt',
+      '/robots.txt',
+      '/indexnow-key.txt',
+      '/random-trailing/'
+    ];
+    for (const p of bypassed) {
+      const { responded } = dispatchFetch(`${SEO_SITE_ORIGIN}${p}`);
+      expect(responded, `should bypass ${p}`).toBeNull();
+    }
+
+    // opaqueredirect must be returned directly without cache.put
+    fetchHandler = async () => ({
+      ok: false,
+      status: 0,
+      type: 'opaqueredirect',
+      redirected: false,
+      url: '',
+      clone: () => ({})
+    });
+    const opq = dispatchFetch(`${SEO_SITE_ORIGIN}/some-nav-redirect`);
+    expect(opq.responded).not.toBeNull();
+    const opqRes = (await opq.responded!) as { type: string };
+    expect(opqRes.type).toBe('opaqueredirect');
+    expect(cachePuts.length).toBe(0);
+
+    // redirected === true safety net must return Response.redirect(res.url, 302)
+    fetchHandler = async () => ({
+      ok: true,
+      status: 200,
+      type: 'basic',
+      redirected: true,
+      url: `${SEO_SITE_ORIGIN}/target-final`,
+      clone: () => ({})
+    });
+    const redir = dispatchFetch(`${SEO_SITE_ORIGIN}/edge-nav`);
+    expect(redir.responded).not.toBeNull();
+    const redirRes = (await redir.responded!) as {
+      __isSyntheticRedirect?: boolean;
+      url: string;
+      status: number;
+    };
+    expect(redirRes.__isSyntheticRedirect).toBe(true);
+    expect(redirRes.url).toBe(`${SEO_SITE_ORIGIN}/target-final`);
+    expect(redirRes.status).toBe(302);
+    expect(cachePuts.length).toBe(0);
+  });
 });

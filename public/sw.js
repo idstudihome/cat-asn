@@ -1,12 +1,13 @@
-// CAT Siap ASN — Cloudflare Pages Safe Service Worker (v5)
+// CAT Siap ASN — Cloudflare Pages Safe Service Worker (v9)
 // Design goals:
 // 1. NEVER hijack HTML navigations or trap users on a dead-end offline screen.
-// 2. Spec-compliant Network-First navigation using fetch(request.url, { cache: 'no-cache' })
-//    so Chromium/Safari never throw TypeError on Request(navigateRequest, init).
-// 3. NEVER cache or intercept Supabase/API/auth/cross-origin requests.
-// 4. Preserve /favicon.ico, manifest, and hashed /assets/* with clean legacy cache purge.
+// 2. Spec-compliant Network-First navigation using fetch(request.url, { cache: 'no-cache', redirect: 'manual' })
+//    so Chromium/Safari never throw TypeError or redirected-response network errors.
+// 3. Bypass public SEO/redirect/metadata routes & non-root trailing slashes natively.
+// 4. NEVER cache or intercept Supabase/API/auth/cross-origin requests or opaqueredirect responses.
+// 5. Preserve /favicon.ico, manifest, and hashed /assets/* with clean legacy cache purge.
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const SHELL_CACHE = `cat-app-shell-${CACHE_VERSION}`;
 const ASSETS_CACHE = `cat-app-assets-${CACHE_VERSION}`;
 const STATIC_CACHE = `cat-app-static-${CACHE_VERSION}`;
@@ -62,12 +63,32 @@ function isBypassedUrl(url) {
   if (url.origin !== self.location.origin) return true;
   if (url.searchParams.has('__aistudio_auth_token')) return true;
   if (/(^|\.)(ais-dev-|ais-pre-).*\.run\.app$/i.test(url.hostname)) return true;
+
+  const lowerPath = url.pathname.toLowerCase();
+
+  // Bypass non-root trailing-slash URLs so browser handles HTTP 301 natively
+  if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
+    return true;
+  }
+
+  // Bypass API, auth, SW, and ALL public SEO/redirect/metadata routes
   if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/functions/') ||
-    url.pathname.startsWith('/rest/') ||
-    url.pathname.startsWith('/auth/') ||
-    url.pathname === '/sw.js'
+    lowerPath.startsWith('/api/') ||
+    lowerPath.startsWith('/functions/') ||
+    lowerPath.startsWith('/rest/') ||
+    lowerPath.startsWith('/auth/') ||
+    lowerPath === '/sw.js' ||
+    lowerPath === '/kisi-kisi' ||
+    lowerPath.startsWith('/kisi-kisi/') ||
+    lowerPath === '/paket' ||
+    lowerPath.startsWith('/paket/') ||
+    lowerPath === '/soal' ||
+    lowerPath.startsWith('/soal/') ||
+    lowerPath.startsWith('/sitemap') ||
+    lowerPath.startsWith('/feed-soal') ||
+    lowerPath.startsWith('/llms') ||
+    lowerPath === '/robots.txt' ||
+    lowerPath === '/indexnow-key.txt'
   ) {
     return true;
   }
@@ -86,16 +107,30 @@ self.addEventListener('fetch', event => {
   }
   if (isBypassedUrl(url)) return;
 
-  // 1. HTML Navigations: STRICT Network-First (spec-compliant URL fetch avoids navigate-mode TypeError)
+  // 1. HTML Navigations: STRICT Network-First with redirect:'manual' (never return redirected response)
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request.url, {
         cache: 'no-cache',
         credentials: 'same-origin',
-        redirect: 'follow'
+        redirect: 'manual'
       })
         .then(response => {
-          if (response && response.ok && response.type === 'basic') {
+          if (!response) return response;
+          // Preserve HTTP 300-399 & opaqueredirect natively without caching
+          if (
+            response.type === 'opaqueredirect' ||
+            (response.status >= 300 && response.status < 400)
+          ) {
+            return response;
+          }
+          // Extra safety net: never return a response with redirected === true to a navigate FetchEvent
+          if (response.redirected) {
+            return response.url
+              ? Response.redirect(response.url, 302)
+              : response;
+          }
+          if (response.ok && response.type === 'basic') {
             const copy = response.clone();
             event.waitUntil(
               caches.open(SHELL_CACHE).then(cache => cache.put('/', copy))
@@ -107,7 +142,7 @@ self.addEventListener('fetch', event => {
           const shellMatch =
             (await caches.match('/', { cacheName: SHELL_CACHE })) ||
             (await caches.match('/', { cacheName: STATIC_CACHE }));
-          if (shellMatch) return shellMatch;
+          if (shellMatch && !shellMatch.redirected) return shellMatch;
           return new Response(
             '<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAT Siap ASN</title><body style="font-family:system-ui,sans-serif;padding:24px;color:#0b1330;background:#eef2fa"><h1>Koneksi internet sedang terputus</h1><p>Hubungkan kembali internet lalu muat ulang halaman ini. Jawaban simulasi yang sudah disimpan tetap aman di perangkat Anda.</p><button onclick="location.reload()" style="padding:12px 18px;border:0;border-radius:10px;background:#0a193d;color:#fff;font-weight:600">Muat Ulang</button></body></html>',
             {
