@@ -94,6 +94,8 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [notice, setNotice] = useState<string>('');
   const [auditReport, setAuditReport] = useState<PaywallAuditReport | null>(null);
+  const [pushCursor, setPushCursor] = useState<number>(0);
+  const [pushTotal, setPushTotal] = useState<number | null>(null);
 
   const authorizedFetch = useCallback(async (init: RequestInit): Promise<Response> => {
     const buildHeaders = (token: string): Record<string, string> => {
@@ -130,6 +132,8 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
       const data = (await res.json().catch(() => null)) as (SeoStatusPayload & SeoErrorBody) | null;
       if (res.ok && data?.ok) {
         setStatus(data);
+        setPushCursor(0);
+        setPushTotal(null);
         setNotice('');
       } else {
         setNotice(formatApiError(res, data, 'Gagal memuat status SEO/Auto-Indexing dari server.'));
@@ -197,11 +201,23 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
     setBusyAction('seed');
     setNotice('');
     try {
-      const res = await callSeoAction({ action: 'push_all' });
+      const res = await callSeoAction({
+        action: 'push_all',
+        cursor: pushCursor,
+        batchSize: 200
+      });
       const data = (await res.json().catch(() => null)) as ({
         ok?: boolean;
         source?: SeoSourceKind;
         sourceDetail?: string;
+        wave?: {
+          cursor: number;
+          nextCursor: number;
+          sentInWave: number;
+          totalUrls: number;
+          remainingUrls: number;
+          done: boolean;
+        };
         result?: { deltaCount?: number; logEntry?: { note?: string } };
         logs?: AutoIndexLogEntry[];
       } & SeoErrorBody) | null;
@@ -218,10 +234,22 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
         );
       }
       if (res.ok && data?.ok) {
-        setNotice(
-          data.result?.logEntry?.note ||
-            `Initial push selesai diproses (${data.result?.deltaCount ?? 0} URL).`
-        );
+        if (data.wave) {
+          setPushTotal(data.wave.totalUrls);
+          setPushCursor(data.wave.done ? 0 : data.wave.nextCursor);
+          const waveProgress = `Terkirim ${data.wave.nextCursor} / ${data.wave.totalUrls} URL`;
+          const suffix = data.wave.done
+            ? ' — Seluruh gelombang selesai.'
+            : ` · Sisa ${data.wave.remainingUrls} URL.`;
+          setNotice(
+            `${waveProgress}${suffix}${data.result?.logEntry?.note ? ` (${data.result.logEntry.note})` : ''}`
+          );
+        } else {
+          setNotice(
+            data.result?.logEntry?.note ||
+              `Initial push selesai diproses (${data.result?.deltaCount ?? 0} URL).`
+          );
+        }
       } else {
         setNotice(formatApiError(res, data, 'Initial push gagal dijalankan.'));
       }
@@ -404,8 +432,10 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
         >
           <Send size={14} />
           {busyAction === 'seed'
-            ? 'Mengirim…'
-            : 'Initial Push Semua URL (Sekali Pakai Awal)'}
+            ? 'Mengirim Gelombang…'
+            : pushCursor > 0 && pushTotal !== null
+              ? `Lanjut Gelombang (Terkirim ${pushCursor} / ${pushTotal} URL)`
+              : 'Initial Push Gelombang (200 URL)'}
         </button>
         <button
           type="button"

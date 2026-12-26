@@ -20,16 +20,20 @@ import {
   buildKisiKisiHubJsonLd,
   buildLlmsFullTxt,
   buildLlmsTxt,
+  buildOfficialAnalysisFramework,
   buildPackageJsonLd,
   buildPaketHubJsonLd,
   buildPagesSitemapXml,
   buildPillarJsonLd,
   buildPublicQuestionContextSummary,
   buildQuestionJsonLd,
+  buildQuestionMetaDescription,
   buildQuestionPath,
+  buildQuestionTitle,
   buildRobotsTxt,
   buildSitemapIndexXml,
   buildSoalHubJsonLd,
+  cleanVerbatimStemText,
   escapeHtml,
   getPackageRouteBySlug,
   getPillarBySlug,
@@ -995,7 +999,8 @@ export function renderPackageSsrBody(
 export function renderPillarSsrBody(
   bidangSlug: string,
   pageNum: number,
-  dataset: MergedSeoDataset
+  dataset: MergedSeoDataset,
+  origin = SEO_SITE_ORIGIN
 ): {
   title: string;
   description: string;
@@ -1005,6 +1010,7 @@ export function renderPillarSsrBody(
   prevUrl?: string;
   nextUrl?: string;
 } | null {
+  const baseOrigin = (origin || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
   const pillar = getPillarBySlug(bidangSlug);
   if (!pillar) return null;
   const list = dataset.byBidang[pillar.slug] || [];
@@ -1019,12 +1025,12 @@ export function renderPillarSsrBody(
   const prevUrl =
     safePage > 1
       ? safePage === 2
-        ? buildCanonicalUrl(`/kisi-kisi/${pillar.slug}`)
-        : `${SEO_SITE_ORIGIN}/kisi-kisi/${pillar.slug}?page=${safePage - 1}`
+        ? buildCanonicalUrl(`/kisi-kisi/${pillar.slug}`, baseOrigin)
+        : `${baseOrigin}/kisi-kisi/${pillar.slug}?page=${safePage - 1}`
       : undefined;
   const nextUrl =
     safePage < totalPages
-      ? `${SEO_SITE_ORIGIN}/kisi-kisi/${pillar.slug}?page=${safePage + 1}`
+      ? `${baseOrigin}/kisi-kisi/${pillar.slug}?page=${safePage + 1}`
       : undefined;
 
   const tableRows = pillar.structureRows
@@ -1044,7 +1050,7 @@ export function renderPillarSsrBody(
     <p><strong>Ringkasan Jawaban Cepat:</strong> ${escapeHtml(pillar.answerFirstSummary)}</p>
     <p><small>Diperbarui: ${escapeHtml(dataset.updatedAt.slice(0, 10))} · Total ${total} butir soal terindeks · <a href="/paket/${pillar.packageSlug}">Lihat Paket ${escapeHtml(pillar.shortName)}</a></small></p>
     <table style="width:100%;border-collapse:collapse;margin:16px 0;"><tbody>${tableRows}</tbody></table>
-    <p><em>${escapeHtml(pillar.disclaimer)}</em></p>
+    <p data-nosnippet><em>${escapeHtml(pillar.disclaimer)}</em></p>
     <h2>Daftar Soal Latihan ${escapeHtml(pillar.shortName)} (Halaman ${safePage} dari ${totalPages})</h2>
     <ol start="${start + 1}">${itemsHtml}</ol>
     <nav aria-label="Paginasi soal" style="display:flex;gap:14px;margin-top:16px;">
@@ -1061,7 +1067,7 @@ export function renderPillarSsrBody(
         : pillar.title,
     description: truncateText(pillar.metaDescription, 155),
     html,
-    jsonLd: buildPillarJsonLd(pillar, total, dataset.updatedAt),
+    jsonLd: buildPillarJsonLd(pillar, total, dataset.updatedAt, baseOrigin),
     canonicalPath,
     prevUrl,
     nextUrl
@@ -1071,7 +1077,8 @@ export function renderPillarSsrBody(
 export function renderQuestionSsrBody(
   bidangSlug: string,
   code: string,
-  dataset: MergedSeoDataset
+  dataset: MergedSeoDataset,
+  origin = SEO_SITE_ORIGIN
 ): {
   title: string;
   description: string;
@@ -1080,6 +1087,7 @@ export function renderQuestionSsrBody(
   canonicalUrl: string;
   isFreeSample: boolean;
 } | null {
+  const baseOrigin = (origin || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
   const pillar = getPillarBySlug(bidangSlug);
   if (!pillar) return null;
   const list = dataset.byBidang[pillar.slug] || [];
@@ -1101,7 +1109,9 @@ export function renderQuestionSsrBody(
   }
 
   const contextSummary = buildPublicQuestionContextSummary(q, pillar);
-  const canonicalUrl = buildCanonicalUrl(buildQuestionPath(pillar.slug, q.code));
+  const framework = buildOfficialAnalysisFramework(q, pillar);
+  const cleanStem = cleanVerbatimStemText(q.stem);
+  const canonicalUrl = buildCanonicalUrl(buildQuestionPath(pillar.slug, q.code), baseOrigin);
   const optionsHtml = q.options
     .map(opt => `<li><strong>${escapeHtml(opt.id)}.</strong> ${escapeHtml(opt.text)}</li>`)
     .join('');
@@ -1120,6 +1130,17 @@ export function renderQuestionSsrBody(
         <p><a href="/paket/${pillar.packageSlug}" style="display:inline-block;padding:10px 18px;background:#0B1F3A;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Aktifkan Paket ${escapeHtml(pillar.shortName)}</a></p>
       </section>`;
 
+  const frameworkSection = `<section class="official-framework-box" style="margin-top:18px;padding:16px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;">
+      <h2>Rujukan Kisi-Kisi &amp; Kerangka Analisis Resmi</h2>
+      <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 16px;margin:0;font-size:14px;">
+        <div><dt style="color:#475569;font-size:12px;">Regulasi Acuan</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.regulationRef)}</dd></div>
+        <div><dt style="color:#475569;font-size:12px;">Bidang &amp; Subtes</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.bidangLabel)} · ${escapeHtml(framework.subtestLabel)}</dd></div>
+        <div><dt style="color:#475569;font-size:12px;">Sistem Skor Resmi</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.scoringSystem)}</dd></div>
+        <div><dt style="color:#475569;font-size:12px;">Target Waktu CAT BKN</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.targetPace)}</dd></div>
+      </dl>
+      <p style="margin:10px 0 0;font-size:12px;color:#334155;"><em>${escapeHtml(framework.qualityStamp)}</em></p>
+    </section>`;
+
   const relatedHtml = related
     .map(
       r => `<li><a href="${buildQuestionPath(pillar.slug, r.code)}">${escapeHtml(r.code)} — ${escapeHtml(r.topic)}</a></li>`
@@ -1130,12 +1151,12 @@ export function renderQuestionSsrBody(
     <nav aria-label="Breadcrumb"><a href="/">Beranda</a> › <a href="/kisi-kisi">Kisi-Kisi</a> › <a href="/kisi-kisi/${pillar.slug}">Kisi-Kisi ${escapeHtml(pillar.shortName)}</a> › <span>${escapeHtml(q.code)}</span></nav>
     <h1>Soal ${escapeHtml(pillar.shortName)} ${escapeHtml(q.code)}: ${escapeHtml(truncateText(q.topic, 80))}</h1>
     <p><span style="display:inline-block;padding:4px 10px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:13px;font-weight:600;">${escapeHtml(q.regulationRef)}</span> · <span>${escapeHtml(q.category)}</span>${q.isFreeSample ? ' · <strong>Sampel Gratis</strong>' : ''}</p>
-    <p>${escapeHtml(contextSummary)}</p>
     <article>
-      <h2>Pertanyaan</h2>
-      <p>${escapeHtml(q.stem)}</p>
+      <div class="question-stem"><p>${escapeHtml(cleanStem)}</p></div>
       <ol type="A">${optionsHtml}</ol>
+      <p data-nosnippet style="color:#475569;font-size:14px;">${escapeHtml(contextSummary)}</p>
     </article>
+    ${frameworkSection}
     ${explanationSection}
     <nav aria-label="Navigasi antar soal" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:24px;padding-top:16px;border-top:1px solid #e2e8f0;">
       ${prev ? `<a rel="prev" href="${buildQuestionPath(pillar.slug, prev.code)}">← Soal Sebelumnya (${escapeHtml(prev.code)})</a>` : '<span></span>'}
@@ -1149,10 +1170,10 @@ export function renderQuestionSsrBody(
   </main>${renderSeoFooter()}`;
 
   return {
-    title: truncateText(`${q.code} — Soal ${pillar.shortName}: ${q.topic}`, 60),
-    description: truncateText(`${q.regulationRef}. ${q.stem}`, 155),
+    title: buildQuestionTitle(q, pillar),
+    description: buildQuestionMetaDescription(q, pillar),
     html,
-    jsonLd: buildQuestionJsonLd(q, pillar),
+    jsonLd: buildQuestionJsonLd(q, pillar, baseOrigin),
     canonicalUrl,
     isFreeSample: q.isFreeSample
   };
@@ -1524,7 +1545,8 @@ export function buildHydrationPayloadForRoute(
 }
 
 function buildQuestionSsrFromBundle(
-  bundle: SeoQuestionByCodeResult
+  bundle: SeoQuestionByCodeResult,
+  origin = SEO_SITE_ORIGIN
 ): {
   title: string;
   description: string;
@@ -1535,12 +1557,15 @@ function buildQuestionSsrFromBundle(
   hydrationPayload: PublicSeoHydrationPayload;
 } | null {
   if (!bundle.found || !bundle.question) return null;
+  const baseOrigin = (origin || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
   const q = bundle.question;
   const pillar = getPillarBySlug(q.bidangSlug);
   if (!pillar) return null;
 
   const contextSummary = buildPublicQuestionContextSummary(q, pillar);
-  const canonicalUrl = buildCanonicalUrl(buildQuestionPath(pillar.slug, q.code));
+  const framework = buildOfficialAnalysisFramework(q, pillar);
+  const cleanStem = cleanVerbatimStemText(q.stem);
+  const canonicalUrl = buildCanonicalUrl(buildQuestionPath(pillar.slug, q.code), baseOrigin);
   const optionsHtml = q.options
     .map(opt => `<li><strong>${escapeHtml(opt.id)}.</strong> ${escapeHtml(opt.text)}</li>`)
     .join('');
@@ -1559,6 +1584,17 @@ function buildQuestionSsrFromBundle(
         <p><a href="/paket/${pillar.packageSlug}" style="display:inline-block;padding:10px 18px;background:#0B1F3A;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;">Aktifkan Paket ${escapeHtml(pillar.shortName)}</a></p>
       </section>`;
 
+  const frameworkSection = `<section class="official-framework-box" style="margin-top:18px;padding:16px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;">
+      <h2>Rujukan Kisi-Kisi &amp; Kerangka Analisis Resmi</h2>
+      <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 16px;margin:0;font-size:14px;">
+        <div><dt style="color:#475569;font-size:12px;">Regulasi Acuan</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.regulationRef)}</dd></div>
+        <div><dt style="color:#475569;font-size:12px;">Bidang &amp; Subtes</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.bidangLabel)} · ${escapeHtml(framework.subtestLabel)}</dd></div>
+        <div><dt style="color:#475569;font-size:12px;">Sistem Skor Resmi</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.scoringSystem)}</dd></div>
+        <div><dt style="color:#475569;font-size:12px;">Target Waktu CAT BKN</dt><dd style="margin:0;font-weight:600;">${escapeHtml(framework.targetPace)}</dd></div>
+      </dl>
+      <p style="margin:10px 0 0;font-size:12px;color:#334155;"><em>${escapeHtml(framework.qualityStamp)}</em></p>
+    </section>`;
+
   const relatedHtml = bundle.related
     .map(
       r => `<li><a href="${buildQuestionPath(pillar.slug, r.code)}">${escapeHtml(r.code)} — ${escapeHtml(r.topic)}</a></li>`
@@ -1569,12 +1605,12 @@ function buildQuestionSsrFromBundle(
     <nav aria-label="Breadcrumb"><a href="/">Beranda</a> › <a href="/kisi-kisi">Kisi-Kisi</a> › <a href="/kisi-kisi/${pillar.slug}">Kisi-Kisi ${escapeHtml(pillar.shortName)}</a> › <span>${escapeHtml(q.code)}</span></nav>
     <h1>Soal ${escapeHtml(pillar.shortName)} ${escapeHtml(q.code)}: ${escapeHtml(truncateText(q.topic, 80))}</h1>
     <p><span style="display:inline-block;padding:4px 10px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:13px;font-weight:600;">${escapeHtml(q.regulationRef)}</span> · <span>${escapeHtml(q.category)}</span>${q.isFreeSample ? ' · <strong>Sampel Gratis</strong>' : ''}</p>
-    <p>${escapeHtml(contextSummary)}</p>
     <article>
-      <h2>Pertanyaan</h2>
-      <p>${escapeHtml(q.stem)}</p>
+      <div class="question-stem"><p>${escapeHtml(cleanStem)}</p></div>
       <ol type="A">${optionsHtml}</ol>
+      <p data-nosnippet style="color:#475569;font-size:14px;">${escapeHtml(contextSummary)}</p>
     </article>
+    ${frameworkSection}
     ${explanationSection}
     <nav aria-label="Navigasi antar soal" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:24px;padding-top:16px;border-top:1px solid #e2e8f0;">
       ${bundle.prev ? `<a rel="prev" href="${buildQuestionPath(pillar.slug, bundle.prev.code)}">← Soal Sebelumnya (${escapeHtml(bundle.prev.code)})</a>` : '<span></span>'}
@@ -1599,10 +1635,10 @@ function buildQuestionSsrFromBundle(
   };
 
   return {
-    title: truncateText(`${q.code} — Soal ${pillar.shortName}: ${q.topic}`, 60),
-    description: truncateText(`${q.regulationRef}. ${q.stem}`, 155),
+    title: buildQuestionTitle(q, pillar),
+    description: buildQuestionMetaDescription(q, pillar),
     html,
-    jsonLd: buildQuestionJsonLd(q, pillar),
+    jsonLd: buildQuestionJsonLd(q, pillar, baseOrigin),
     canonicalUrl,
     isFreeSample: q.isFreeSample,
     hydrationPayload
@@ -1613,7 +1649,8 @@ function buildPillarSsrFromSlice(
   pillar: SeoPillarMeta,
   summary: SeoSummaryData,
   pageItems: SeoThinItem[],
-  pageNum: number
+  pageNum: number,
+  origin = SEO_SITE_ORIGIN
 ): {
   title: string;
   description: string;
@@ -1624,6 +1661,7 @@ function buildPillarSsrFromSlice(
   nextUrl?: string;
   hydrationPayload: PublicSeoHydrationPayload;
 } {
+  const baseOrigin = (origin || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
   const total = summary.countsByBidang[pillar.slug] || pageItems.length;
   const totalPages = Math.max(1, Math.ceil(total / SEO_QUESTIONS_PER_PAGE));
   const safePage = Math.max(1, Math.min(totalPages, Math.floor(pageNum) || 1));
@@ -1634,12 +1672,12 @@ function buildPillarSsrFromSlice(
   const prevUrl =
     safePage > 1
       ? safePage === 2
-        ? buildCanonicalUrl(`/kisi-kisi/${pillar.slug}`)
-        : `${SEO_SITE_ORIGIN}/kisi-kisi/${pillar.slug}?page=${safePage - 1}`
+        ? buildCanonicalUrl(`/kisi-kisi/${pillar.slug}`, baseOrigin)
+        : `${baseOrigin}/kisi-kisi/${pillar.slug}?page=${safePage - 1}`
       : undefined;
   const nextUrl =
     safePage < totalPages
-      ? `${SEO_SITE_ORIGIN}/kisi-kisi/${pillar.slug}?page=${safePage + 1}`
+      ? `${baseOrigin}/kisi-kisi/${pillar.slug}?page=${safePage + 1}`
       : undefined;
 
   const tableRows = pillar.structureRows
@@ -1659,7 +1697,7 @@ function buildPillarSsrFromSlice(
     <p><strong>Ringkasan Jawaban Cepat:</strong> ${escapeHtml(pillar.answerFirstSummary)}</p>
     <p><small>Diperbarui: ${escapeHtml(summary.updatedAt.slice(0, 10))} · Total ${total} butir soal terindeks · <a href="/paket/${pillar.packageSlug}">Lihat Paket ${escapeHtml(pillar.shortName)}</a></small></p>
     <table style="width:100%;border-collapse:collapse;margin:16px 0;"><tbody>${tableRows}</tbody></table>
-    <p><em>${escapeHtml(pillar.disclaimer)}</em></p>
+    <p data-nosnippet><em>${escapeHtml(pillar.disclaimer)}</em></p>
     <h2>Daftar Soal Latihan ${escapeHtml(pillar.shortName)} (Halaman ${safePage} dari ${totalPages})</h2>
     <ol start="${start + 1}">${itemsHtml}</ol>
     <nav aria-label="Paginasi soal" style="display:flex;gap:14px;margin-top:16px;">
@@ -1690,7 +1728,7 @@ function buildPillarSsrFromSlice(
     title: safePage > 1 ? `${pillar.title} (Hal. ${safePage})` : pillar.title,
     description: truncateText(pillar.metaDescription, 155),
     html,
-    jsonLd: buildPillarJsonLd(pillar, total, summary.updatedAt),
+    jsonLd: buildPillarJsonLd(pillar, total, summary.updatedAt, baseOrigin),
     canonicalPath,
     prevUrl,
     nextUrl,
@@ -1988,7 +2026,7 @@ export async function handleSeoEdgeRequest(
     if (pathname !== canonicalPath) {
       return buildRedirect301(`${origin}${canonicalPath}`);
     }
-    const rendered = buildQuestionSsrFromBundle(bundle);
+    const rendered = buildQuestionSsrFromBundle(bundle, origin);
     if (!rendered) {
       return new Response(renderNotFoundHtml(baseHtml, normPath), {
         status: 404,
@@ -2206,7 +2244,7 @@ export async function handleSeoEdgeRequest(
     const safePage = Math.max(1, Math.min(totalPages, Math.floor(pageParam)));
     const start = (safePage - 1) * SEO_QUESTIONS_PER_PAGE;
     const slice = await fetchSeoSitemapSlice(env, pillar.slug, SEO_QUESTIONS_PER_PAGE, start);
-    const rendered = buildPillarSsrFromSlice(pillar, summary, slice.items, safePage);
+    const rendered = buildPillarSsrFromSlice(pillar, summary, slice.items, safePage, origin);
     const html = injectEdgeSeoIntoHtml(baseHtml, {
       title: rendered.title,
       description: rendered.description,

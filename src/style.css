@@ -29636,6 +29636,48 @@ body:has(.pkg6-detail-overlay) .back-to-top-glass{
   line-height:1.65;
 }
 
+.official-framework-box{
+  margin-top:18px;
+  padding:16px;
+  border:1px solid #e2e8f0;
+  background:#f8fafc;
+  border-radius:12px;
+  font-size:14px;
+  line-height:1.55;
+}
+
+.official-framework-box h2{
+  margin:0 0 10px;
+  font-size:15px;
+  color:#0b1f3a;
+}
+
+.official-framework-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:8px 16px;
+  margin:0;
+}
+
+.official-framework-grid dt{
+  font-size:12px;
+  color:#475569;
+  margin-bottom:2px;
+}
+
+.official-framework-grid dd{
+  margin:0;
+  font-weight:600;
+  color:#0f172a;
+}
+
+.official-framework-stamp{
+  margin:10px 0 0;
+  font-size:12px;
+  color:#334155;
+  font-style:italic;
+}
+
 .paywall-locked-explanation{
   margin-top:18px;
   padding:18px;
@@ -29856,6 +29898,26 @@ body:has(.pkg6-detail-overlay) .back-to-top-glass{
   font-size:11px;
   line-height:1.4;
   color:#64748b;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+
+.adm-seo-panel .adm2-status-text{
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  max-width:100%;
+  line-height:1.35;
+  align-items:flex-start;
+  text-align:left;
+}
+
+.adm-seo-panel .adm2-health-card{
+  min-width:0;
+}
+
+.adm-seo-panel .adm2-health-card-top{
+  align-items:flex-start;
 }
 
 .adm-seo-audit-grid{

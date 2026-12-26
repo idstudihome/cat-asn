@@ -9,7 +9,9 @@ import {
   type SeoBidangSlug
 } from '../../src/engine/seoCatalog';
 
-export const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow';
+export const INDEXNOW_ENDPOINT = 'https://www.bing.com/indexnow';
+export const INDEXNOW_FALLBACK_ENDPOINT = 'https://api.indexnow.org/indexnow';
+export const INDEXNOW_WAVE_SIZE = 200;
 export const INDEXNOW_MAX_BATCH = 10_000;
 export const URL_COOLDOWN_MS = 10 * 60 * 1000;
 export const WEBSUB_COOLDOWN_MS = 2 * 60 * 1000;
@@ -317,41 +319,67 @@ export async function runAutoIndexPush(
     const keyLocation = `${origin}/indexnow-key.txt`;
     for (let i = 0; i < eligibleUrls.length; i += INDEXNOW_MAX_BATCH) {
       const chunk = eligibleUrls.slice(i, i + INDEXNOW_MAX_BATCH);
-      indexNowRequests += 1;
-      try {
-        const res = await fetchFn(INDEXNOW_ENDPOINT, {
+      const payload = JSON.stringify({
+        host,
+        key: indexNowKey,
+        keyLocation,
+        urlList: chunk
+      });
+      const postChunk = async (endpoint: string) =>
+        fetchFn(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json; charset=utf-8' },
-          body: JSON.stringify({
-            host,
-            key: indexNowKey,
-            keyLocation,
-            urlList: chunk
-          }),
+          body: payload,
           signal: AbortSignal.timeout(10_000)
         });
-        indexNowStatus = res.status;
-        if (res.status === 429) {
-          const retryHeader = Number(res.headers.get('retry-after') || '600');
-          const waitMs = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader * 1000 : URL_COOLDOWN_MS;
-          retryAfterSeconds = Math.max(1, Math.round(waitMs / 1000));
-          state.retryAfterUntil = nowMs + waitMs;
-          notes.push(`IndexNow HTTP 429; jeda ${retryAfterSeconds} detik.`);
-          break;
-        }
-        if (res.ok || res.status === 202) {
-          sentCount += chunk.length;
-          for (const url of chunk) {
-            state.urlCooldownMap[url] = nowMs;
-          }
-          notes.push(`IndexNow OK (${res.status}) · ${chunk.length} URL.`);
-        } else {
-          notes.push(`IndexNow HTTP ${res.status}.`);
+
+      let res: Response | null = null;
+      let usedFallback = false;
+      indexNowRequests += 1;
+      try {
+        res = await postChunk(INDEXNOW_ENDPOINT);
+        // Never double-fire on HTTP 429; only fall back once on 5xx server failure
+        if (res.status >= 500) {
+          usedFallback = true;
+          indexNowRequests += 1;
+          res = await postChunk(INDEXNOW_FALLBACK_ENDPOINT);
         }
       } catch {
+        // Primary network failure: try fallback endpoint exactly once
+        usedFallback = true;
+        indexNowRequests += 1;
+        try {
+          res = await postChunk(INDEXNOW_FALLBACK_ENDPOINT);
+        } catch {
+          res = null;
+        }
+      }
+
+      if (!res) {
         indexNowStatus = 'ERROR';
-        notes.push('Gagal menghubungi endpoint IndexNow.');
+        notes.push('Gagal menghubungi endpoint IndexNow (Bing & fallback).');
         break;
+      }
+
+      indexNowStatus = res.status;
+      if (res.status === 429) {
+        const retryHeader = Number(res.headers.get('retry-after') || '600');
+        const waitMs = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader * 1000 : URL_COOLDOWN_MS;
+        retryAfterSeconds = Math.max(1, Math.round(waitMs / 1000));
+        state.retryAfterUntil = nowMs + waitMs;
+        notes.push(`IndexNow HTTP 429; jeda ${retryAfterSeconds} detik.`);
+        break;
+      }
+      if (res.ok || res.status === 202) {
+        sentCount += chunk.length;
+        for (const url of chunk) {
+          state.urlCooldownMap[url] = nowMs;
+        }
+        notes.push(
+          `IndexNow${usedFallback ? ' Fallback' : ' Bing'} OK (${res.status}) · ${chunk.length} URL.`
+        );
+      } else {
+        notes.push(`IndexNow${usedFallback ? ' Fallback' : ''} HTTP ${res.status}.`);
       }
     }
   } else {

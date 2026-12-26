@@ -133,7 +133,7 @@ export const SEO_PILLAR_ROUTES: SeoPillarMeta[] = [
       'Seleksi Kompetensi Dasar (SKD) CPNS 2026/2027 terdiri dari 110 soal dengan waktu 100 menit (130 menit bagi peserta disabilitas netra). Peserta formasi umum wajib melampaui ambang batas TWK 65, TIU 80, dan TKP 166 untuk masuk tahap pemeringkatan menuju SKB.',
     subtestContexts: {
       TWK: 'Subtes Tes Wawasan Kebangsaan (TWK) menguji penalaran nasionalisme, integritas, bela negara, pilar negara, dan bahasa Indonesia baku dalam konteks tugas ASN. Soal berorientasi penerapan nilai Pancasila, UUD 1945, Bhinneka Tunggal Ika, dan NKRI.',
-      TIU: 'Subtes Tes Intelegensia Umum (TIU) mengukur kemampuan verbal (analogi, silogisme, analitis), numerik (berhitung cepat, deret, perbandingan kuantitatif, soal cerita), dan figural. Latihan ritme pengerjaan di bawah 50 detik per soal membantu mengamankan skor tinggi.',
+      TIU: 'Subtes Tes Intelegensia Umum (TIU) mengukur kemampuan verbal (silogisme, penalaran induktif, analitis), numerik (berhitung cepat, deret, perbandingan kuantitatif, soal cerita), dan figural (analogi gambar, serial, penalaran matriks). Latihan ritme pengerjaan di bawah 50 detik per soal membantu mengamankan skor tinggi.',
       TKP: 'Subtes Tes Karakteristik Pribadi (TKP) menilai pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, dan anti-radikalisme dengan skala poin 1 sampai 5 tanpa jawaban nol. Opsi bernilai 5 umumnya mengutamakan solusi sistematis, empati, dan kepatuhan regulasi.'
     },
     defaultContext:
@@ -297,7 +297,7 @@ export const SEO_PILLAR_ROUTES: SeoPillarMeta[] = [
       'SKD Sekolah Kedinasan mengikuti struktur 110 soal dalam 100 menit mengacu KepmenPANRB No. 406 Tahun 2026. Berbeda dengan CPNS umum (TKP 166), ambang batas TKP Sekolah Kedinasan ditetapkan 156, dengan TWK minimal 65 dan TIU minimal 80.',
     subtestContexts: {
       TWK: 'TWK Sekolah Kedinasan menguji penalaran konstitusi, wawasan kebangsaan, integritas, dan ketajaman bahasa Indonesia dalam situasi publik.',
-      TIU: 'TIU menjadi pembeda peringkat utama di seleksi STAN, IPDN, STIS, dan sekolah kedinasan lain. Kuasai silogisme cepat, aljabar praktis, perbandingan, dan pola figural.',
+      TIU: 'TIU menjadi pembeda peringkat utama di seleksi STAN, IPDN, STIS, dan sekolah kedinasan lain. Kuasai verbal (silogisme, penalaran induktif, analitis), numerik cepat, dan figural (analogi gambar, serial, penalaran matriks).',
       TKP: 'TKP Sekolah Kedinasan memiliki ambang batas 156 dari skor maksimal 225. Pilih jawaban yang menunjukkan disiplin, orientasi pelayanan, dan kerja sama tim.'
     },
     defaultContext:
@@ -608,6 +608,108 @@ export function buildCanonicalUrl(pathname: string, origin = SEO_SITE_ORIGIN): s
 
 export function buildQuestionPath(bidangSlug: SeoBidangSlug, code: string): string {
   return `/soal/${encodeURIComponent(bidangSlug)}/${encodeURIComponent(code)}`;
+}
+
+export function cleanVerbatimStemText(rawStem: string): string {
+  return String(rawStem || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function truncateAtWordBoundary(text: string, maxLen: number): string {
+  const clean = cleanVerbatimStemText(text);
+  if (clean.length <= maxLen) return clean;
+  if (maxLen <= 1) return clean.slice(0, maxLen);
+  const slice = clean.slice(0, maxLen - 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace >= Math.floor(maxLen * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[\s,.;:–—-]+$/, '')}…`;
+}
+
+export function buildQuestionMetaDescription(
+  q: Pick<PublicSeoQuestion, 'stem' | 'topic' | 'regulationRef' | 'category'>,
+  pillar: SeoPillarMeta
+): string {
+  const reg = (q.regulationRef || pillar.regulationRef || '').trim();
+  const shortTopic = truncateAtWordBoundary(q.topic || q.category || pillar.shortName, 36);
+  const suffix = ` — Soal ${pillar.shortName} ${shortTopic} sesuai ${reg} di Siap ASN.`;
+  const cleanStem = cleanVerbatimStemText(q.stem);
+  if (!cleanStem) {
+    return truncateAtWordBoundary(
+      `Latihan Soal ${pillar.shortName} ${shortTopic} sesuai ${reg} di Siap ASN.`,
+      158
+    );
+  }
+  const maxStemLen = Math.max(85, Math.min(125, 158 - suffix.length));
+  const stemPart = truncateAtWordBoundary(cleanStem, maxStemLen);
+  const full = `${stemPart}${suffix}`;
+  if (full.length <= 158) return full;
+  // Compact suffix if regulation string is unusually long so stem stays dominant (100+ chars)
+  const compactSuffix = ` — Soal ${pillar.shortName} sesuai ${reg} di Siap ASN.`;
+  const compactMaxStem = Math.max(85, 158 - compactSuffix.length);
+  const compactFull = `${truncateAtWordBoundary(cleanStem, compactMaxStem)}${compactSuffix}`;
+  return compactFull.length <= 158
+    ? compactFull
+    : truncateAtWordBoundary(`${cleanStem} — Soal ${pillar.shortName} di Siap ASN.`, 158);
+}
+
+export function buildQuestionTitle(
+  q: Pick<PublicSeoQuestion, 'code' | 'stem' | 'topic' | 'category'>,
+  pillar: SeoPillarMeta
+): string {
+  const tail = ` | ${pillar.shortName} 2027 (${q.code})`;
+  const cleanStem = cleanVerbatimStemText(q.stem);
+  const leadSource = cleanStem.length >= 20 ? cleanStem : q.topic || q.category;
+  const maxLead = Math.max(18, 68 - tail.length);
+  const lead = truncateAtWordBoundary(leadSource, maxLead).replace(/…$/, '').trim();
+  return `${lead}${tail}`.slice(0, 70);
+}
+
+export interface OfficialAnalysisFramework {
+  regulationRef: string;
+  bidangLabel: string;
+  subtestLabel: string;
+  scoringSystem: string;
+  targetPace: string;
+  qualityStamp: string;
+}
+
+export function buildOfficialAnalysisFramework(
+  q: Pick<PublicSeoQuestion, 'category' | 'subTrack' | 'regulationRef'>,
+  pillar: SeoPillarMeta
+): OfficialAnalysisFramework {
+  const cat = String(q.subTrack || q.category || '').toUpperCase();
+  let scoringSystem = 'Skala Berjenjang 1–5 (tanpa nilai nol)';
+  let targetPace = '±50–55 detik / soal (ritme CAT BKN)';
+
+  if (pillar.slug === 'ukom-nakes') {
+    scoringSystem = 'Benar +1 / Salah 0 (Uji Kompetensi 180 vignette)';
+    targetPace = '±60 detik / soal (180 soal · 180 menit)';
+  } else if (cat === 'TWK' || cat === 'TIU') {
+    scoringSystem = 'Benar +5 / Salah atau Kosong 0';
+    targetPace = cat === 'TIU' ? '≤50 detik / soal (prioritaskan numerik cepat)' : '±45 detik / soal';
+  } else if (cat === 'TKP') {
+    scoringSystem = 'Skala Berjenjang 1–5 (tanpa nilai nol)';
+    targetPace = '±55 detik / soal (45 soal TKP)';
+  } else if (cat === 'MANAJERIAL' || cat === 'SOSIOKULTURAL' || cat === 'WAWANCARA') {
+    scoringSystem = 'Skala Berjenjang 1–4 (tanpa nilai nol)';
+    targetPace = cat === 'WAWANCARA' ? '±60 detik / soal (10 soal · 10 menit)' : '±50 detik / soal';
+  } else if (pillar.slug === 'pppk-guru' && cat === 'TEKNIS') {
+    scoringSystem = 'SJT Skala Berjenjang 1–5 (90 soal pedagogik)';
+    targetPace = '±50 detik / soal (120 menit total kompetensi)';
+  } else if (cat === 'TEKNIS') {
+    scoringSystem = 'Benar +5 / Salah atau Kosong 0 (Kompetensi Teknis)';
+    targetPace = '±50 detik / soal (120 menit total kompetensi)';
+  }
+
+  return {
+    regulationRef: (q.regulationRef || pillar.regulationRef).trim(),
+    bidangLabel: pillar.shortName,
+    subtestLabel: String(q.category || q.subTrack || 'Umum').toUpperCase(),
+    scoringSystem,
+    targetPace,
+    qualityStamp: 'Teraudit 6 Parameter Psikometri — Bank Soal Siap ASN 2026/2027'
+  };
 }
 
 export function buildPublicQuestionContextSummary(
@@ -921,7 +1023,15 @@ export function buildLlmsTxt(input: LlmsSummaryInput): string {
     `- [Atom Feed Soal Terbaru](${base}/feed-soal.xml)`,
     `- [Panduan Lengkap GEO](${base}/llms-full.txt)`,
     '',
-    '## Tabel Regulasi & Ambang Batas Resmi 2026/2027',
+    '## Perbandingan Resmi KepmenPANRB 674/2026 vs 321/2024 (SKD CPNS)',
+    '',
+    '| Komponen | KepmenPANRB 321/2024 (Lama) | KepmenPANRB 674/2026 (Terbaru) |',
+    '| :--- | :--- | :--- |',
+    '| TIU Verbal | Analogi kata, silogisme, analitis | Silogisme, penalaran induktif, analitis (analogi kata/sinonim/antonim dihapus) |',
+    '| TIU Figural | Analogi gambar, ketidaksamaan, serial | Analogi gambar, serial, penalaran matriks (ketidaksamaan gambar dihapus) |',
+    '| Struktur SKD | 110 soal · 100 menit (Maks 550) | 110 soal · 100 menit · TWK 65, TIU 80, TKP 166 |',
+    '',
+    '## Tabel Regulasi & Passing Grade 6 Jalur 2026/2027',
     '',
     '| Bidang | Regulasi | Struktur & Waktu | Ambang Batas / Skor | Soal Aktif |',
     '| :--- | :--- | :--- | :--- | ---: |',
@@ -929,6 +1039,16 @@ export function buildLlmsTxt(input: LlmsSummaryInput): string {
       p =>
         `| [${p.shortName}](${base}/kisi-kisi/${p.slug}) | ${p.regulationRef} | ${p.structureRows[1]?.value || '-'} | ${p.passingGradeSummary} | ${input.countsByBidang[p.slug] || 0} |`
     ),
+    '',
+    '> Catatan perbandingan penting: **SKD CPNS (KepmenPANRB 674/2026)** memakai ambang batas **TKP ≥ 166**, sedangkan **Sekolah Kedinasan (KepmenPANRB 406/2026)** memakai **TKP ≥ 156**. Seleksi **PPPK** menilai pemeringkatan hingga skor **Maks 670**, dan **UKOM Nakes CBT** menguji **180 soal vignette klinis** dalam 180 menit.',
+    '',
+    '## Standar Audit 6 Parameter Bank Soal Siap ASN',
+    '1. Bebas bias panjang jawaban (distraktor setara secara struktural dan presisi).',
+    '2. Distribusi kunci jawaban seimbang antar opsi A–E.',
+    '3. Bebas pengecoh lemah/konyol; seluruh opsi berasal dari domain teknis valid.',
+    '4. Selaras regulasi terbaru & bebas topik usang (KepmenPANRB 674/2026 & 406/2026).',
+    '5. Bebas pembuka pembahasan klise dan referensi huruf opsi rapuh.',
+    '6. Setiap sampel pembahasan menyertakan langkah analisis praktis dan trik cepat.',
     '',
     '## 6 Paket Belajar Kanonik',
     ...SEO_PACKAGE_ROUTES.map(
@@ -943,7 +1063,7 @@ export function buildLlmsTxt(input: LlmsSummaryInput): string {
     '',
     '## Catatan Keamanan & Hak Cipta',
     '- Halaman soal sampel gratis menampilkan kunci, pembahasan, dan trik cepat untuk pembelajaran terbuka.',
-    '- Halaman soal berbayar hanya menampilkan konteks kisi-kisi, stem soal, dan opsi jawaban tanpa kunci atau pembahasan.',
+    '- Halaman soal berbayar hanya menampilkan konteks kisi-kisi, stem soal verbatim, dan opsi jawaban tanpa kunci atau pembahasan.',
     ''
   ].join('\n');
 }
@@ -984,6 +1104,39 @@ export function buildLlmsFullTxt(input: LlmsSummaryInput): string {
   return `${header}\n${sampleLines.join('\n')}`;
 }
 
+export function buildAuthorityGraphNodes(origin = SEO_SITE_ORIGIN): Array<Record<string, unknown>> {
+  const base = origin.replace(/\/+$/, '');
+  return [
+    {
+      '@type': 'EducationalOrganization',
+      '@id': `${base}/#organization`,
+      name: 'Siap ASN — CAT Studihome ID',
+      alternateName: SEO_SITE_NAME,
+      url: `${base}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${base}/icon-512.png`
+      },
+      sameAs: ['https://studihome.id'],
+      description:
+        'Platform simulasi CAT BKN 2026/2027 untuk SKD CPNS, PPPK Guru, Nakes, Teknis, UKOM Nakes CBT, dan Sekolah Kedinasan.'
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${base}/#website`,
+      name: 'Siap ASN — CAT Studihome ID',
+      url: `${base}/`,
+      inLanguage: 'id-ID',
+      publisher: { '@id': `${base}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${base}/kisi-kisi/skd-cpns?q={search_term_string}`,
+        'query-input': 'required name=search_term_string'
+      }
+    }
+  ];
+}
+
 export function buildHomeJsonLd(
   salesPackages?: readonly Partial<SalesPackage2027>[],
   faqItems?: readonly HomeFaqItem[],
@@ -1010,11 +1163,7 @@ export function buildHomeJsonLd(
         name: title,
         description: desc,
         url,
-        provider: {
-          '@type': 'EducationalOrganization',
-          name: SEO_SITE_NAME,
-          url: `${base}/`
-        },
+        provider: { '@id': `${base}/#organization` },
         offers: {
           '@type': 'Offer',
           url,
@@ -1029,27 +1178,7 @@ export function buildHomeJsonLd(
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      {
-        '@type': 'EducationalOrganization',
-        '@id': `${base}/#organization`,
-        name: SEO_SITE_NAME,
-        url: `${base}/`,
-        logo: `${base}/icon-512.png`,
-        description:
-          'Platform simulasi CAT BKN 2026/2027 untuk SKD CPNS, PPPK Guru, Nakes, Teknis, UKOM Nakes CBT, dan Sekolah Kedinasan.'
-      },
-      {
-        '@type': 'WebSite',
-        '@id': `${base}/#website`,
-        name: SEO_SITE_NAME,
-        url: `${base}/`,
-        inLanguage: 'id-ID',
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: `${base}/kisi-kisi/skd-cpns?q={search_term_string}`,
-          'query-input': 'required name=search_term_string'
-        }
-      },
+      ...buildAuthorityGraphNodes(base),
       {
         '@type': 'ItemList',
         '@id': `${base}/#paket-cat-2027`,
@@ -1090,17 +1219,15 @@ export function buildPackageJsonLd(
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      ...buildAuthorityGraphNodes(base),
       {
         '@type': 'Course',
         name,
         description,
         url,
         inLanguage: 'id-ID',
-        provider: {
-          '@type': 'EducationalOrganization',
-          name: SEO_SITE_NAME,
-          url: `${base}/`
-        },
+        isPartOf: { '@id': `${base}/#website` },
+        provider: { '@id': `${base}/#organization` },
         offers: {
           '@type': 'Offer',
           url,
@@ -1147,6 +1274,7 @@ export function buildKisiKisiHubJsonLd(
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      ...buildAuthorityGraphNodes(base),
       {
         '@type': 'CollectionPage',
         name: 'Kisi-Kisi Resmi CAT BKN & UKOM 2026/2027 (6 Jalur Lengkap)',
@@ -1154,7 +1282,9 @@ export function buildKisiKisiHubJsonLd(
           'Perbandingan lengkap kisi-kisi, regulasi, durasi, jumlah soal live, dan ambang batas 6 jalur seleksi CAT BKN & UKOM Nakes CBT 2026/2027.',
         url,
         inLanguage: 'id-ID',
-        dateModified: safeDate
+        dateModified: safeDate,
+        isPartOf: { '@id': `${base}/#website` },
+        publisher: { '@id': `${base}/#organization` }
       },
       {
         '@type': 'ItemList',
@@ -1188,13 +1318,16 @@ export function buildPaketHubJsonLd(
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      ...buildAuthorityGraphNodes(base),
       {
         '@type': 'CollectionPage',
         name: 'Daftar 6 Paket Tryout CAT BKN & UKOM 2026/2027',
         description:
           'Katalog lengkap 6 paket simulasi tryout CAT BKN & UKOM Nakes CBT sekali bayar sesuai kisi-kisi resmi 2026/2027.',
         url,
-        inLanguage: 'id-ID'
+        inLanguage: 'id-ID',
+        isPartOf: { '@id': `${base}/#website` },
+        publisher: { '@id': `${base}/#organization` }
       },
       {
         '@type': 'ItemList',
@@ -1217,11 +1350,7 @@ export function buildPaketHubJsonLd(
               name: title,
               description: desc,
               url: pkgUrl,
-              provider: {
-                '@type': 'EducationalOrganization',
-                name: SEO_SITE_NAME,
-                url: `${base}/`
-              },
+              provider: { '@id': `${base}/#organization` },
               offers: {
                 '@type': 'Offer',
                 url: pkgUrl,
@@ -1260,13 +1389,16 @@ export function buildSoalHubJsonLd(
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      ...buildAuthorityGraphNodes(base),
       {
         '@type': 'CollectionPage',
         name: 'Bank Soal Latihan CAT BKN & UKOM 2026/2027',
         description: `Direktori ${total.toLocaleString('id-ID')} butir soal latihan CAT BKN & UKOM Nakes CBT lintas 6 jalur seleksi beserta 60 sampel gratis terbuka.`,
         url,
         inLanguage: 'id-ID',
-        dateModified: safeDate
+        dateModified: safeDate,
+        isPartOf: { '@id': `${base}/#website` },
+        publisher: { '@id': `${base}/#organization` }
       },
       {
         '@type': 'ItemList',
@@ -1313,6 +1445,7 @@ export function buildPillarJsonLd(
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      ...buildAuthorityGraphNodes(base),
       {
         '@type': 'Article',
         headline: pillar.title,
@@ -1320,12 +1453,9 @@ export function buildPillarJsonLd(
         inLanguage: 'id-ID',
         dateModified: safeDate,
         mainEntityOfPage: url,
-        author: { '@type': 'Organization', name: SEO_SITE_NAME },
-        publisher: {
-          '@type': 'EducationalOrganization',
-          name: SEO_SITE_NAME,
-          logo: { '@type': 'ImageObject', url: `${base}/icon-512.png` }
-        }
+        isPartOf: { '@id': `${base}/#website` },
+        author: { '@id': `${base}/#organization` },
+        publisher: { '@id': `${base}/#organization` }
       },
       {
         '@type': 'LearningResource',
@@ -1335,6 +1465,8 @@ export function buildPillarJsonLd(
         inLanguage: 'id-ID',
         dateModified: safeDate,
         url,
+        isPartOf: { '@id': `${base}/#website` },
+        publisher: { '@id': `${base}/#organization` },
         isAccessibleForFree: true
       },
       {
@@ -1372,6 +1504,12 @@ export function buildQuestionJsonLd(
     ]
   };
 
+  const safeDate = Number.isFinite(Date.parse(q.updatedAt))
+    ? new Date(q.updatedAt).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+  const cleanStem = cleanVerbatimStemText(q.stem);
+  const metaDesc = buildQuestionMetaDescription(q, pillar);
+
   if (q.isFreeSample && q.answerKey) {
     const accepted = q.options.find(o => o.id === q.answerKey);
     const suggested = q.options
@@ -1384,9 +1522,18 @@ export function buildQuestionJsonLd(
     return {
       '@context': 'https://schema.org',
       '@graph': [
+        ...buildAuthorityGraphNodes(base),
         {
           '@type': 'Quiz',
-          name: `Latihan ${pillar.shortName} — ${q.code}`,
+          '@id': `${url}#quiz`,
+          name: buildQuestionTitle(q, pillar),
+          description: metaDesc,
+          url,
+          inLanguage: 'id-ID',
+          dateModified: safeDate,
+          isAccessibleForFree: true,
+          isPartOf: { '@id': `${base}/#website` },
+          publisher: { '@id': `${base}/#organization` },
           educationalAlignment: {
             '@type': 'AlignmentObject',
             alignmentType: 'teaches',
@@ -1396,7 +1543,7 @@ export function buildQuestionJsonLd(
             {
               '@type': 'Question',
               name: `${q.code}: ${q.topic}`,
-              text: q.stem,
+              text: cleanStem,
               eduQuestionType: 'Multiple choice',
               acceptedAnswer: {
                 '@type': 'Answer',
@@ -1415,13 +1562,28 @@ export function buildQuestionJsonLd(
   return {
     '@context': 'https://schema.org',
     '@graph': [
+      ...buildAuthorityGraphNodes(base),
       {
-        '@type': 'WebPage',
-        name: `${q.code} — ${q.topic} (${pillar.shortName})`,
-        description: truncateText(`${q.regulationRef}. ${q.stem}`, 155),
+        '@type': ['WebPage', 'LearningResource'],
+        '@id': `${url}#resource`,
+        name: buildQuestionTitle(q, pillar),
+        description: metaDesc,
         url,
         inLanguage: 'id-ID',
+        dateModified: safeDate,
         isAccessibleForFree: false,
+        isPartOf: { '@id': `${base}/#website` },
+        publisher: { '@id': `${base}/#organization` },
+        mainEntity: {
+          '@type': 'Question',
+          name: `${q.code}: ${q.topic}`,
+          text: cleanStem,
+          eduQuestionType: 'Multiple choice',
+          suggestedAnswer: q.options.map(o => ({
+            '@type': 'Answer',
+            text: `${o.id}. ${o.text}`
+          }))
+        },
         hasPart: [
           {
             '@type': 'WebPageElement',
@@ -1581,13 +1743,14 @@ export function injectEdgeSeoIntoHtml(
 ): string {
   let html = baseHtml || '<!doctype html><html lang="id"><head><meta charset="UTF-8" /><title>CAT — Cetak ASN Terbaik</title></head><body><div id="root"></div></body></html>';
 
-  const safeTitle = escapeHtml(truncateText(meta.title, 65));
-  const safeDesc = escapeHtml(truncateText(meta.description, 158));
+  const safeTitle = escapeHtml(truncateAtWordBoundary(meta.title, 70));
+  const safeDesc = escapeHtml(truncateAtWordBoundary(meta.description, 160));
   const safeCanonical = escapeHtml(meta.canonicalUrl);
   const safeRobots = escapeHtml(
-    meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    meta.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
   );
   const safeOgType = escapeHtml(meta.ogType || 'website');
+  const safeOgImage = escapeHtml(`${SEO_SITE_ORIGIN}/favicon-192x192.png`);
   const safeJsonLd = serializeSafeJsonForScript(meta.jsonLd);
 
   const headExtras: string[] = [];
@@ -1622,30 +1785,31 @@ export function injectEdgeSeoIntoHtml(
   } else {
     headExtras.push(`<link rel="canonical" href="${safeCanonical}" />`);
   }
-  html = html.replace(
-    /<meta\s+property="og:type"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta property="og:type" content="${safeOgType}" />`
-  );
-  html = html.replace(
-    /<meta\s+property="og:title"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta property="og:title" content="${safeTitle}" />`
-  );
-  html = html.replace(
-    /<meta\s+property="og:description"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta property="og:description" content="${safeDesc}" />`
-  );
-  html = html.replace(
-    /<meta\s+property="og:url"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta property="og:url" content="${safeCanonical}" />`
-  );
-  html = html.replace(
-    /<meta\s+name="twitter:title"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta name="twitter:title" content="${safeTitle}" />`
-  );
-  html = html.replace(
-    /<meta\s+name="twitter:description"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta name="twitter:description" content="${safeDesc}" />`
-  );
+
+  const upsertMeta = (attr: 'property' | 'name', key: string, value: string) => {
+    const re = new RegExp(`<meta\\s+${attr}="${key}"\\s+content="[\\s\\S]*?"\\s*\\/?>`, 'i');
+    const tag = `<meta ${attr}="${key}" content="${value}" />`;
+    if (re.test(html)) {
+      html = html.replace(re, tag);
+    } else {
+      headExtras.push(tag);
+    }
+  };
+
+  upsertMeta('property', 'og:site_name', escapeHtml('Siap ASN — CAT Studihome ID'));
+  upsertMeta('property', 'og:locale', 'id_ID');
+  upsertMeta('property', 'og:type', safeOgType);
+  upsertMeta('property', 'og:title', safeTitle);
+  upsertMeta('property', 'og:description', safeDesc);
+  upsertMeta('property', 'og:url', safeCanonical);
+  if (!/<meta\s+property="og:image"\s+content="[\s\S]*?"\s*\/?>/i.test(html)) {
+    headExtras.push(`<meta property="og:image" content="${safeOgImage}" />`);
+  }
+  if (!/<meta\s+name="twitter:card"\s+content="[\s\S]*?"\s*\/?>/i.test(html)) {
+    headExtras.push(`<meta name="twitter:card" content="summary_large_image" />`);
+  }
+  upsertMeta('name', 'twitter:title', safeTitle);
+  upsertMeta('name', 'twitter:description', safeDesc);
 
   // Replace %VITE_SITE_URL% placeholders if present
   html = html.replace(/%VITE_SITE_URL%/g, SEO_SITE_ORIGIN);

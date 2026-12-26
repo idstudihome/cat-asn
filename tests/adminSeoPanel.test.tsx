@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { AdminSeoAutoIndexPanel } from '../src/components/admin/AdminSeoAutoIndexPanel';
 import * as api from '../src/api';
 
@@ -20,6 +20,7 @@ describe('AdminSeoAutoIndexPanel', () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -153,5 +154,73 @@ describe('AdminSeoAutoIndexPanel', () => {
         .filter(h => h.method === 'POST')
         .every(h => h.auth === 'Bearer tok-action')
     ).toBe(true);
+  });
+
+  it('tracks 200-URL wave push cursor progress and renders egress mode badge', async () => {
+    mockGetToken.mockResolvedValue('tok-wave');
+    const pushPayloads: Array<{ cursor?: number; batchSize?: number }> = [];
+
+    vi.stubGlobal('fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const method = String(init?.method || 'GET').toUpperCase();
+      if (method === 'GET') {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            enabled: true,
+            indexNowConfigured: true,
+            totalQuestionUrls: 450,
+            totalSitemapUrls: 466,
+            feedEntriesCount: 50,
+            source: 'supabase_live',
+            sourceDetail: 'Mode Hemat Egress: public.cat_public_seo_summary (450 soal, 60 sampel gratis).',
+            egressMode: 'rpc_hemat_edge_cache',
+            logs: []
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      const body = JSON.parse(String(init?.body || '{}')) as { cursor?: number; batchSize?: number };
+      pushPayloads.push({ cursor: body.cursor, batchSize: body.batchSize });
+      const cursor = body.cursor ?? 0;
+      const nextCursor = Math.min(466, cursor + 200);
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          source: 'supabase_live',
+          wave: {
+            cursor,
+            nextCursor,
+            sentInWave: nextCursor - cursor,
+            totalUrls: 466,
+            remainingUrls: 466 - nextCursor,
+            done: nextCursor >= 466
+          },
+          result: {
+            deltaCount: nextCursor - cursor,
+            logEntry: { note: `IndexNow Bing OK (202) · ${nextCursor - cursor} URL.` }
+          },
+          logs: []
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+
+    render(<AdminSeoAutoIndexPanel />);
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-seo-egress-mode-badge').textContent).toContain('Mode RPC Hemat Egress');
+    });
+
+    fireEvent.click(screen.getByTestId('admin-seo-push-all-btn'));
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain('Terkirim 200 / 466 URL');
+    });
+    expect(screen.getByTestId('admin-seo-push-all-btn').textContent).toContain('Lanjut Gelombang (Terkirim 200 / 466 URL)');
+    expect(pushPayloads[0]).toEqual({ cursor: 0, batchSize: 200 });
+
+    fireEvent.click(screen.getByTestId('admin-seo-push-all-btn'));
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain('Terkirim 400 / 466 URL');
+    });
+    expect(pushPayloads[1]).toEqual({ cursor: 200, batchSize: 200 });
   });
 });

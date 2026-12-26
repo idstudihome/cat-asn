@@ -9,6 +9,7 @@ import {
   buildQuestionPath
 } from '../../src/engine/seoCatalog';
 import {
+  INDEXNOW_WAVE_SIZE,
   buildDeltaUrlsForCatalog,
   getAutoIndexMemoryState,
   loadAutoIndexLogsFromSupabase,
@@ -327,6 +328,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as {
     action?: string;
     enabled?: boolean;
+    cursor?: number;
+    batchSize?: number;
   };
   const action = String(body.action || '').trim();
   const state = getAutoIndexMemoryState();
@@ -373,29 +376,69 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       );
     }
 
-    const sliceResults = await Promise.all(
-      SEO_PILLAR_ROUTES.map(async p => {
-        const res = await fetchAllSeoThinItemsForBidang(env, p.slug);
-        return {
-          slug: p.slug,
-          source: res.source,
-          urls: res.items.map(q => `${siteOrigin}${buildQuestionPath(p.slug, q.code)}`)
-        };
-      })
-    );
+    const [summary, sliceResults] = await Promise.all([
+      fetchSeoSummary(env),
+      Promise.all(
+        SEO_PILLAR_ROUTES.map(async p => {
+          const res = await fetchAllSeoThinItemsForBidang(env, p.slug);
+          return {
+            slug: p.slug,
+            source: res.source,
+            items: res.items
+          };
+        })
+      )
+    ]);
     const allLive = sliceResults.every(r => r.source === 'supabase_live');
     const datasetSource = allLive ? 'supabase_live' : 'fallback_seed';
+    const totalThinItems = sliceResults.reduce((s, r) => s + r.items.length, 0);
     const datasetDetail = allLive
-      ? `Mode Hemat Egress: thin sitemap slice (${sliceResults.reduce((s, r) => s + r.urls.length, 0)} soal).`
+      ? `Mode Hemat Egress: thin sitemap slice (${totalThinItems} soal).`
       : 'Fallback seed lokal (thin sitemap slice).';
 
-    const allUrls = [
-      ...buildDeltaUrlsForCatalog(siteOrigin),
-      ...sliceResults.flatMap(r => r.urls)
-    ];
+    // Priority order: 16 core pages -> up to 60 free samples -> newest live questions
+    const orderedUrlSet = new Set<string>();
+    for (const coreUrl of buildDeltaUrlsForCatalog(siteOrigin)) {
+      orderedUrlSet.add(coreUrl);
+    }
+    for (const freeQ of summary.freeSamples.slice(0, 60)) {
+      orderedUrlSet.add(`${siteOrigin}${buildQuestionPath(freeQ.bidangSlug, freeQ.code)}`);
+    }
+    const remainingThin = sliceResults
+      .flatMap(r => r.items.map(item => ({ slug: r.slug, item })))
+      .sort((a, b) => Date.parse(b.item.updatedAt) - Date.parse(a.item.updatedAt));
+    for (const { slug, item } of remainingThin) {
+      orderedUrlSet.add(`${siteOrigin}${buildQuestionPath(slug, item.code)}`);
+    }
+
+    const allUrls = Array.from(orderedUrlSet);
+    const totalUrls = allUrls.length;
+    const rawBatchSize = Number(body.batchSize);
+    const waveSize =
+      Number.isFinite(rawBatchSize) && rawBatchSize > 0
+        ? Math.min(INDEXNOW_WAVE_SIZE, Math.max(1, Math.floor(rawBatchSize)))
+        : INDEXNOW_WAVE_SIZE;
+    const rawCursor = Number(body.cursor);
+    const cursor =
+      Number.isFinite(rawCursor) && rawCursor >= 0 && rawCursor < totalUrls
+        ? Math.floor(rawCursor)
+        : 0;
+    const waveUrls = allUrls.slice(cursor, cursor + waveSize);
+    const nextCursor = cursor + waveUrls.length;
+    const remainingUrls = Math.max(0, totalUrls - nextCursor);
+    const done = remainingUrls === 0;
+    const wave = {
+      cursor,
+      nextCursor,
+      sentInWave: waveUrls.length,
+      totalUrls,
+      remainingUrls,
+      done
+    };
+
     const result = await runAutoIndexPush({
-      rawUrls: allUrls,
-      trigger: 'Manual Seed',
+      rawUrls: waveUrls,
+      trigger: `Manual Seed (Gelombang ${cursor + 1}–${nextCursor}/${totalUrls})`,
       env,
       state,
       saveState: next => setAutoIndexMemoryState(next),
@@ -427,6 +470,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           error: 'INDEXNOW_RATE_LIMITED',
           retryAfterSeconds: waitSec,
           message: `429 IndexNow meminta jeda ${waitSec} detik.`,
+          wave,
           result,
           logs
         }),
@@ -443,6 +487,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           ok: false,
           error: 'INDEXNOW_PUSH_FAILED',
           message: `502 Initial push gagal: ${result.logEntry.note}`,
+          wave,
           result,
           logs
         }),
@@ -455,6 +500,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         ok: true,
         source: datasetSource,
         sourceDetail: datasetDetail,
+        wave,
         result,
         logs
       }),

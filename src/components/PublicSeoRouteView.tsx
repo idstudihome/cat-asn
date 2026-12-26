@@ -12,8 +12,10 @@ import {
   SEO_PACKAGE_ROUTES,
   SEO_PILLAR_ROUTES,
   SEO_QUESTIONS_PER_PAGE,
+  buildOfficialAnalysisFramework,
   buildPublicQuestionContextSummary,
   buildQuestionPath,
+  cleanVerbatimStemText,
   getPackageRouteBySlug,
   getPillarBySlug,
   readSsrSeoHydrationData,
@@ -991,6 +993,8 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
       : localData!.related.map(r => ({ code: r.code, topic: r.topic }));
 
     const contextSummary = buildPublicQuestionContextSummary(q, pillar);
+    const framework = buildOfficialAnalysisFramework(q, pillar);
+    const cleanStem = cleanVerbatimStemText(q.stem);
 
     return (
       <section className="public-seo-shell" data-testid="seo-question-page">
@@ -1020,10 +1024,11 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
           <h1>
             Soal {pillar.shortName} {q.code}: {q.topic}
           </h1>
-          <p className="public-seo-context">{contextSummary}</p>
 
           <div className="public-seo-stem-box">
-            <p>{q.stem}</p>
+            <div className="question-stem">
+              <p>{cleanStem}</p>
+            </div>
             <ol type="A" className="public-seo-options">
               {q.options.map(opt => (
                 <li key={opt.id}>
@@ -1032,6 +1037,37 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
               ))}
             </ol>
           </div>
+
+          <p className="public-seo-context" data-nosnippet>
+            {contextSummary}
+          </p>
+
+          <section className="official-framework-box" aria-label="Rujukan Kisi-Kisi dan Kerangka Analisis Resmi">
+            <h2>Rujukan Kisi-Kisi &amp; Kerangka Analisis Resmi</h2>
+            <dl className="official-framework-grid">
+              <div>
+                <dt>Regulasi Acuan</dt>
+                <dd>{framework.regulationRef}</dd>
+              </div>
+              <div>
+                <dt>Bidang &amp; Subtes</dt>
+                <dd>
+                  {framework.bidangLabel} · {framework.subtestLabel}
+                </dd>
+              </div>
+              <div>
+                <dt>Sistem Skor Resmi</dt>
+                <dd>{framework.scoringSystem}</dd>
+              </div>
+              <div>
+                <dt>Target Waktu CAT BKN</dt>
+                <dd>{framework.targetPace}</dd>
+              </div>
+            </dl>
+            <p className="official-framework-stamp">
+              {framework.qualityStamp}
+            </p>
+          </section>
 
           {q.isFreeSample ? (
             <section className="public-seo-free-explain">

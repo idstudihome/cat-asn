@@ -31,6 +31,8 @@ import {
 } from '../src/engine/publicCatalogSync';
 import {
   INDEXNOW_ENDPOINT,
+  INDEXNOW_FALLBACK_ENDPOINT,
+  INDEXNOW_WAVE_SIZE,
   buildDeltaUrlsForQuestions,
   resetAutoIndexMemoryState,
   runAutoIndexPush,
@@ -1555,6 +1557,166 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
       expect(calledEndpoints.filter(u => u.endsWith('/cat_public_seo_questions')).length).toBe(0);
     } finally {
       (globalThis as { caches?: unknown }).caches = prevCaches;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('delivers exact-match stem retrieval, non-leak official framework, unified @graph E-E-A-T, self-referencing pagination, upgraded llms.txt, and Bing IndexNow anti-429 wave push', async () => {
+    const idx = buildPublicQuestionIndex();
+    const baseTemplate = async () =>
+      readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    const env = { SITE_URL: SEO_SITE_ORIGIN };
+
+    // 1. Outdated TIU verbal boilerplate removed
+    const skdPillar = SEO_PILLAR_ROUTES.find(p => p.slug === 'skd-cpns')!;
+    const kedPillar = SEO_PILLAR_ROUTES.find(p => p.slug === 'sekolah-kedinasan')!;
+    expect(JSON.stringify(skdPillar)).not.toContain('verbal (analogi, silogisme, analitis)');
+    expect(JSON.stringify(skdPillar)).toContain('silogisme, penalaran induktif, analitis');
+    expect(JSON.stringify(skdPillar)).toContain('analogi gambar, serial, penalaran matriks');
+    expect(JSON.stringify(kedPillar)).not.toContain('verbal (analogi, silogisme, analitis)');
+
+    // 2. Paid question page: exact-match stem title & description, stem/options first, data-nosnippet on context & paywall, non-leak framework, rich meta + @graph
+    const paidQ = idx.byBidang['skd-cpns'].find(q => !q.isFreeSample)!;
+    const paidRes = await handleSeoEdgeRequest(
+      new Request(`${SEO_SITE_ORIGIN}/soal/skd-cpns/${paidQ.code}`),
+      env,
+      baseTemplate
+    );
+    expect(paidRes?.status).toBe(200);
+    const paidHtml = await paidRes!.text();
+    const stemSnippet = paidQ.stem.replace(/\s+/g, ' ').trim().slice(0, 35);
+    expect(paidHtml).toMatch(new RegExp(`<meta name="description" content="[^"]*${stemSnippet.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    expect(paidHtml).toContain('max-snippet:-1, max-image-preview:large, max-video-preview:-1');
+    expect(paidHtml).toContain('property="og:site_name"');
+    expect(paidHtml).toContain('property="og:locale" content="id_ID"');
+    expect(paidHtml).toContain('property="og:image"');
+    expect(paidHtml).toContain('/favicon-192x192.png');
+    expect(paidHtml).toContain('name="twitter:card"');
+    expect(paidHtml).toContain('class="question-stem"');
+    expect(paidHtml).toContain('class="official-framework-box"');
+    expect(paidHtml).toContain('Rujukan Kisi-Kisi &amp; Kerangka Analisis Resmi');
+    expect(paidHtml).toContain('Teraudit 6 Parameter Psikometri');
+    expect(paidHtml).toContain('<p data-nosnippet');
+    expect(paidHtml).toContain('class="paywall-locked-explanation" data-nosnippet');
+    // Stem appears before generic subtest context inside <article>
+    expect(paidHtml.indexOf('class="question-stem"')).toBeLessThan(paidHtml.indexOf('<p data-nosnippet'));
+    // Unified @graph entity authority & zero paid leak
+    expect(paidHtml).toContain('/#organization');
+    expect(paidHtml).toContain('Siap ASN — CAT Studihome ID');
+    expect(paidHtml).toContain('https://studihome.id');
+    expect(paidHtml).toContain('/#website');
+    expect(paidHtml).toContain('"LearningResource"');
+    expect(paidHtml).toContain('"@type":"Question"');
+    expect(paidHtml).toContain('"dateModified"');
+    expect(paidHtml).not.toContain('"acceptedAnswer"');
+    expect(paidHtml).not.toContain('"answerKey"');
+
+    // 3. Self-referencing canonical on paginated pillar /kisi-kisi/skd-cpns?page=2
+    const page2Res = await handleSeoEdgeRequest(
+      new Request(`${SEO_SITE_ORIGIN}/kisi-kisi/skd-cpns?page=2`),
+      env,
+      baseTemplate
+    );
+    expect(page2Res?.status).toBe(200);
+    const page2Html = await page2Res!.text();
+    expect(page2Html).toContain(`<link rel="canonical" href="${SEO_SITE_ORIGIN}/kisi-kisi/skd-cpns?page=2"`);
+    expect(page2Html).toContain(`<link rel="prev" href="${SEO_SITE_ORIGIN}/kisi-kisi/skd-cpns"`);
+
+    // 4. Upgraded llms.txt & robots.txt AI crawler allowances
+    const llms = buildLlmsTxt({
+      totalUniqueQuestions: idx.totalUnique,
+      countsByBidang: idx.countsByBidang,
+      freeSamples: idx.freeSamples
+    });
+    expect(llms).toContain('674/2026');
+    expect(llms).toContain('321/2024');
+    expect(llms).toMatch(/166/);
+    expect(llms).toMatch(/156/);
+    expect(llms).toContain('670');
+    expect(llms).toContain('180');
+    expect(llms).toMatch(/6 Parameter/i);
+
+    const robots = buildRobotsTxt(SEO_SITE_ORIGIN);
+    for (const bot of ['Googlebot', 'Google-Extended', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Claude-SearchBot', 'Claude-User', 'Applebot']) {
+      expect(robots, bot).toContain(`User-agent: ${bot}`);
+    }
+
+    // 5. IndexNow uses Bing as primary, falls back ONCE on 500/network error, NEVER double-fires on 429
+    expect(INDEXNOW_ENDPOINT).toBe('https://www.bing.com/indexnow');
+    expect(INDEXNOW_FALLBACK_ENDPOINT).toBe('https://api.indexnow.org/indexnow');
+    expect(INDEXNOW_WAVE_SIZE).toBe(200);
+
+    const hitUrls500: string[] = [];
+    resetAutoIndexMemoryState();
+    const res500Fallback = await runAutoIndexPush({
+      rawUrls: [`${SEO_SITE_ORIGIN}/soal/skd-cpns/FB-500`],
+      trigger: 'Test Fallback 500',
+      env: { INDEXNOW_KEY: 'k', SITE_URL: SEO_SITE_ORIGIN },
+      publishWebSub: false,
+      fetchImpl: async input => {
+        const u = String(input);
+        hitUrls500.push(u);
+        if (u === INDEXNOW_ENDPOINT) return new Response('err', { status: 503 });
+        if (u === INDEXNOW_FALLBACK_ENDPOINT) return new Response(null, { status: 202 });
+        return new Response('nope', { status: 404 });
+      }
+    });
+    expect(res500Fallback.ok).toBe(true);
+    expect(hitUrls500).toEqual([INDEXNOW_ENDPOINT, INDEXNOW_FALLBACK_ENDPOINT]);
+
+    const hitUrls429: string[] = [];
+    resetAutoIndexMemoryState();
+    const res429Single = await runAutoIndexPush({
+      rawUrls: [`${SEO_SITE_ORIGIN}/soal/skd-cpns/NO-RETRY-429`],
+      trigger: 'Test No Retry 429',
+      env: { INDEXNOW_KEY: 'k', SITE_URL: SEO_SITE_ORIGIN },
+      publishWebSub: false,
+      fetchImpl: async input => {
+        hitUrls429.push(String(input));
+        return new Response('rate limited', { status: 429, headers: { 'retry-after': '300' } });
+      }
+    });
+    expect(res429Single.indexNowStatus).toBe(429);
+    expect(hitUrls429).toEqual([INDEXNOW_ENDPOINT]);
+
+    // 6. push_all sends max 200 URLs per wave with cursor metadata
+    const waveSentSizes: number[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(input);
+      if (u === INDEXNOW_ENDPOINT) {
+        const payload = JSON.parse(String(init?.body || '{}')) as { urlList: string[] };
+        waveSentSizes.push(payload.urlList.length);
+        return new Response(null, { status: 202 });
+      }
+      if (u === WEBSUB_HUB_URL) {
+        return new Response(null, { status: 204 });
+      }
+      return new Response('unexpected', { status: 404 });
+    });
+    try {
+      const waveRes = await seoAdminPost({
+        request: new Request(`${SEO_SITE_ORIGIN}/api/seo-admin`, {
+          method: 'POST',
+          headers: {
+            Origin: SEO_SITE_ORIGIN,
+            Host: 'cat.studihome.id',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ action: 'push_all', cursor: 0, batchSize: 500 })
+        }),
+        env: { SITE_URL: SEO_SITE_ORIGIN, INDEXNOW_KEY: 'mock-key' }
+      });
+      expect(waveRes.status).toBe(200);
+      const waveJson = (await waveRes.json()) as {
+        ok: boolean;
+        wave: { cursor: number; nextCursor: number; sentInWave: number; totalUrls: number; done: boolean };
+      };
+      expect(waveJson.ok).toBe(true);
+      expect(waveJson.wave.sentInWave).toBe(200);
+      expect(waveJson.wave.nextCursor).toBe(200);
+      expect(waveJson.wave.done).toBe(false);
+      expect(waveSentSizes[0]).toBe(200);
+    } finally {
       vi.unstubAllGlobals();
     }
   });
