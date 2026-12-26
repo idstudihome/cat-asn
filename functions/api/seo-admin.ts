@@ -20,6 +20,8 @@ import {
 } from '../_lib/autoIndexEngine';
 import {
   collectAuditPaywallReport,
+  fetchAllSeoThinItemsForBidang,
+  fetchSeoSummary,
   loadSeoDataset,
   resolveSupabaseRuntimeConfig,
   type SeoEdgeEnv
@@ -257,7 +259,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     verifiedToken = extractBearerToken(request);
   }
 
-  const dataset = await loadSeoDataset(env);
+  const summary = await fetchSeoSummary(env);
   const state = getAutoIndexMemoryState();
   const remoteLogs = verifiedToken
     ? await loadAutoIndexLogsFromSupabase(env, verifiedToken)
@@ -269,12 +271,13 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       ok: true,
       enabled: state.enabled,
       indexNowConfigured: Boolean((env.INDEXNOW_KEY || '').trim()),
-      totalQuestionUrls: dataset.totalUnique,
-      countsByBidang: dataset.countsByBidang,
-      totalSitemapUrls: dataset.totalUnique + SEO_STATIC_CORE_PAGE_COUNT,
-      feedEntriesCount: dataset.feedEntries.length,
-      source: dataset.source,
-      sourceDetail: dataset.sourceDetail,
+      totalQuestionUrls: summary.totalUnique,
+      countsByBidang: summary.countsByBidang,
+      totalSitemapUrls: summary.totalUnique + SEO_STATIC_CORE_PAGE_COUNT,
+      feedEntriesCount: Math.min(100, summary.totalUnique),
+      source: summary.source,
+      sourceDetail: summary.sourceDetail,
+      egressMode: 'rpc_hemat_edge_cache',
       logs
     }),
     { status: 200, headers }
@@ -357,7 +360,6 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   }
 
   if (action === 'push_all') {
-    const dataset = await loadSeoDataset(env);
     const siteOrigin = (env.SITE_URL || env.VITE_SITE_URL || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
     const indexNowKey = (env.INDEXNOW_KEY || '').trim();
     if (!indexNowKey) {
@@ -371,11 +373,25 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       );
     }
 
+    const sliceResults = await Promise.all(
+      SEO_PILLAR_ROUTES.map(async p => {
+        const res = await fetchAllSeoThinItemsForBidang(env, p.slug);
+        return {
+          slug: p.slug,
+          source: res.source,
+          urls: res.items.map(q => `${siteOrigin}${buildQuestionPath(p.slug, q.code)}`)
+        };
+      })
+    );
+    const allLive = sliceResults.every(r => r.source === 'supabase_live');
+    const datasetSource = allLive ? 'supabase_live' : 'fallback_seed';
+    const datasetDetail = allLive
+      ? `Mode Hemat Egress: thin sitemap slice (${sliceResults.reduce((s, r) => s + r.urls.length, 0)} soal).`
+      : 'Fallback seed lokal (thin sitemap slice).';
+
     const allUrls = [
       ...buildDeltaUrlsForCatalog(siteOrigin),
-      ...SEO_PILLAR_ROUTES.flatMap(p =>
-        (dataset.byBidang[p.slug] || []).map(q => `${siteOrigin}${buildQuestionPath(p.slug, q.code)}`)
-      )
+      ...sliceResults.flatMap(r => r.urls)
     ];
     const result = await runAutoIndexPush({
       rawUrls: allUrls,
@@ -437,8 +453,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     return new Response(
       JSON.stringify({
         ok: true,
-        source: dataset.source,
-        sourceDetail: dataset.sourceDetail,
+        source: datasetSource,
+        sourceDetail: datasetDetail,
         result,
         logs
       }),

@@ -181,6 +181,19 @@ import {
   mergeRemoteAndCuratedAdminRows,
   toServerValidatedQuestion
 } from './engine/serverQuestionSync';
+import { buildCleanSeedInPlaceUpdates } from './engine/cleanSeedSync';
+import {
+  KEDINASAN_FR_2024_2025_BANK,
+  KEDINASAN_FR_2026_BANK,
+  SKD_CPNS_FR_2024_BANK,
+  SKD_CPNS_PREDIKSI_2026_2027_BANK
+} from './data/cpnsKedinasanProvenanceBanks';
+import {
+  PPPK_GURU_FR_2024_2026_BANK,
+  PPPK_NAKES_FR_2024_2026_BANK,
+  PPPK_TEKNIS_FR_2024_2026_BANK,
+  UKOM_NAKES_FR_2024_2026_BANK
+} from './data/pppkUkomProvenanceBanks';
 import {
   buildPackageEntitlementPayloads,
   fetchAllAdminQuestions,
@@ -639,6 +652,8 @@ export default function Admin({
     []
   );
   const [syncingQuestions, setSyncingQuestions] = useState(false);
+  const [syncingCleanSeed, setSyncingCleanSeed] = useState(false);
+  const [syncCleanSeedProgress, setSyncCleanSeedProgress] = useState('');
   const autoSyncedQuestionsRef = useRef(false);
   const [entitlementsSyncStatus, setEntitlementsSyncStatus] = useState<
     'local' | 'synced' | 'migration_needed'
@@ -751,6 +766,93 @@ export default function Admin({
       }
     } finally {
       setSyncingQuestions(false);
+    }
+  }
+
+  const allCleanSeedQuestions = useMemo(() => {
+    const combined: Question[] = [
+      ...ADMIN_DUAL_MODE_QUESTIONS,
+      ...SKD_CPNS_FR_2024_BANK,
+      ...SKD_CPNS_PREDIKSI_2026_2027_BANK,
+      ...KEDINASAN_FR_2024_2025_BANK,
+      ...KEDINASAN_FR_2026_BANK,
+      ...PPPK_GURU_FR_2024_2026_BANK,
+      ...PPPK_NAKES_FR_2024_2026_BANK,
+      ...PPPK_TEKNIS_FR_2024_2026_BANK,
+      ...UKOM_NAKES_FR_2024_2026_BANK
+    ];
+    const seen = new Set<string>();
+    const unique: Question[] = [];
+    for (const q of combined) {
+      const k = String(q.code || '').trim().toUpperCase();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      unique.push(q);
+    }
+    return unique;
+  }, []);
+
+  const cleanSeedSyncPlan = useMemo(
+    () => buildCleanSeedInPlaceUpdates(rows, allCleanSeedQuestions),
+    [rows, allCleanSeedQuestions]
+  );
+
+  async function syncCleanSeedInPlaceToLive() {
+    if (syncingCleanSeed || syncingQuestions) return;
+    const plan = buildCleanSeedInPlaceUpdates(rows, allCleanSeedQuestions);
+    if (plan.updates.length === 0) {
+      setNote(
+        `Seluruh ${plan.matchedLiveCount} soal seed di live sudah sinkron 100% (${plan.untouchedNonSeed} soal unggahan .xls tetap aman tidak tersentuh).`
+      );
+      return;
+    }
+
+    setSyncingCleanSeed(true);
+    setSyncCleanSeedProgress('Menyiapkan batch...');
+    try {
+      if (useRemoteAdminApi) {
+        const chunks = chunkQuestionsForImport(plan.updates, 100);
+        for (let idx = 0; idx < chunks.length; idx += 1) {
+          setSyncCleanSeedProgress(`Batch ${idx + 1}/${chunks.length}...`);
+          await api('admin_import', { questions: chunks[idx] });
+        }
+        setSyncCleanSeedProgress('Memuat ulang audit live...');
+        const remoteRows = await fetchAllAdminQuestions<Row>((action, data) =>
+          api<Row[]>(action, data)
+        );
+        const merged = mergeRemoteAndCuratedAdminRows(
+          remoteRows,
+          buildInitialAdminRows()
+        );
+        setRows(merged.rows);
+        setPendingSyncQuestions(merged.pendingServerSyncQuestions);
+      } else {
+        upsertBulkCustomAdminQuestions(plan.updates);
+        const updatedMap = new Map(
+          plan.updates.map(q => [q.code.toUpperCase(), q])
+        );
+        setRows(prev =>
+          prev.map(r => {
+            const next = updatedMap.get(r.code.toUpperCase());
+            return next
+              ? { ...r, version: r.version + 1, payload: next }
+              : r;
+          })
+        );
+      }
+      setQuestionPage(1);
+      setNote(
+        `Sinkronisasi in-place selesai: ${plan.updates.length} soal seed diperbarui (${plan.skippedIdentical} sudah identik, ${plan.untouchedNonSeed} soal unggahan .xls tetap aman tidak tersentuh). Audit mutu live telah dimuat ulang.`
+      );
+    } catch (err) {
+      onError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menyinkronkan seed bersih secara in-place ke server.'
+      );
+    } finally {
+      setSyncingCleanSeed(false);
+      setSyncCleanSeedProgress('');
     }
   }
 
@@ -5228,6 +5330,12 @@ export default function Admin({
                 `${problematicLiveQuestions.length} soal bermasalah live diekspor ke ${fileName} (format 18 kolom siap revisi & upsert by code).`
               );
             }}
+            onSyncCleanSeed={() => {
+              void syncCleanSeedInPlaceToLive();
+            }}
+            syncingCleanSeed={syncingCleanSeed}
+            syncCleanSeedProgress={syncCleanSeedProgress}
+            cleanSeedCandidateCount={cleanSeedSyncPlan.updates.length}
           />
 
           <AdminVerifiedFrImporter

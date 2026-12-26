@@ -43,6 +43,7 @@ const BANK_SPECS = [
   { file: 'src/data/skbNakesRadiografer2026Bank.ts', exports: ['SKB_PPPK_RADIOGRAFER_2026'] },
   { file: 'src/data/skdCpnsKepmen674Bank.ts', exports: ['SKD_CPNS_KEPMEN674_PAKET_A', 'SKD_CPNS_KEPMEN674_PAKET_B'] },
   { file: 'src/data/trialBank2027.ts', exports: ['TRIAL_QUESTIONS_BY_TRACK'] },
+  { file: 'src/data/dualModeBanks.ts', exports: ['EXTRA_ADMIN_DUAL_MODE_BANK'] },
   { file: 'install/bank-soal.json', isJson: true }
 ];
 

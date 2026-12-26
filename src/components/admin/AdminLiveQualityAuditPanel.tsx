@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   FilterX,
+  RefreshCw,
   ShieldCheck
 } from 'lucide-react';
 import type {
@@ -25,6 +26,10 @@ export interface AdminLiveQualityAuditPanelProps {
   activeFilter: QualityDefectFilter;
   onSelectFilter: (filter: QualityDefectFilter) => void;
   onExportProblematic: () => void;
+  onSyncCleanSeed?: () => void;
+  syncingCleanSeed?: boolean;
+  syncCleanSeedProgress?: string;
+  cleanSeedCandidateCount?: number;
 }
 
 export function matchesQualityDefectFilter(
@@ -55,7 +60,11 @@ export const AdminLiveQualityAuditPanel: React.FC<AdminLiveQualityAuditPanelProp
   summary,
   activeFilter,
   onSelectFilter,
-  onExportProblematic
+  onExportProblematic,
+  onSyncCleanSeed,
+  syncingCleanSeed = false,
+  syncCleanSeedProgress = '',
+  cleanSeedCandidateCount = 0
 }) => {
   const chips: Array<{
     key: QualityDefectFilter;
@@ -93,7 +102,7 @@ export const AdminLiveQualityAuditPanel: React.FC<AdminLiveQualityAuditPanelProp
         summary.obsoleteRegulationCount + summary.obsoleteTopicCount > 0
           ? 'danger'
           : 'good',
-      hint: '321/2024, 344/2024, atau topik TIU usang'
+      hint: '321/2024, 344/2024, atau topik TIU usang (Sinonim/Antonim/Analogi Kata/Ketidaksamaan)'
     },
     {
       key: 'WEAK_EXPLANATION_TIP',
@@ -131,7 +140,7 @@ export const AdminLiveQualityAuditPanel: React.FC<AdminLiveQualityAuditPanelProp
             <span>
               {allClean
                 ? 'Seluruh soal aktif lulus audit bias panjang, pengecoh, regulasi 2026/2027, dan pembahasan bebas huruf opsi.'
-                : 'Klik kartu parameter di bawah untuk memfilter soal bermasalah, lalu ekspor .xls untuk perbaikan in-place by code.'}
+                : 'Klik kartu parameter untuk memfilter soal bermasalah, sinkronkan seed bersih in-place, atau ekspor .xls untuk perbaikan by code.'}
             </span>
           </div>
         </div>
@@ -146,6 +155,27 @@ export const AdminLiveQualityAuditPanel: React.FC<AdminLiveQualityAuditPanelProp
             >
               <FilterX size={14} aria-hidden="true" />
               <span>Tampilkan Semua</span>
+            </button>
+          )}
+          {onSyncCleanSeed && (
+            <button
+              type="button"
+              className="btn small admin-audit-sync-btn"
+              data-testid="admin-sync-clean-seed-btn"
+              disabled={syncingCleanSeed || cleanSeedCandidateCount === 0}
+              title="Hanya memperbarui soal yang kodenya ada di seed lokal bersih; seluruh unggahan .xls (TO3-*, UKOM27-*, KED27-*) tidak disentuh."
+              onClick={onSyncCleanSeed}
+            >
+              <RefreshCw
+                size={14}
+                aria-hidden="true"
+                className={syncingCleanSeed ? 'is-spinning' : undefined}
+              />
+              <span>
+                {syncingCleanSeed
+                  ? (syncCleanSeedProgress || 'Menyinkronkan seed bersih...')
+                  : `Sinkronkan Seed Bersih ke Live (In-Place by Code)${cleanSeedCandidateCount > 0 ? ` (${cleanSeedCandidateCount})` : ''}`}
+              </span>
             </button>
           )}
           <button

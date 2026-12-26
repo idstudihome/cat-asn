@@ -429,6 +429,44 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
           headers: { 'Content-Type': 'application/json' }
         });
       }
+      if (url === `${supabaseUrl}/rest/v1/rpc/cat_public_seo_summary`) {
+        return new Response(
+          JSON.stringify({
+            total_questions: liveRows.length,
+            counts_by_bidang: {
+              'skd-cpns': 1,
+              'pppk-guru': 0,
+              'cpns-pppk-nakes': 0,
+              'pppk-teknis': 0,
+              'ukom-nakes': 1,
+              'sekolah-kedinasan': 0
+            },
+            free_samples: [liveRows[0]],
+            latest_updated_at: '2026-12-01T00:00:00.000Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === `${supabaseUrl}/rest/v1/rpc/cat_public_seo_sitemap_slice`) {
+        const bodyObj = JSON.parse(String(init?.body || '{}')) as { p_track?: string | null; p_offset?: number };
+        if ((bodyObj.p_offset || 0) > 0) {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        const filtered = liveRows.filter(r => !bodyObj.p_track || r.bidang_slug === bodyObj.p_track);
+        return new Response(
+          JSON.stringify(
+            filtered.map(r => ({
+              code: r.code,
+              bidang_slug: r.bidang_slug,
+              category: r.category,
+              topic: r.topic,
+              is_free_sample: r.is_free_sample,
+              updated_at: '2026-12-01T00:00:00.000Z'
+            }))
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
       if (url.startsWith(`${supabaseUrl}/rest/v1/cat_seo_auto_index_logs`)) {
         // Simulate optional log table not yet created — must never break API with 500
         return new Response(JSON.stringify({ message: 'relation does not exist' }), { status: 404 });
@@ -774,29 +812,29 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     const mockSupabaseUrl = 'https://mockukom301.supabase.co';
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString();
-      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_questions`) {
-        const body = JSON.parse(String(init?.body || '{}')) as { p_offset?: number };
-        const page =
-          (body.p_offset || 0) === 0
-            ? [
-                {
-                  code: 'UKOM27-CBT-001',
-                  bidang_slug: 'cpns-pppk-nakes',
-                  category: 'KEPERAWATAN',
-                  topic: 'Triage Gawat Darurat',
-                  stem: 'Pasien prioritas merah pada triase IGD?',
-                  options: [
-                    { id: 'A', text: 'Opsi A' },
-                    { id: 'B', text: 'Opsi B' }
-                  ],
-                  is_free_sample: false
-                }
-              ]
-            : [];
-        return new Response(JSON.stringify(page), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' }
-        });
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_question_by_code`) {
+        return new Response(
+          JSON.stringify({
+            found: true,
+            question: {
+              code: 'UKOM27-CBT-001',
+              bidang_slug: 'cpns-pppk-nakes',
+              category: 'KEPERAWATAN',
+              topic: 'Triage Gawat Darurat',
+              stem: 'Pasien prioritas merah pada triase IGD?',
+              options: [
+                { id: 'A', text: 'Opsi A' },
+                { id: 'B', text: 'Opsi B' }
+              ],
+              is_free_sample: false
+            },
+            prev: null,
+            next: null,
+            related: [],
+            latest_updated_at: '2026-12-01T00:00:00.000Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
       }
       return new Response('unexpected', { status: 404 });
     });
@@ -1241,6 +1279,46 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
           headers: { 'Content-Type': 'application/json' }
         });
       }
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_question_by_code`) {
+        const body = JSON.parse(String(init?.body || '{}')) as { p_code?: string };
+        const target = String(body.p_code || '').toUpperCase();
+        const found = liveRows.find(r => r.code.toUpperCase() === target);
+        return new Response(
+          JSON.stringify(
+            found
+              ? {
+                  found: true,
+                  question: found,
+                  prev: null,
+                  next: null,
+                  related: liveRows
+                    .filter(r => r.code !== found.code)
+                    .map(r => ({ code: r.code, topic: r.topic, is_free_sample: r.is_free_sample })),
+                  latest_updated_at: '2026-12-01T00:00:00.000Z'
+                }
+              : { found: false, question: null, prev: null, next: null, related: [], latest_updated_at: null }
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_summary`) {
+        return new Response(
+          JSON.stringify({
+            total_questions: liveRows.length,
+            counts_by_bidang: {
+              'skd-cpns': 0,
+              'pppk-guru': 0,
+              'cpns-pppk-nakes': 0,
+              'pppk-teknis': 0,
+              'ukom-nakes': 2,
+              'sekolah-kedinasan': 0
+            },
+            free_samples: [liveRows[1]],
+            latest_updated_at: '2026-12-01T00:00:00.000Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
       return new Response('not mocked', { status: 404 });
     });
 
@@ -1344,5 +1422,140 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     const built404 = buildHydrationPayloadForRoute('/soal/ukom-nakes/KOSONG-000', new URLSearchParams(), dataset);
     expect(built404.status).toBe(404);
     expect(built404.payload.kind).toBe('notfound');
+  });
+
+  it('uses lightweight RPCs + Cloudflare caches.default with 0 repeat Supabase calls and keeps HTML no-cache', async () => {
+    const mockCacheStore = new Map<string, Response>();
+    const fakeCache = {
+      async match(req: Request) {
+        const hit = mockCacheStore.get(req.url);
+        return hit ? hit.clone() : undefined;
+      },
+      async put(req: Request, res: Response) {
+        mockCacheStore.set(req.url, res.clone());
+      },
+      async delete(req: Request) {
+        return mockCacheStore.delete(req.url);
+      }
+    };
+    const prevCaches = (globalThis as { caches?: unknown }).caches;
+    (globalThis as { caches?: unknown }).caches = { default: fakeCache };
+
+    const mockSupabaseUrl = 'https://egresscache.supabase.co';
+    const calledEndpoints: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      calledEndpoints.push(url);
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_question_by_code`) {
+        const body = JSON.parse(String(init?.body || '{}')) as { p_code?: string };
+        return new Response(
+          JSON.stringify({
+            found: true,
+            question: {
+              code: String(body.p_code || 'UKOM27-CBT-020').toUpperCase(),
+              bidang_slug: 'ukom-nakes',
+              category: 'KEPERAWATAN',
+              topic: 'Asuhan KMB',
+              stem: 'Soal berbayar untuk uji cache egress.',
+              options: [
+                { id: 'A', text: 'Opsi A' },
+                { id: 'B', text: 'Opsi B' }
+              ],
+              answer_key: null,
+              explanation: null,
+              tip: null,
+              is_free_sample: false
+            },
+            prev: null,
+            next: null,
+            related: [],
+            latest_updated_at: '2026-12-01T00:00:00.000Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_summary`) {
+        return new Response(
+          JSON.stringify({
+            total_questions: 2227,
+            counts_by_bidang: {
+              'skd-cpns': 800,
+              'pppk-guru': 300,
+              'cpns-pppk-nakes': 300,
+              'pppk-teknis': 300,
+              'ukom-nakes': 277,
+              'sekolah-kedinasan': 250
+            },
+            free_samples: [],
+            latest_updated_at: '2026-12-01T00:00:00.000Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url === `${mockSupabaseUrl}/rest/v1/rpc/cat_public_seo_sitemap_slice`) {
+        return new Response(
+          JSON.stringify([
+            {
+              code: 'UKOM27-CBT-001',
+              bidang_slug: 'ukom-nakes',
+              category: 'KEPERAWATAN',
+              topic: 'Triage',
+              is_free_sample: true,
+              updated_at: '2026-12-01T00:00:00.000Z'
+            }
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('unexpected', { status: 404 });
+    });
+
+    const env = {
+      SITE_URL: SEO_SITE_ORIGIN,
+      SUPABASE_URL: mockSupabaseUrl,
+      SUPABASE_ANON_KEY: 'mock-anon'
+    };
+    const baseTemplate = async () =>
+      '<!doctype html><html lang="id"><head><title>Base</title></head><body><div id="root"></div></body></html>';
+
+    try {
+      // 1. /soal/:bidang/:kode hits cat_public_seo_question_by_code ONCE across 2 requests
+      const q1 = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}/soal/ukom-nakes/UKOM27-CBT-020`), env, baseTemplate);
+      const q2 = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}/soal/ukom-nakes/UKOM27-CBT-020`), env, baseTemplate);
+      expect(q1?.status).toBe(200);
+      expect(q2?.status).toBe(200);
+      expect(q1?.headers.get('Cache-Control')).toContain('no-store');
+      expect(q2?.headers.get('Cache-Control')).toContain('no-cache');
+      expect(calledEndpoints.filter(u => u.endsWith('/cat_public_seo_question_by_code')).length).toBe(1);
+
+      // 2. /kisi-kisi, /paket, /soal, /llms.txt share cached cat_public_seo_summary (1 RPC call total!)
+      for (const p of ['/kisi-kisi', '/paket', '/soal', '/llms.txt']) {
+        const res = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}${p}`), env, baseTemplate);
+        expect(res?.status, p).toBe(200);
+        if (p === '/llms.txt') {
+          expect(res?.headers.get('Cache-Control')).toContain('s-maxage=21600');
+        } else {
+          expect(res?.headers.get('Cache-Control')).toContain('no-store');
+        }
+      }
+      expect(calledEndpoints.filter(u => u.endsWith('/cat_public_seo_summary')).length).toBe(1);
+
+      // 3. /sitemap-soal-ukom-nakes.xml & /feed-soal.xml hit thin sitemap slice & cache cleanly
+      const sm1 = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}/sitemap-soal-ukom-nakes.xml`), env, baseTemplate);
+      const sm2 = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}/sitemap-soal-ukom-nakes.xml`), env, baseTemplate);
+      const feed1 = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}/feed-soal.xml`), env, baseTemplate);
+      expect(sm1?.status).toBe(200);
+      expect(sm2?.status).toBe(200);
+      expect(feed1?.status).toBe(200);
+      expect(sm1?.headers.get('Cache-Control')).toContain('s-maxage=21600');
+      expect(feed1?.headers.get('Cache-Control')).toContain('s-maxage=21600');
+      expect(calledEndpoints.filter(u => u.endsWith('/cat_public_seo_sitemap_slice')).length).toBe(2);
+
+      // 4. ZERO calls to full-bank cat_public_seo_questions!
+      expect(calledEndpoints.filter(u => u.endsWith('/cat_public_seo_questions')).length).toBe(0);
+    } finally {
+      (globalThis as { caches?: unknown }).caches = prevCaches;
+      vi.unstubAllGlobals();
+    }
   });
 });

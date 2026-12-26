@@ -9,6 +9,13 @@ import {
   runAutoIndexPush,
   setAutoIndexMemoryState
 } from '../_lib/autoIndexEngine';
+import {
+  EDGE_CACHE_TTL_SECONDS,
+  fetchRpcWithRetry,
+  getOrSetEdgeJsonCache,
+  purgeEdgeCacheKeys
+} from '../_lib/edgeCache';
+import { buildPublicCatalogCacheKey } from '../_lib/seoEdge';
 
 interface Env {
   ALLOWED_ORIGINS?: string;
@@ -123,35 +130,41 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     forwardHeaders.apikey = anonKey;
     forwardHeaders.Authorization = `Bearer ${anonKey}`;
   }
-  try {
-    const upstream = await fetch(targetUrl, {
-      method: 'POST',
-      headers: forwardHeaders,
-      body: JSON.stringify({ action: 'public_get_catalog', data: {} }),
-      signal: AbortSignal.timeout(10_000)
-    });
-    if (!upstream.ok) {
-      return new Response(JSON.stringify({ ok: true, catalog: null }), {
-        status: 200,
-        headers: corsHeaders
-      });
+  const cacheKey = buildPublicCatalogCacheKey(targetUrl);
+  const { data: catalog, cacheStatus } = await getOrSetEdgeJsonCache(
+    cacheKey,
+    EDGE_CACHE_TTL_SECONDS.PUBLIC_CATALOG,
+    async () => {
+      try {
+        const upstream = await fetchRpcWithRetry(
+          targetUrl,
+          {
+            method: 'POST',
+            headers: forwardHeaders,
+            body: JSON.stringify({ action: 'public_get_catalog', data: {} })
+          },
+          12_000,
+          1
+        );
+        if (!upstream.ok) return null;
+        const body = (await upstream.json().catch(() => null)) as {
+          data?: { catalog?: unknown };
+          catalog?: unknown;
+        } | null;
+        const rawCatalog = body?.data?.catalog ?? body?.catalog ?? null;
+        return rawCatalog ? sanitizePublicCatalogPayload(rawCatalog) : null;
+      } catch {
+        return null;
+      }
     }
-    const body = (await upstream.json().catch(() => null)) as {
-      data?: { catalog?: unknown };
-      catalog?: unknown;
-    } | null;
-    const rawCatalog = body?.data?.catalog ?? body?.catalog ?? null;
-    const catalog = rawCatalog ? sanitizePublicCatalogPayload(rawCatalog) : null;
-    return new Response(JSON.stringify({ ok: true, catalog }), {
-      status: 200,
-      headers: corsHeaders
-    });
-  } catch {
-    return new Response(JSON.stringify({ ok: true, catalog: null }), {
-      status: 200,
-      headers: corsHeaders
-    });
-  }
+  );
+  return new Response(JSON.stringify({ ok: true, catalog: catalog ?? null }), {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      'X-Edge-Cache': cacheStatus
+    }
+  });
 }
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {
@@ -264,6 +277,9 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const savedCatalog = json.data?.catalog
       ? sanitizePublicCatalogPayload(json.data.catalog) || sanitized
       : sanitized;
+    const purgePromise = purgeEdgeCacheKeys([buildPublicCatalogCacheKey(targetUrl)]).catch(
+      () => undefined
+    );
     const pushPromise = runAutoIndexPush({
       rawUrls: buildDeltaUrlsForCatalog(env.SITE_URL || env.VITE_SITE_URL),
       trigger: 'Auto: Simpan Katalog',
@@ -273,7 +289,9 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       publishWebSub: false
     }).catch(() => undefined);
     if (typeof context.waitUntil === 'function') {
-      context.waitUntil(pushPromise);
+      context.waitUntil(Promise.all([purgePromise, pushPromise]));
+    } else {
+      await purgePromise;
     }
     return new Response(JSON.stringify({ ok: true, catalog: savedCatalog }), {
       status: 200,

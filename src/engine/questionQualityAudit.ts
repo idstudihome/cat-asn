@@ -125,10 +125,13 @@ export const OBSOLETE_REGULATION_PATTERNS: ReadonlyArray<{
 ];
 
 export const OBSOLETE_FIGURAL_RE =
-  /\bketidaksamaan\s*(gambar|pola|figural)?\b|\bfigural\s+ketidaksamaan\b|\bgambar\s+yang\s+berbeda\b|\bodd[\s-]one[\s-]out\b|\btidak\s+sama\s+dengan\s+keempat\s+gambar\b|\b4\s+rotasi\s+identik\b/i;
+  /\bketidaksamaan\s*(gambar|pola|figural)?\b|\bfigural\s+ketidaksamaan\b|\bgambar\s+yang\s+berbeda\b|\bgambar\s+(asing|ganjil)\b|\btidak\s+sekelompok\b|\bodd[\s-]one[\s-]out\b|\bberbeda\s+dari\s+(keempat|empat|4)\s+gambar\b|\btidak\s+sama\s+dengan\s+keempat\s+gambar\b|\b4\s+rotasi\s+identik\b|\bbukan\s+rotasi\s+dari\b/i;
+
+export const OBSOLETE_VERBAL_EXPLICIT_RE =
+  /\bsinonim\b|\bantonim\b|\banalogi\s+kata\b|\bverbal\s+analogi\b|\banalogi\s+verbal\b|\bpadanan\s+kata\b|\bhubungan\s+kata\b|\bpersamaan\s+kata\b|\blawan\s+kata\b|\bperbandingan\s+kata\b|\bsetara\s+dengan\s+pasangan\s+kata\b|\bkalimat\s+analogi\b/i;
 
 export const OBSOLETE_VERBAL_ANALOGY_RE =
-  /\banalogi\b|\bpadanan\s+kata\b|\bhubungan\s+kata\b|\bhubungan\s+makna\s+yang\s+paling\s+setara\b|\bhubungan\s+objek\s+pada\s+kalimat\b|\bantonim\b|\bsinonim\b|\blawan\s+kata\b|\bmakna\s+kontekstual\b|\b[A-Z]{3,}\s*:\s*[A-Z]{3,}\s*(=|:)\s*[A-Z]{3,}/i;
+  /\banalogi\b|\bpadanan\s+kata\b|\bhubungan\s+kata\b|\bhubungan\s+makna\s+yang\s+paling\s+setara\b|\bhubungan\s+objek\s+pada\s+kalimat\b|\bantonim\b|\bsinonim\b|\blawan\s+kata\b|\bpersamaan\s+kata\b|\banalogi\s+kata\b|\bverbal\s+analogi\b|\banalogi\s+verbal\b|\bmakna\s+kontekstual\b|\b[A-Z]{3,}\s*:\s*[A-Z]{3,}\s*(=|:)\s*[A-Z]{3,}/i;
 
 const FIGURAL_INDICATOR_RE =
   /\bfigural\b|\bmatriks\b|\bserial\b|\brotasi\b|\bpencerminan\b|\bgeometri\b|\bgambar\b/i;
@@ -410,25 +413,30 @@ export function auditSingleQuestionQuality(
     }
   }
 
-  if (isSkdCpnsOrKedinasanItem(q, sourceHint) && String(q.category || '').toUpperCase() === 'TIU') {
+  const isTiuItem =
+    String(q.category || '').toUpperCase() === 'TIU' ||
+    String(q.subTrack || '').toUpperCase() === 'TIU';
+  if (isSkdCpnsOrKedinasanItem(q, sourceHint) && isTiuItem) {
     const topicBlob = `${q.topic || ''} ${q.regulationRef || ''}`;
     const stemBlob = `${q.stem || ''}`;
+    const combinedBlob = `${topicBlob} ${stemBlob}`;
     const isFigural = FIGURAL_INDICATOR_RE.test(topicBlob) || Boolean(q.visual);
-    if (isFigural) {
-      if (OBSOLETE_FIGURAL_RE.test(`${topicBlob} ${stemBlob}`)) {
-        issues.push({
-          category: 'OBSOLETE_TOPIC',
-          severity: 'error',
-          code: 'OBSOLETE_FIGURAL_674',
-          message: 'Topik usang ketidaksamaan gambar/figural tidak sesuai KepmenPANRB No. 674/2026.'
-        });
-      }
-    } else if (OBSOLETE_VERBAL_ANALOGY_RE.test(`${topicBlob} ${stemBlob}`)) {
+    if (OBSOLETE_FIGURAL_RE.test(combinedBlob)) {
+      issues.push({
+        category: 'OBSOLETE_TOPIC',
+        severity: 'error',
+        code: 'OBSOLETE_FIGURAL_674',
+        message: 'Topik usang ketidaksamaan gambar/figural tidak sesuai KepmenPANRB No. 674/2026 (ganti ke Penalaran Matriks 3×3).'
+      });
+    } else if (
+      OBSOLETE_VERBAL_EXPLICIT_RE.test(combinedBlob) ||
+      (!isFigural && OBSOLETE_VERBAL_ANALOGY_RE.test(combinedBlob))
+    ) {
       issues.push({
         category: 'OBSOLETE_TOPIC',
         severity: 'error',
         code: 'OBSOLETE_VERBAL_674',
-        message: 'Topik usang analogi/sinonim/antonim/makna kontekstual tidak sesuai KepmenPANRB No. 674/2026.'
+        message: 'Topik usang sinonim/antonim/analogi kata/verbal analogi tidak sesuai KepmenPANRB No. 674/2026 (ganti ke Penalaran Induktif).'
       });
     }
   }

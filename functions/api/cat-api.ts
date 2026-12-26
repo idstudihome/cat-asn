@@ -10,6 +10,8 @@ import {
   runAutoIndexPush,
   setAutoIndexMemoryState
 } from '../_lib/autoIndexEngine';
+import { bumpEdgeCacheVersion, purgeEdgeCacheKeys } from '../_lib/edgeCache';
+import { buildPublicCatalogCacheKey } from '../_lib/seoEdge';
 
 interface Env {
   ALLOWED_ORIGINS?: string;
@@ -186,6 +188,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           .catch(() => undefined);
 
       if (actionName === 'admin_import' && Array.isArray(dataObj.questions)) {
+        bumpEdgeCacheVersion();
         const items = dataObj.questions.map(q => {
           const obj = (q || {}) as Record<string, unknown>;
           return {
@@ -195,38 +198,62 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
             category: String(obj.category || '')
           };
         });
+        const supabaseBase = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+        const purgeTasks = supabaseBase
+          ? purgeEdgeCacheKeys([
+              `seo-summary:${supabaseBase}`,
+              ...items.map(i => `seo-q:${supabaseBase}:${i.code.trim().toUpperCase()}`)
+            ])
+          : Promise.resolve();
         const trigger = items.length >= 10 ? `Auto: Unggah XLS (${items.length} soal)` : `Auto: Edit Soal (${items.length})`;
         context.waitUntil(
-          pushAndPersist({
-            rawUrls: buildDeltaUrlsForQuestions(items, siteOrigin),
-            trigger,
-            env,
-            state: getAutoIndexMemoryState(),
-            saveState: next => setAutoIndexMemoryState(next),
-            publishWebSub: true
-          })
+          Promise.all([
+            purgeTasks,
+            pushAndPersist({
+              rawUrls: buildDeltaUrlsForQuestions(items, siteOrigin),
+              trigger,
+              env,
+              state: getAutoIndexMemoryState(),
+              saveState: next => setAutoIndexMemoryState(next),
+              publishWebSub: true
+            })
+          ])
         );
       } else if (actionName === 'admin_archive' && typeof dataObj.code === 'string') {
+        bumpEdgeCacheVersion();
+        const supabaseBase = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+        const purgeTasks = supabaseBase
+          ? purgeEdgeCacheKeys([
+              `seo-summary:${supabaseBase}`,
+              `seo-q:${supabaseBase}:${dataObj.code.trim().toUpperCase()}`
+            ])
+          : Promise.resolve();
         context.waitUntil(
-          pushAndPersist({
-            rawUrls: buildDeltaUrlsForQuestions([{ code: dataObj.code }], siteOrigin),
-            trigger: 'Auto: Arsip/Hapus Soal',
-            env,
-            state: getAutoIndexMemoryState(),
-            saveState: next => setAutoIndexMemoryState(next),
-            publishWebSub: true
-          })
+          Promise.all([
+            purgeTasks,
+            pushAndPersist({
+              rawUrls: buildDeltaUrlsForQuestions([{ code: dataObj.code }], siteOrigin),
+              trigger: 'Auto: Arsip/Hapus Soal',
+              env,
+              state: getAutoIndexMemoryState(),
+              saveState: next => setAutoIndexMemoryState(next),
+              publishWebSub: true
+            })
+          ])
         );
       } else if (actionName === 'admin_save_public_catalog') {
         context.waitUntil(
-          pushAndPersist({
-            rawUrls: buildDeltaUrlsForCatalog(siteOrigin),
-            trigger: 'Auto: Simpan Katalog',
-            env,
-            state: getAutoIndexMemoryState(),
-            saveState: next => setAutoIndexMemoryState(next),
-            publishWebSub: false
-          })
+          Promise.all([
+            purgeEdgeCacheKeys([buildPublicCatalogCacheKey(targetUrl)]),
+            pushAndPersist({
+              rawUrls: buildDeltaUrlsForCatalog(siteOrigin),
+              trigger: 'Auto: Simpan Katalog',
+              env,
+              state: getAutoIndexMemoryState(),
+              saveState: next => setAutoIndexMemoryState(next),
+              publishWebSub: false
+            })
+          ])
         );
       }
     }

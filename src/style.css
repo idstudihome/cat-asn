@@ -29987,6 +29987,26 @@ body:has(.pkg6-detail-overlay) .back-to-top-glass{
   flex-wrap:wrap;
 }
 
+.admin-audit-sync-btn{
+  background:#0f766e;
+  color:#ffffff;
+  border-color:#0f766e;
+}
+
+.admin-audit-sync-btn:disabled{
+  opacity:0.55;
+  cursor:not-allowed;
+}
+
+.admin-audit-sync-btn .is-spinning{
+  animation:cat-spin 0.9s linear infinite;
+}
+
+@keyframes cat-spin{
+  from{transform:rotate(0deg);}
+  to{transform:rotate(360deg);}
+}
+
 .admin-audit-export-btn{
   background:#0f294a;
   color:#ffffff;

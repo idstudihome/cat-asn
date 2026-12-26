@@ -75,7 +75,7 @@ export const TRIAL_TRACKS: TrialTrackMeta[] = [
    Memastikan setiap jenis tes di Dashboard Admin memiliki bank soal mendalam
    untuk kedua mode: Mode CAT 2025 (aktual/FR) & Mode CAT 2027 (kisi-kisi 2027)
    ============================================================================ */
-const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
+export const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
   // --- SKD CPNS UMUM · MODE CAT 2025 (FR AKTUAL 2025) ---
   {
     code: 'CPNS25-B01',
@@ -155,10 +155,10 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Manakah di antara kalimat dinas berikut yang penulisannya PALING BAKU sesuai kaidah Ejaan Bahasa Indonesia yang Disempurnakan (EYD Edisi V) dan kalimat efektif?',
     options: [
-      { id: 'A', text: 'Para hadirin sekalian dimohon untuk berdiri di dalam ruangan.', score: 0, reason: 'Terdapat pleonasme (pemborosan kata): "Para hadirin sekalian".' },
-      { id: 'B', text: 'Kepada Bapak Kepala Dinas, waktu dan tempat kami persilakan.', score: 0, reason: 'Tidak logis mempersilakan "waktu dan tempat"; seharusnya mempersilakan pejabatnya.' },
-      { id: 'C', text: 'Peserta seleksi wajib menyerahkan fotokopi ijazah yang telah dilegalisasi sebelum pukul 15.00 WIB.', score: 5, reason: 'Tepat. Kata baku "fotokopi" (bukan foto copy/photocopy) dan "dilegalisasi" (bukan dilegalisir), serta struktur kalimat efektif.' },
-      { id: 'D', text: 'Kami menghimbau agar seluruh pegawai segera merubah jadwal antrian loket.', score: 0, reason: 'Bentuk baku yang benar adalah "mengimbau", "mengubah", dan "antrean".' },
+      { id: 'A', text: 'Para hadirin sekalian dimohon segera berdiri tegak di dalam ruangan rapat.', score: 0, reason: 'Terdapat pleonasme (pemborosan kata): "Para hadirin sekalian".' },
+      { id: 'B', text: 'Kepada Bapak Kepala Dinas, waktu dan tempat kami persilakan dengan hormat.', score: 0, reason: 'Tidak logis mempersilakan "waktu dan tempat"; seharusnya mempersilakan pejabatnya.' },
+      { id: 'C', text: 'Peserta wajib menyerahkan fotokopi ijazah yang dilegalisasi sebelum pukul 15.00 WIB.', score: 5, reason: 'Tepat. Kata baku "fotokopi" (bukan foto copy/photocopy) dan "dilegalisasi" (bukan dilegalisir), serta struktur kalimat efektif.' },
+      { id: 'D', text: 'Kami menghimbau agar seluruh pegawai segera merubah jadwal antrian di loket.', score: 0, reason: 'Bentuk baku yang benar adalah "mengimbau", "mengubah", dan "antrean".' },
       { id: 'E', text: 'Sistem pelayanan publik tersebut sudah di analisa secara kwalitatif oleh tim.', score: 0, reason: 'Imbuhan "di-" pada kata kerja harus serangkai ("dianalisis") dan bentuk baku adalah "kualitatif".' }
     ],
     explanation:
@@ -207,7 +207,7 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
       { id: 'E', text: 'Hubungan x dan y tidak dapat ditentukan', score: 0, reason: 'Kedua nilai dapat dihitung secara pasti.' }
     ],
     explanation:
-      'Hitung masing-masing kuantitas: x = (3/4) × 120 = 3 × 30 = 90. Sementara y = 45% × 200 = 45 × 2 = 90. Oleh karena itu, x = y.',
+      'Hitung masing-masing kuantitas secara terpisah: x = (3/4) × 120 = 3 × 30 = 90, sedangkan y = 45% × 200 = 45 × 2 = 90. Kedua nilai sama besar sehingga x = y.',
     tip: 'Trik cepat TIU 2027: ubah persen kelipatan 100 langsung dengan mencoret dua nol (45% × 200 = 45 × 2 = 90).'
   },
   {
@@ -245,11 +245,11 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Dua siswa di barisan belakang kerap berbicara sendiri saat diskusi kelompok sehingga mengganggu konsentrasi teman sebangkunya. Penerapan disiplin positif (segitiga restitusi) yang paling tepat Anda lakukan adalah ...',
     options: [
-      { id: 'A', text: 'Mendekati keduanya secara tenang, mengingatkan kesepakatan kelas yang telah dibuat bersama, menanyakan kendala mereka memahami tugas kelompok, dan mengarahkan peran aktif keduanya dalam diskusi', score: 5, reason: 'Bobot 5/5. Menerapkan disiplin positif berbasis kesepakatan kelas dan solusi produktif tanpa mempermalukan siswa.' },
-      { id: 'B', text: 'Mengusir keduanya keluar kelas hingga jam pelajaran berakhir agar suasana hening', score: 1, reason: 'Bobot 1/5. Menghilangkan hak belajar murid dan berisiko menurunkan keamanan pengawasan.' },
-      { id: 'C', text: 'Memarahi keduanya dengan suara keras di depan seluruh kelas agar jera', score: 2, reason: 'Bobot 2/5. Teguran emosional di depan umum memicu rasa malu dan resistensi.' },
-      { id: 'D', text: 'Memisahkan tempat duduk keduanya saat itu juga tanpa menanyakan kendala belajarnya', score: 4, reason: 'Bobot 4/5. Menghentikan gangguan secara cepat, namun kurang menggali penyebab serta menguatkan tanggung jawab internal.' },
-      { id: 'E', text: 'Mengabaikan mereka selama mayoritas kelas masih mendengarkan penjelasan guru', score: 3, reason: 'Bobot 3/5. Membiarkan gangguan kecil berisiko meluas dan mengganggu teman sekitar.' }
+      { id: 'A', text: 'Mendekati keduanya tenang, mengingatkan kesepakatan kelas bersama, lalu mengarahkan peran aktif diskusi.', score: 5, reason: 'Bobot 5/5. Menerapkan disiplin positif berbasis kesepakatan kelas dan solusi produktif tanpa mempermalukan siswa.' },
+      { id: 'B', text: 'Meminta keduanya duduk di luar ruangan hingga pelajaran usai agar kelas hening.', score: 1, reason: 'Bobot 1/5. Menghilangkan hak belajar murid dan berisiko menurunkan keamanan pengawasan.' },
+      { id: 'C', text: 'Menegur keduanya dengan suara tegas di depan kelas agar tidak mengulang lagi.', score: 2, reason: 'Bobot 2/5. Teguran emosional di depan umum memicu rasa malu dan resistensi.' },
+      { id: 'D', text: 'Memisahkan tempat duduk keduanya segera tanpa sempat menanyakan kendala belajar mereka berdua.', score: 4, reason: 'Bobot 4/5. Menghentikan gangguan secara cepat, namun kurang menggali penyebab serta menguatkan tanggung jawab internal.' },
+      { id: 'E', text: 'Membiarkan keduanya mengobrol pelan selama sebagian besar siswa masih menyimak penjelasan guru.', score: 3, reason: 'Bobot 3/5. Membiarkan gangguan kecil berisiko meluas dan mengganggu teman sekitar.' }
     ],
     explanation:
       'Pendekatan Disiplin Positif dan Segitiga Restitusi menekankan pemulihan tanggung jawab murid merujuk pada keyakinan/kesepakatan kelas, bukan hukuman yang mempermalukan.',
@@ -267,12 +267,12 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Sekolah Anda mengimplementasikan pembiasaan karakter melalui Gerakan 7 Kebiasaan Anak Indonesia Hebat (bangun pagi, beribadah, berolahraga, makan sehat bergizi, gemar belajar, bermasyarakat, tidur cepat). Anda mendapati seorang siswa sering mengantuk di jam pertama karena terbiasa begadang bermain gim daring. Pendekatan edukatif yang paling tepat adalah ...',
     options: [
-      { id: 'A', text: 'Mengajak siswa berdialog personal secara empatik mengenai pentingnya tidur cukup bagi kesehatan dan konsentrasi, menyusun jurnal refleksi kebiasaan harian yang realistis, serta menjalin komunikasi suportif dengan orang tua di rumah', score: 5,
+      { id: 'A', text: 'Mengajak siswa berdialog personal, menyusun jurnal refleksi kebiasaan tidur, lalu berkomunikasi dengan orang tua.', score: 5,
         reason: 'Bobot 5/5. Menguatkan Dimensi Kesehatan dan Kemandirian melalui pembiasaan reflektif dan kolaborasi keluarga.' },
-      { id: 'B', text: 'Menyuruh siswa mencuci muka dan langsung memberinya hukuman mencatat 5 halaman buku jika mengantuk lagi', score: 2, reason: 'Bobot 2/5. Hukuman mekanis tidak memperbaiki pola tidur anak di rumah.' },
-      { id: 'C', text: 'Memanggil orang tua ke sekolah lalu menyalahkan pola asuh keluarga di depan guru lain', score: 1, reason: 'Bobot 1/5. Tidak menjaga martabat dan merusak kemitraan sekolah–orang tua.' },
-      { id: 'D', text: 'Memberikan nasihat singkat di kelas agar tidak begadang tanpa tindak lanjut bersama orang tua', score: 4, reason: 'Bobot 4/5. Cukup baik, namun kebiasaan tidur cepat memerlukan sinergi orang tua di rumah.' },
-      { id: 'E', text: 'Membiarkan siswa tidur di kelas asal tidak mengganggu teman lain', score: 3, reason: 'Bobot 3/5. Kurang membimbing pembiasaan karakter dan kesehatan.' }
+      { id: 'B', text: 'Menyuruh siswa mencuci muka segera lalu memberinya hukuman mencatat lima halaman bila mengantuk.', score: 2, reason: 'Bobot 2/5. Hukuman mekanis tidak memperbaiki pola tidur anak di rumah.' },
+      { id: 'C', text: 'Memanggil orang tua ke sekolah lalu menyalahkan pola asuh keluarga di ruang guru.', score: 1, reason: 'Bobot 1/5. Tidak menjaga martabat dan merusak kemitraan sekolah–orang tua.' },
+      { id: 'D', text: 'Memberikan nasihat singkat di kelas agar tidak begadang tanpa berkoordinasi dengan orang tua.', score: 4, reason: 'Bobot 4/5. Cukup baik, namun kebiasaan tidur cepat memerlukan sinergi orang tua di rumah.' },
+      { id: 'E', text: 'Membiarkan siswa beristirahat di meja belakang selama tidak mengganggu teman lain di kelas.', score: 3, reason: 'Bobot 3/5. Kurang membimbing pembiasaan karakter dan kesehatan.' }
     ],
     explanation:
       'Penguatan karakter Kemendikdasmen 2025–2027 melalui 7 Kebiasaan Anak Indonesia Hebat membutuhkan pendekatan reflektif, bukan hukuman, serta kemitraan Catur Pusat Pendidikan (sekolah, keluarga, masyarakat, media).',
@@ -291,11 +291,11 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     difficulty: 'Sedang',
     stem: 'Sesuai Sasaran Keselamatan Pasien ke-3 (SKP 3) tentang keamanan obat yang perlu diwaspadai (High-Alert Medications), langkah penyimpanan dan penandaan standar untuk elektrolit konsentrat seperti Kalium Klorida (KCl 7,46%) adalah ...',
     options: [
-      { id: 'A', text: 'Disimpan terpisah di ruang perawatan umum agar mudah diambil cepat saat darurat', score: 0, reason: 'Elektrolit pekat tidak boleh disimpan sembarangan di unit perawatan umum kecuali area khusus yang ditetapkan dengan pengamanan ketat.' },
-      { id: 'B', text: 'Disimpan di area akses terbatas (farmasi/unit khusus yang diizinkan), diberi stiker merah "HIGH ALERT", wajib diencerkan sebelum pemberian, dan dilakukan pengecekan ganda (double check) oleh dua petugas sebelum diberikan', score: 5, reason: 'Tepat. Standar SKP 3 mewajibkan akses terbatas, label High-Alert, pengenceran wajib, dan independent double check.' },
-      { id: 'C', text: 'Disimpan bersebelahan dengan NaCl 0,9% karena bentuk ampulnya serupa', score: 0, reason: 'Obat LASA/NORUM dilarang diletakkan bersebelahan dan harus memakai Tall Man Lettering.' },
-      { id: 'D', text: 'Diberikan secara bolus intravena cepat tanpa pengenceran', score: 0, reason: 'Injeksi KCl pekat secara bolus IV berakibat fatal (henti jantung).' },
-      { id: 'E', text: 'Tidak perlu label khusus asalkan perawat sudah berpengalaman', score: 0, reason: 'Keselamatan pasien mengandalkan sistem pengaman baku, bukan sekadar ingatan individu.' }
+      { id: 'A', text: 'Disimpan di rak ruang perawatan umum agar mudah diambil cepat saat keadaan darurat.', score: 0, reason: 'Elektrolit pekat tidak boleh disimpan sembarangan di unit perawatan umum kecuali area khusus yang ditetapkan dengan pengamanan ketat.' },
+      { id: 'B', text: 'Disimpan di area akses terbatas berlabel merah High-Alert, diencerkan wajib, dan cek ganda.', score: 5, reason: 'Tepat. Standar SKP 3 mewajibkan akses terbatas, label High-Alert, pengenceran wajib, dan independent double check.' },
+      { id: 'C', text: 'Disimpan bersebelahan dengan NaCl 0,9% di lemari obat agar cepat dicocokkan bentuk ampulnya.', score: 0, reason: 'Obat LASA/NORUM dilarang diletakkan bersebelahan dan harus memakai Tall Man Lettering.' },
+      { id: 'D', text: 'Diberikan langsung melalui suntikan bolus intravena cepat tanpa proses pengenceran sebelumnya.', score: 0, reason: 'Injeksi KCl pekat secara bolus IV berakibat fatal (henti jantung).' },
+      { id: 'E', text: 'Disimpan tanpa penandaan khusus selama petugas perawat ruangan telah memiliki pengalaman klinis.', score: 0, reason: 'Keselamatan pasien mengandalkan sistem pengaman baku, bukan sekadar ingatan individu.' }
     ],
     explanation:
       'SKP 3 mengatur pengamanan obat High-Alert (seperti elektrolit pekat KCl, MgSO4 ≥ 40%, insulin, antikoagulan) dan obat LASA (Look Alike Sound Alike): akses terbatas, label jelas, pemisahan penyimpanan dengan Tall Man Lettering, dan verifikasi ganda (double check).',
@@ -313,11 +313,11 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     difficulty: 'HOTS',
     stem: 'Dalam strategi nasional Eliminasi Tuberkulosis (TB) 2030 pada layanan primer (ILP Klaster 4), selain penemuan kasus aktif dan pengobatan OAT tuntas, intervensi pencegahan prioritas bagi kontak serumah pasien TB paru terkonfirmasi bakteriologis yang terbukti tidak sakit TB aktif adalah ...',
     options: [
-      { id: 'A', text: 'Pemberian Terapi Pencegahan Tuberkulosis (TPT) setelah dipastikan tidak ada TB aktif, disertai investigasi kontak dan edukasi etika batuk/ventilasi rumah', score: 5, reason: 'Tepat. Investigasi kontak + pemberian TPT (Terapi Pencegahan TB) merupakan standar kunci percepatan eliminasi TB Kemenkes.' },
-      { id: 'B', text: 'Memberikan antibiotik spektrum luas sembarang selama 3 hari tanpa pemeriksaan skrining', score: 0, reason: 'Tidak sesuai pedoman penanggulangan TB dan memicu resistensi antimikroba.' },
-      { id: 'C', text: 'Mengisolasi seluruh anggota keluarga sehat selama 6 bulan penuh tanpa terapi pencegahan', score: 0, reason: 'Tidak proporsional dan bukan protokol eliminasi TB.' },
-      { id: 'D', text: 'Menunggu hingga anggota keluarga menunjukkan gejala batuk berdarah baru dilakukan pemeriksaan', score: 0, reason: 'Pendekatan pasif memperluas penularan TB di komunitas.' },
-      { id: 'E', text: 'Menghentikan pengobatan OAT pasien utama setelah batuk berkurang di minggu ketiga', score: 0, reason: 'Penghentian OAT sebelum tuntas memicu TB Resistan Obat (TB-RO).' }
+      { id: 'A', text: 'Pemberian Terapi Pencegahan Tuberkulosis (TPT), investigasi kontak, serta edukasi ventilasi rumah.', score: 5, reason: 'Tepat. Investigasi kontak + pemberian TPT (Terapi Pencegahan TB) merupakan standar kunci percepatan eliminasi TB Kemenkes.' },
+      { id: 'B', text: 'Pemberian antibiotik spektrum luas selama tiga hari tanpa pemeriksaan skrining awal.', score: 0, reason: 'Tidak sesuai pedoman penanggulangan TB dan memicu resistensi antimikroba.' },
+      { id: 'C', text: 'Isolasi mandiri seluruh anggota keluarga sehat selama enam bulan tanpa terapi.', score: 0, reason: 'Tidak proporsional dan bukan protokol eliminasi TB.' },
+      { id: 'D', text: 'Menunggu munculnya gejala batuk berdarah baru menjadwalkan pemeriksaan dahak di puskesmas.', score: 0, reason: 'Pendekatan pasif memperluas penularan TB di komunitas.' },
+      { id: 'E', text: 'Menghentikan pengobatan OAT pasien utama setelah gejala batuk berkurang di minggu ketiga.', score: 0, reason: 'Penghentian OAT sebelum tuntas memicu TB Resistan Obat (TB-RO).' }
     ],
     explanation:
       'Strategi Eliminasi TB 2030 Kemenkes menekankan TOSS TB (Temukan, Obati Sampai Sembuh), investigasi kontak serumah/erat, dan pemberian Terapi Pencegahan Tuberkulosis (TPT) pada kelompok berisiko (balita, ODHA, dan kontak serumah tanpa TB aktif).',
@@ -358,11 +358,11 @@ const EXTRA_ADMIN_DUAL_MODE_BANK: Question[] = [
     difficulty: 'HOTS',
     stem: 'Unit layanan Anda menerima pengaduan warga melalui kanal nasional SP4N-LAPOR! mengenai keterlambatan penerbitan surat rekomendasi yang telah melewati batas waktu standar layanan (SLA). Sebagai petugas admin penghubung pengaduan, tindakan yang paling tepat adalah ...',
     options: [
-      { id: 'A', text: 'Segera memverifikasi berkas pengaduan, berkoordinasi dengan unit teknis untuk mempercepat penyelesaian dokumen, memberikan tanggapan resmi berbasis status penyelesaian pada sistem SP4N-LAPOR! sesuai tenggat waktu, serta mencatat akar keterlambatan sebagai bahan evaluasi SLA', score: 5, reason: 'Bobot 5/5. Responsif, akuntabel pada sistem pengaduan nasional, dan mendorong perbaikan berkelanjutan.' },
-      { id: 'B', text: 'Menutup tiket pengaduan dengan status selesai secara sepihak agar nilai indeks kepuasan unit tetap tinggi', score: 1, reason: 'Bobot 1/5. Manipulasi status pengaduan merusak akuntabilitas pelayanan publik.' },
-      { id: 'C', text: 'Menghubungi pelapor lewat telepon pribadi dan memintanya mencabut laporan dari SP4N-LAPOR!', score: 2, reason: 'Bobot 2/5. Bertentangan dengan prinsip keterbukaan dan perlindungan pelapor.' },
-      { id: 'D', text: 'Membalas laporan dengan kalimat permohonan maaf normatif tanpa menindaklanjuti dokumen yang tertunda', score: 3, reason: 'Bobot 3/5. Hanya formalitas tanpa penyelesaian substansi.' },
-      { id: 'E', text: 'Meneruskan laporan ke bagian teknis lalu membiarkan bagian tersebut menyelesaikan tanpa pemantauan tenggat respon', score: 4, reason: 'Bobot 4/5. Meneruskan ke unit teknis tepat, namun admin penghubung tetap wajib memantau progres hingga tuntas.' }
+      { id: 'A', text: 'Memverifikasi berkas, mengoordinasikan percepatan dokumen, menanggapi resmi di SP4N-LAPOR!, dan mengevaluasi SLA.', score: 5, reason: 'Bobot 5/5. Responsif, akuntabel pada sistem pengaduan nasional, dan mendorong perbaikan berkelanjutan.' },
+      { id: 'B', text: 'Menutup tiket pengaduan secara sepihak supaya indeks kepuasan layanan unit tetap tinggi.', score: 1, reason: 'Bobot 1/5. Manipulasi status pengaduan merusak akuntabilitas pelayanan publik.' },
+      { id: 'C', text: 'Menghubungi pelapor lewat telepon pribadi lalu memintanya mencabut laporan dari sistem.', score: 2, reason: 'Bobot 2/5. Bertentangan dengan prinsip keterbukaan dan perlindungan pelapor.' },
+      { id: 'D', text: 'Membalas aduan dengan permohonan maaf singkat tanpa menindaklanjuti dokumen yang tertunda.', score: 3, reason: 'Bobot 3/5. Hanya formalitas tanpa penyelesaian substansi.' },
+      { id: 'E', text: 'Meneruskan laporan ke unit teknis tanpa memantau batas waktu penyelesaian resmi.', score: 4, reason: 'Bobot 4/5. Meneruskan ke unit teknis tepat, namun admin penghubung tetap wajib memantau progres hingga tuntas.' }
     ],
     explanation:
       'Dalam tata kelola pelayanan publik modern 2027 berbasis SP4N-LAPOR!, petugas wajib melakukan verifikasi, koordinasi penyelesaian substansial, memberi respon terukur dalam sistem sesuai tenggat, dan menjadikan aduan sebagai masukan perbaikan standar layanan.',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import rawSkdBank from '../install/bank-soal.json';
+import { buildCleanSeedInPlaceUpdates } from '../src/engine/cleanSeedSync';
 import { PPPK_2027_QUESTIONS } from '../src/data/bank2027';
 import { CAT_2025_2026_2027_DEEP_BANK } from '../src/data/cat2025_2026_2027Bank';
 import { FR_PREDIKSI_2027_BANK } from '../src/data/frPrediksi2027Bank';
@@ -376,5 +377,104 @@ describe('Standar Psikometri & Kepatuhan Bank Soal CAT BKN (18 file)', () => {
       }
     }
     expect(hits).toEqual([]);
+  });
+
+  it('deteksi ketat topik TIU usang 674/2026 (Sinonim/Antonim/Analogi Kata/Ketidaksamaan Gambar) sambil tetap mengizinkan Analogi Gambar Figural', () => {
+    const baseOpts = [
+      { id: 'A' as const, text: 'Pilihan satu dengan panjang cukup setara.', score: 5 },
+      { id: 'B' as const, text: 'Pilihan dua dengan panjang cukup setara.', score: 0 },
+      { id: 'C' as const, text: 'Pilihan tiga dengan panjang cukup setara.', score: 0 },
+      { id: 'D' as const, text: 'Pilihan empat dengan panjang cukup setara.', score: 0 },
+      { id: 'E' as const, text: 'Pilihan lima dengan panjang cukup setara.', score: 0 }
+    ];
+    const base: Question = {
+      code: 'TIU-CHK-01',
+      category: 'TIU',
+      topic: 'TIU · Verbal',
+      stem: 'Pertanyaan uji validasi topik sesuai KepmenPANRB 674/2026.',
+      options: baseOpts,
+      explanation: 'Analisis terstruktur tanpa klise dan tanpa menyebut huruf pilihan.',
+      tip: 'Gunakan evaluasi terukur sesuai pola data pada soal.'
+    };
+
+    const cases: Array<{ label: string; q: Question; shouldFlag: boolean }> = [
+      { label: 'Sinonim', q: { ...base, topic: 'TIU · Sinonim', stem: 'Persamaan makna kata berikut adalah ...' }, shouldFlag: true },
+      { label: 'Antonim', q: { ...base, topic: 'TIU · Antonim', stem: 'Lawan makna kata berikut adalah ...' }, shouldFlag: true },
+      { label: 'Analogi Kata', q: { ...base, topic: 'TIU Figural · Analogi Kata', stem: 'Pasangan kata yang memiliki hubungan setara adalah ...' }, shouldFlag: true },
+      { label: 'Verbal Analogi', q: { ...base, topic: 'TIU · Verbal Analogi', stem: 'Pilih hubungan kata yang tepat.' }, shouldFlag: true },
+      { label: 'Ketidaksamaan Gambar', q: { ...base, topic: 'TIU Figural · Ketidaksamaan Gambar', stem: 'Pilih satu gambar yang berbeda dari keempat lainnya.' }, shouldFlag: true },
+      { label: 'Analogi Gambar Figural (ALLOWED)', q: { ...base, topic: 'TIU Figural · Analogi Gambar', stem: 'Amati transformasi pasangan gambar pertama lalu tentukan gambar berikutnya.' }, shouldFlag: false },
+      { label: 'Penalaran Matriks 3x3 (ALLOWED)', q: { ...base, topic: 'TIU Figural · Penalaran Matriks 3×3', stem: 'Setiap baris dan kolom matriks 3×3 mengikuti aturan rotasi teratur.' }, shouldFlag: false }
+    ];
+
+    for (const c of cases) {
+      const rep = auditSingleQuestionQuality(c.q);
+      const flagged = rep.issues.some(i => i.category === 'OBSOLETE_TOPIC');
+      expect(flagged, `${c.label} expected obsolete=${c.shouldFlag}`).toBe(c.shouldFlag);
+    }
+  });
+
+  it('buildCleanSeedInPlaceUpdates hanya memperbarui kode seed yang cocok & melindungi soal non-seed .xls', () => {
+    const cleanSeed: Question[] = [
+      {
+        code: 'CAT031',
+        category: 'TIU',
+        topic: 'Penalaran Induktif Evaluasi Audit',
+        stem: 'Lima unit layanan menunjukkan daftar periksa menekan revisi dokumen.',
+        options: [
+          { id: 'A', text: 'Menghapus seluruh kekeliruan pegawai.', score: 0 },
+          { id: 'B', text: 'Menurunkan anggaran tahunan unit.', score: 0 },
+          { id: 'C', text: 'Daftar periksa menekan revisi laporan.', score: 5 },
+          { id: 'D', text: 'Menambah durasi pemeriksaan berkas.', score: 0 },
+          { id: 'E', text: 'Hanya berlaku bagi unit kecil.', score: 0 }
+        ],
+        explanation: 'Pilih simpulan proporsional sesuai data tanpa kata mutlak.',
+        tip: 'Coret kata mutlak seperti pasti dan seluruh saat menyimpulkan data.',
+        regulationRef: 'KepmenPANRB No. 674/2026'
+      }
+    ];
+    const existingRows = [
+      {
+        code: 'CAT031',
+        version: 2,
+        archived: false,
+        payload: {
+          ...cleanSeed[0],
+          topic: 'Sinonim Lama',
+          stem: 'Sinonim kata EVOKASI adalah ...',
+          packageCode: 'PKG-01',
+          isFreeSample: true
+        } as unknown as Question
+      },
+      {
+        code: 'TO3-TIU-001',
+        version: 1,
+        archived: false,
+        payload: {
+          ...cleanSeed[0],
+          code: 'TO3-TIU-001',
+          stem: 'Soal unggahan admin TO3 wajib aman.'
+        }
+      },
+      {
+        code: 'UKOM27-CBT-001',
+        version: 1,
+        archived: false,
+        payload: {
+          ...cleanSeed[0],
+          code: 'UKOM27-CBT-001',
+          stem: 'Soal unggahan admin UKOM27 wajib aman.'
+        }
+      }
+    ];
+
+    const plan = buildCleanSeedInPlaceUpdates(existingRows, cleanSeed);
+    expect(plan.matchedLiveCount).toBe(1);
+    expect(plan.updates).toHaveLength(1);
+    expect(plan.untouchedNonSeed).toBe(2);
+    expect(plan.updates[0].code).toBe('CAT031');
+    expect(plan.updates[0].topic).toBe('Penalaran Induktif Evaluasi Audit');
+    expect((plan.updates[0] as unknown as Record<string, unknown>).packageCode).toBe('PKG-01');
+    expect((plan.updates[0] as unknown as Record<string, unknown>).isFreeSample).toBe(true);
   });
 });

@@ -32,6 +32,7 @@ interface SeoStatusPayload {
   feedEntriesCount: number;
   source?: SeoSourceKind;
   sourceDetail?: string;
+  egressMode?: string;
   logs: AutoIndexLogEntry[];
 }
 
@@ -333,6 +334,12 @@ export const AdminSeoAutoIndexPanel: React.FC = () => {
           {status?.sourceDetail && (
             <small className="adm-seo-source-detail">{status.sourceDetail}</small>
           )}
+          <small
+            className="adm2-status-text is-ok mt-1"
+            data-testid="admin-seo-egress-mode-badge"
+          >
+            <ShieldCheck size={13} /> Mode RPC Hemat Egress + Edge Cache Aktif
+          </small>
         </div>
 
         <div className="adm2-health-card">
