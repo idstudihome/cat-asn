@@ -609,12 +609,12 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Kemampuan fisik militer dasar dalam keadaan darurat perang",
+          "text": "Kemampuan fisik militer dasar di dalam keadaan darurat perang",
           "score": 0
         },
         {
           "id": "B",
-          "text": "Kewenangan administratif dalam menerbitkan izin organisasi kemasyarakatan",
+          "text": "Kewenangan administratif di dalam menerbitkan izin organisasi kemasyarakatan",
           "score": 0
         },
         {
@@ -624,12 +624,12 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
         },
         {
           "id": "D",
-          "text": "Kebebasan mutlak mengabaikan konstitusi",
+          "text": "Kebebasan mutlak mengabaikan konstitusi di lingkungan kerja tersebut",
           "score": 0
         },
         {
           "id": "E",
-          "text": "Setia pada Pancasila sebagai ideologi negara",
+          "text": "Setia pada Pancasila sebagai ideologi negara sesuai prosedur yang berlaku",
           "score": 5
         }
       ],
@@ -987,7 +987,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Pasal 33 UUD 1945 hanya mengatur sektor pertambangan mineral dan tidak mencakup sumber daya air",
+          "text": "Pasal 33 UUD 1945 hanya mengatur sektor pertambangan mineral tanpa mencakup sumber daya air",
           "score": 0
         },
         {
@@ -1538,12 +1538,12 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
         },
         {
           "id": "B",
-          "text": "Lonjakan unggahan akhir bulan berpotensi memicu perlambatan server kembali",
+          "text": "Lonjakan unggahan akhir bulan berpotensi memicu perlambatan server kembali sesuai prosedur yang berlaku",
           "score": 5
         },
         {
           "id": "C",
-          "text": "Mematikan server setiap tanggal 28–30 akan mempercepat penyelesaian unggahan",
+          "text": "Mematikan server setiap tanggal 28–30 akan mempercepat penyelesaian unggahan sesuai prosedur yang berlaku",
           "score": 0
         },
         {
@@ -3099,7 +3099,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Mendatangi langsung meja staf bidang lain dan meminta data secara mendadak di hari yang sama",
+          "text": "Mendatangi meja staf bidang lain dan meminta data secara mendadak di hari yang sama",
           "score": 3
         },
         {
@@ -3114,7 +3114,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
         },
         {
           "id": "D",
-          "text": "Menghubungi narahubung tiap bidang secara sopan dan menyepakati format data ringkas",
+          "text": "Menghubungi narahubung tiap bidang secara secara sopan dan menyepakati format data ringkas",
           "score": 5
         },
         {
@@ -3183,7 +3183,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Mendinginkan suasana dengan mengingatkan tujuan bersama bagi masyarakat, mendengarkan pertimbangan mitra secara objektif",
+          "text": "Mendinginkan suasana dengan mengingatkan tujuan bersama bagi masyarakat, mendengarkan pertimbangan mitra objektif",
           "score": 5
         },
         {
@@ -4621,7 +4621,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_A: Question[] = [
         },
         {
           "id": "C",
-          "text": "Mengingatkannya sekali secara singkat lalu tidak pernah membahasnya lagi agar tidak bertengkar di rumah",
+          "text": "Mengingatkannya sekali singkat lalu tidak pernah membahasnya lagi agar tidak bertengkar di rumah",
           "score": 4
         },
         {
@@ -5264,7 +5264,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_B: Question[] = [
         },
         {
           "id": "E",
-          "text": "Propaganda paham ekstrem dan disinformasi pemecah persatuan bangsa",
+          "text": "Propaganda paham ekstrem dan disinformasi pemecah persatuan bangsa terukur dan akuntabel",
           "score": 5
         }
       ],
@@ -7959,7 +7959,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_B: Question[] = [
         },
         {
           "id": "D",
-          "text": "Memetakan keahlian tiap anggota, membagi tugas jelas, dan membangun koordinasi rutin",
+          "text": "Memetakan keahlian tiap anggota, membagi tugas secara jelas, dan membangun koordinasi rutin",
           "score": 5
         },
         {
@@ -9209,7 +9209,7 @@ export const SKD_CPNS_KEPMEN674_PAKET_B: Question[] = [
         },
         {
           "id": "B",
-          "text": "Ikut mendukung ajakan merusak fasilitas agar pemerintah daerah segera membatalkan peraturan",
+          "text": "Memaklumi tekanan kelompok tersebut agar aspirasi warga tetap terdengar cepat oleh pimpinan daerah",
           "score": 1
         },
         {

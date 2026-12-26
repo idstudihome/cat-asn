@@ -61,6 +61,12 @@ import { AdminToastBar } from './components/admin/AdminToastBar';
 import { AdminCurrencyInput } from './components/admin/AdminCurrencyInput';
 import { AdminVerifiedFrImporter } from './components/admin/AdminVerifiedFrImporter';
 import {
+  AdminLiveQualityAuditPanel,
+  matchesQualityDefectFilter,
+  type QualityDefectFilter
+} from './components/admin/AdminLiveQualityAuditPanel';
+import { auditQuestionBankQuality } from './engine/questionQualityAudit';
+import {
   getAdminTabCategoryKey,
   type AdminNavGroupId,
   type AdminNavItem
@@ -88,6 +94,7 @@ import {
   savePublicCatalogToServer
 } from './api';
 import {
+  downloadProblematicQuestionsXls,
   downloadQuestionsXlsTemplate,
   extractQuestionRecordsFromText,
   isBinaryLegacyXlsBuffer,
@@ -1049,6 +1056,8 @@ export default function Admin({
   const [bankSubtestFilter, setBankSubtestFilter] = useState<string>('ALL');
   const [bankPackageFilter, setBankPackageFilter] =
     useState<PackageFilterValue>('ALL');
+  const [qualityDefectFilter, setQualityDefectFilter] =
+    useState<QualityDefectFilter>('ALL');
   const [showSmartImportModal, setShowSmartImportModal] = useState(false);
   const [bulkPasteOpen, setBulkPasteOpen] = useState(false);
   const [bulkPasteText, setBulkPasteText] = useState('');
@@ -1070,6 +1079,30 @@ export default function Admin({
       .map(r => r.payload);
     return computeQuestionDomainStats(activeQuestions);
   }, [rows]);
+
+  const liveQualityAudit = useMemo(() => {
+    const activeQuestions = rows
+      .filter(r => !r.archived)
+      .map(r => r.payload);
+    return auditQuestionBankQuality(activeQuestions, { checkSkew: true });
+  }, [rows]);
+
+  const qualityReportByCode = useMemo(() => {
+    const map = new Map<string, (typeof liveQualityAudit.reports)[number]>();
+    liveQualityAudit.reports.forEach(rep => {
+      map.set(rep.code.toUpperCase(), rep);
+    });
+    return map;
+  }, [liveQualityAudit]);
+
+  const problematicLiveQuestions = useMemo(() => {
+    const badCodes = new Set(
+      liveQualityAudit.problematicCodes.map(c => c.toUpperCase())
+    );
+    return rows
+      .filter(r => !r.archived && badCodes.has(r.code.toUpperCase()))
+      .map(r => r.payload);
+  }, [rows, liveQualityAudit]);
 
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1097,6 +1130,12 @@ export default function Admin({
               pkgCodes.includes(bankPackageFilter);
         if (!matchesPkg) return false;
       }
+      if (qualityDefectFilter !== 'ALL') {
+        const rep = qualityReportByCode.get(r.code.toUpperCase());
+        if (!rep || !matchesQualityDefectFilter(qualityDefectFilter, rep.issues)) {
+          return false;
+        }
+      }
       if (!q) return true;
       return (
         r.code.toLowerCase().includes(q) ||
@@ -1115,7 +1154,9 @@ export default function Admin({
     bankPoolFilter,
     bankEditionFilter,
     bankSubtestFilter,
-    bankPackageFilter
+    bankPackageFilter,
+    qualityDefectFilter,
+    qualityReportByCode
   ]);
 
   const activeTrackPoolCounts = useMemo(() => {
@@ -5171,6 +5212,24 @@ export default function Admin({
             }}
           />
 
+          <AdminLiveQualityAuditPanel
+            summary={liveQualityAudit.summary}
+            activeFilter={qualityDefectFilter}
+            onSelectFilter={next => {
+              setQualityDefectFilter(next);
+              setQuestionPage(1);
+            }}
+            onExportProblematic={() => {
+              if (problematicLiveQuestions.length === 0) return;
+              const fileName = downloadProblematicQuestionsXls(
+                problematicLiveQuestions
+              );
+              setNote(
+                `${problematicLiveQuestions.length} soal bermasalah live diekspor ke ${fileName} (format 18 kolom siap revisi & upsert by code).`
+              );
+            }}
+          />
+
           <AdminVerifiedFrImporter
             existingQuestions={rows.map(r => r.payload)}
             onImportCleanQuestions={(cleanQuestions, meta) => {
@@ -5598,6 +5657,33 @@ export default function Admin({
                             </>
                           )}
                         </div>
+                        {(() => {
+                          const rep = qualityReportByCode.get(
+                            r.code.toUpperCase()
+                          );
+                          if (!rep || rep.issues.length === 0) return null;
+                          return (
+                            <div
+                              className="admin-bank-defect-list"
+                              data-testid={`question-defect-list-${r.code}`}
+                            >
+                              {rep.issues.slice(0, 3).map((iss, idx) => (
+                                <span
+                                  key={`${iss.code}-${idx}`}
+                                  className={`admin-bank-defect-tag is-${iss.severity}`}
+                                  title={iss.message}
+                                >
+                                  {iss.message}
+                                </span>
+                              ))}
+                              {rep.issues.length > 3 && (
+                                <span className="admin-bank-defect-tag is-more">
+                                  +{rep.issues.length - 3} temuan lagi
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td data-label="Peruntukan" className="admin-bank-pool-cell">
                         <span className={`admin-pool-tag is-${pool}`}>
@@ -6849,7 +6935,7 @@ export default function Admin({
           onConfirmImport={async questionsToCommit => {
             await persistQuestionsBatch(questionsToCommit);
             setNote(
-              `${questionsToCommit.length} soal dari Excel berhasil diimpor dengan validasi anti-duplikat.`
+              `${questionsToCommit.length} soal dari Excel berhasil diimpor / diperbarui in-place berdasarkan kode (0 duplikat, URL SEO tetap aman).`
             );
           }}
         />

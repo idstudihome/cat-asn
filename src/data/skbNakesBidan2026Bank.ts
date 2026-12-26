@@ -621,7 +621,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Memberikan susu formula khusus hanya atas indikasi medis ketat yang ditetapkan dokter",
+          "text": "Memberikan susu formula khusus atas indikasi medis ketat yang ditetapkan dokter",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         }
@@ -663,7 +663,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Menolak sopan dan tetap menerbitkan surat sesuai tanggal asli",
+          "text": "Menolak secara sopan dan tetap menerbitkan surat sesuai tanggal asli",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi bidan (Kepmenkes 320/2020), Permenkes 21/2021, dan pedoman klinis terkini 2026/2027."
         },
@@ -1125,7 +1125,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Melarang ibu minum air putih sepanjang Kala I meski tidak ada rencana operasi segera",
+          "text": "Melarang ibu minum air putih sepanjang Kala I meski tidak ada rencana operasi",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -1173,7 +1173,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Mengandung 2 zat gizi saja (zat besi dan kalsium); diminum 3 tablet sekaligus bersama teh manis hangat",
+          "text": "Mengandung 2 zat gizi (zat besi dan kalsium); diminum 3 tablet sekaligus bersama teh manis hangat",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -1617,7 +1617,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Solusio Plasenta -> segera lakukan pemeriksaan dalam (VT) dan pecahkan ketuban di puskesmas",
+          "text": "Solusio Plasenta -> lakukan pemeriksaan dalam (VT) dan pecahkan ketuban di puskesmas",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -1665,7 +1665,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Preeklamsia dini -> berikan MgSO4 loading dose segera",
+          "text": "Preeklamsia dini -> berikan MgSO4 loading dose dengan segera",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -1677,7 +1677,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Hiperemesis Gravidarum; rehidrasi intravena lalu rujuk koreksi elektrolit",
+          "text": "Hiperemesis Gravidarum; rehidrasi intravena lalu rujuk koreksi elektrolit terukur dan akuntabel",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi bidan (Kepmenkes 320/2020), Permenkes 21/2021, dan pedoman klinis terkini 2026/2027."
         }
@@ -2043,13 +2043,13 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Kertas lakmus berubah menjadi hitam pekat",
+          "text": "Kertas lakmus berubah menjadi hitam pekat sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
         {
           "id": "C",
-          "text": "Lakmus merah berubah menjadi biru karena basa",
+          "text": "Lakmus merah berubah menjadi biru karena basa di lingkungan kerja",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi bidan (Kepmenkes 320/2020), Permenkes 21/2021, dan pedoman klinis terkini 2026/2027."
         },
@@ -2433,7 +2433,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Hanya dilakukan 1 kali kunjungan saat kontrol jahitan hari ke-7",
+          "text": "Hanya dilakukan 1 kali kunjungan pada pada saat kontrol jahitan hari ke-7",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -2823,13 +2823,13 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Fase Taking Hold (hari ke-3 sampai hari ke-10)",
+          "text": "Fase Taking Hold (hari ke-3 sampai hari ke-10) terukur dan akuntabel",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi bidan (Kepmenkes 320/2020), Permenkes 21/2021, dan pedoman klinis terkini 2026/2027."
         },
         {
           "id": "E",
-          "text": "Fase Postpartum Psychosis",
+          "text": "Fase Postpartum Psychosis sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         }
@@ -4395,7 +4395,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Terlambat mengenali bahaya, terlambat mencapai faskes, dan terlambat mendapat pertolongan adekuat",
+          "text": "Terlambat mengenali bahaya, terlambat mencapai faskes, dan terlambat mendapat pertolongan adekuat secara terukur dan akuntabel",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi bidan (Kepmenkes 320/2020), Permenkes 21/2021, dan pedoman klinis terkini 2026/2027."
         },
@@ -4791,7 +4791,7 @@ export const SKB_PPPK_BIDAN_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Kewajiban kepesertaan JKN/BPJS Kesehatan bagi warga miskin",
+          "text": "Kewajiban kepesertaan JKN/BPJS Kesehatan bagi warga miskin di lingkungan kerja tersebut",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },

@@ -1,0 +1,2616 @@
+{
+  "generatedAt": "2026-12-26T07:55:28.652Z",
+  "summary": {
+    "totalFiles": 18,
+    "totalQuestions": 1394,
+    "totalProse": 1172,
+    "totalStrictLongestKey": 10,
+    "strictLongestKeyPct": 0.9,
+    "totalLengthBias": 96,
+    "totalAbsurd": 6,
+    "totalObsoleteReg": 0,
+    "totalObsoleteTopic": 0,
+    "totalCliche": 2,
+    "totalOptionRef": 143,
+    "totalWeakTip": 0,
+    "totalIntegrity": 0,
+    "totalDupCodes": 0,
+    "totalDupStems": 0,
+    "keyDist": {
+      "A": 295,
+      "B": 293,
+      "C": 290,
+      "D": 282,
+      "E": 234
+    }
+  },
+  "files": [
+    {
+      "file": "src/data/bank2027.ts",
+      "summary": {
+        "totalQuestions": 40,
+        "proseQuestions": 37,
+        "passedCount": 20,
+        "failedCount": 20,
+        "needsReviewCount": 20,
+        "lengthBiasCount": 0,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 20,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 20,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 9,
+          "B": 8,
+          "C": 8,
+          "D": 8,
+          "E": 7
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "PPPK001",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK002",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK003",
+          "ratio": 1.12,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK004",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK005",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK006",
+          "ratio": 0.9,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK007",
+          "ratio": 0.94,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK008",
+          "ratio": 1.09,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK009",
+          "ratio": 0.92,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK010",
+          "ratio": 0.89,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK026",
+          "ratio": 0.9,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK027",
+          "ratio": 0.98,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK028",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK029",
+          "ratio": 0.97,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK030",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK033",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK034",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK035",
+          "ratio": 0.93,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK036",
+          "ratio": 1.11,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "PPPK037",
+          "ratio": 0.94,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/cat2025_2026_2027Bank.ts",
+      "summary": {
+        "totalQuestions": 24,
+        "proseQuestions": 21,
+        "passedCount": 12,
+        "failedCount": 12,
+        "needsReviewCount": 12,
+        "lengthBiasCount": 0,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 12,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 12,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 5,
+          "B": 5,
+          "C": 6,
+          "D": 4,
+          "E": 4
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "CAT26-TIU-FIG1",
+          "ratio": 1.09,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-TIU-FIG2",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT27-TIU-FIG3",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT27-TIU-FIG5",
+          "ratio": 0.97,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-TWK-01",
+          "ratio": 1.09,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT27-TWK-02",
+          "ratio": 0.98,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-GURU-02",
+          "ratio": 1.07,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (opsi A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-NAKES-02",
+          "ratio": 0.92,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-NAKES-03",
+          "ratio": 1.14,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Kunci B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-NONGURU-01",
+          "ratio": 0.85,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-NONGURU-02",
+          "ratio": 1.02,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT26-NONGURU-03",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B); urutan opsi diacak sistem CAT."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/cpnsKedinasanProvenanceBanks.ts",
+      "summary": {
+        "totalQuestions": 28,
+        "proseQuestions": 20,
+        "passedCount": 1,
+        "failedCount": 27,
+        "needsReviewCount": 27,
+        "lengthBiasCount": 1,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 27,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 27,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 6,
+          "B": 4,
+          "C": 7,
+          "D": 4,
+          "E": 7
+        },
+        "keySkew": [
+          "B:14.3%",
+          "D:14.3%"
+        ],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "CPNS24-TWK-01",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TWK-02",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TWK-03",
+          "ratio": 1.07,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TIU-01",
+          "ratio": 0.89,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TIU-02",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TIU-04",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi E, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TIU-05",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi E, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TKP-01",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 12 kata vs rata-rata pengecoh 10.3 kata) di luar batas ketat 0.85x–1.15x.",
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi D, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS24-TKP-02",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TWK-01",
+          "ratio": 0.91,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TWK-02",
+          "ratio": 0.96,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TWK-03",
+          "ratio": 0.87,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TIU-01",
+          "ratio": 1.09,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TIU-02",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TIU-03",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TIU-04",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi D, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TIU-05",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TKP-01",
+          "ratio": 0.94,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CPNS27-TKP-02",
+          "ratio": 1.1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED25-TWK-01",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED25-TIU-01",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED25-TIU-02",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED25-TKP-01",
+          "ratio": 0.93,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED26-TWK-01",
+          "ratio": 0.98,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED26-TIU-01",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi D, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED26-TIU-02",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "KED26-TKP-01",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ E); urutan opsi diacak sistem CAT."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/frPrediksi2027Bank.ts",
+      "summary": {
+        "totalQuestions": 27,
+        "proseQuestions": 24,
+        "passedCount": 25,
+        "failedCount": 2,
+        "needsReviewCount": 3,
+        "lengthBiasCount": 2,
+        "strictLongestKeyCount": 2,
+        "strictLongestKeyPct": 8.3,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 7,
+          "B": 6,
+          "C": 6,
+          "D": 6,
+          "E": 2
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "FR27-CPNS-TWK01",
+          "ratio": 1.17,
+          "strictLongest": true,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 19 kata vs rata-rata pengecoh 16.3 kata) di luar batas ketat 0.85x–1.15x.",
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (19 kata vs maks pengecoh 17 kata, selisih +2)."
+          ]
+        },
+        {
+          "code": "FR27-CPNS-TWK04",
+          "ratio": 1.15,
+          "strictLongest": true,
+          "issues": [
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (19 kata vs maks pengecoh 17 kata, selisih +2)."
+          ]
+        },
+        {
+          "code": "FR27-TEKNIS-OP04",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/frRecallCpns2025Bank.ts",
+      "summary": {
+        "totalQuestions": 60,
+        "proseQuestions": 52,
+        "passedCount": 54,
+        "failedCount": 6,
+        "needsReviewCount": 6,
+        "lengthBiasCount": 6,
+        "strictLongestKeyCount": 2,
+        "strictLongestKeyPct": 3.8,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 13,
+          "B": 14,
+          "C": 11,
+          "D": 13,
+          "E": 9
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "FR25-CPNS-TKP02",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "FR25-GURU-WAW01",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 17 kata vs rata-rata pengecoh 14.7 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "FR25-NAKES-TEK04",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 16 kata vs rata-rata pengecoh 13.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "FR25-NAKES-SOS01",
+          "ratio": 1.16,
+          "strictLongest": true,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 17 kata vs rata-rata pengecoh 14.7 kata) di luar batas ketat 0.85x–1.15x.",
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (17 kata vs maks pengecoh 15 kata, selisih +2)."
+          ]
+        },
+        {
+          "code": "FR25-NAKES-WAW01",
+          "ratio": 1.17,
+          "strictLongest": true,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 18 kata vs rata-rata pengecoh 15.3 kata) di luar batas ketat 0.85x–1.15x.",
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (18 kata vs maks pengecoh 16 kata, selisih +2)."
+          ]
+        },
+        {
+          "code": "FR25-TEK-SOS01",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/frRecallExpansion2027.ts",
+      "summary": {
+        "totalQuestions": 52,
+        "proseQuestions": 49,
+        "passedCount": 52,
+        "failedCount": 0,
+        "needsReviewCount": 2,
+        "lengthBiasCount": 0,
+        "strictLongestKeyCount": 2,
+        "strictLongestKeyPct": 4.1,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 11,
+          "B": 12,
+          "C": 12,
+          "D": 11,
+          "E": 6
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "EXP27-GURU-SJT01",
+          "ratio": 1.12,
+          "strictLongest": true,
+          "issues": [
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (19 kata vs maks pengecoh 17 kata, selisih +2)."
+          ]
+        },
+        {
+          "code": "EXP27-GURU-SOS01",
+          "ratio": 1.15,
+          "strictLongest": true,
+          "issues": [
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (18 kata vs maks pengecoh 16 kata, selisih +2)."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/memberPracticeBanks.ts",
+      "summary": {
+        "totalQuestions": 15,
+        "proseQuestions": 10,
+        "passedCount": 11,
+        "failedCount": 4,
+        "needsReviewCount": 4,
+        "lengthBiasCount": 0,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 4,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 4,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 1,
+          "B": 5,
+          "C": 3,
+          "D": 3,
+          "E": 3
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "FR24-CPNS-01",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (opsi E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "FR24-CPNS-02",
+          "ratio": 0.96,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "FR24-CPNS-03",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (jawaban C, opsi D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "FR24-NAKES-02",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A); urutan opsi diacak sistem CAT."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/pppkGuru2027PaketBBank.ts",
+      "summary": {
+        "totalQuestions": 145,
+        "proseQuestions": 145,
+        "passedCount": 135,
+        "failedCount": 10,
+        "needsReviewCount": 10,
+        "lengthBiasCount": 8,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 2,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 33,
+          "B": 32,
+          "C": 31,
+          "D": 31,
+          "E": 18
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "PPPK27B-GURU-TEK-019",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 13 kata vs rata-rata pengecoh 11.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-TEK-036",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-TEK-044",
+          "ratio": 1.04,
+          "strictLongest": false,
+          "issues": [
+            "ABSURD_MAIN_GIM:Pengecoh ekstrem/konyol terdeteksi pada opsi A: \"main gim\"."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-TEK-063",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-TEK-065",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 13 kata vs rata-rata pengecoh 11.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-TEK-074",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "ABSURD_MAIN_GIM:Pengecoh ekstrem/konyol terdeteksi pada opsi A: \"main gim\".",
+            "ABSURD_BERDIRI_MENGHADAP_TEMBOK:Pengecoh ekstrem/konyol terdeteksi pada opsi C: \"berdiri menghadap tembok\"."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-TEK-080",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-MAN-001",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-MAN-007",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.7 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27B-GURU-SOS-006",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 10 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/pppkKepmen2027Bank.ts",
+      "summary": {
+        "totalQuestions": 62,
+        "proseQuestions": 49,
+        "passedCount": 57,
+        "failedCount": 5,
+        "needsReviewCount": 5,
+        "lengthBiasCount": 5,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 18,
+          "B": 17,
+          "C": 15,
+          "D": 12,
+          "E": 0
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "LAT27-PPPK-MAN-003",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 10 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "LAT27-PPPK-MAN-007",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 5 kata vs rata-rata pengecoh 6.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "LAT27-PPPK-WAW-049",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 9 kata vs rata-rata pengecoh 7.7 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "LAT27-PPPK-WAW-055",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 7 kata vs rata-rata pengecoh 8.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "LAT27-PPPK-MAN-059",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 5 kata vs rata-rata pengecoh 6.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/pppkNakesManSosWaw2026Bank.ts",
+      "summary": {
+        "totalQuestions": 55,
+        "proseQuestions": 55,
+        "passedCount": 45,
+        "failedCount": 10,
+        "needsReviewCount": 10,
+        "lengthBiasCount": 10,
+        "strictLongestKeyCount": 1,
+        "strictLongestKeyPct": 1.8,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 15,
+          "B": 14,
+          "C": 13,
+          "D": 13,
+          "E": 0
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "PPPK27-NAKES-MAN-002",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 20 kata vs rata-rata pengecoh 17.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-MAN-004",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-MAN-023",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-SOS-005",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 14 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-SOS-006",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-SOS-008",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-SOS-012",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-WAW-003",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-WAW-004",
+          "ratio": 1.17,
+          "strictLongest": true,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 18 kata vs rata-rata pengecoh 15.3 kata) di luar batas ketat 0.85x–1.15x.",
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (18 kata vs maks pengecoh 16 kata, selisih +2)."
+          ]
+        },
+        {
+          "code": "PPPK27-NAKES-WAW-009",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/pppkUkomProvenanceBanks.ts",
+      "summary": {
+        "totalQuestions": 16,
+        "proseQuestions": 16,
+        "passedCount": 0,
+        "failedCount": 16,
+        "needsReviewCount": 16,
+        "lengthBiasCount": 1,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 16,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 16,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 3,
+          "B": 2,
+          "C": 3,
+          "D": 4,
+          "E": 4
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": false
+      },
+      "problematic": [
+        {
+          "code": "GURU24-SJT-01",
+          "ratio": 0.92,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi D, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "GURU25-SJT-02",
+          "ratio": 1.09,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi D, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "GURU26-SJT-01",
+          "ratio": 0.91,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi D, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "GURU26-MAN-01",
+          "ratio": 0.94,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "NAKES24-TEK-01",
+          "ratio": 1.05,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "NAKES25-TEK-02",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "NAKES26-TEK-01",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "NAKES26-WAW-01",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "TEK24-TEK-01",
+          "ratio": 0.91,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "TEK25-TEK-02",
+          "ratio": 0.87,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "TEK26-TEK-01",
+          "ratio": 1.12,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "TEK26-SOS-01",
+          "ratio": 0.88,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "UKOM24-VIG-01",
+          "ratio": 1.02,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "UKOM25-VIG-02",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x.",
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "UKOM26-VIG-01",
+          "ratio": 0.85,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi D, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "UKOM26-VIG-02",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/skbCpnsGuru2026Bank.ts",
+      "summary": {
+        "totalQuestions": 200,
+        "proseQuestions": 140,
+        "passedCount": 183,
+        "failedCount": 17,
+        "needsReviewCount": 18,
+        "lengthBiasCount": 17,
+        "strictLongestKeyCount": 1,
+        "strictLongestKeyPct": 0.7,
+        "absurdDistractorCount": 1,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 40,
+          "B": 40,
+          "C": 40,
+          "D": 40,
+          "E": 40
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "SKB26-GURU-027",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 12 kata vs rata-rata pengecoh 10.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-040",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 12 kata vs rata-rata pengecoh 10.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-046",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 12 kata vs rata-rata pengecoh 14.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-055",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 11 kata vs rata-rata pengecoh 9.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-058",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-063",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 7 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-065",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 8 kata vs rata-rata pengecoh 9.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-071",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 11 kata vs rata-rata pengecoh 9.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26-GURU-072",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 13 kata vs rata-rata pengecoh 11.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-040",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 14 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-042",
+          "ratio": 1.15,
+          "strictLongest": true,
+          "issues": [
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (19 kata vs maks pengecoh 17 kata, selisih +2)."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-045",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 14 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x.",
+            "ABSURD_MAIN_GIM:Pengecoh ekstrem/konyol terdeteksi pada opsi B: \"main gim\"."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-060",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 8 kata vs rata-rata pengecoh 9.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-061",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 7 kata vs rata-rata pengecoh 6.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-075",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 10 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-076",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 10 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-091",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 11 kata vs rata-rata pengecoh 9.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKB26B-GURU-100",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 10 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/skbNakesBidan2026Bank.ts",
+      "summary": {
+        "totalQuestions": 100,
+        "proseQuestions": 87,
+        "passedCount": 89,
+        "failedCount": 11,
+        "needsReviewCount": 11,
+        "lengthBiasCount": 11,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 20,
+          "B": 20,
+          "C": 20,
+          "D": 20,
+          "E": 20
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "BIDAN26-UMUM-013",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-UMUM-014",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-UMUM-024",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-001",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-010",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-011",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 8 kata vs rata-rata pengecoh 9.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-019",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 7 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-027",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 15 kata vs rata-rata pengecoh 12.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-035",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 8 kata vs rata-rata pengecoh 9.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-068",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "BIDAN26-KHS-076",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 9 kata vs rata-rata pengecoh 7.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/skbNakesPerawat2026Bank.ts",
+      "summary": {
+        "totalQuestions": 100,
+        "proseQuestions": 71,
+        "passedCount": 92,
+        "failedCount": 8,
+        "needsReviewCount": 8,
+        "lengthBiasCount": 7,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 1,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 20,
+          "B": 20,
+          "C": 20,
+          "D": 20,
+          "E": 20
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "NAKES26-UMUM-002",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 14 kata vs rata-rata pengecoh 16.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "NAKES26-UMUM-016",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 5 kata vs rata-rata pengecoh 6.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "NAKES26-PRW-012",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 15 kata vs rata-rata pengecoh 12.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "NAKES26-PRW-020",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 8 kata vs rata-rata pengecoh 9.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "NAKES26-PRW-030",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 10 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "NAKES26-PRW-035",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 7 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "NAKES26-PRW-060",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "NAKES26-PRW-070",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "ABSURD_TIDUR_SEPANJANG_HARI:Pengecoh ekstrem/konyol terdeteksi pada opsi B: \"tidur sepanjang hari\"."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/skbNakesRadiografer2026Bank.ts",
+      "summary": {
+        "totalQuestions": 100,
+        "proseQuestions": 91,
+        "passedCount": 83,
+        "failedCount": 17,
+        "needsReviewCount": 17,
+        "lengthBiasCount": 16,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 1,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 20,
+          "B": 20,
+          "C": 20,
+          "D": 20,
+          "E": 20
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "RAD26-UMUM-013",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 7 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-007",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-009",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 12 kata vs rata-rata pengecoh 10.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-015",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 10 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-020",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 13 kata vs rata-rata pengecoh 11.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-030",
+          "ratio": 1.17,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.17x; 14 kata vs rata-rata pengecoh 12.0 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-036",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 6 kata vs rata-rata pengecoh 7.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-040",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 10 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-041",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 10 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-046",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 7 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-052",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 6 kata vs rata-rata pengecoh 7.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-057",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 8 kata vs rata-rata pengecoh 9.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-058",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 7 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-059",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 10 kata vs rata-rata pengecoh 8.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-069",
+          "ratio": 1.18,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 15 kata vs rata-rata pengecoh 12.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-074",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 13 kata vs rata-rata pengecoh 11.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "RAD26-KHS-082",
+          "ratio": 1.11,
+          "strictLongest": false,
+          "issues": [
+            "ABSURD_MENGHAPUS_SELURUH_DATA:Pengecoh ekstrem/konyol terdeteksi pada opsi A: \"menghapus seluruh data\"."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/skdCpnsKepmen674Bank.ts",
+      "summary": {
+        "totalQuestions": 220,
+        "proseQuestions": 184,
+        "passedCount": 210,
+        "failedCount": 10,
+        "needsReviewCount": 10,
+        "lengthBiasCount": 8,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 1,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 1,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 1,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 44,
+          "B": 44,
+          "C": 44,
+          "D": 44,
+          "E": 44
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "SKD26-TWK-015",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 6 kata vs rata-rata pengecoh 7.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26-TWK-024",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26-TWK-027",
+          "ratio": 0.91,
+          "strictLongest": false,
+          "issues": [
+            "CLICHE_OLEH_KARENA_ITU:Pembahasan mengandung klise \"oleh karena itu\"."
+          ]
+        },
+        {
+          "code": "SKD26-TIU-007",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26-TKP-009",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26-TKP-011",
+          "ratio": 1.16,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.16x; 13 kata vs rata-rata pengecoh 11.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26-TKP-045",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 9 kata vs rata-rata pengecoh 10.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26B-TWK-015",
+          "ratio": 0.82,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.82x; 8 kata vs rata-rata pengecoh 9.8 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26B-TKP-014",
+          "ratio": 0.83,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.83x; 11 kata vs rata-rata pengecoh 13.3 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "SKD26B-TKP-044",
+          "ratio": 0.89,
+          "strictLongest": false,
+          "issues": [
+            "ABSURD_MERUSAK_FASILITAS:Pengecoh ekstrem/konyol terdeteksi pada opsi B: \"merusak fasilitas\"."
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/trialBank2027.ts",
+      "summary": {
+        "totalQuestions": 40,
+        "proseQuestions": 40,
+        "passedCount": 40,
+        "failedCount": 0,
+        "needsReviewCount": 0,
+        "lengthBiasCount": 0,
+        "strictLongestKeyCount": 0,
+        "strictLongestKeyPct": 0,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 0,
+        "optionLetterRefCount": 0,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 0,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 8,
+          "B": 8,
+          "C": 8,
+          "D": 8,
+          "E": 8
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": []
+    },
+    {
+      "file": "install/bank-soal.json",
+      "summary": {
+        "totalQuestions": 110,
+        "proseQuestions": 81,
+        "passedCount": 44,
+        "failedCount": 66,
+        "needsReviewCount": 66,
+        "lengthBiasCount": 4,
+        "strictLongestKeyCount": 2,
+        "strictLongestKeyPct": 2.5,
+        "absurdDistractorCount": 0,
+        "obsoleteRegulationCount": 0,
+        "obsoleteTopicCount": 0,
+        "clicheExplanationCount": 1,
+        "optionLetterRefCount": 64,
+        "weakTipCount": 0,
+        "weakExplanationOrTipCount": 64,
+        "integrityErrorCount": 0,
+        "duplicateCodeCount": 0,
+        "duplicateStemCount": 0,
+        "keyDist": {
+          "A": 22,
+          "B": 22,
+          "C": 23,
+          "D": 21,
+          "E": 22
+        },
+        "keySkew": [],
+        "hasFiveOptionOnlySkew": true
+      },
+      "problematic": [
+        {
+          "code": "CAT001",
+          "ratio": 1.12,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT002",
+          "ratio": 1.06,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT003",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 12 kata vs rata-rata pengecoh 14.3 kata) di luar batas ketat 0.85x–1.15x.",
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi C, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT004",
+          "ratio": 1.1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT005",
+          "ratio": 1.08,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT006",
+          "ratio": 1.11,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT007",
+          "ratio": 0.85,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT008",
+          "ratio": 1.11,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT009",
+          "ratio": 0.89,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT010",
+          "ratio": 0.88,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT011",
+          "ratio": 0.91,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT012",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT013",
+          "ratio": 2,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT014",
+          "ratio": 0.89,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT015",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT016",
+          "ratio": 0.91,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT017",
+          "ratio": 1.18,
+          "strictLongest": true,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 15 kata vs rata-rata pengecoh 12.8 kata) di luar batas ketat 0.85x–1.15x.",
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (15 kata vs maks pengecoh 13 kata, selisih +2).",
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (→ D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT018",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT019",
+          "ratio": 0.85,
+          "strictLongest": false,
+          "issues": [
+            "CLICHE_OLEH_KARENA_ITU:Pembahasan mengandung klise \"oleh karena itu\".",
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT020",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT021",
+          "ratio": 0.98,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT022",
+          "ratio": 0.87,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT023",
+          "ratio": 0.86,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT024",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT025",
+          "ratio": 0.87,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT026",
+          "ratio": 0.9,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT027",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT028",
+          "ratio": 1.07,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT029",
+          "ratio": 1.12,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT030",
+          "ratio": 0.98,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT032",
+          "ratio": 1.03,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT033",
+          "ratio": 1.02,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT034",
+          "ratio": 0.89,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT035",
+          "ratio": 0.88,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT036",
+          "ratio": 0.93,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT037",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT038",
+          "ratio": 1.02,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT039",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT040",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT041",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT042",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT043",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT044",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT045",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT046",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT047",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT048",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT049",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT050",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT051",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT052",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT053",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT054",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT055",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT056",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT057",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT058",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT059",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT060",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT061",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → C); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT062",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi B, → A); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT063",
+          "ratio": 0.95,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → D); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT064",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → B); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT065",
+          "ratio": 1,
+          "strictLongest": false,
+          "issues": [
+            "OPTION_LETTER_REF:Pembahasan menyebut huruf opsi (Opsi A, → E); urutan opsi diacak sistem CAT."
+          ]
+        },
+        {
+          "code": "CAT067",
+          "ratio": 0.84,
+          "strictLongest": false,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (0.84x; 13 kata vs rata-rata pengecoh 15.5 kata) di luar batas ketat 0.85x–1.15x."
+          ]
+        },
+        {
+          "code": "CAT098",
+          "ratio": 1.18,
+          "strictLongest": true,
+          "issues": [
+            "LENGTH_BIAS:Rasio panjang kunci (1.18x; 15 kata vs rata-rata pengecoh 12.8 kata) di luar batas ketat 0.85x–1.15x.",
+            "STRICT_LONGEST_KEY:Kunci jawaban paling panjang mutlak (15 kata vs maks pengecoh 13 kata, selisih +2)."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1141,7 +1141,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
       },
       {
         id: 'B',
-        text: 'Segera mempercepat penyelesaian berkas tersebut dan mengirim pemberitahuan selesai melalui kanal resmi pengaduan instansi',
+        text: 'Segera mempercepat penyelesaian berkas dan mengirim pemberitahuan selesai melalui kanal resmi pengaduan instansi',
         score: 4,
         reason: 'Poin 4: Fokus menyelesaikan berkas, namun belum menyertakan evaluasi perbaikan alur internal secara eksplisit.'
       },
@@ -1159,7 +1159,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
       },
       {
         id: 'E',
-        text: 'Meminta warga menghapus unggahannya terlebih dahulu sebagai syarat agar berkas perizinannya dapat segera diproses',
+        text: 'Meminta warga menghapus unggahannya dulu sebagai syarat agar berkas perizinannya dapat segera diproses',
         score: 1,
         reason: 'Poin 1: Menyalahgunakan kewenangan pelayanan dan melanggar etika keterbukaan informasi publik.'
       }
@@ -1913,7 +1913,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
       },
       {
         id: 'D',
-        text: 'Meminta pertimbangan kepala sekolah terlebih dahulu sebelum memutuskan menerima atau menolak tawaran tersebut',
+        text: 'Meminta pertimbangan kepala sekolah terlebih dahulu sebelum memutuskan menerima atau menolak tawaran tersebut di lingkungan kerja tersebut',
         score: 2,
         reason: 'Poin 2: Ragu-ragu terhadap hal yang jelas melanggar kode etik dan objektivitas ujian.'
       }
@@ -2011,7 +2011,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
       { id: 'A', text: 'Paling lambat 2 × 24 jam sejak insiden ditemukan untuk kepentingan analisis perbaikan sistem tanpa menyalahkan', score: 5, reason: 'Permenkes No. 11/2017 menetapkan pelaporan insiden keselamatan pasien internal maksimal 2×24 jam dengan prinsip non-punitive.' },
       { id: 'B', text: 'Paling lambat 7 × 24 jam setelah selesai dilakukan rapat klarifikasi disiplin unit farmasi dan keperawatan', score: 0, reason: 'Melebihi batas maksimal 2×24 jam yang ditetapkan regulasi keselamatan pasien.' },
       { id: 'C', text: 'Tidak perlu dilaporkan karena kesalahan obat berhasil dicegah sebelum menyentuh atau merugikan pasien', score: 0, reason: 'Kejadian Nyaris Cedera (KNC) tetap wajib dilaporkan agar akar bahaya sistemik dapat diperbaiki.' },
-      { id: 'D', text: 'Dilaporkan sekaligus pada akhir bulan dalam rekapitulasi laporan mutu tahunan fasilitas kesehatan', score: 0, reason: 'Pelaporan insiden tidak boleh ditunda sampai akhir bulan.' },
+      { id: 'D', text: 'Dilaporkan sekaligus pada akhir bulan di dalam rekapitulasi laporan mutu tahunan fasilitas kesehatan', score: 0, reason: 'Pelaporan insiden tidak boleh ditunda sampai akhir bulan.' },
       { id: 'E', text: 'Cukup dicatat pada buku operan jaga ruangan tanpa perlu mengisi formulir insiden keselamatan pasien', score: 0, reason: 'Buku operan jaga tidak menggantikan pelaporan resmi ke Tim Keselamatan Pasien.' }
     ],
     explanation:
@@ -2103,7 +2103,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melibatkan tokoh adat dan tokoh agama setempat dalam dialog terbuka untuk meluruskan informasi secara empatik dan santun',
+        text: 'Melibatkan tokoh adat dan tokoh agama setempat dalam dialog terbuka untuk meluruskan informasi empatik dan santun',
         score: 4,
         reason: 'Poin 4: Menggandeng kearifan dan tokoh lokal untuk membangun kepercayaan kesehatan masyarakat secara berkelanjutan.'
       },
@@ -2151,7 +2151,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
       },
       {
         id: 'B',
-        text: 'Menolak dengan sopan sambil menjelaskan bahwa rekam medis bersifat rahasia dan hanya dapat diakses atas persetujuan sah pasien',
+        text: 'Menolak dengan sopan sambil menjelaskan bahwa rekam medis bersifat rahasia dan dapat diakses atas persetujuan sah pasien',
         score: 4,
         reason: 'Poin 4: Menjaga sumpah profesi dan kerahasiaan data kesehatan pasien sesuai UU Kesehatan secara santun dan tegas.'
       },
@@ -2348,7 +2348,7 @@ export const FR_RECALL_CPNS_2025_BANK: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Melayani ramah, menyederhanakan penjelasan formulir, dan melibatkan rekan yang fasih berbahasa daerah',
+        text: 'Melayani secara ramah, menyederhanakan penjelasan formulir, dan melibatkan rekan yang fasih berbahasa daerah',
         score: 4,
         reason: 'Poin 4: Empatik, inklusif, dan solutif memastikan warga memperoleh hak pelayanan yang setara tanpa rasa minder.'
       },

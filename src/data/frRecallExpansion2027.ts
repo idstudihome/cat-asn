@@ -536,7 +536,7 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
     options: [
       {
         id: 'A',
-        text: 'Meminta murid membaca ulang bab perubahan iklim di rumah lalu langsung mengadakan ulangan harian pada pertemuan berikutnya.',
+        text: 'Meminta murid membaca ulang bab perubahan iklim di rumah lalu secara langsung mengadakan ulangan harian pada pertemuan berikutnya.',
         score: 1,
         reason: 'Bobot 1/5. Tidak memfasilitasi proses memahami, mengaplikasi, dan merefleksi.'
       },
@@ -1010,7 +1010,7 @@ export const FR_RECALL_EXPANSION_2027: Question[] = [
       },
       {
         id: 'B',
-        text: 'Menguatkan rasa percaya diri siswa tersebut, menegur ejekan secara edukatif, dan mengangkat kekayaan bahasa daerah dalam pembelajaran kelas.',
+        text: 'Menguatkan rasa percaya diri siswa tersebut, menegur ejekan edukatif, dan mengangkat kekayaan bahasa daerah dalam pembelajaran kelas.',
         score: 4,
         reason: 'Bobot 4/4. Aktif melindungi keberagaman, membina empati kelas, dan mengubah perbedaan menjadi kekuatan belajar.'
       },

@@ -74,7 +74,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Memastikan pasien menerima obat yang tepat dengan aman, lalu segera membuat laporan Insiden Keselamatan Pasien secara jujur maksimal 2x24 jam",
+          "text": "Memastikan pasien menerima obat yang tepat dengan aman, lalu segera membuat laporan Insiden Keselamatan Pasien jujur maksimal 2x24 jam",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi keselamatan pasien."
         },
@@ -164,7 +164,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Menolak memberikan foto pasien namun menceritakan secara lisan kondisi luka dan diagnosis sementara yang ia alami",
+          "text": "Menolak memberikan foto pasien namun menceritakan lisan kondisi luka dan diagnosis sementara yang ia alami",
           "score": 3,
           "reason": "Bobot 3/4. Tindakan cukup positif dan sesuai etika layanan fasyankes, namun belum optimal secara sistemik."
         },
@@ -968,7 +968,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Melayani pasien B terlebih dahulu karena luka lecetnya paling cepat selesai diobati dalam 3 menit",
+          "text": "Melayani pasien B dulu karena luka lecetnya paling cepat selesai diobati dalam 3 menit",
           "score": 2,
           "reason": "Bobot 2/4. Tindakan masih pasif atau kurang menyelesaikan akar persoalan layanan secara tuntas."
         }
@@ -1262,7 +1262,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Berbicara sangat keras seolah-olah pasien tunanetra juga mengalami gangguan pendengaran",
+          "text": "Berbicara sangat keras seolah-olah pasien tunanetra juga mengalami gangguan pendengaran di lingkungan kerja tersebut",
           "score": 1,
           "reason": "Bobot 1/4. Kurang tepat sesuai standar kompetensi ASN kesehatan dan berisiko menurunkan mutu layanan."
         }
@@ -1292,7 +1292,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Mendengarkan empatik tanpa menghakimi, menjelaskan pentingnya rujukan, dan menghubungkan dukungan sosial resmi",
+          "text": "Mendengarkan empatik tanpa menghakimi, menjelaskan pentingnya rujukan, dan menghubungkan dukungan sosial secara resmi",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi keselamatan pasien."
         },
@@ -1370,7 +1370,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Meminta seluruh pegawai baru/PPPK saja yang selalu bertugas pada setiap hari raya besar sepanjang tahun",
+          "text": "Meminta seluruh pegawai baru/PPPK yang selalu bertugas pada setiap hari raya besar sepanjang tahun",
           "score": 2,
           "reason": "Bobot 2/4. Tindakan masih pasif atau kurang menyelesaikan akar persoalan layanan secara tuntas."
         },
@@ -1538,7 +1538,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Memarahi keluarga di depan pasien karena menggunakan ramuan tradisional yang dianggap kotor dan tidak masuk akal",
+          "text": "Memarahi keluarga di depan pasien karena menggunakan ramuan tradisional yang dianggap kotor tanpa masuk akal",
           "score": 3,
           "reason": "Bobot 3/4. Tindakan cukup positif dan sesuai etika layanan fasyankes, namun belum optimal secara sistemik."
         },
@@ -2000,7 +2000,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Dapat dimaklumi apabila jumlah yang diambil sedikit dan hanya dipakai untuk mengobati tetangga kurang mampu",
+          "text": "Dapat dimaklumi apabila jumlah yang diambil sedikit dan dipakai untuk mengobati tetangga kurang mampu",
           "score": 3,
           "reason": "Bobot 3/4. Tindakan cukup positif dan sesuai etika layanan fasyankes, namun belum optimal secara sistemik."
         },
@@ -2060,7 +2060,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Tetap menjaga ketenangan emosi, mencerna masukan/kritik secara objektif untuk meningkatkan mutu pelayanan, memahami bahwa kecemasan keluarga sering muncul",
+          "text": "Tetap menjaga ketenangan emosi, mencerna masukan/kritik objektif untuk meningkatkan mutu pelayanan, memahami bahwa kecemasan keluarga sering muncul",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi keselamatan pasien."
         }
@@ -2252,7 +2252,7 @@ export const PPPK_NAKES_MANSOSWAW_RS_PUSKESMAS_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Terus memperdalam keahlian klinis sembari menjaga empati terhadap pasien dan keluarganya",
+          "text": "Terus memperdalam keahlian klinis sembari menjaga empati terhadap pasien dan keluarganya secara terukur dan akuntabel",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi keselamatan pasien."
         },

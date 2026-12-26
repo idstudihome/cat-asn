@@ -76,7 +76,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Kunci A. Ada dua elemen yang bergerak serempak: (1) Panah berputar 90° searah jarum jam tiap langkah (atas → kanan → bawah → kiri → kembali ke atas/0°); (2) Titik hitam berpindah satu sudut searah jarum jam (kiri atas → kanan atas → kanan bawah → kiri bawah → kembali ke kiri atas).',
+      'Ada dua elemen yang bergerak serempak: (1) Panah berputar 90° searah jarum jam tiap langkah (atas → kanan → bawah → kiri → kembali ke atas/0°); (2) Titik hitam berpindah satu sudut searah jarum jam (kiri atas → kanan atas → kanan bawah → kiri bawah → kembali ke kiri atas).',
     tip: 'Trik 5 detik Figural Rotasi: Cek satu elemen dulu (ujung panah): 270° + 90° = 0° (atas). Langsung eliminasi C dan D, lalu cek titik sudut: kiri bawah → kiri atas (A).'
   },
   {
@@ -135,7 +135,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Kunci A. Hubungan gambar 1 → 2 memiliki dua aturan tepat: (1) Bangun luar dan bangun dalam bertukar tempat (Persegi + Lingkaran → Lingkaran + Persegi); (2) Isian warna bertukar (putih di luar + hitam di dalam → hitam di luar + putih di dalam). Terapkan pada Segitiga putih + Belah ketupat hitam → Belah ketupat hitam di luar + Segitiga putih di dalam.',
+      'Hubungan gambar 1 → 2 memiliki dua aturan tepat: (1) Bangun luar dan bangun dalam bertukar tempat (Persegi + Lingkaran → Lingkaran + Persegi); (2) Isian warna bertukar (putih di luar + hitam di dalam → hitam di luar + putih di dalam). Terapkan pada Segitiga putih + Belah ketupat hitam → Belah ketupat hitam di luar + Segitiga putih di dalam.',
     tip: 'Trik Analogi Gambar: Cari 2 kata kunci cepat — "Tukar Posisi" + "Balik Warna". Bangun dalam gambar ke-3 adalah belah ketupat, jadi jawaban PASTI punya belah ketupat hitam di luar (A).'
   },
   {
@@ -202,7 +202,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Kunci A. Pada soal Penalaran Matriks 3×3 CAT 2026–2027, baca pola per baris dan per kolom secara terpisah: Baris 1 selalu Persegi + Lingkaran hitam; Baris 2 selalu Lingkaran + Persegi putih; Baris 3 selalu Segi Enam + Segitiga hitam. Sementara Kolom 1→2→3 selalu menambah jumlah elemen dalam menjadi 1 → 2 → 3. Maka sel (3,3) adalah Segi Enam berisi 3 Segitiga hitam.',
+      'Pada soal Penalaran Matriks 3×3 CAT 2026–2027, baca pola per baris dan per kolom secara terpisah: Baris 1 selalu Persegi + Lingkaran hitam; Baris 2 selalu Lingkaran + Persegi putih; Baris 3 selalu Segi Enam + Segitiga hitam. Sementara Kolom 1→2→3 selalu menambah jumlah elemen dalam menjadi 1 → 2 → 3. Maka sel (3,3) adalah Segi Enam berisi 3 Segitiga hitam.',
     tip: 'Trik Matriks 9 Kotak: Jangan baca diagonal dulu! Baca Baris 3 (Segi Enam + Segitiga hitam) lalu cek Kolom 3 (jumlah = 3). Hasil langsung ketemu dalam 6 detik: opsi A.'
   },
   {
@@ -269,7 +269,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Cek satu per satu dari baris 3 — bentuk luar yang belum muncul adalah persegi (coret C), polos bukan arsir (coret A), simbol belah ketupat (coret E), dan kolom 3 = 3 buah (coret B). Penjelasan Sederhana: Anggap tiap baris seperti set piring lengkap isi segitiga, persegi, dan lingkaran; baris bawah baru punya lingkaran dan segitiga, jadi pasti kurang persegi polos isi 3 belah ketupat hitam (D).',
+      'Cara Cepat: Cek satu per satu dari baris 3 — bentuk luar yang belum muncul adalah persegi (coret C), polos bukan arsir (coret A), simbol belah ketupat (coret E), dan kolom 3 = 3 buah (coret B). Penjelasan Sederhana: Anggap tiap baris seperti set piring lengkap isi segitiga, persegi, dan lingkaran; baris bawah baru punya lingkaran dan segitiga, jadi pasti kurang persegi polos isi 3 belah ketupat hitam.',
     tip: 'Trik Matriks 3×3: Cek bentuk luar yang "belum muncul" di baris 3, langsung buang 3 opsi dalam 5 detik.'
   },
   {
@@ -332,7 +332,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Kunci A. Lingkaran setengah-hitam berputar 90° searah jarum jam pada setiap langkah: kiri (0°) → atas (90°) → kanan (180°) → bawah (270°) → kembali kiri (0°). Titik putih ikut berputar 90° searah jarum jam: atas → kanan → bawah → kiri → kembali atas.',
+      'Lingkaran setengah-hitam berputar 90° searah jarum jam pada setiap langkah: kiri (0°) → atas (90°) → kanan (180°) → bawah (270°) → kembali kiri (0°). Titik putih ikut berputar 90° searah jarum jam: atas → kanan → bawah → kiri → kembali atas.',
     tip: 'Trik Siklus 4 Langkah: Jika pola rotasi adalah +90° (seperempat putaran), maka gambar ke-5 SELALU identik 100% dengan gambar ke-1!'
   },
   {
@@ -379,7 +379,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Penalaran induktif → coret kata mutlak ("pasti", "seluruh", "wajib"), pilih yang terukur ("cenderung", "sebagian besar"). Penjelasan Sederhana: Dari 4 kantor, 3 membaik dan 1 belum; jadi kita cuma boleh bilang "cenderung mempercepat di sebagian besar kantor" (B). Opsi A kalah karena berlebihan menyebut "seluruh keluhan hilang".',
+      'Cara Cepat: Penalaran induktif → coret kata mutlak ("pasti", "seluruh", "wajib"), pilih yang terukur ("cenderung", "sebagian besar"). Penjelasan Sederhana: Dari 4 kantor, 3 membaik dan 1 belum; jadi kita cuma boleh bilang "cenderung mempercepat di sebagian besar kantor". Pengecoh utama kalah karena berlebihan menyebut "seluruh keluhan hilang".',
     tip: 'Trik 5 detik Penalaran Induktif: Coret semua opsi yang mengandung kata mutlak ("pasti", "seluruh", "harus", "terbukti") jika data hanya berupa sampel. Pilih kalimat yang terukur dan setia pada data.'
   },
   {
@@ -426,7 +426,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Kunci C. Ciri kalimat efektif SKD TWK: (1) Subjek tidak boleh didahului kata depan ("Bagi...", "Dalam..."); (2) Tidak ada pemborosan kata ("para seluruh", "guna untuk"); (3) Kata baku KBBI: analisis, kualitas, objektif, teknologi, mengubah, praktik, efisien.',
+      'Ciri kalimat efektif SKD TWK: (1) Subjek tidak boleh didahului kata depan ("Bagi.", "Dalam."); (2) Tidak ada pemborosan kata ("para seluruh", "guna untuk"); (3) Kata baku KBBI: analisis, kualitas, objektif, teknologi, mengubah, praktik, efisien.',
     tip: 'Scan 4 detik TWK Bahasa Indonesia: Langsung coret kalimat yang diawali "Bagi/Dalam/Untuk..." tanpa koma subjek, lalu coret kata tidak baku jebakan (analisa, praktek, merubah, kwalitas).'
   },
   {
@@ -473,7 +473,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Netralitas ASN berlaku 24 jam—like, share, komentar dukung, atau akun anonim semuanya dilarang. Penjelasan Sederhana: Cukup tolak baik-baik dan jelaskan aturan ASN tanpa memutus pertemanan (C). Opsi B adalah jebakan paling sering karena dikira "cuma tekan like".',
+      'Cara Cepat: Netralitas ASN berlaku 24 jam—like, share, komentar dukung, atau akun anonim semuanya dilarang. Penjelasan Sederhana: Cukup tolak baik-baik dan jelaskan aturan ASN tanpa memutus pertemanan. Pengecoh utama adalah jebakan paling sering karena dikira "cuma tekan like".',
     tip: 'Pola TWK Netralitas: Like, share, komen dukung, atau pakai akun anonim = SEMUA DILARANG. Pilih menolak santun + tetap profesional.'
   },
   {
@@ -520,7 +520,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Pesan mendesak minta sandi/NIP → jangan klik + cek unit TIK + ingatkan tim. Penjelasan Sederhana: Ibarat orang asing mengetuk pintu minta kunci rumah, kita pastikan dulu ke satpam resmi lalu beri tahu tetangga supaya waspada (D). Opsi A kalah tipis karena diam saja tidak melindungi rekan lain.',
+      'Cara Cepat: Pesan mendesak minta sandi/NIP → jangan klik + cek unit TIK + ingatkan tim. Penjelasan Sederhana: Ibarat orang asing mengetuk pintu minta kunci rumah, kita pastikan dulu ke satpam resmi lalu beri tahu tetangga supaya waspada. Pengecoh utama kalah tipis karena diam saja tidak melindungi rekan lain.',
     tip: 'Pola Skor 5 TKP Siber: Jangan klik + Verifikasi kanal resmi TIK + Edukasi/peringatkan tim. Jangan pernah teruskan tautan aktifnya ke grup!'
   },
 
@@ -571,7 +571,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Deep Learning = Konteks Nyata + Olah Data/Kolaborasi + Aksi Refleksi. Penjelasan Sederhana: Anak lebih paham iklim jika langsung melihat sampah dan panas di halaman sekolah lalu membuat solusi nyata dibanding menghafal buku (E). Opsi D kalah tipis karena masih sebatas teks di atas meja.',
+      'Cara Cepat: Deep Learning = Konteks Nyata + Olah Data/Kolaborasi + Aksi Refleksi. Penjelasan Sederhana: Anak lebih paham iklim jika langsung melihat sampah dan panas di halaman sekolah lalu membuat solusi nyata dibanding menghafal buku. Pengecoh utama kalah tipis karena masih sebatas teks di atas meja.',
     tip: 'Kunci SJT Deep Learning Guru: Cari opsi yang memuat Konteks Nyata + Kolaborasi/Inkuiri + Aksi/Refleksi murid. Hindari opsi hafalan murni atau game tanpa makna konsep.'
   },
   {
@@ -618,7 +618,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Skor 5 adalah opsi A. Inti Understanding by Design (UbD / Backward Design) yang sangat sering muncul pada FR PPPK Guru 2025–2026 adalah 3 urutan baku: (1) Menentukan Tujuan/Capaian, (2) Menentukan Asesmen/Bukti Ketercapaian, (3) Merancang Aktivitas Pembelajaran.',
+      'Skor tertinggi (5): Inti Understanding by Design (UbD / Backward Design) yang sangat sering muncul pada FR PPPK Guru 2025–2026 adalah 3 urutan baku: (1) Menentukan Tujuan/Capaian, (2) Menentukan Asesmen/Bukti Ketercapaian, (3) Merancang Aktivitas Pembelajaran.',
     tip: 'Hafalan 3 detik UbD: TUJUAN → ASESMEN → AKTIVITAS (ingat: Asesmen diletakkan di TENGAH, sebelum aktivitas!).'
   },
   {
@@ -665,7 +665,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Student Agency wajib lengkap 3 kata: Voice (tema) + Choice (format) + Ownership (refleksi target). Penjelasan Sederhana: Guru bukan melepas kelas seenaknya (A), melainkan memberi pilihan terarah agar anak merasa memiliki karyanya (D). Opsi E kalah karena format produk masih dikunci guru.',
+      'Cara Cepat: Student Agency wajib lengkap 3 kata: Voice (tema) + Choice (format) + Ownership (refleksi target). Penjelasan Sederhana: Guru bukan melepas kelas seenaknya (A), melainkan memberi pilihan terarah agar anak merasa memiliki karyanya. Pengecoh utama kalah karena format produk masih dikunci guru.',
     tip: 'Pola Skor 5 Student Agency: Diskusi ide (Voice) + Pilihan produk (Choice) + Refleksi/pantau target dibimbing guru (Ownership).'
   },
   {
@@ -712,7 +712,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Rekan senior kesulitan aplikasi → kuasai dulu lalu dampingi sampai mandiri. Penjelasan Sederhana: Jangan pernah meminta kata sandi orang lain (A), tetapi ajari pelan-pelan supaya semua bisa tepat waktu dan aman (C). Opsi E kalah karena pasif menunggu ditanya.',
+      'Cara Cepat: Rekan senior kesulitan aplikasi → kuasai dulu lalu dampingi sampai mandiri. Penjelasan Sederhana: Jangan pernah meminta kata sandi orang lain (A), tetapi ajari pelan-pelan supaya semua bisa tepat waktu dan aman. Pengecoh utama kalah karena pasif menunggu ditanya.',
     tip: 'Pola Skor 5 Manajerial Digital: Kuasai dulu → Inisiasi pendampingan → Buat rekan MANDIRI (jangan ambil alih akun/kerjakan untuk mereka).'
   },
   {
@@ -759,7 +759,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Anti-KKN rapor = Tolak santun + Bukti data + Remedial resmi. Penjelasan Sederhana: Kita tidak menerima hadiah, tidak marah-marah, tetapi membuka nilai asli dan jalan perbaikan resmi yang adil (E). Opsi D kalah tipis karena tidak menunjukkan bukti objektif kepada orang tua.',
+      'Cara Cepat: Anti-KKN rapor = Tolak santun + Bukti data + Remedial resmi. Penjelasan Sederhana: Kita tidak menerima hadiah, tidak marah-marah, tetapi membuka nilai asli dan jalan perbaikan resmi yang adil. Pengecoh utama kalah tipis karena tidak menunjukkan bukti objektif kepada orang tua.',
     tip: 'Kunci Skor 5 Wawancara: Tolak gratifikasi tegas & santun + Tunjukkan data objektif + Tawarkan solusi sesuai prosedur resmi.'
   },
 
@@ -785,7 +785,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'Lintas Klaster (IGD & Farmasi)', score: 0, reason: 'Lintas klaster mencakup IGD, kefarmasian, laboratorium, dan rawat inap.' }
     ],
     explanation:
-      'Cara Cepat: Urutkan usia manusia — 1 Manajemen, 2 Ibu-Anak-Remaja, 3 Dewasa-Lansia, 4 Menular, Lintas IGD/Lab/Farmasi. Penjelasan Sederhana: Karena urutannya mengikuti umur dari bayi (2) lalu dewasa-lansia (3), dewasa dan lansia pasti di Klaster 3 (C). Opsi B sering mengecoh karena dikira lansia gabung keluarga.',
+      'Cara Cepat: Urutkan usia manusia — 1 Manajemen, 2 Ibu-Anak-Remaja, 3 Dewasa-Lansia, 4 Menular, Lintas IGD/Lab/Farmasi. Penjelasan Sederhana: Karena urutannya mengikuti umur dari bayi (2) lalu dewasa-lansia (3), dewasa dan lansia pasti di Klaster 3. Pengecoh utama sering mengecoh karena dikira lansia gabung keluarga.',
     tip: 'Hafalan Kilat 5 Klaster ILP: 1-Manajemen, 2-Ibu/Anak, 3-Dewasa/Lansia, 4-Menular, Lintas-IGD/Lab/Farmasi.'
   },
   {
@@ -807,7 +807,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'Mendapatkan kerahasiaan isi rekam medis pribadi dari pihak tidak berwenang.', score: 0, reason: 'Ini adalah HAK pasien, bukan kewajiban.' }
     ],
     explanation:
-      'Cara Cepat: Hak = menerima/memilih/menolak; Kewajiban = memberi info jujur + patuh aturan. Penjelasan Sederhana: Saat sakit, pasien wajib cerita keluhan apa adanya supaya obatnya pas (B). Opsi C, D, dan E adalah hak pasien menurut Pasal 276.',
+      'Cara Cepat: Hak = menerima/memilih/menolak; Kewajiban = memberi info jujur + patuh aturan. Penjelasan Sederhana: Saat sakit, pasien wajib cerita keluhan apa adanya supaya obatnya pas. Pengecoh lain adalah hak pasien menurut Pasal 276.',
     tip: 'Trik 4 detik UU 17/2023: Hak = MENDAPAT/MEMILIH/MENOLAK. Kewajiban = MEMBERI INFO JUJUR + MEMATUHI NASIHAT & ATURAN FASYANKES.'
   },
   {
@@ -829,7 +829,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'Kejadian Sentinel', score: 0, reason: 'Sentinel adalah KTD berat yang menyebabkan kematian, cedera permanen, atau cedera berat tak terduga.' }
     ],
     explanation:
-      'Kunci B (KNC). Pembedaan 4 level IKP yang wajib dikuasai Nakes: KPC = baru potensi kondisi; KNC = salah tapi BELUM kena pasien; KTC = SUDAH kena pasien tapi TIDAK cedera; KTD = SUDAH kena pasien dan CEDERA; Sentinel = kematian/cedera permanen.',
+      'Jawaban tepat: KNC. Pembedaan 4 level IKP yang wajib dikuasai Nakes: KPC = baru potensi kondisi; KNC = salah tapi BELUM kena pasien; KTC = SUDAH kena pasien tapi TIDAK cedera; KTD = SUDAH kena pasien dan CEDERA; Sentinel = kematian/cedera permanen.',
     tip: 'Hafalan Kilat IKP: Belum kena pasien = KNC; Sudah kena tapi aman = KTC; Kena & cedera = KTD; Meninggal/cacat permanen = Sentinel.'
   },
   {
@@ -851,7 +851,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'Korban (2) dan (3) ditangani bersamaan sebagai prioritas pertama', score: 0, reason: 'Korban (2) tanda vital stabil masuk Kuning, bukan Merah.' }
     ],
     explanation:
-      'Cara Cepat: Triase START Merah = "30-2-Bisa" (RR > 30, CRT > 2 dtk/syok, tak ikut perintah). Penjelasan Sederhana: Korban 3 napasnya 34×/menit dan berdarah hebat namun masih bisa ditolong segera, jadi label Merah (C). Korban 4 masuk Hitam karena tidak bernapas setelah jalan napas dibuka.',
+      'Cara Cepat: Triase START Merah = "30-2-Bisa" (RR > 30, CRT > 2 dtk/syok, tak ikut perintah). Penjelasan Sederhana: Korban 3 napasnya 34×/menit dan berdarah hebat namun masih bisa ditolong segera, jadi label Merah. Korban 4 masuk Hitam karena tidak bernapas setelah jalan napas dibuka.',
     tip: 'Patokan Cepat Triase START Merah: "30-2-Can Do" → RR > 30, CRT > 2 detik/syok, atau tidak mampu ikuti perintah sederhana = LANGSUNG MERAH!'
   },
   {
@@ -873,7 +873,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'SIP berlaku dua tahun dan wajib memperbarui STR ulang di konsil.', score: 0, reason: 'Tidak sesuai UU 17/2023.' }
     ],
     explanation:
-      'Cara Cepat: Ingat rumus UU 17/2023 → STR seumur hidup, SIP 5 tahun (cukup SKP). Penjelasan Sederhana: Ibarat KTP berlaku seumur hidup (STR), sementara SIM tetap diperpanjang tiap 5 tahun agar kemampuan tetap terjaga (SIP) (B). Opsi A menjebak karena memakai aturan lama sebelum 2023.',
+      'Cara Cepat: Ingat rumus UU 17/2023 → STR seumur hidup, SIP 5 tahun (cukup SKP). Penjelasan Sederhana: Ibarat KTP berlaku seumur hidup (STR), sementara SIM tetap diperpanjang tiap 5 tahun agar kemampuan tetap terjaga (SIP). Pengecoh utama menjebak karena memakai aturan lama sebelum 2023.',
     tip: 'Hafalan Kilat Nakes 2027: STR = Seumur Hidup · SIP = 5 Tahun (syarat SKP, tanpa rekomendasi wajib organisasi profesi).'
   },
 
@@ -899,7 +899,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'Membatasi keikutsertaan usaha mikro dan kecil pada katalog elektronik pengadaan pemerintah.', score: 0, reason: 'Justru porsi UMK dan koperasi diperkuat minimal 40%.' }
     ],
     explanation:
-      'Cara Cepat: Perpres 46/2025 = PDN/TKDN + INAPROC + UMK. Penjelasan Sederhana: Belanja pemerintah diprioritaskan untuk produk lokal lewat sistem elektronik supaya cepat dan transparan (D). Opsi A salah karena justru mengutamakan barang impor.',
+      'Cara Cepat: Perpres 46/2025 = PDN/TKDN + INAPROC + UMK. Penjelasan Sederhana: Belanja pemerintah diprioritaskan untuk produk lokal lewat sistem elektronik supaya cepat dan transparan. Pengecoh utama salah karena justru mengutamakan barang impor.',
     tip: 'Kata Kunci Perpres 46/2025 PBJ: PDN/TKDN + UMK-Koperasi + Digitalisasi E-Katalog/INAPROC + Akuntabel.'
   },
   {
@@ -921,7 +921,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'Menghapus penggunaan sistem kearsipan elektronik SRIKANDI pada seluruh pemerintah daerah.', score: 0, reason: 'SRIKANDI justru merupakan aplikasi umum SPBE bidang kearsipan dinamis.' }
     ],
     explanation:
-      'Cara Cepat: SPBE/INA Digital = "Satu ekosistem terpadu, hentikan aplikasi terpisah". Penjelasan Sederhana: Warga tidak perlu mengisi data yang sama berulang kali di banyak aplikasi karena sistem saling terhubung dan aman (C). Opsi A justru kebalikannya (bikin silo).',
+      'Cara Cepat: SPBE/INA Digital = "Satu ekosistem terpadu, hentikan aplikasi terpisah". Penjelasan Sederhana: Warga tidak perlu mengisi data yang sama berulang kali di banyak aplikasi karena sistem saling terhubung dan aman. Pengecoh utama justru kebalikannya (bikin silo).',
     tip: 'Kunci SPBE / INA Digital: Interoperabilitas + Layanan Terpadu + Anti-Silo Aplikasi + Aman & Inklusif.'
   },
   {
@@ -943,7 +943,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: 'Penguatan sistem merit, kesejahteraan setara, dan digitalisasi manajemen ASN.', score: 5, reason: 'Tepat: UU 20/2023 memuat 7 agenda transformasi termasuk kesejahteraan berkeadilan, penguatan sistem merit, mobilitas talenta, dan digitalisasi manajemen ASN.' }
     ],
     explanation:
-      'Cara Cepat: Pilar UU ASN 20/2023 = Merit + Digital + Kesejahteraan setara PNS/PPPK. Penjelasan Sederhana: PNS dan PPPK sama-sama dinilai adil berdasarkan kemampuan lewat sistem digital, dan tidak boleh angkat honorer baru (E). Opsi B salah karena melanggar larangan Pasal 65.',
+      'Cara Cepat: Pilar UU ASN 20/2023 = Merit + Digital + Kesejahteraan setara PNS/PPPK. Penjelasan Sederhana: PNS dan PPPK sama-sama dinilai adil berdasarkan kemampuan lewat sistem digital, dan tidak boleh angkat honorer baru. Pengecoh utama salah karena melanggar larangan Pasal 65.',
     tip: 'Pola UU ASN 20/2023: Sistem Merit + Digitalisasi Manajemen ASN + Pengembangan Kompetensi + Larangan Angkat Non-ASN Baru (Pasal 65).'
   },
   {
@@ -965,7 +965,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       { id: 'E', text: '30 hari kerja', score: 0, reason: '30 hari kerja adalah batas lapor gratifikasi KPK, bukan batas notifikasi UU PDP.' }
     ],
     explanation:
-      'Cara Cepat: Bedakan 2 angka wajib — UU PDP bocor data = 3 × 24 jam (72 jam); gratifikasi KPK = 30 hari kerja. Penjelasan Sederhana: Karena data warga bisa cepat disalahgunakan, wajib diberitahukan dalam 3 hari penuh sejak ketahuan (B). Opsi E menjebak karena memakai angka KPK.',
+      'Cara Cepat: Bedakan 2 angka wajib — UU PDP bocor data = 3 × 24 jam (72 jam); gratifikasi KPK = 30 hari kerja. Penjelasan Sederhana: Karena data warga bisa cepat disalahgunakan, wajib diberitahukan dalam 3 hari penuh sejak ketahuan. Pengecoh utama menjebak karena memakai angka KPK.',
     tip: 'Hafalan Angka Wajib ASN 2027: Lapor Gratifikasi KPK = 30 HARI KERJA · Notifikasi Bocor Data UU PDP = 3 × 24 JAM (72 jam)!'
   },
   {
@@ -1009,7 +1009,7 @@ export const CAT_2025_2026_2027_DEEP_BANK: Question[] = [
       }
     ],
     explanation:
-      'Cara Cepat: Anti-pungli loket = kembalikan santun + jelaskan gratis + tetap proses adil. Penjelasan Sederhana: Uang dikembalikan terbuka di loket, beri tahu layanan tidak dipungut biaya, lalu tetap layani sesuai antrean (E). Opsi D kalah karena melempar pemrosesan ke satpam.',
+      'Cara Cepat: Anti-pungli loket = kembalikan santun + jelaskan gratis + tetap proses adil. Penjelasan Sederhana: Uang dikembalikan terbuka di loket, beri tahu layanan tidak dipungut biaya, lalu tetap layani sesuai antrean. Pengecoh utama kalah karena melempar pemrosesan ke satpam.',
     tip: 'Pola Skor 5 Anti-Pungli Loket: Kembalikan sopan & transparan + Edukasi bebas biaya + Tetap proses ADIL sesuai nomor antrean.'
   }
 ];

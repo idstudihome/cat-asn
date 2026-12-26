@@ -31,7 +31,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: 'Memusatkan seluruh anggaran cetak pada kecamatan dengan jumlah penduduk terbanyak.', score: 0 },
       { id: 'E', text: 'Mengurangi kuota harian blanko agar distribusi di seluruh titik menjadi lambat.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Nasionalisme ASN = pemerataan layanan tanpa membedakan jarak lokasi → A. Paham Kilat: Warga di pinggir pantai punya hak yang sama dengan warga di kota, jadi dinas perlu jemput bola agar semua mudah mengurus KTP. Opsi C salah karena justru membebani warga yang sudah jauh dari kantor pusat.',
+    explanation: 'Trik Cepat: Nasionalisme ASN = pemerataan layanan tanpa membedakan jarak lokasi. Paham Kilat: Warga di pinggir pantai punya hak yang sama dengan warga di kota, jadi dinas perlu jemput bola agar semua mudah mengurus KTP. Pengecoh utama salah karena justru membebani warga yang sudah jauh dari kantor pusat.',
     tip: 'Cari solusi proaktif yang mendekatkan negara kepada warga di wilayah tertinggal atau terpencil.'
   },
   {
@@ -56,7 +56,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: 'Membagikan isi bingkisan ke panti asuhan tanpa melapor kepada inspektorat instansi.', score: 0 },
       { id: 'E', text: 'Mengembalikan bingkisan secara diam-diam tanpa berita acara supaya rekanan tidak tersinggung.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Pemberian dari rekanan saat tender = gratifikasi wajib tolak & lapor resmi → B. Paham Kilat: Hadiah dari pihak yang sedang ikut seleksi bisa mengganggu keadilan, jadi harus langsung ditolak dan dicatat supaya semua transparan. Opsi D keliru karena menyalurkan sendiri tanpa lapor tidak menghilangkan risiko benturan kepentingan.',
+    explanation: 'Trik Cepat: Pemberian dari rekanan saat tender = gratifikasi wajib tolak & lapor resmi. Paham Kilat: Hadiah dari pihak yang sedang ikut seleksi bisa mengganggu keadilan, jadi harus langsung ditolak dan dicatat supaya semua transparan. Pengecoh utama keliru karena menyalurkan sendiri tanpa lapor tidak menghilangkan risiko benturan kepentingan.',
     tip: 'Integritas menolak gratifikasi selalu memuat dua langkah: tolak atau lapor resmi (bukan bagi-bagi diam-diam).'
   },
   {
@@ -76,12 +76,12 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
     stem: 'Manakah kalimat pemberitahuan resmi di bawah ini yang paling efektif, hemat kata, serta memiliki struktur subjek dan predikat yang jelas sesuai kaidah EYD Edisi V?',
     options: [
       { id: 'A', text: 'Bagi seluruh peserta rapat diwajibkan untuk segera mengisi daftar hadir digital.', score: 0 },
-      { id: 'B', text: 'Para hadirin-hadirin sekalian diharapkan supaya menempati kursi bagian depan ruangan.', score: 0 },
-      { id: 'C', text: 'Seluruh peserta rapat wajib mengisi daftar hadir sebelum materi utama dimulai.', score: 5 },
+      { id: 'B', text: 'Seluruh peserta rapat wajib mengisi daftar hadir sebelum materi utama dimulai.', score: 5 },
+      { id: 'C', text: 'Para hadirin-hadirin sekalian diharapkan supaya menempati kursi bagian depan ruangan.', score: 0 },
       { id: 'D', text: 'Laporan ini adalah merupakan bukti pelaksanaan kegiatan selama satu triwulan.', score: 0 },
       { id: 'E', text: 'Kepada kepala bidang keuangan mohon segera menyerahkan berkas revisi anggaran.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Coret preposisi di awal subjek dan kata ganda mubazir → C. Paham Kilat: Kalimat yang baik langsung menyebut siapa yang melakukan apa tanpa kata berulang seperti "para hadirin-hadirin" atau "adalah merupakan". Opsi A salah karena kata "Bagi" di depan membuat kalimat kehilangan subjek yang jelas.',
+    explanation: 'Trik Cepat: Coret preposisi di awal subjek dan kata ganda mubazir. Paham Kilat: Kalimat yang baik langsung menyebut siapa yang melakukan apa tanpa kata berulang seperti "para hadirin-hadirin" atau "adalah merupakan". Pengecoh utama salah karena kata "Bagi" di depan membuat kalimat kehilangan subjek yang jelas.',
     tip: 'Hati-hati pola salah langganan: "Bagi/Kepada [subjek]", "adalah merupakan", dan "para [kata ulang]".'
   },
   {
@@ -106,7 +106,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: 'Sebagian pegawai bidang perencanaan berhak memimpin rapat evaluasi.', score: 5 },
       { id: 'E', text: 'Semua pemimpin rapat evaluasi merupakan pegawai bidang perencanaan.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Semua A = B, sebagian C = A → pasti sebagian C = B → D. Paham Kilat: Karena baru sebagian pegawai perencanaan yang termasuk analis lulus uji, maka yang pasti berhak memimpin rapat juga cuma sebagian pegawai perencanaan itu. Opsi A keliru karena memukul rata semua pegawai.',
+    explanation: 'Trik Cepat: Semua A = B, sebagian C = A → pasti sebagian C = B. Paham Kilat: Karena baru sebagian pegawai perencanaan yang termasuk analis lulus uji, maka yang pasti berhak memimpin rapat juga cuma sebagian pegawai perencanaan itu. Pengecoh utama keliru karena memukul rata semua pegawai.',
     tip: 'Aturan kuantor paling aman: premis "Semua" + "Sebagian" selalu menurunkan simpulan berawalan "Sebagian".'
   },
   {
@@ -131,7 +131,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: '51', score: 0 },
       { id: 'E', text: '52', score: 0 }
     ],
-    explanation: 'Trik Cepat: Cek selisih berurutan: +3, +6, +9, +12 → berikutnya +15 → 34 + 15 = 49 (C). Paham Kilat: Loncatannya selalu bertambah 3 setiap langkah. Setelah loncat 12 dari 22 ke 34, loncatan berikutnya adalah 15 sehingga jatuh di angka 49. Opsi A salah karena hanya menambah 12 lagi.',
+    explanation: 'Trik Cepat: Cek selisih berurutan: +3, +6, +9, +12 → berikutnya +15 → 34 + 15 = 49. Paham Kilat: Loncatannya selalu bertambah 3 setiap langkah. Setelah loncat 12 dari 22 ke 34, loncatan berikutnya adalah 15 sehingga jatuh di angka 49. Pengecoh utama salah karena hanya menambah 12 lagi.',
     tip: 'Saat deret tidak naik tetap, langsung tulis selisih antarangka di bawah barisannya untuk melihat pola tingkat kedua.'
   },
   {
@@ -156,7 +156,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: 'x = 2y', score: 0 },
       { id: 'E', text: 'Tidak dapat ditentukan', score: 0 }
     ],
-    explanation: 'Trik Cepat: x = 80% × 200.000 = 160.000; y = 120.000 + 45.000 = 165.000 → x < y (B). Paham Kilat: Diskon 20% artinya kita cuma bayar 80% alias Rp160.000. Sementara total belanja y adalah Rp165.000. Jadi x jelas lebih kecil Rp5.000 dari y. Opsi C keliru karena lupa mengurangi nilai diskon 20%.',
+    explanation: 'Trik Cepat: x = 80% × 200.000 = 160.000; y = 120.000 + 45.000 = 165.000 → x < y. Paham Kilat: Diskon 20% artinya kita cuma bayar 80% alias Rp160.000. Sementara total belanja y adalah Rp165.000. Jadi x jelas lebih kecil Rp5.000 dari y. Pengecoh utama keliru karena lupa mengurangi nilai diskon 20%.',
     tip: 'Untuk diskon d%, kalikan langsung dengan (100% − d%) agar menghemat satu langkah pengurangan.'
   },
   {
@@ -181,7 +181,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: '6 jam', score: 0 },
       { id: 'E', text: '9 jam', score: 0 }
     ],
-    explanation: 'Trik Cepat: Rumus bareng = (6 × 12) / (6 + 12) = 72 / 18 = 4 jam → B. Paham Kilat: Dalam 1 jam Tim A selesai 1/6 bagian dan Tim B selesai 1/12 bagian. Kalau digabung jadi 3/12 = 1/4 bagian per jam, berarti penuh 1 bundel selesai dalam 4 jam. Opsi E salah karena justru merata-rata waktu padahal kerja bareng pasti lebih cepat.',
+    explanation: 'Trik Cepat: Rumus bareng = (6 × 12) / (6 + 12) = 72 / 18 = 4 jam. Paham Kilat: Dalam 1 jam Tim A selesai 1/6 bagian dan Tim B selesai 1/12 bagian. Kalau digabung jadi 3/12 = 1/4 bagian per jam, berarti penuh 1 bundel selesai dalam 4 jam. Pengecoh utama salah karena justru merata-rata waktu padahal kerja bareng pasti lebih cepat.',
     tip: 'Waktu kerja bersama dua tim selalu lebih singkat dari tim tercepat: (a × b) ÷ (a + b).'
   },
   {
@@ -217,7 +217,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: 'Panah menghadap kiri dan titik berada di sudut kiri bawah.', score: 0 },
       { id: 'E', text: 'Panah menghadap atas dan titik berada di sudut kanan bawah.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Satu siklus penuh = 4 langkah (360°), maka langkah ke-5 kembali persis ke panel 1 → A. Paham Kilat: Setiap kotak memutar panah seperempat lingkaran ke kanan. Setelah empat kotak, posisi panah dan titik kembali ke awal: menghadap atas dengan titik di kiri atas. Opsi E salah karena titiknya tidak ikut kembali ke sudut awal.',
+    explanation: 'Trik Cepat: Satu siklus penuh = 4 langkah (360°), maka langkah ke-5 kembali persis ke panel 1. Paham Kilat: Setiap kotak memutar panah seperempat lingkaran ke kanan. Setelah empat kotak, posisi panah dan titik kembali ke awal: menghadap atas dengan titik di kiri atas. Pengecoh utama salah karena titiknya tidak ikut kembali ke sudut awal.',
     tip: 'Selalu lacak dua elemen terpisah secara berurutan: arah panah dulu, lalu lokasi titiknya.'
   },
   {
@@ -240,9 +240,9 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'B', text: 'Meminta petugas keamanan mengarahkan warga tersebut datang kembali besok pagi.', score: 2 },
       { id: 'C', text: 'Memberinya selebaran panduan tertulis agar ia bisa mendaftar mandiri di rumah.', score: 3 },
       { id: 'D', text: 'Memeriksa kelengkapan berkas fisiknya lalu membantu menjadwalkan ulang untuk besok.', score: 4 },
-      { id: 'E', text: 'Membantu proses pendaftaran antrean saat itu juga dan memandu alur layanannya ramah.', score: 5 }
+      { id: 'E', text: 'Membantu proses pendaftaran antrean saat itu dan memandu alur layanannya ramah.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Pelayanan publik terbaik = solutif saat itu juga + ramah kelompok rentan → E (5). Paham Kilat: Warga lansia yang kesulitan aplikasi perlu didampingi sampai tuntas tanpa dipersulit pulang-pergi. Opsi D hanya dapat skor 4 karena masih menunda layanan keesokan hari padahal warga sudah hadir di lokasi.',
+    explanation: 'Trik Cepat: Pelayanan publik terbaik = solutif saat itu juga + ramah kelompok rentan. Paham Kilat: Warga lansia yang kesulitan aplikasi perlu didampingi sampai tuntas tanpa dipersulit pulang-pergi. Pengecoh utama hanya dapat skor 4 karena masih menunda layanan keesokan hari padahal warga sudah hadir di lokasi.',
     tip: 'Pada TKP Pelayanan Publik, tindakan tuntas di tempat selalu mengungguli tindakan yang sekadar memberi informasi atau menunda.'
   },
   {
@@ -267,7 +267,7 @@ export const SKD_CPNS_FR_2024_BANK: Question[] = [
       { id: 'D', text: 'Melarang penggunaan tautan luar lalu melapor langsung tanpa memberi solusi aman.', score: 4 },
       { id: 'E', text: 'Menonaktifkan tautan terbuka dan memindahkan akses ke kanal resmi berenkripsi instansi.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Kebocoran data pribadi (UU PDP) → hentikan akses terbuka + arahkan ke kanal resmi aman → E (5). Paham Kilat: Data warga tidak boleh dibagikan sembarangan di grup pribadi. Cara terbaik adalah menutup tautan berisiko lalu memakai sistem resmi yang aman agar kerja tetap lancar. Opsi D dapat skor 4 karena tidak langsung mengamankan tautan dan belum memberi jalur kerja pengganti.',
+    explanation: 'Trik Cepat: Kebocoran data pribadi (UU PDP) → hentikan akses terbuka + arahkan ke kanal resmi aman. Paham Kilat: Data warga tidak boleh dibagikan sembarangan di grup pribadi. Cara terbaik adalah menutup tautan berisiko lalu memakai sistem resmi yang aman agar kerja tetap lancar. Pengecoh utama dapat skor 4 karena tidak langsung mengamankan tautan dan belum memberi jalur kerja pengganti.',
     tip: 'Pada TKP TIK, selalu gabungkan keamanan data (tutup celah/akses ilegal) dengan keberlangsungan kerja melalui kanal resmi.'
   }
 ];
@@ -295,7 +295,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Menyerahkan persetujuan penuh kepada organisasi adat mayoritas tanpa uji konstitusi.', score: 0 },
       { id: 'E', text: 'Membatasi peserta acara budaya hanya bagi warga yang memiliki KTP wilayah tersebut.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Bhinneka Tunggal Ika = lindungi budaya lokal tanpa melarang budaya lain → C. Paham Kilat: Aturan daerah boleh merawat bahasa dan tradisi setempat, tetapi tidak boleh menolak tradisi saudara dari daerah lain karena kita hidup dalam satu negara NKRI. Opsi A salah karena mendorong sikap eksklusif yang bertentangan dengan persatuan.',
+    explanation: 'Trik Cepat: Bhinneka Tunggal Ika = lindungi budaya lokal tanpa melarang budaya lain. Paham Kilat: Aturan daerah boleh merawat bahasa dan tradisi setempat, tetapi tidak boleh menolak tradisi saudara dari daerah lain karena kita hidup dalam satu negara NKRI. Pengecoh utama salah karena mendorong sikap eksklusif yang bertentangan dengan persatuan.',
     tip: 'Pilar Negara menolak dua ekstrem: penyeragaman paksa dan penolakan terhadap keragaman.'
   },
   {
@@ -317,10 +317,10 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'A', text: 'Mengabaikan kabar palsu itu karena bukan bagian dari tugas pengadaan bahan pangan.', score: 0 },
       { id: 'B', text: 'Membalas akun penyebar dengan sindiran tajam melalui akun pribadi media sosial.', score: 0 },
       { id: 'C', text: 'Menutup seluruh kolom komentar portal resmi supaya warga tidak bisa bertanya lagi.', score: 0 },
-      { id: 'D', text: 'Menunggu arahan rapat bulanan sebelum memberi tanggapan resmi kepada masyarakat luas.', score: 0 },
-      { id: 'E', text: 'Menyajikan klarifikasi berbasis data resmi dan mengedukasi warga lewat kanal terpercaya.', score: 5 }
+      { id: 'D', text: 'Menyajikan klarifikasi berbasis data resmi dan mengedukasi warga lewat kanal terpercaya.', score: 5 },
+      { id: 'E', text: 'Menunggu arahan rapat bulanan sebelum memberi tanggapan resmi kepada masyarakat luas.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Bela Negara sipil = bertindak profesional menjaga ketenangan & kebenaran informasi → E. Paham Kilat: Saat warga bingung karena hoaks, tugas petugas adalah cepat meluruskan dengan bukti nyata yang resmi dan mudah dimengerti. Opsi B salah karena berdebat emosional malah memperkeruh suasana.',
+    explanation: 'Trik Cepat: Bela Negara sipil = bertindak profesional menjaga ketenangan & kebenaran informasi. Paham Kilat: Saat warga bingung karena hoaks, tugas petugas adalah cepat meluruskan dengan bukti nyata yang resmi dan mudah dimengerti. Pengecoh utama salah karena berdebat emosional malah memperkeruh suasana.',
     tip: 'Di UU 23/2019, pengabdian sesuai profesi untuk menjaga ketahanan informasi adalah wujud nyata Bela Negara.'
   },
   {
@@ -345,7 +345,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Penyederhanaan layanan digital harus disertai pendampingan langsung bagi warga desa.', score: 5 },
       { id: 'E', text: 'Tahapan tanda tangan manual jauh lebih hemat biaya daripada sistem layanan daring.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Ada konjungsi penyimpul "Dengan demikian," di kalimat terakhir → inti paragraf ada di situ → D. Paham Kilat: Paragraf ini punya dua fakta—aplikasi sudah cepat, tapi warga desa masih butuh bantuan. Kesimpulannya jelas: aplikasi keren harus ditemani pendamping di lapangan. Opsi A salah karena bertentangan dengan kalimat pertama.',
+    explanation: 'Trik Cepat: Ada konjungsi penyimpul "Dengan demikian," di kalimat terakhir → inti paragraf ada di situ. Paham Kilat: Paragraf ini punya dua fakta—aplikasi sudah cepat, tapi warga desa masih butuh bantuan. Kesimpulannya jelas: aplikasi keren harus ditemani pendamping di lapangan. Pengecoh utama salah karena bertentangan dengan kalimat pertama.',
     tip: 'Pada paragraf induktif, baca langsung kalimat sesudah "Oleh karena itu" atau "Dengan demikian".'
   },
   {
@@ -370,7 +370,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Penambahan koleksi buku cetak tidak pernah memengaruhi jumlah pengunjung baru.', score: 0 },
       { id: 'E', text: 'Remaja tidak lagi mengunjungi perpustakaan jika tidak ada jaringan internet gratis.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Ambil hubungan paling hati-hati yang sesuai persis dengan isi data → A. Paham Kilat: Dari delapan perpustakaan yang diamati, keduanya—buka akhir pekan dan ruang diskusi—muncul bareng naiknya pengunjung. Kita tidak boleh menebak ke luar data seperti mengatakan semua perpustakaan dunia naik tepat 38% (opsi B).',
+    explanation: 'Trik Cepat: Ambil hubungan paling hati-hati yang sesuai persis dengan isi data. Paham Kilat: Dari delapan perpustakaan yang diamati, keduanya—buka akhir pekan dan ruang diskusi—muncul bareng naiknya pengunjung. Kita tidak boleh menebak ke luar data seperti mengatakan semua perpustakaan dunia naik tepat 38% (pengecoh tersebut).',
     tip: 'Simpulan induktif yang benar bersifat terukur dan tidak melebihi cakupan sampel yang diberikan.'
   },
   {
@@ -410,7 +410,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Persegi dengan panah menghadap ke kanan mengikuti sudut kolom kedua.', score: 0 },
       { id: 'E', text: 'Segitiga dengan panah menghadap ke kiri berlawanan dari kolom kedua.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Baris 3 = segitiga; kolom 3 = panah 180° (bawah) → C. Paham Kilat: Lihat ke samping untuk tahu bentuknya (semua segitiga), lalu lihat ke atas untuk tahu arah panahnya (semuanya ke bawah). Jadi jawabannya segitiga berpanah bawah. Opsi B salah karena bentuk luarnya lingkaran, bukan segitiga.',
+    explanation: 'Trik Cepat: Baris 3 = segitiga; kolom 3 = panah 180° (bawah). Paham Kilat: Lihat ke samping untuk tahu bentuknya (semua segitiga), lalu lihat ke atas untuk tahu arah panahnya (semuanya ke bawah). Jadi jawabannya segitiga berpanah bawah. Pengecoh utama salah karena bentuk luarnya lingkaran, bukan segitiga.',
     tip: 'Pecah matriks 3×3 jadi dua aturan sederhana: aturan baris (kiri→kanan) dan aturan kolom (atas→bawah).'
   },
   {
@@ -435,7 +435,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Raka di ujung kanan', score: 5 },
       { id: 'E', text: 'Tidak bisa ditentukan', score: 0 }
     ],
-    explanation: 'Trik Cepat: Omar = 1, Raka ≠ 2. Jika Raka = 3 maka sisa kursi (2, 4) terpisah sehingga Nadia-Putri gagal duduk rapat → Raka pasti = 4 (D). Paham Kilat: Bayangkan 4 kursi berjejer. Omar sudah di kursi 1, jadi kursi 2 tidak boleh diisi Raka. Karena Nadia dan Putri wajib duduk berdampingan, keduanya harus menempati kursi 2 dan 3, sehingga kursi 4 pasti milik Raka. Opsi C salah karena Putri duduk di kursi 3, bukan kursi 4.',
+    explanation: 'Trik Cepat: Omar = 1, Raka ≠ 2. Jika Raka = 3 maka sisa kursi (2, 4) terpisah sehingga Nadia-Putri gagal duduk rapat → Raka pasti = 4. Paham Kilat: Bayangkan 4 kursi berjejer. Omar sudah di kursi 1, jadi kursi 2 tidak boleh diisi Raka. Karena Nadia dan Putri wajib duduk berdampingan, keduanya harus menempati kursi 2 dan 3, sehingga kursi 4 pasti milik Raka. Pengecoh utama salah karena Putri duduk di kursi 3, bukan kursi 4.',
     tip: 'Saat ada pasangan wajib bersebelahan, cek ruang tersisa agar pasangan tersebut tidak terpotong di tengah.'
   },
   {
@@ -460,7 +460,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: '72 dokumen', score: 0 },
       { id: 'E', text: '84 dokumen', score: 0 }
     ],
-    explanation: 'Trik Cepat: 2/5 = 40%. Sisa = 100% − (35% + 40%) = 25% = 1/4 × 240 = 60 → C. Paham Kilat: Ubah pecahan 2/5 jadi persen dulu biar gampang dijumlahkan (40%). Digabung dengan 35% jadi 75%, sehingga sisanya tinggal seperempat dari 240 yaitu 60 dokumen. Opsi D salah karena mengira sisa 30%.',
+    explanation: 'Trik Cepat: 2/5 = 40%. Sisa = 100% − (35% + 40%) = 25% = 1/4 × 240 = 60. Paham Kilat: Ubah pecahan 2/5 jadi persen dulu biar gampang dijumlahkan (40%). Digabung dengan 35% jadi 75%, sehingga sisanya tinggal seperempat dari 240 yaitu 60 dokumen. Pengecoh utama salah karena mengira sisa 30%.',
     tip: 'Ubah pecahan sederhana (1/4 = 25%, 2/5 = 40%, 3/4 = 75%) ke persen agar hitungan selesai di kepala.'
   },
   {
@@ -492,7 +492,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Lingkaran dengan panah menghadap kanan dan titik di sudut kanan bawah.', score: 0 },
       { id: 'E', text: 'Lingkaran dengan panah menghadap kiri dan titik di sudut kanan atas.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Bentuk luar tetap (lingkaran), panah 180° + 90° = 270° (kiri), titik br → bl → A. Paham Kilat: Dari A ke B kotak luar tidak berubah, hanya panah dan titiknya yang berputar seperempat lingkaran ke kanan. Terapkan trik sama ke C: lingkarannya tetap, panah dari bawah belok ke kiri, titik dari kanan bawah pindah ke kiri bawah. Opsi C salah karena bentuk luarnya ikut berubah jadi persegi.',
+    explanation: 'Trik Cepat: Bentuk luar tetap (lingkaran), panah 180° + 90° = 270° (kiri), titik br → bl. Paham Kilat: Dari A ke B kotak luar tidak berubah, hanya panah dan titiknya yang berputar seperempat lingkaran ke kanan. Terapkan trik sama ke C: lingkarannya tetap, panah dari bawah belok ke kiri, titik dari kanan bawah pindah ke kiri bawah. Pengecoh utama salah karena bentuk luarnya ikut berubah jadi persegi.',
     tip: 'Catat tiga perubahan dari A ke B: bentuk luar, sudut panah, dan posisi titik; lalu salin persis ke C.'
   },
   {
@@ -517,7 +517,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Meminta rekan memperbaiki sendiri seluruh draf dengan rujukan resmi tanpa mendampingi.', score: 4 },
       { id: 'E', text: 'Memverifikasi bersama tiap angka ke sumber primer resmi lalu memperbaiki drafnya.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Gunakan AI secara bertanggung jawab → verifikasi kolaboratif ke sumber resmi → E (5). Paham Kilat: Alat AI bisa salah mengarang angka. Sikap cerdas adalah duduk bareng rekan untuk mengecek setiap angka ke dokumen asli lalu merapikan laporannya. Opsi D dapat skor 4 karena benar meminta cek sumber resmi, tetapi kurang menunjukkan kerja sama langsung.',
+    explanation: 'Trik Cepat: Gunakan AI secara bertanggung jawab → verifikasi kolaboratif ke sumber resmi. Paham Kilat: Alat AI bisa salah mengarang angka. Sikap cerdas adalah duduk bareng rekan untuk mengecek setiap angka ke dokumen asli lalu merapikan laporannya. Pengecoh utama dapat skor 4 karena benar meminta cek sumber resmi, tetapi kurang menunjukkan kerja sama langsung.',
     tip: 'Pada soal AI di TKP, hindari melarang total maupun percaya buta; pilih verifikasi manusia terhadap sumber resmi.'
   },
   {
@@ -542,7 +542,7 @@ export const SKD_CPNS_PREDIKSI_2026_2027_BANK: Question[] = [
       { id: 'D', text: 'Menyampaikan ketidaksetujuan singkat tanpa menjelaskan dasar aturan konstitusionalnya.', score: 4 },
       { id: 'E', text: 'Meluruskan dengan tenang berdasar nilai Pancasila serta melapor sesuai mekanisme resmi.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Tangkal intoleransi secara tenang, tegas, konstitusional, dan prosedural → E (5). Paham Kilat: Saat ada ajakan yang bisa memecah persatuan di kantor, kita tidak boleh diam ataupun ikut marah-marah. Jelaskan dengan sopan pakai aturan negara, lalu catat ke pimpinan lewat jalur resmi. Opsi D dapat skor 4 karena belum memberi dasar aturan maupun tindak lanjut resmi.',
+    explanation: 'Trik Cepat: Tangkal intoleransi secara tenang, tegas, konstitusional, dan prosedural. Paham Kilat: Saat ada ajakan yang bisa memecah persatuan di kantor, kita tidak boleh diam ataupun ikut marah-marah. Jelaskan dengan sopan pakai aturan negara, lalu catat ke pimpinan lewat jalur resmi. Pengecoh utama dapat skor 4 karena belum memberi dasar aturan maupun tindak lanjut resmi.',
     tip: 'Pola skor 5 Anti-Radikalisme: sikap tenang + argumen konstitusi + eskalasi sesuai prosedur.'
   }
 ];
@@ -570,7 +570,7 @@ export const KEDINASAN_FR_2024_2025_BANK: Question[] = [
       { id: 'D', text: 'Setiap daerah otonom bebas membentuk hukum tertinggi di luar konstitusi nasional.', score: 0 },
       { id: 'E', text: 'Mahkamah Agung berhak menetapkan perubahan pasal dalam Undang-Undang Dasar.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Supremasi konstitusi = semua lembaga dibatasi UUD 1945 → A. Paham Kilat: Setelah reformasi, tidak ada lagi satu lembaga yang paling tinggi tanpa batas. Semua lembaga wajib patuh pada aturan main di dalam UUD 1945. Opsi B salah karena itu aturan lama sebelum amandemen.',
+    explanation: 'Trik Cepat: Supremasi konstitusi = semua lembaga dibatasi UUD 1945. Paham Kilat: Setelah reformasi, tidak ada lagi satu lembaga yang paling tinggi tanpa batas. Semua lembaga wajib patuh pada aturan main di dalam UUD 1945. Pengecoh utama salah karena itu aturan lama sebelum amandemen.',
     tip: 'Ingat perubahan besar Pasal 1 ayat (2): dari supremasi MPR ke supremasi konstitusi.'
   },
   {
@@ -595,7 +595,7 @@ export const KEDINASAN_FR_2024_2025_BANK: Question[] = [
       { id: 'D', text: '260 km', score: 0 },
       { id: 'E', text: '280 km', score: 0 }
     ],
-    explanation: 'Trik Cepat: (60 × 2) + (80 × 1,5) = 120 + 120 = 240 km → C. Paham Kilat: Tahap pertama jalan 2 jam × 60 km = 120 km. Tahap kedua jalan 1,5 jam × 80 km = 120 km. Jumlahkan keduanya maka totalnya pas 240 km. Opsi B salah karena kurang tepat menghitung 80 × 1,5.',
+    explanation: 'Trik Cepat: (60 × 2) + (80 × 1,5) = 120 + 120 = 240 km. Paham Kilat: Tahap pertama jalan 2 jam × 60 km = 120 km. Tahap kedua jalan 1,5 jam × 80 km = 120 km. Jumlahkan keduanya maka totalnya pas 240 km. Pengecoh utama salah karena kurang tepat menghitung 80 × 1,5.',
     tip: 'Ubah desimal 1,5 menjadi "1 ditambah setengah" agar perkalian kepala cepat dan akurat (80 + 40 = 120).'
   },
   {
@@ -620,7 +620,7 @@ export const KEDINASAN_FR_2024_2025_BANK: Question[] = [
       { id: 'D', text: '95', score: 5 },
       { id: 'E', text: '97', score: 0 }
     ],
-    explanation: 'Trik Cepat: Pola ×2 lalu +1 → 47 × 2 + 1 = 95 → D. Paham Kilat: Setiap angka digandakan lalu ditambah satu: 2→5, 5→11, 11→23, 23→47. Jadi angka berikutnya adalah 94 + 1 = 95. Opsi C salah karena lupa menambahkan angka 1.',
+    explanation: 'Trik Cepat: Pola ×2 lalu +1 → 47 × 2 + 1 = 95. Paham Kilat: Setiap angka digandakan lalu ditambah satu: 2→5, 5→11, 11→23, 23→47. Jadi angka berikutnya adalah 94 + 1 = 95. Pengecoh utama salah karena lupa menambahkan angka 1.',
     tip: 'Kalau angka melonjak sekitar dua kali lipat setiap suku, langsung uji pola ×2 ± konstanta.'
   },
   {
@@ -645,7 +645,7 @@ export const KEDINASAN_FR_2024_2025_BANK: Question[] = [
       { id: 'D', text: 'Membagi tugas lampiran kepada anggota sehat lalu menyusun ringkasan secara teratur.', score: 4 },
       { id: 'E', text: 'Membagi rata tugas, cek mutu bersama, dan pantau kondisi rekan.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Target kelompok aman + kolaborasi adil + empati kepada rekan → E (5). Paham Kilat: Saat teman sakit, kita tetap wajib menuntaskan laporan tepat waktu dengan gotong royong sambil tetap peduli pada kondisinya. Opsi D dapat skor 4 karena belum mengecek kualitas akhir bersama dan belum memantau kabar rekan yang sakit.',
+    explanation: 'Trik Cepat: Target kelompok aman + kolaborasi adil + empati kepada rekan. Paham Kilat: Saat teman sakit, kita tetap wajib menuntaskan laporan tepat waktu dengan gotong royong sambil tetap peduli pada kondisinya. Pengecoh utama dapat skor 4 karena belum mengecek kualitas akhir bersama dan belum memantau kabar rekan yang sakit.',
     tip: 'Di Sekolah Kedinasan (PG TKP ≥ 156), kombinasi disiplin target + jiwa korsa sehat selalu meraih skor 5.'
   }
 ];
@@ -673,7 +673,7 @@ export const KEDINASAN_FR_2026_BANK: Question[] = [
       { id: 'D', text: 'Menghapus rincian transaksi kecil dari laporan agar pemeriksaan berjalan lebih cepat.', score: 0 },
       { id: 'E', text: 'Menyalahkan anggota seksi konsumsi di depan umum tanpa memeriksa ulang struk asli.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Akuntabilitas = cocokkan bukti asli + koreksi catatan + lapor terbuka → C. Paham Kilat: Kalau hitungan uang tidak cocok, kita harus cek struk satu per satu, betulkan sesuai fakta, lalu lapor jujur ke pembina. Opsi B jelas salah karena membuat nota palsu adalah pelanggaran integritas berat.',
+    explanation: 'Trik Cepat: Akuntabilitas = cocokkan bukti asli + koreksi catatan + lapor terbuka. Paham Kilat: Kalau hitungan uang tidak cocok, kita harus cek struk satu per satu, betulkan sesuai fakta, lalu lapor jujur ke pembina. Pengecoh utama jelas salah karena membuat nota palsu adalah pelanggaran integritas berat.',
     tip: 'Setiap soal keuangan/integritas mengutamakan transparansi bukti asli (audit trail).'
   },
   {
@@ -698,7 +698,7 @@ export const KEDINASAN_FR_2026_BANK: Question[] = [
       { id: 'D', text: '18 hari', score: 0 },
       { id: 'E', text: '20 hari', score: 0 }
     ],
-    explanation: 'Trik Cepat: Orang makin banyak → hari makin sedikit: (24 × 15) ÷ 30 = 360 ÷ 30 = 12 hari → B. Paham Kilat: Total jatah makan ada 24 × 15 = 360 porsi harian. Karena sekarang ada 30 orang, stoknya cukup untuk 360 dibagi 30 yaitu 12 hari. Opsi D salah karena justru menambah jumlah hari saat orang bertambah.',
+    explanation: 'Trik Cepat: Orang makin banyak → hari makin sedikit: (24 × 15) ÷ 30 = 360 ÷ 30 = 12 hari. Paham Kilat: Total jatah makan ada 24 × 15 = 360 porsi harian. Karena sekarang ada 30 orang, stoknya cukup untuk 360 dibagi 30 yaitu 12 hari. Pengecoh utama salah karena justru menambah jumlah hari saat orang bertambah.',
     tip: 'Kalikan dulu total stok (orang × hari), lalu bagi dengan jumlah orang yang baru.'
   },
   {
@@ -723,7 +723,7 @@ export const KEDINASAN_FR_2026_BANK: Question[] = [
       { id: 'D', text: 'Dimas sudah lulus seluruh tahap seleksi.', score: 0 },
       { id: 'E', text: 'Sebagian peserta tidak lulus verifikasi.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Modus Tollens: P → Q, ¬Q ⇒ ¬P → A. Paham Kilat: Syarat ikut tahap dua adalah lulus berkas. Karena Dimas tidak bisa ikut tahap dua, artinya dia memang belum lulus berkas. Opsi B salah karena mengarang alasan baru yang tidak disebut di premis.',
+    explanation: 'Trik Cepat: Modus Tollens: P → Q, ¬Q ⇒ ¬P. Paham Kilat: Syarat ikut tahap dua adalah lulus berkas. Karena Dimas tidak bisa ikut tahap dua, artinya dia memang belum lulus berkas. Pengecoh utama salah karena mengarang alasan baru yang tidak disebut di premis.',
     tip: 'Jangan pernah menambahkan fakta luar (terlambat bayar/mundur) yang tidak tertulis pada premis.'
   },
   {
@@ -748,7 +748,7 @@ export const KEDINASAN_FR_2026_BANK: Question[] = [
       { id: 'D', text: 'Menerima gaya bicaranya dalam hati meskipun tetap merasa sedikit tidak nyaman.', score: 4 },
       { id: 'E', text: 'Berbicara santai menyepakati gaya komunikasi saling menghargai demi kelancaran tim.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Perbedaan budaya komunikasi → dialog santai & kesepakatan kerja tim → E (5). Paham Kilat: Beda daerah wajar beda gaya bicara. Jalan paling dewasa adalah ngobrol baik-baik untuk saling paham supaya tugas tetap kompak dan lancar. Opsi D dapat skor 4 karena belum membuka ruang dialog agar salah paham benar-benar selesai.',
+    explanation: 'Trik Cepat: Perbedaan budaya komunikasi → dialog santai & kesepakatan kerja tim. Paham Kilat: Beda daerah wajar beda gaya bicara. Jalan paling dewasa adalah ngobrol baik-baik untuk saling paham supaya tugas tetap kompak dan lancar. Pengecoh utama dapat skor 4 karena belum membuka ruang dialog agar salah paham benar-benar selesai.',
     tip: 'Pada TKP Sosial Budaya, dialog saling menghargai selalu bernilai lebih tinggi dibanding sekadar memendam perasaan.'
   }
 ];

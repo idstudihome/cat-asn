@@ -303,6 +303,97 @@ export function downloadQuestionsXlsTemplate(
   return fileName;
 }
 
+export function buildQuestionsXlsExport(
+  questions: readonly Question[],
+  sheetName = 'Soal_Perbaikan_Live'
+): string {
+  const safeSheetName = escapeXmlText(sheetName.slice(0, 31));
+  const headerCells = XLS_QUESTION_HEADERS.map(
+    h => `<Cell ss:StyleID="Header"><Data ss:Type="String">${escapeXmlText(h)}</Data></Cell>`
+  ).join('');
+
+  const dataRows = questions.map(q => {
+    const opts = Array.isArray(q.options) ? q.options : [];
+    const byId = new Map<string, { text: string; score: number }>();
+    opts.forEach((o, idx) => {
+      const id = String(o.id || ['A', 'B', 'C', 'D', 'E'][idx] || '').toUpperCase();
+      byId.set(id, { text: String(o.text ?? ''), score: Number(o.score ?? 0) });
+    });
+    const rowValues: Record<XlsHeaderKey, string> = {
+      code: String(q.code || ''),
+      category: String(q.category || 'TWK'),
+      sub_track: String(q.subTrack || q.category || 'TWK'),
+      topic: String(q.topic || ''),
+      regulation_ref: String(q.regulationRef || ''),
+      stem: String(q.stem || ''),
+      option_a: byId.get('A')?.text || '',
+      score_a: String(byId.get('A')?.score ?? 0),
+      option_b: byId.get('B')?.text || '',
+      score_b: String(byId.get('B')?.score ?? 0),
+      option_c: byId.get('C')?.text || '',
+      score_c: String(byId.get('C')?.score ?? 0),
+      option_d: byId.get('D')?.text || '',
+      score_d: String(byId.get('D')?.score ?? 0),
+      option_e: byId.get('E')?.text || '',
+      score_e: String(byId.get('E')?.score ?? 0),
+      explanation: String(q.explanation || ''),
+      tip: String(q.tip || '')
+    };
+    const cells = XLS_QUESTION_HEADERS.map(h => {
+      const val = rowValues[h];
+      const isScore = h.startsWith('score_');
+      const safeVal = isScore ? String(Number(val) || 0) : neutralizeFormulaCell(val);
+      const type = isScore ? 'Number' : 'String';
+      return `<Cell><Data ss:Type="${type}">${escapeXmlText(safeVal)}</Data></Cell>`;
+    }).join('');
+    return `   <Row>${cells}</Row>`;
+  });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<?mso-application progid="Excel.Sheet"?>',
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"',
+    ' xmlns:o="urn:schemas-microsoft-com:office:office"',
+    ' xmlns:x="urn:schemas-microsoft-com:office:excel"',
+    ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">',
+    ' <Styles>',
+    '  <Style ss:ID="Default" ss:Name="Normal">',
+    '   <Font ss:FontName="Calibri" ss:Size="11"/>',
+    '  </Style>',
+    '  <Style ss:ID="Header">',
+    '   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>',
+    '   <Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/>',
+    '  </Style>',
+    ' </Styles>',
+    ` <Worksheet ss:Name="${safeSheetName}">`,
+    '  <Table>',
+    `   <Row>${headerCells}</Row>`,
+    ...dataRows,
+    '  </Table>',
+    ' </Worksheet>',
+    '</Workbook>'
+  ].join('\n');
+}
+
+export function downloadProblematicQuestionsXls(
+  questions: readonly Question[],
+  fileName?: string
+): string {
+  const xml = buildQuestionsXlsExport(questions, 'Soal_Bermasalah_Live');
+  const stamp = new Date().toISOString().slice(0, 10);
+  const resolvedName = fileName || `soal-bermasalah-live-${stamp}.xls`;
+  const blob = new Blob([xml], {
+    type: 'application/vnd.ms-excel;charset=utf-8;'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = resolvedName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return resolvedName;
+}
+
 function rowsMatrixToRecords(matrix: string[][]): Record<string, string>[] {
   const cleanRows = matrix.filter(row => row.some(cell => cell.trim() !== ''));
   if (cleanRows.length < 2) {

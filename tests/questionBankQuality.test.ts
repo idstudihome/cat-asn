@@ -34,6 +34,10 @@ import {
 } from '../src/data/pppkUkomProvenanceBanks';
 import { TRIAL_QUESTIONS_BY_TRACK } from '../src/data/trialBank2027';
 import { detectHallucinatedClaim } from '../src/engine/provenance';
+import {
+  auditQuestionBankQuality,
+  auditSingleQuestionQuality
+} from '../src/engine/questionQualityAudit';
 import type { Question } from '../src/types';
 
 const ALL_BANKS: Array<{ name: string; questions: Question[] }> = [
@@ -275,14 +279,78 @@ describe('Standar Psikometri & Kepatuhan Bank Soal CAT BKN (18 file)', () => {
     expect(longKeyPct).toBeLessThanOrEqual(25);
   });
 
-  it('menjaga sinkronisasi referensi "Kunci X." pada PPPK_2027_QUESTIONS', () => {
-    for (const q of PPPK_2027_QUESTIONS) {
-      const m = String(q.explanation || '').match(/^Kunci ([A-E])\./);
-      if (m) {
-        const best = q.options.reduce((a, b) => (b.score > a.score ? b : a));
-        expect(best.id, `${q.code} Kunci tidak cocok`).toBe(m[1]);
+  it('menjamin 0 LengthBias (0.85x-1.15x), 0 Absurd, 0 Regulasi Usang, 0 Klise, 0 Ref Huruf Opsi, 0 Tip Lemah & 0 STRICT_LONGEST_KEY lewat mesin audit bersama', () => {
+    for (const bank of ALL_BANKS) {
+      const res = auditQuestionBankQuality(bank.questions, {
+        sourceHint: bank.name,
+        checkSkew: true
+      });
+      expect(res.summary.lengthBiasCount, `${bank.name} LengthBias`).toBe(0);
+      expect(res.summary.strictLongestKeyCount, `${bank.name} STRICT_LONGEST_KEY`).toBe(0);
+      expect(res.summary.absurdDistractorCount, `${bank.name} AbsurdDistractor`).toBe(0);
+      expect(res.summary.obsoleteRegulationCount, `${bank.name} ObsoleteReg`).toBe(0);
+      expect(res.summary.obsoleteTopicCount, `${bank.name} ObsoleteTopic`).toBe(0);
+      expect(res.summary.clicheExplanationCount, `${bank.name} Cliché`).toBe(0);
+      expect(res.summary.optionLetterRefCount, `${bank.name} OptionLetterRef`).toBe(0);
+      expect(res.summary.weakTipCount, `${bank.name} WeakTip`).toBe(0);
+      expect(res.summary.integrityErrorCount, `${bank.name} Integrity`).toBe(0);
+      expect(res.summary.duplicateCodeCount, `${bank.name} DupCode`).toBe(0);
+      expect(res.summary.duplicateStemCount, `${bank.name} DupStem`).toBe(0);
+      if (res.summary.hasFiveOptionOnlySkew) {
+        expect(res.summary.keySkew, `${bank.name} Distribusi kunci timpang`).toEqual([]);
       }
     }
+  });
+
+  it('menangkap soal brain-friendly beropsi D panjang + pengecoh konyol + regulasi usang, lalu meluluskan versi revisi seimbang', () => {
+    const badBrainFriendly: Question = {
+      code: 'TEST-BRAIN-01',
+      category: 'TKP',
+      subTrack: 'TEKNIS',
+      examTrack: 'PPPK',
+      testTrack: 'PPPK_GURU',
+      topic: 'Strategi Brain-Friendly',
+      regulationRef: 'KepmenPANRB No. 321/2024',
+      stem: 'Saat sesi kelas padat berlangsung lama dan siswa mulai lelah, strategi brain-friendly terbaik guru adalah ...',
+      options: [
+        { id: 'A', text: 'Membiarkan seluruh siswa bermain gim bebas.', score: 1 },
+        { id: 'B', text: 'Terus berceramah nonstop selama jam pelajaran.', score: 2 },
+        { id: 'C', text: 'Menyuruh siswa berdiri menghadap tembok kelas.', score: 3 },
+        { id: 'D', text: 'Membagi sesi menjadi segmen-segmen fokus pendek lima belas sampai dua puluh menit lalu diselingi refleksi aktif singkat agar memori kerja pulih optimal', score: 5 },
+        { id: 'E', text: 'Mempercepat seluruh tayangan slide presentasi materi.', score: 4 }
+      ],
+      explanation: 'Berdasarkan soal di atas, opsi D paling tepat karena membantu fokus siswa.',
+      tip: 'Coba lagi'
+    };
+
+    const badReport = auditSingleQuestionQuality(badBrainFriendly);
+    expect(badReport.passed).toBe(false);
+    const badCats = new Set(badReport.issues.map(i => i.category));
+    expect(badCats.has('LENGTH_BIAS')).toBe(true);
+    expect(badCats.has('STRICT_LONGEST_KEY')).toBe(true);
+    expect(badCats.has('ABSURD_DISTRACTOR')).toBe(true);
+    expect(badCats.has('OBSOLETE_REGULATION')).toBe(true);
+    expect(badCats.has('CLICHE_EXPLANATION')).toBe(true);
+    expect(badCats.has('OPTION_LETTER_REF')).toBe(true);
+    expect(badCats.has('WEAK_TIP')).toBe(true);
+
+    const revisedBrainFriendly: Question = {
+      ...badBrainFriendly,
+      regulationRef: 'KepmenPANRB No. 674/2026 & Perdirjen GTK 2626/2023',
+      options: [
+        { id: 'A', text: 'Memberi waktu istirahat bebas tanpa aktivitas refleksi selama tiga puluh menit di tengah pelajaran', score: 3 },
+        { id: 'B', text: 'Menyampaikan ceramah terstruktur secara berkelanjutan agar seluruh materi padat selesai dalam satu sesi', score: 4 },
+        { id: 'C', text: 'Meminta siswa menyalin ulang seluruh catatan dari papan tulis hingga jam pelajaran berakhir', score: 2 },
+        { id: 'D', text: 'Membagi sesi menjadi segmen terfokus 15–20 menit yang diselingi aktivitas pemrosesan aktif singkat', score: 5 },
+        { id: 'E', text: 'Mempercepat penyampaian seluruh slide presentasi agar cakupan bab selesai tepat sebelum bel berbunyi', score: 1 }
+      ],
+      explanation: 'Pemecahan sesi (segmenting) dengan jeda aktif pendek mencegah kejenuhan memori kerja dan memperkuat konsolidasi konsep.',
+      tip: 'Materi padat: pecah jadi segmen 15–20 menit diselingi kuis atau refleksi aktif.'
+    };
+
+    const goodReport = auditSingleQuestionQuality(revisedBrainFriendly);
+    expect(goodReport.passed).toBe(true);
+    expect(goodReport.issues).toEqual([]);
   });
 
   it('CAT033-CAT034 bebas sinonim/antonim dan CAT001-CAT003 memakai Trik Cepat + Paham Kilat', () => {

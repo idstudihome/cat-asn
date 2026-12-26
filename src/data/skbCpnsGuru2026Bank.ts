@@ -1296,7 +1296,7 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
         },
         {
           "id": "E",
-          "text": "Ketakutan ekstrem pada ruang gelap semata tanpa hambatan konsentrasi",
+          "text": "Ketakutan ekstrem pada ruang gelap semata tanpa hambatan konsentrasi sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         }
@@ -1908,7 +1908,7 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
         },
         {
           "id": "C",
-          "text": "Ringkasan silabus umum nasional tanpa penyesuaian target maupun metode",
+          "text": "Ringkasan silabus umum nasional tanpa penyesuaian target maupun metode sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -2184,7 +2184,7 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Orientasi masalah -> Organisasi belajar -> Penyelidikan -> Sajian karya -> Evaluasi",
+          "text": "Orientasi masalah -> Organisasi belajar -> Penyelidikan -> Sajian karya -> Evaluasi sesuai prosedur yang berlaku",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar kompetensi pedagogik dan regulasi SKB CAT CPNS Guru 2026/2027."
         },
@@ -2640,7 +2640,7 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
         },
         {
           "id": "E",
-          "text": "Menggambarkan perilaku spesifik secara objektif, dampaknya bagi pembelajaran, dan perasaan guru",
+          "text": "Menggambarkan perilaku spesifik objektif, dampaknya bagi pembelajaran, dan perasaan guru",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar kompetensi pedagogik dan regulasi SKB CAT CPNS Guru 2026/2027."
         }
@@ -2772,13 +2772,13 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
         },
         {
           "id": "C",
-          "text": "Posisi Manajer yang mengajak murid menemukan solusi tanggung jawab",
+          "text": "Posisi Manajer yang mengajak murid menemukan solusi tanggung jawab sesuai prosedur yang berlaku",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar kompetensi pedagogik dan regulasi SKB CAT CPNS Guru 2026/2027."
         },
         {
           "id": "D",
-          "text": "Posisi Pengawas Pasif (membiarkan pelanggaran tanpa dialog nilai)",
+          "text": "Posisi Pengawas Pasif (membiarkan pelanggaran tanpa dialog nilai) secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -3006,13 +3006,13 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
         },
         {
           "id": "B",
-          "text": "Menyalahkan keberuntungan dan menolak mengikuti kegiatan remedial",
+          "text": "Menyalahkan keberuntungan dan menolak mengikuti kegiatan remedial di lingkungan kerja tersebut",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
         {
           "id": "C",
-          "text": "Lebih tangguh memperbaiki strategi serta usaha berikutnya",
+          "text": "Lebih tangguh memperbaiki strategi serta usaha berikutnya di lingkungan kerja",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar kompetensi pedagogik dan regulasi SKB CAT CPNS Guru 2026/2027."
         },
@@ -3120,7 +3120,7 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
         },
         {
           "id": "E",
-          "text": "Isyarat jelas, rutinitas konsisten, serta rasa puas bermakna",
+          "text": "Isyarat secara jelas, rutinitas konsisten, serta rasa puas bermakna",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar kompetensi pedagogik dan regulasi SKB CAT CPNS Guru 2026/2027."
         }
@@ -3390,7 +3390,7 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
         },
         {
           "id": "B",
-          "text": "Dipakai tanpa revisi karena indeks kesukarannya pasti sangat baik",
+          "text": "Dipakai tanpa revisi karena indeks kesukarannya pasti sangat dengan baik",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -3432,7 +3432,7 @@ export const SKB_CPNS_GURU_2026_PAKET_A: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Ketiganya merupakan Assessment of Learning semata",
+          "text": "Ketiganya merupakan Assessment of Learning semata sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -6717,7 +6717,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
         },
         {
           "id": "D",
-          "text": "Modifikasi melarang penggunaan alat bantu visual, sedangkan akomodasi melarang tambahan waktu",
+          "text": "Modifikasi melarang penggunaan alat bantu visual, sedangkan akomodasi melarang tambahan waktu secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -6807,7 +6807,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
         },
         {
           "id": "C",
-          "text": "Arrange desks -> Select textbook -> Speak loudly -> Use projector -> Repeat drills -> Examine",
+          "text": "Arrange desks -> Select textbook -> Speak loudly -> Use projector -> Repeat drills -> Examine di lingkungan kerja tersebut",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -6945,7 +6945,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
         },
         {
           "id": "B",
-          "text": "Seluruh waktu pelajaran diganti dengan bermain gim hiburan tanpa kaitan tujuan belajar",
+          "text": "Menambahkan fitur poin dan lencana visual secara terpisah dari indikator ketercapaian tujuan belajar",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -7659,7 +7659,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Mudahnya tugas hingga tanpa tantangan sama sekali dan pemberian hadiah uang",
+          "text": "Mudahnya tugas hingga tanpa tantangan dan pemberian hadiah uang",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -7713,7 +7713,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
         },
         {
           "id": "B",
-          "text": "Tujuan penghindaran performa (performance-avoidance orientation)",
+          "text": "Tujuan penghindaran performa (performance-avoidance orientation) secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -8379,7 +8379,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Hanya nilai angka tanpa komentar tertulis sama sekali",
+          "text": "Hanya nilai angka tanpa komentar secara tertulis sama sekali",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -8427,7 +8427,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Memastikan siswa benar-benar mencapai tujuan belajar secara bermakna dan transparan",
+          "text": "Memastikan siswa benar-benar mencapai tujuan belajar secara bermakna dan secara transparan",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar kompetensi pedagogik dan regulasi SKB CAT CPNS Guru 2026/2027."
         },
@@ -9165,7 +9165,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
         },
         {
           "id": "D",
-          "text": "Jaminan kenaikan pangkat otomatis tanpa penilaian kinerja tahunan",
+          "text": "Jaminan kenaikan pangkat otomatis tanpa penilaian kinerja tahunan secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -9579,7 +9579,7 @@ export const SKB_CPNS_GURU_2026_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Guru hanya boleh belajar melalui kuliah tatap muka penuh selama dua tahun meninggalkan tugas",
+          "text": "Guru boleh belajar melalui kuliah tatap muka penuh selama dua tahun meninggalkan tugas",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep atau ketentuan regulasi pada pertanyaan ini."
         },

@@ -28,6 +28,14 @@ import { isAllowedCatProxyOrigin } from '../src/engine/catProxyHelpers';
 import BankExplorer2027 from '../src/components/BankExplorer2027';
 import PackageShowcase from '../src/components/PackageShowcase';
 import QrisCheckoutModal from '../src/components/QrisCheckoutModal';
+import { AdminLiveQualityAuditPanel } from '../src/components/admin/AdminLiveQualityAuditPanel';
+import { AdminXlsImportModal } from '../src/components/AdminXlsImportModal';
+import { auditQuestionBankQuality } from '../src/engine/questionQualityAudit';
+import {
+  buildQuestionsXlsExport,
+  buildXlsImportDryRunPreview,
+  extractQuestionRecordsFromText
+} from '../src/utils/xlsQuestions';
 import App from '../src/App';
 
 describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
@@ -393,5 +401,87 @@ describe('Admin-to-Public Sync & Redesigned Admin Dashboard', () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it('merender panel Audit Mutu Live, mengekspor .xls aman (anti formula-injection), dan memproses Upsert In-Place by code tanpa duplikat', () => {
+    const sampleBank = [
+      {
+        code: 'LIVE-BAD-01',
+        category: 'TWK' as const,
+        subTrack: 'TWK' as const,
+        topic: 'TWK · Integritas',
+        regulationRef: 'KepmenPANRB No. 321/2024',
+        stem: '=SUM(1,2) Manakah sikap integritas ASN saat menerima bingkisan dari rekanan?',
+        options: [
+          { id: 'A', text: 'Menyimpan bingkisan tersebut diam-diam', score: 0 },
+          { id: 'B', text: 'Menolak dan melaporkan gratifikasi resmi', score: 5 },
+          { id: 'C', text: 'Membagikan bingkisan ke seluruh staf', score: 0 },
+          { id: 'D', text: 'Membiarkan saja tanpa pencatatan resmi', score: 0 },
+          { id: 'E', text: 'Menerima dulu lalu mengembalikan nanti', score: 0 }
+        ],
+        explanation: 'Berdasarkan soal di atas, opsi B benar.',
+        tip: 'Pendek'
+      }
+    ];
+
+    const audit = auditQuestionBankQuality(sampleBank);
+    expect(audit.summary.obsoleteRegulationCount).toBe(1);
+    expect(audit.summary.clicheExplanationCount).toBe(1);
+    expect(audit.summary.optionLetterRefCount).toBe(1);
+    expect(audit.summary.weakTipCount).toBe(1);
+
+    let selectedFilter = 'ALL';
+    let exportedCount = 0;
+    render(
+      <AdminLiveQualityAuditPanel
+        summary={audit.summary}
+        activeFilter="ALL"
+        onSelectFilter={f => { selectedFilter = f; }}
+        onExportProblematic={() => { exportedCount += 1; }}
+      />
+    );
+    expect(screen.getByTestId('admin-live-quality-audit-panel')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('admin-audit-filter-obsolete_regulation'));
+    expect(selectedFilter).toBe('OBSOLETE_REGULATION');
+    fireEvent.click(screen.getByTestId('admin-export-problematic-xls-btn'));
+    expect(exportedCount).toBe(1);
+
+    // Export XML preserves 18 columns & neutralizes leading "=" formula injection
+    const xml = buildQuestionsXlsExport(sampleBank, 'Test_Live');
+    expect(xml).toContain('&#39;=SUM(1,2)'.replace('&#39;', '&apos;'));
+    const extracted = extractQuestionRecordsFromText(xml);
+    expect(extracted.kind).toBe('rows');
+    if (extracted.kind === 'rows') {
+      expect(extracted.rows).toHaveLength(1);
+      expect(extracted.rows[0].code).toBe('LIVE-BAD-01');
+      // Edit regulation & explanation, re-upload with updateIfSameCode: true -> update_code (0 duplicates!)
+      extracted.rows[0].regulation_ref = 'KepmenPANRB No. 674/2026';
+      extracted.rows[0].explanation = 'Penerimaan dari rekanan termasuk gratifikasi yang wajib ditolak dan dilaporkan resmi.';
+      extracted.rows[0].tip = 'Tolak langsung dan lapor resmi ke UPG atau KPK maksimal 30 hari kerja.';
+
+      const preview = buildXlsImportDryRunPreview(extracted.rows, {
+        targetMode: 'AUTO',
+        existingQuestions: sampleBank,
+        updateIfSameCode: true
+      });
+      expect(preview.readyUpdateCount).toBe(1);
+      expect(preview.readyNewCount).toBe(0);
+      expect(preview.duplicateSkippedCount).toBe(0);
+      expect(preview.items[0].status).toBe('update_code');
+      expect(preview.items[0].question?.code).toBe('LIVE-BAD-01');
+    }
+
+    // Verify AdminXlsImportModal defaults to Upsert In-Place checkbox checked
+    cleanup();
+    render(
+      <AdminXlsImportModal
+        existingQuestions={sampleBank}
+        onClose={() => {}}
+        onConfirmImport={async () => {}}
+      />
+    );
+    const checkbox = screen.getByRole('checkbox') as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    expect(screen.getByText(/Upsert by code/i)).toBeTruthy();
   });
 });

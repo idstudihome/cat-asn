@@ -101,7 +101,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: '18 orang', score: 0, reason: '18 adalah total pekerja baru, bukan tambahan pekerja.' }
     ],
     explanation:
-      'Gunakan rumus kilat proyek berhenti: Tambahan Pekerja = (Pekerja Awal × Lama Berhenti) ÷ Sisa Hari Efektif. Sisa hari efektif = 30 − 6 − 4 = 20 hari. Maka tambahan = (15 × 4) ÷ 20 = 60 ÷ 20 = 3 orang. Jangan terkecoh opsi E (18 orang adalah total pekerja, bukan tambahan).',
+      'Gunakan rumus kilat proyek berhenti: Tambahan Pekerja = (Pekerja Awal × Lama Berhenti) ÷ Sisa Hari Efektif. Sisa hari efektif = 30 − 6 − 4 = 20 hari. Maka tambahan = (15 × 4) ÷ 20 = 60 ÷ 20 = 3 orang. Jangan terkecoh pengecoh (18 orang adalah total pekerja, bukan tambahan).',
     tip: 'Trik 5 detik: Tambahan = (Pekerja × Libur) ÷ Sisa Hari. Fokus baca kata "tambahan" vs "total" di akhir kalimat.'
   },
   {
@@ -123,7 +123,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Semua peserta yang wajib ikut pelatihan dasar pasti hadir di aula ini.', score: 0, reason: 'Membalik implikasi secara tidak sah.' }
     ],
     explanation:
-      'Cara Cepat: Ada kata "sebagian" di premis? Coret semua opsi "semua" (A dan E), lalu cari pasangan "sebagian ... bukan". Penjelasan Sederhana: Lulus seleksi = wajib Latsar. Jika sebagian tamu aula tidak wajib Latsar, otomatis mereka bukan ASN lulus seleksi (D). Opsi C salah karena soal tidak pernah membahas siapa yang absen.',
+      'Cara Cepat: Ada kata "sebagian" di premis? Coret semua opsi "semua" (A dan E), lalu cari pasangan "sebagian. bukan". Penjelasan Sederhana: Lulus seleksi = wajib Latsar. Jika sebagian tamu aula tidak wajib Latsar, otomatis mereka bukan ASN lulus seleksi. Pengecoh utama salah karena soal tidak pernah membahas siapa yang absen.',
     tip: 'Trik 5 detik: Premis memuat "Sebagian" → langsung eliminasi semua opsi "Semua".'
   },
   {
@@ -145,7 +145,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: '60 hari kerja', score: 0, reason: 'Terlalu lama dan melampaui ketentuan UU.' }
     ],
     explanation:
-      'Kunci jawaban C (30 hari kerja). Berdasarkan Pasal 12C UU No. 20 Tahun 2001, ancaman pidana gratifikasi gugur jika penerima melapor ke KPK paling lambat 30 hari kerja sejak diterima. Perhatikan jebakan klasik di opsi D ("30 hari kalender").',
+      'Jawaban tepat: 30 hari kerja. Berdasarkan Pasal 12C UU No. 20 Tahun 2001, ancaman pidana gratifikasi gugur jika penerima melapor ke KPK paling lambat 30 hari kerja sejak diterima. Perhatikan jebakan klasik pada pengecoh ("30 hari kalender").',
     tip: 'Hafalan kilat FR TWK: Lapor Gratifikasi = 30 HARI KERJA (bukan kalender). KPK menetapkan status kepemilikan paling lama 30 hari kerja juga.'
   },
   {
@@ -189,7 +189,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Tetap melayani berkas beliau sampai selesai ramah karena kondisi mendesak.', score: 5, reason: 'Skor 5: Berorientasi pelayanan publik prima, empatik, dan solutif tanpa melanggar aturan.' }
     ],
     explanation:
-      'Cara Cepat: Kelompok rentan (lansia/disabilitas) + berkas lengkap + mendesak → selesaikan hari ini juga. Penjelasan Sederhana: Ibarat apotek baru tutup gerbang tetapi ada orang butuh obat darurat dan resep lengkap, kita tetap layani dengan ramah (E). Opsi C kalah tipis karena menunda sampai besok padahal urusannya mendesak.',
+      'Cara Cepat: Kelompok rentan (lansia/disabilitas) + berkas lengkap + mendesak → selesaikan hari ini juga. Penjelasan Sederhana: Ibarat apotek baru tutup gerbang tetapi ada orang butuh obat darurat dan resep lengkap, kita tetap layani dengan ramah. Pengecoh utama kalah tipis karena menunda sampai besok padahal urusannya mendesak.',
     tip: 'Pola skor 5 TKP Layanan: Kelompok rentan + berkas lengkap → layani tuntas sekarang, jangan lempar ke petugas lain.'
   },
 
@@ -213,7 +213,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Menghubungi orang tua keempat siswa agar mencarikan les privat tambahan di luar sekolah.', score: 3, reason: 'Mengalihkan tanggung jawab pembelajaran ke luar jam sekolah.' }
     ],
     explanation:
-      'Cara Cepat: Kelas terbelah 2 kelompok → cari opsi diferensiasi + bimbingan langsung guru. Penjelasan Sederhana: Ibarat naik sepeda, yang sudah lancar diberi tantangan baru, yang belum lancar dipegangi guru sebentar supaya ikut maju (C). Opsi D kalah karena hanya memberi tugas kertas tanpa pendampingan langsung.',
+      'Cara Cepat: Kelas terbelah 2 kelompok → cari opsi diferensiasi + bimbingan langsung guru. Penjelasan Sederhana: Ibarat naik sepeda, yang sudah lancar diberi tantangan baru, yang belum lancar dipegangi guru sebentar supaya ikut maju. Pengecoh utama kalah karena hanya memberi tugas kertas tanpa pendampingan langsung.',
     tip: 'SJT Guru: Pilih diferensiasi + bimbingan langsung (scaffolding), hindari lempar les luar atau turunkan standar.'
   },
   {
@@ -235,7 +235,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Memanggil orang tua kedua pihak setelah meminta klarifikasi tertulis dari ketua kelas.', score: 4, reason: 'Skor 4: Terstruktur melibatkan pihak sekolah, tetapi belum mengamankan korban dan koordinasi BK/TPPK.' }
     ],
     explanation:
-      'Cara Cepat: Rumus 3 langkah anti-bullying = Lindungi korban + Bina pelaku privat + Libatkan BK/TPPK. Penjelasan Sederhana: Kalau ada teman diejek, tenangkan dulu yang sedih, ajak bicara pelaku secara baik-baik tanpa teriak di depan kelas, lalu sampaikan ke guru BK agar tuntas (A). Opsi E kalah karena melewati pendampingan awal korban dan TPPK.',
+      'Cara Cepat: Rumus 3 langkah anti-bullying = Lindungi korban + Bina pelaku privat + Libatkan BK/TPPK. Penjelasan Sederhana: Kalau ada teman diejek, tenangkan dulu yang sedih, ajak bicara pelaku secara baik-baik tanpa teriak di depan kelas, lalu sampaikan ke guru BK agar tuntas. Pengecoh utama kalah karena melewati pendampingan awal korban dan TPPK.',
     tip: 'Kasus perundungan SJT Guru: Cari unsur lindungi korban + disiplin positif privat + koordinasi BK/TPPK.'
   },
   {
@@ -257,7 +257,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Fokus menyelesaikan rapor kelas sendiri karena setiap guru punya tugas masing-masing.', score: 1, reason: 'Individualistis dan abai pada target tim sekolah.' }
     ],
     explanation:
-      'Cara Cepat: Rekan kesulitan teknologi → pilih "dampingi sampai bisa mandiri". Penjelasan Sederhana: Daripada mengerjakan semua tugasnya (A) atau membiarkannya (E), jauh lebih berguna menemani langkah demi langkah sampai beliau lancar sendiri (D). Opsi C kalah karena hanya mengirim tautan video saat tenggat tinggal 3 hari.',
+      'Cara Cepat: Rekan kesulitan teknologi → pilih "dampingi sampai bisa mandiri". Penjelasan Sederhana: Daripada mengerjakan semua tugasnya (A) atau membiarkannya (E), jauh lebih berguna menemani langkah demi langkah sampai beliau lancar sendiri. Pengecoh utama kalah karena hanya mengirim tautan video saat tenggat tinggal 3 hari.',
     tip: 'Aturan emas Manajerial: "Dampingi sampai mandiri" selalu mengalahkan "ambil alih pekerjaannya".'
   },
 
@@ -303,7 +303,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Mencocokkan wajah pasien yang sudah dikenal akrab sejak giliran jaga pagi.', score: 0, reason: 'Sangat berisiko kesalahan obat (medication error).' }
     ],
     explanation:
-      'Cara Cepat: Lihat frasa "nomor kamar" atau "tempat tidur"? Coret seketika! Penjelasan Sederhana: Orang bisa pindah kamar, tetapi nama lengkap dan tanggal lahir tidak pernah pindah (B). Opsi A adalah jebakan paling umum karena nomor kamar terlihat resmi.',
+      'Cara Cepat: Lihat frasa "nomor kamar" atau "tempat tidur"? Coret seketika! Penjelasan Sederhana: Orang bisa pindah kamar, tetapi nama lengkap dan tanggal lahir tidak pernah pindah. Pengecoh utama adalah jebakan paling umum karena nomor kamar terlihat resmi.',
     tip: 'Eliminasi cepat SKP 1: Coret nomor kamar, nomor bed, dan nama panggilan.'
   },
   {
@@ -325,7 +325,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Mendengar warga, menggandeng tokoh lokal, lalu mengedukasi memakai bahasa sederhana.', score: 5, reason: 'Skor 5: Persuasif, menghormati budaya lokal, kolaboratif lintas tokoh, dan berbasis edukasi.' }
     ],
     explanation:
-      'Cara Cepat: Penolakan warga akibat hoaks/adat → dengar + tokoh lokal + bahasa sederhana. Penjelasan Sederhana: Warga lebih percaya penjelasan hangat lewat tokoh yang mereka hormati dibanding paksaan atau brosur kaku (E). Opsi D kalah tipis karena belum menggandeng tokoh setempat.',
+      'Cara Cepat: Penolakan warga akibat hoaks/adat → dengar + tokoh lokal + bahasa sederhana. Penjelasan Sederhana: Warga lebih percaya penjelasan hangat lewat tokoh yang mereka hormati dibanding paksaan atau brosur kaku. Pengecoh utama kalah tipis karena belum menggandeng tokoh setempat.',
     tip: 'Sosiokultural Nakes: Selalu cari kombinasi empati + tokoh lokal + bahasa mudah dipahami.'
   },
   {
@@ -418,7 +418,7 @@ export const FR_2024_2025_PRACTICE_BANK: Question[] = [
       { id: 'E', text: 'Mengembalikan uang sopan, menegaskan layanan gratis, dan memproses sesuai antrean.', score: 5, reason: 'Skor 5: Menolak tegas pungli secara santun, mengedukasi, dan tetap melayani sesuai prosedur.' }
     ],
     explanation:
-      'Cara Cepat: Anti-pungli = tolak sopan + edukasi gratis + tetap proses antrean. Penjelasan Sederhana: Uangnya dikembalikan dengan ramah, beri tahu bahwa semua layanan tanpa biaya, lalu berkas tetap diproses adil sesuai nomor urut (E). Opsi D kalah tipis karena tidak memberi edukasi aturan anti-pungli.',
+      'Cara Cepat: Anti-pungli = tolak sopan + edukasi gratis + tetap proses antrean. Penjelasan Sederhana: Uangnya dikembalikan dengan ramah, beri tahu bahwa semua layanan tanpa biaya, lalu berkas tetap diproses adil sesuai nomor urut. Pengecoh utama kalah tipis karena tidak memberi edukasi aturan anti-pungli.',
     tip: 'Wawancara Integritas: Tolak santun + edukasi bebas pungli + tetap layani sesuai antrean.'
   }
 ];

@@ -118,7 +118,7 @@ export const PPPK_KEPMEN_2027_BANK: Question[] = [
         },
         {
           "id": "C",
-          "text": "Mungkin berminat untuk mengajukan suatu ide kegiatan yang akan dilaksanakan. Namun, tergantung situasi dan kondisi",
+          "text": "Mungkin berminat untuk mengajukan suatu ide kegiatan akan dilaksanakan. Namun, tergantung situasi dan kondisi",
           "score": 3,
           "reason": "Bobot 3/4. Tindakan cukup positif dan sesuai etika kerja, namun belum optimal secara sistemik."
         },
@@ -280,7 +280,7 @@ export const PPPK_KEPMEN_2027_BANK: Question[] = [
         },
         {
           "id": "B",
-          "text": "Menghemat pengeluaran dan membeli hal dibutuhkan saja",
+          "text": "Menghemat pengeluaran dan membeli hal dibutuhkan",
           "score": 3,
           "reason": "Bobot 3/4. Tindakan cukup positif dan sesuai etika kerja, namun belum optimal secara sistemik."
         },
@@ -2045,7 +2045,7 @@ export const PPPK_KEPMEN_2027_BANK: Question[] = [
         },
         {
           "id": "C",
-          "text": "Gaji dan tunjangan yang cukup besar",
+          "text": "Gaji dan tunjangan yang cukup besar sesuai prosedur yang berlaku",
           "score": 2,
           "reason": "Bobot 2/4. Tindakan masih pasif atau kurang menyelesaikan akar persoalan secara tuntas."
         },
@@ -2285,7 +2285,7 @@ export const PPPK_KEPMEN_2027_BANK: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Resign dan mencari kehidupan yang lebih baik",
+          "text": "Resign dan mencari kehidupan yang lebih dengan dengan baik",
           "score": 1,
           "reason": "Bobot 1/4. Kurang tepat sesuai standar kompetensi ASN dan berisiko menurunkan mutu layanan."
         },
@@ -2303,7 +2303,7 @@ export const PPPK_KEPMEN_2027_BANK: Question[] = [
         },
         {
           "id": "D",
-          "text": "Memastikan keahlian kerja sehingga tidak merasa jenuh",
+          "text": "Memastikan keahlian kerja sehingga tidak merasa jenuh di lingkungan kerja",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi solusi."
         }
@@ -2459,7 +2459,7 @@ export const PPPK_KEPMEN_2027_BANK: Question[] = [
         },
         {
           "id": "B",
-          "text": "Menolak sopan sambil menjelaskan aturan",
+          "text": "Menolak secara sopan sambil menjelaskan aturan",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi solusi."
         },

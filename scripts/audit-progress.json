@@ -1,23 +1,27 @@
 {
-  "updatedAt": "2026-12-25T09:51:44.212Z",
+  "updatedAt": "2026-12-26T08:03:51.405Z",
   "summary": {
     "totalFiles": 18,
     "totalQuestions": 1394,
-    "totalProse": 1240,
-    "totalLongestKey": 63,
-    "aggregateLongestKeyPct": 5.1,
+    "totalProse": 1172,
+    "totalStrictLongestKey": 0,
+    "strictLongestKeyPct": 0,
     "totalLengthBias": 0,
+    "totalAbsurd": 0,
+    "totalObsoleteReg": 0,
+    "totalObsoleteTopic": 0,
     "totalCliche": 0,
-    "totalObsolete": 0,
+    "totalOptionRef": 0,
+    "totalWeakTip": 0,
     "totalIntegrity": 0,
     "totalDupCodes": 0,
     "totalDupStems": 0,
     "keyDist": {
       "A": 295,
-      "B": 293,
-      "C": 290,
-      "D": 282,
-      "E": 234
+      "B": 294,
+      "C": 289,
+      "D": 283,
+      "E": 233
     }
   },
   "allClean": true

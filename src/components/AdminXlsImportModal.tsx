@@ -26,7 +26,7 @@ export const AdminXlsImportModal: React.FC<AdminXlsImportModalProps> = ({
   onConfirmImport
 }) => {
   const [targetMode, setTargetMode] = useState<'AUTO' | PackageCode>('AUTO');
-  const [updateIfSameCode, setUpdateIfSameCode] = useState(false);
+  const [updateIfSameCode, setUpdateIfSameCode] = useState(true);
   const [rawRows, setRawRows] = useState<Record<string, string>[] | null>(null);
   const [fileName, setFileName] = useState('');
   const [parseError, setParseError] = useState('');
@@ -155,7 +155,7 @@ export const AdminXlsImportModal: React.FC<AdminXlsImportModalProps> = ({
               checked={updateIfSameCode}
               onChange={e => setUpdateIfSameCode(e.target.checked)}
             />
-            <span>Perbarui jika kode sama</span>
+            <span>Perbarui in-place jika kode sama (Upsert by code · URL SEO aman)</span>
           </label>
         </div>
 

@@ -318,7 +318,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Pemisahan hak pengembangan kompetensi antara PNS dan PPPK secara permanen', score: 0 },
       { id: 'E', text: 'Penilaian tertutup yang hanya dilakukan menjelang batas usia pensiun pegawai', score: 0 }
     ],
-    explanation: 'Kunci A. UU No. 20 Tahun 2023 memperkuat Sistem Merit (kualifikasi, kompetensi, dan kinerja secara adil dan wajar) serta mengamanatkan Digitalisasi Manajemen ASN untuk menjamin efisiensi, integrasi data, dan akuntabilitas nasional.',
+    explanation: 'UU No. 20 Tahun 2023 memperkuat Sistem Merit (kualifikasi, kompetensi, dan kinerja secara adil dan wajar) serta mengamanatkan Digitalisasi Manajemen ASN untuk menjamin efisiensi, integrasi data, dan akuntabilitas nasional.',
     tip: 'Dua pilar utama reformasi manajemen ASN dalam UU No. 20 Tahun 2023 adalah Sistem Merit dan Digitalisasi Manajemen ASN.'
   },
   {
@@ -337,7 +337,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Naskah Dinas Khusus berbentuk Surat Perjanjian', score: 0 },
       { id: 'E', text: 'Naskah Dinas Penugasan berbentuk Surat Perintah', score: 0 }
     ],
-    explanation: 'Kunci B. Menurut Peraturan ANRI No. 5 Tahun 2021, Naskah Dinas Arahan terdiri atas: (1) Naskah Dinas Pengaturan (Peraturan, Instruksi, SOP), (2) Naskah Dinas Penetapan (Keputusan/beschikking), dan (3) Naskah Dinas Penugasan (Surat Perintah/Surat Tugas).',
+    explanation: 'Menurut Peraturan ANRI No. 5 Tahun 2021, Naskah Dinas Arahan terdiri atas: (1) Naskah Dinas Pengaturan (Peraturan, Instruksi, SOP), (2) Naskah Dinas Penetapan (Keputusan/beschikking), dan (3) Naskah Dinas Penugasan (Surat Perintah/Surat Tugas).',
     tip: 'Bedakan Regeling (mengatur umum = Peraturan) dengan Beschikking (penetapan konkret/individual = Keputusan).'
   },
   {
@@ -356,7 +356,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Tetap membuka pengadaan barang impor karena harga barang impor sedikit lebih murah', score: 0 },
       { id: 'E', text: 'Mengabaikan nilai TKDN dan memilih barang berdasarkan merek luar negeri yang populer', score: 0 }
     ],
-    explanation: 'Kunci C. Pasal 66 Perpres 16/2018 jo. Perpres 12/2021 mewajibkan penggunaan produk dalam negeri apabila terdapat produk yang memiliki penjumlahan nilai TKDN + BMP minimal 40% (dengan nilai TKDN minimal 25%).',
+    explanation: 'Pasal 66 Perpres 16/2018 jo. Perpres 12/2021 mewajibkan penggunaan produk dalam negeri apabila terdapat produk yang memiliki penjumlahan nilai TKDN + BMP minimal 40% (dengan nilai TKDN minimal 25%).',
     tip: 'Ambang batas wajib Produk Dalam Negeri (PDN) dalam PBJ Pemerintah: TKDN + BMP >= 40% (dengan TKDN >= 25%).'
   },
   {
@@ -375,7 +375,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Perilaku kerja pegawai yang berlandaskan pada Core Values ASN BerAKHLAK', score: 5 },
       { id: 'E', text: 'Jumlah lembar kertas laporan fisik yang dicetak setiap akhir pekan', score: 0 }
     ],
-    explanation: 'Kunci D. PermenPANRB No. 6 Tahun 2022 menetapkan bahwa predikat kinerja pegawai diperoleh dari kuadran gabungan antara Evaluasi Hasil Kerja (di atas/sesuai/di bawah ekspektasi) dan Evaluasi Perilaku Kerja berbasis BerAKHLAK.',
+    explanation: 'PermenPANRB No. 6 Tahun 2022 menetapkan bahwa predikat kinerja pegawai diperoleh dari kuadran gabungan antara Evaluasi Hasil Kerja (di atas/sesuai/di bawah ekspektasi) dan Evaluasi Perilaku Kerja berbasis BerAKHLAK.',
     tip: 'Matriks Kuadran Kinerja ASN (PermenPANRB 6/2022) = Hasil Kerja (Output/Outcome) × Perilaku Kerja (BerAKHLAK).'
   },
   {
@@ -394,7 +394,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Dokumen Non-Arsip Sementara', score: 0 },
       { id: 'E', text: 'Arsip Dinamis Inaktif', score: 5 }
     ],
-    explanation: 'Kunci E. Menurut UU No. 43 Tahun 2009, Arsip Dinamis terbagi atas Arsip Aktif (frekuensi penggunaan tinggi/terus-menerus) dan Arsip Inaktif (frekuensi penggunaannya telah menurun dan disimpan di pusat arsip/record center sesuai Jadwal Retensi Arsip).',
+    explanation: 'Menurut UU No. 43 Tahun 2009, Arsip Dinamis terbagi atas Arsip Aktif (frekuensi penggunaan tinggi/terus-menerus) dan Arsip Inaktif (frekuensi penggunaannya telah menurun dan disimpan di pusat arsip/record center sesuai Jadwal Retensi Arsip).',
     tip: 'Siklus hidup arsip: Arsip Dinamis Aktif → Arsip Dinamis Inaktif → Penyusutan (Musnah atau menjadi Arsip Statis di ANRI/LKD).'
   },
   {
@@ -413,7 +413,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Menetapkan target yang sudah pasti tercapai 100% pada bulan pertama tanpa upaya perbaikan', score: 0 },
       { id: 'E', text: 'Menggunakan indikator yang tidak memiliki kaitan logis dengan tugas dan fungsi unit kerja', score: 0 }
     ],
-    explanation: 'Kunci A. Dalam SAKIP, Indikator Kinerja Utama (IKU) harus spesifik, terukur secara kuantitatif (memiliki baseline dan target), berorientasi pada hasil/manfaat (outcome), relevan dengan mandat organisasi, dan terikat kerangka waktu.',
+    explanation: 'Dalam SAKIP, Indikator Kinerja Utama (IKU) harus spesifik, terukur secara kuantitatif (memiliki baseline dan target), berorientasi pada hasil/manfaat (outcome), relevan dengan mandat organisasi, dan terikat kerangka waktu.',
     tip: 'IKU yang berkualitas dalam SAKIP mengukur Outcome (dampak/manfaat nyata bagi publik), bukan sekadar Input (serapan dana).'
   },
   {
@@ -432,7 +432,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Informasi yang Wajib Diumumkan Secara Serta-Merta saat darurat bencana', score: 0 },
       { id: 'E', text: 'Informasi Rahasia Negara di bidang pertahanan dan intelijen', score: 0 }
     ],
-    explanation: 'Kunci B. Pasal 9 UU No. 14 Tahun 2008 menetapkan bahwa informasi profil badan publik, ringkasan program/kinerja, dan laporan keuangan yang telah diaudit merupakan Informasi yang Wajib Disediakan dan Diumumkan Secara Berkala (minimal 6 bulan/1 tahun sekali).',
+    explanation: 'Pasal 9 UU No. 14 Tahun 2008 menetapkan bahwa informasi profil badan publik, ringkasan program/kinerja, dan laporan keuangan yang telah diaudit merupakan Informasi yang Wajib Disediakan dan Diumumkan Secara Berkala (minimal 6 bulan/1 tahun sekali).',
     tip: 'Tiga jenis informasi publik terbuka di UU KIP: Berkala (profil, LHKPN/keuangan, kinerja), Serta-Merta (ancaman hajat hidup/bencana), dan Setiap Saat.'
   },
   {
@@ -451,7 +451,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Pengarsipan kronologis surat keputusan masa lampau tanpa evaluasi dampak', score: 0 },
       { id: 'E', text: 'Sosialisasi satu arah setelah peraturan selesai ditandatangani pimpinan', score: 0 }
     ],
-    explanation: 'Kunci C. Regulatory Impact Assessment (RIA) adalah metode sistematis berbasis bukti untuk menilai dampak positif dan negatif dari regulasi yang diusulkan maupun yang sedang berjalan, selalu menyertakan opsi status quo (do nothing) dan Cost-Benefit Analysis.',
+    explanation: 'Regulatory Impact Assessment (RIA) adalah metode sistematis berbasis bukti untuk menilai dampak positif dan negatif dari regulasi yang diusulkan maupun yang sedang berjalan, selalu menyertakan opsi status quo (do nothing) dan Cost-Benefit Analysis.',
     tip: 'Kata kunci RIA: perumusan masalah → opsi kebijakan (termasuk non-regulasi) → Cost-Benefit Analysis → konsultasi publik.'
   },
   {
@@ -470,7 +470,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Maklumat Pelayanan Standar', score: 5 },
       { id: 'E', text: 'Pakta Integritas Pengadaan', score: 0 }
     ],
-    explanation: 'Kunci D. Pasal 1 angka 8 dan Pasal 22 UU No. 25 Tahun 2009 mendefinisikan Maklumat Pelayanan sebagai pernyataan tertulis yang memuat kewajiban dan janji penyelenggara untuk memberikan layanan sesuai Standar Pelayanan.',
+    explanation: 'Pasal 1 angka 8 dan Pasal 22 UU No. 25 Tahun 2009 mendefinisikan Maklumat Pelayanan sebagai pernyataan tertulis yang memuat kewajiban dan janji penyelenggara untuk memberikan layanan sesuai Standar Pelayanan.',
     tip: 'Maklumat Pelayanan = janji tertulis penyelenggara kepada masyarakat + komitmen sanksi/perbaikan bila melanggar Standar Pelayanan.'
   },
   {
@@ -489,7 +489,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
       { id: 'D', text: 'Hanya boleh diakses melalui surat permohonan fisik bermeterai antar-kementerian', score: 0 },
       { id: 'E', text: 'Memenuhi Standar Data, Metadata baku, Interoperabilitas, serta Kode Referensi nasional', score: 5 }
     ],
-    explanation: 'Kunci E. Pasal 2 dan Pasal 5 Perpres No. 39 Tahun 2019 menetapkan 4 prinsip Satu Data Indonesia: (1) Standar Data, (2) Metadata, (3) Interoperabilitas Data, dan (4) Kode Referensi dan/atau Data Induk.',
+    explanation: 'Pasal 2 dan Pasal 5 Perpres No. 39 Tahun 2019 menetapkan 4 prinsip Satu Data Indonesia: (1) Standar Data, (2) Metadata, (3) Interoperabilitas Data, dan (4) Kode Referensi dan/atau Data Induk.',
     tip: '4 Pilar Satu Data Indonesia (Perpres 39/2019): Standar Data + Metadata + Interoperabilitas + Kode Referensi/Data Induk.'
   },
 
@@ -1194,7 +1194,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci A. Dalam sistem manajemen ASN terpadu (UU No. 20 Tahun 2023), perpindahan status dari PPPK ke PNS merupakan hak konstitusional pengembangan karier yang wajib ditempuh melalui prosedur izin PPK, pemenuhan syarat administratif formasi (termasuk usia), dan kelulusan murni pada seleksi CAT BKN.',
+    explanation: 'Dalam sistem manajemen ASN terpadu (UU No. 20 Tahun 2023), perpindahan status dari PPPK ke PNS merupakan hak konstitusional pengembangan karier yang wajib ditempuh melalui prosedur izin PPK, pemenuhan syarat administratif formasi (termasuk usia), dan kelulusan murni pada seleksi CAT BKN.',
     tip: 'Prinsip Transisi PPPK ke PNS 2027: Tidak otomatis, Wajib Izin PPK, Memenuhi Syarat Usia/Kualifikasi, dan Wajib Lulus Passing Grade CAT BKN.'
   },
   {
@@ -1233,7 +1233,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci B. Berdasarkan PermenPANRB No. 3 Tahun 2020 dan mandat Mobilitas Talenta UU No. 20 Tahun 2023, Kotak 9 adalah kategori tertinggi (High Potential - Above Expectation Performance) yang menjadi kandidat utama Rencana Suksesi (Talent Pool) pengisian jabatan target.',
+    explanation: 'Berdasarkan PermenPANRB No. 3 Tahun 2020 dan mandat Mobilitas Talenta UU No. 20 Tahun 2023, Kotak 9 adalah kategori tertinggi (High Potential - Above Expectation Performance) yang menjadi kandidat utama Rencana Suksesi (Talent Pool) pengisian jabatan target.',
     tip: 'Ingat Matriks 9 Kotak Talenta ASN: Kotak 9 = Puncak Talent Pool (Promosi & Suksesi); Kotak 1 = Kinerja & Potensi Rendah (Perlu Pembinaan/Evaluasi).'
   },
   {
@@ -1272,7 +1272,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci C. Pasal 21 ayat (6) UU No. 20 Tahun 2023 menetapkan secara eksplisit 5 komponen Jaminan Sosial bagi Pegawai ASN (PNS dan PPPK): (1) jaminan kesehatan, (2) jaminan kecelakaan kerja, (3) jaminan kematian, (4) jaminan pensiun, dan (5) jaminan hari tua.',
+    explanation: 'Pasal 21 ayat (6) UU No. 20 Tahun 2023 menetapkan secara eksplisit 5 komponen Jaminan Sosial bagi Pegawai ASN (PNS dan PPPK): (1) jaminan kesehatan, (2) jaminan kecelakaan kerja, (3) jaminan kematian, (4) jaminan pensiun, dan (5) jaminan hari tua.',
     tip: 'Hafalkan 5 Jaminan Sosial ASN di Pasal 21 ayat (6) UU 20/2023: Kesehatan + Kecelakaan Kerja + Kematian + Pensiun + Hari Tua.'
   },
   {
@@ -1311,7 +1311,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci A. Pasal 11 ayat (2) huruf d angka 3 dan 4 PP No. 94 Tahun 2021 mengatur tegas: pegawai yang bolos kerja tanpa alasan sah selama 10 hari kerja terus-menerus ATAU kumulatif 28 hari kerja dalam 1 tahun dijatuhi Hukuman Disiplin Berat berupa Pemberhentian dengan Hormat Tidak Atas Permintaan Sendiri.',
+    explanation: 'Pasal 11 ayat (2) huruf d angka 3 dan 4 PP No. 94 Tahun 2021 mengatur tegas: pegawai yang bolos kerja tanpa alasan sah selama 10 hari kerja terus-menerus ATAU kumulatif 28 hari kerja dalam 1 tahun dijatuhi Hukuman Disiplin Berat berupa Pemberhentian dengan Hormat Tidak Atas Permintaan Sendiri.',
     tip: 'Angka keramat PP 94/2021 tentang Disiplin ASN yang sering keluar di CAT: Bolos 10 hari berturut-turut ATAU 28 hari kumulatif setahun = Pemberhentian!'
   },
   {
@@ -1350,7 +1350,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci D. Model pembelajaran ASN Corporate University (10-20-70) terdiri atas: 10% pembelajaran terstruktur/klasikal/e-learning, 20% pembelajaran sosial melalui coaching/mentoring/community of practice, dan 70% pembelajaran terintegrasi di tempat kerja (experiential learning).',
+    explanation: 'Model pembelajaran ASN Corporate University (10-20-70) terdiri atas: 10% pembelajaran terstruktur/klasikal/e-learning, 20% pembelajaran sosial melalui coaching/mentoring/community of practice, dan 70% pembelajaran terintegrasi di tempat kerja (experiential learning).',
     tip: 'Rumus 10-20-70 ASN CorpU: 10% Pelatihan Formal, 20% Coaching/Mentoring, 70% Praktik Langsung di Tempat Kerja (On-the-Job).'
   },
   {
@@ -1479,7 +1479,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci B. Dalam skema penataan Non-ASN Teknis/Administrasi ke ASN, empat nomenklatur jabatan pelaksana utama yang paling banyak dibuka adalah: (1) Penata Layanan Operasional (S-1/D-4), (2) Pengelola Layanan Operasional (D-3), (3) Operator Layanan Operasional (SLTA/Sederajat), dan (4) Pengadministrasi Perkantoran (SLTA/Sederajat).',
+    explanation: 'Dalam skema penataan Non-ASN Teknis/Administrasi ke ASN, empat nomenklatur jabatan pelaksana utama yang paling banyak dibuka adalah: (1) Penata Layanan Operasional (S-1/D-4), (2) Pengelola Layanan Operasional (D-3), (3) Operator Layanan Operasional (SLTA/Sederajat), dan (4) Pengadministrasi Perkantoran (SLTA/Sederajat).',
     tip: 'Hafalkan 4 Jabatan Pelaksana Non-Guru 2027: Penata Layanan Operasional (S1/D4), Pengelola Layanan Operasional (D3), Operator Layanan Operasional (SMA), Pengadministrasi Perkantoran (SMA).'
   },
   {
@@ -1518,7 +1518,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci C. Dalam tata naskah dinas dan SRIKANDI, klasifikasi keamanan naskah dinas terdiri atas: Sangat Rahasia, Rahasia, Terbatas, dan Biasa/Terbuka. Dokumen pemeriksaan kepegawaian/data pribadi wajib diberi klasifikasi Rahasia/Terbatas sesuai Jadwal Klasifikasi Keamanan dan Akses Arsip.',
+    explanation: 'Dalam tata naskah dinas dan SRIKANDI, klasifikasi keamanan naskah dinas terdiri atas: Sangat Rahasia, Rahasia, Terbatas, dan Biasa/Terbuka. Dokumen pemeriksaan kepegawaian/data pribadi wajib diberi klasifikasi Rahasia/Terbatas sesuai Jadwal Klasifikasi Keamanan dan Akses Arsip.',
     tip: '4 Tingkat Klasifikasi Keamanan Naskah Dinas di SRIKANDI: Sangat Rahasia → Rahasia → Terbatas → Biasa/Terbuka.'
   },
   {
@@ -1557,7 +1557,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci D. Penghapusan Barang Milik Negara/Daerah (BMN/BMD) dari daftar barang tidak boleh dilakukan sepihak; wajib melalui tahapan: inventarisasi kondisi (Rusak Berat), pembentukan panitia/penilaian, persetujuan Pengelola Barang (pemindahtanganan/lelang atau pemusnahan dengan Berita Acara), baru kemudian diterbitkan Keputusan Penghapusan.',
+    explanation: 'Penghapusan Barang Milik Negara/Daerah (BMN/BMD) dari daftar barang tidak boleh dilakukan sepihak; wajib melalui tahapan: inventarisasi kondisi (Rusak Berat), pembentukan panitia/penilaian, persetujuan Pengelola Barang (pemindahtanganan/lelang atau pemusnahan dengan Berita Acara), baru kemudian diterbitkan Keputusan Penghapusan.',
     tip: 'Urutan Penghapusan BMN/BMD Rusak Berat: Inventarisasi Kondisi RB → Persetujuan Pengelola Barang → Lelang/Pemusnahan (Berita Acara) → SK Penghapusan.'
   },
   {
@@ -1596,7 +1596,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 5
       }
     ],
-    explanation: 'Kunci E. SP4N-LAPOR! menerapkan prinsip No Wrong Door Policy (jaminan hak masyarakat agar pengaduan dari mana pun dan jenis apa pun pasti diteruskan kepada penyelenggara yang berwenang) disertai perlindungan kerahasiaan pelapor (whistleblower/anonim) dan kepastian batas waktu tindak lanjut (SLA).',
+    explanation: 'SP4N-LAPOR! menerapkan prinsip No Wrong Door Policy (jaminan hak masyarakat agar pengaduan dari mana pun dan jenis apa pun pasti diteruskan kepada penyelenggara yang berwenang) disertai perlindungan kerahasiaan pelapor (whistleblower/anonim) dan kepastian batas waktu tindak lanjut (SLA).',
     tip: 'Kata kunci SP4N-LAPOR! untuk ujian Teknis Non-Guru: No Wrong Door Policy + Perlindungan Identitas Pelapor + Disposisi Terukur Sesuai SLA.'
   },
   {
@@ -1635,7 +1635,7 @@ export const PPPK_2027_QUESTIONS: Question[] = [
         score: 0
       }
     ],
-    explanation: 'Kunci A. Dalam tata kelola Perbendaharaan Negara (UU No. 1 Tahun 2004), terdapat pemisahan fungsi (segregation of duties) yang ketat antara Kuasa Pengguna Anggaran (KPA), Pejabat Pembuat Komitmen (PPK — penguji materiil/kontrak), PPSPM (penguji formal SPM), dan Bendahara Pengeluaran.',
+    explanation: 'Dalam tata kelola Perbendaharaan Negara (UU No. 1 Tahun 2004), terdapat pemisahan fungsi (segregation of duties) yang ketat antara Kuasa Pengguna Anggaran (KPA), Pejabat Pembuat Komitmen (PPK — penguji materiil/kontrak), PPSPM (penguji formal SPM), dan Bendahara Pengeluaran.',
     tip: 'Prinsip Pemisahan Kewenangan Keuangan Negara: KPA (Otorisator), PPK (Komitmen & Penguji Materiil), PPSPM (Penguji SPP/SPM), Bendahara (Pembayar/Pemungut Pajak).'
   },
   {

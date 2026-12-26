@@ -894,7 +894,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
         },
         {
           "id": "B",
-          "text": "Melarang siswa menanyakan alasan di balik setiap aturan sekolah",
+          "text": "Melarang peserta didik menanyakan alasan di balik setiap aturan sekolah",
           "score": 2,
           "reason": "Bobot 2/5. Tindakan kurang tepat atau belum mencerminkan praktik pedagogik profesional."
         },
@@ -1710,7 +1710,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
         },
         {
           "id": "B",
-          "text": "Tetap membiarkan pola tersebut karena hasil akhir kelompok tetap rapi dan bagus",
+          "text": "Tetap membiarkan pola karena hasil akhir kelompok tetap rapi dan bagus",
           "score": 4,
           "reason": "Bobot 4/5. Tindakan positif dan konstruktif, namun masih bisa lebih terarah atau kolaboratif."
         },
@@ -2088,7 +2088,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Membiarkan siswa terus bermain gim agar tidak terjadi keributan lebih lanjut",
+          "text": "Menunda peneguran hingga jam pelajaran berakhir tanpa memberi batasan perilaku kelas",
           "score": 1,
           "reason": "Bobot 1/5. Tidak sesuai prinsip pembelajaran yang aman, adil, dan berpusat pada murid."
         },
@@ -3000,7 +3000,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Menganggap 90% siswa malas belajar dan langsung mempertahankan skor apa adanya tanpa memeriksa soalnya",
+          "text": "Menganggap 90% siswa malas belajar dan mempertahankan skor apa adanya tanpa memeriksa soalnya",
           "score": 4,
           "reason": "Bobot 4/5. Tindakan positif dan konstruktif, namun masih bisa lebih terarah atau kolaboratif."
         },
@@ -3024,7 +3024,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
         },
         {
           "id": "E",
-          "text": "Menyimpan soal nomor 7 tersebut untuk dipakai lagi persis sama tahun depan sebagai soal tersulit",
+          "text": "Menyimpan soal nomor 7 untuk dipakai lagi persis sama tahun depan sebagai soal tersulit",
           "score": 1,
           "reason": "Bobot 1/5. Tidak sesuai prinsip pembelajaran yang aman, adil, dan berpusat pada murid."
         }
@@ -3108,7 +3108,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
         },
         {
           "id": "C",
-          "text": "Stimulus diambil dari potongan berita viral tanpa mengecek kebenaran angkanya",
+          "text": "Stimulus diambil dari potongan berita viral tanpa mengecek kebenaran angkanya di lingkungan kerja tersebut",
           "score": 2,
           "reason": "Bobot 2/5. Tindakan kurang tepat atau belum mencerminkan praktik pedagogik profesional."
         },
@@ -3528,31 +3528,31 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Memberi siswa kebebasan bermain gim ponsel selama 30 menit di tengah pelajaran",
+          "text": "Memberi waktu istirahat bebas tanpa aktivitas refleksi selama tiga puluh menit di tengah pelajaran",
           "score": 3,
           "reason": "Bobot 3/5. Tindakan cukup baik tetapi bersifat parsial atau kurang tuntas mengatasi akar masalah."
         },
         {
           "id": "B",
-          "text": "Menyampaikan ceramah nonstop selama 90 menit penuh agar materi selesai sebelum siswa lelah",
+          "text": "Menyampaikan ceramah terstruktur secara berkelanjutan agar seluruh materi padat selesai dalam satu sesi",
           "score": 4,
           "reason": "Bobot 4/5. Tindakan positif dan konstruktif, namun masih bisa lebih terarah atau kolaboratif."
         },
         {
           "id": "C",
-          "text": "Menyuruh siswa menahan kantuk dengan berdiri menghadap tembok sampai jam berakhir",
+          "text": "Meminta siswa menyalin ulang seluruh catatan dari papan tulis hingga jam pelajaran berakhir",
           "score": 2,
           "reason": "Bobot 2/5. Tindakan kurang tepat atau belum mencerminkan praktik pedagogik profesional."
         },
         {
           "id": "D",
-          "text": "Membagi sesi menjadi segmen-segmen terfokus 15–20 menit yang diselingi aktivitas pemrosesan aktif",
+          "text": "Membagi sesi menjadi segmen terfokus 15–20 menit yang diselingi aktivitas pemrosesan aktif singkat",
           "score": 5,
           "reason": "Bobot 5/5 (Optimal SJT Guru). Tindakan paling berpihak pada murid, sistematis, dan selaras standar profesi."
         },
         {
           "id": "E",
-          "text": "Mempercepat kecepatan bicara guru dua kali lipat agar semua slide sempat terbaca",
+          "text": "Mempercepat penyampaian seluruh slide presentasi agar cakupan bab selesai tepat sebelum bel berbunyi",
           "score": 1,
           "reason": "Bobot 1/5. Tidak sesuai prinsip pembelajaran yang aman, adil, dan berpusat pada murid."
         }
@@ -3840,7 +3840,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
         },
         {
           "id": "E",
-          "text": "Menyepakati privasi bersama, izin orang tua, atau membatasi di platform internal kelas",
+          "text": "Menyepakati privasi bersama, izin orang tua, atau membatasi di platform internal kelas sesuai prosedur yang berlaku",
           "score": 5,
           "reason": "Bobot 5/5 (Optimal SJT Guru). Tindakan paling berpihak pada murid, sistematis, dan selaras standar profesi."
         }
@@ -4344,7 +4344,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Menolak permintaan sopan dan tegas lalu menyarankan melapor resmi ke panitia",
+          "text": "Menolak permintaan sopan dan tegas lalu menyarankan melapor secara resmi ke panitia",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi solusi."
         },
@@ -4596,7 +4596,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Menyetujui penggunaannya hanya untuk guru-guru baru sementara Anda tetap memakai format lama sendiri",
+          "text": "Menyetujui penggunaannya hanya untuk guru-guru baru sementara Anda memakai format lama sendiri",
           "score": 3,
           "reason": "Bobot 3/4. Tindakan cukup positif dan sesuai etika kerja, namun belum optimal secara sistemik."
         },
@@ -5610,7 +5610,7 @@ export const PPPK_GURU_2027_PAKET_B: Question[] = [
         },
         {
           "id": "B",
-          "text": "Menyambut setara profesional dan memastikan akses ruang mengajar lantai dasar",
+          "text": "Menyambut setara secara profesional dan memastikan akses ruang mengajar lantai dasar",
           "score": 4,
           "reason": "Bobot 4/4 (Optimal CAT BKN). Tindakan paling konstruktif, berintegritas, dan berorientasi solusi."
         },

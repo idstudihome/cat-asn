@@ -92,5 +92,45 @@ describe('Skrip instalasi cocok dengan skema asli',()=>{
   const afterRej=await db.query<any>('select enabled,login_code from cat_private.users where id=$1',[buyerId]);
   expect(afterRej.rows[0]).toEqual({enabled:false,login_code:''});
  });
+ it('20-clean-legacy-regulations-and-quality.sql membersihkan 321/2024, 344/2024 & klise secara idempoten tanpa mengubah code',async()=>{
+  await db.query(`insert into cat_private.questions(code,payload,archived) values
+   ('LEG-CPNS-01',$1::jsonb,false),
+   ('KED-LEG-01',$2::jsonb,false)
+   on conflict(code) do update set payload=excluded.payload`,[
+   JSON.stringify({
+    code:'LEG-CPNS-01',
+    category:'TWK',
+    regulationRef:'KepmenPANRB No. 321/2024',
+    topic:'TWK · KepmenPANRB 321 Tahun 2024',
+    explanation:'Berdasarkan soal di atas, nilai integritas wajib dijaga sesuai KepmenPANRB No. 321/2024.',
+    tip:'Acuan terbaru KepmenPANRB 321/2024.'
+   }),
+   JSON.stringify({
+    code:'KED-LEG-01',
+    category:'TKP',
+    regulationRef:'KepmenPANRB No. 344/2024',
+    topic:'TKP · Kedinasan',
+    explanation:'Dari uraian tersebut, TKP Kedinasan merujuk KepmenPANRB No. 344/2024.',
+    tip:'PG TKP mengacu 344 Tahun 2024.'
+   })
+  ]);
+  const sql20=readFileSync('install/sql/20-clean-legacy-regulations-and-quality.sql','utf8');
+  const first=await db.exec(sql20);
+  const firstRow=first[first.length-1].rows[0] as any;
+  expect(firstRow.updated_rows).toBe(2);
+  expect(firstRow.remaining_legacy_regulation_rows).toBe(0);
+
+  const second=await db.exec(sql20);
+  const secondRow=second[second.length-1].rows[0] as any;
+  expect(secondRow.updated_rows).toBe(0);
+  expect(secondRow.remaining_legacy_regulation_rows).toBe(0);
+
+  const check=await db.query<any>("select code, payload from cat_private.questions where code in ('LEG-CPNS-01','KED-LEG-01') order by code");
+  expect(check.rows.map(r=>r.code)).toEqual(['KED-LEG-01','LEG-CPNS-01']);
+  expect(check.rows[0].payload.regulationRef).toBe('KepmenPANRB No. 406/2026');
+  expect(check.rows[0].payload.explanation).not.toMatch(/^Dari uraian tersebut/i);
+  expect(check.rows[1].payload.regulationRef).toBe('KepmenPANRB No. 674/2026');
+  expect(check.rows[1].payload.explanation).not.toMatch(/^Berdasarkan soal di atas/i);
+ });
 });
 

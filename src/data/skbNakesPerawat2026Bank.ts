@@ -75,7 +75,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Klaster 1 Manajemen, 2 Ibu-Anak, 3 Dewasa-Lansia, 4 Penyakit Menular, dan 5 Lintas Klaster",
+          "text": "Klaster 1 Manajemen, 2 Ibu-Anak, 3 Dewasa-Lansia, 4 Penyakit Menular, dan 5 Lintas Klaster secara terukur dan akuntabel",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar pelayanan kesehatan, keselamatan pasien, dan regulasi terkini 2026/2027."
         },
@@ -741,7 +741,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Hepatitis B0 intramuskular paha kanan",
+          "text": "Hepatitis B0 intramuskular paha kanan terukur dan akuntabel",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar pelayanan kesehatan, keselamatan pasien, dan regulasi terkini 2026/2027."
         },
@@ -759,7 +759,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "IPV (polio suntik) dosis kedua",
+          "text": "IPV (polio suntik) dosis kedua secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -2013,7 +2013,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Nyeri akut selalu berskala 1–3, sedangkan nyeri kronis selalu berskala 8–10",
+          "text": "Nyeri akut selalu berskala 1–3, sedangkan nyeri kronis selalu berskala 8–10 secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         }
@@ -2391,13 +2391,13 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Memberikan makanan tinggi lemak dan serat tinggi saja tanpa karbohidrat sederhana",
+          "text": "Memberikan makanan tinggi lemak dan serat tinggi tanpa karbohidrat sederhana",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
         {
           "id": "E",
-          "text": "15 gram karbohidrat cepat oral seperti larutan gula",
+          "text": "15 gram karbohidrat dengan cepat oral seperti larutan gula",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar pelayanan kesehatan, keselamatan pasien, dan regulasi terkini 2026/2027."
         }
@@ -2877,7 +2877,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Rotasi titik subkutan sudut 90° tanpa memijat keras area suntik",
+          "text": "Rotasi titik subkutan sudut 90° tanpa memijat keras area suntik di lingkungan kerja",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar pelayanan kesehatan, keselamatan pasien, dan regulasi terkini 2026/2027."
         }
@@ -3105,7 +3105,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Memutar kepala pasien ke samping kanan secara cepat",
+          "text": "Memutar kepala pasien ke samping kanan secara dengan cepat",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -3117,7 +3117,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Jaw thrust maneuver disertai imobilisasi tulang servikal",
+          "text": "Jaw thrust maneuver disertai imobilisasi tulang servikal di lingkungan kerja",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar pelayanan kesehatan, keselamatan pasien, dan regulasi terkini 2026/2027."
         }
@@ -4311,13 +4311,13 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Perkembangan melampaui usia -> hentikan seluruh stimulasi di rumah",
+          "text": "Perkembangan melampaui usia -> hentikan seluruh stimulasi di rumah sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
         {
           "id": "E",
-          "text": "Meragukan; stimulasi intensif rumah dan ulang KPSP dua minggu",
+          "text": "Meragukan; stimulasi intensif rumah dan ulang KPSP dua minggu sesuai prosedur yang berlaku",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar pelayanan kesehatan, keselamatan pasien, dan regulasi terkini 2026/2027."
         }
@@ -4779,7 +4779,7 @@ export const SKB_PPPK_KESEHATAN_UMUM_PERAWAT_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Mengikat kedua tangan dan kaki lansia di tempat tidur sepanjang hari tanpa indikasi medis",
+          "text": "Memasang penghalang samping tempat tidur lengkap sambil membatasi seluruh ambulasi tanpa evaluasi ulang",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },

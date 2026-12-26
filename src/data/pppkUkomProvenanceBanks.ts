@@ -30,7 +30,7 @@ export const PPPK_GURU_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Menjelaskan ulang materi dasar di depan kelas untuk seluruh murid tanpa pengayaan.', score: 4 },
       { id: 'E', text: 'Mengelompokkan tugas bertingkat berupa pengayaan mandiri serta pendampingan visual dasar terarah.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Kemampuan murid beragam → pembelajaran berdiferensiasi (pengayaan + pendampingan) → E (5). Paham Kilat: Anak yang sudah cepat tidak bosan dan anak yang masih bingung tetap dibantu dengan gambar atau alat peraga sampai mengerti. Opsi D skor 4 karena anak yang sudah lancar jadi kurang tertantang.',
+    explanation: 'Trik Cepat: Kemampuan murid beragam → pembelajaran berdiferensiasi (pengayaan + pendampingan). Paham Kilat: Anak yang sudah cepat tidak bosan dan anak yang masih bingung tetap dibantu dengan gambar atau alat peraga sampai mengerti. Pengecoh utama skor 4 karena anak yang sudah lancar jadi kurang tertantang.',
     tip: 'Pada SJT Guru, pilih opsi yang melayani kedua sisi sekaligus: remedi/scaffolding dan pengayaan.'
   },
   {
@@ -55,7 +55,7 @@ export const PPPK_GURU_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Mengajak murid berdialog pribadi tentang kendala tanpa menghubungi dukungan rumah.', score: 4 },
       { id: 'E', text: 'Berbicara empatik secara pribadi, cari akar masalah, dan libatkan orang tua positif.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Turun performa mendadak → dialog empatik privat + sinergi orang tua → E (5). Paham Kilat: Anak yang berubah sikap biasanya sedang punya masalah di rumah atau bingung pelajaran. Ngobrol baik-baik secara empat mata lalu bekerja sama dengan orang tua paling membantu anak bangkit. Opsi D skor 4 karena belum membangun dukungan keluarga.',
+    explanation: 'Trik Cepat: Turun performa mendadak → dialog empatik privat + sinergi orang tua. Paham Kilat: Anak yang berubah sikap biasanya sedang punya masalah di rumah atau bingung pelajaran. Ngobrol baik-baik secara empat mata lalu bekerja sama dengan orang tua paling membantu anak bangkit. Pengecoh utama skor 4 karena belum membangun dukungan keluarga.',
     tip: 'Hindari hukuman terbuka di depan kelas; prioritaskan pendekatan restoratif dan kemitraan sekolah-keluarga.'
   },
   {
@@ -80,7 +80,7 @@ export const PPPK_GURU_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Tanya jawab lisan cepat hanya kepada dua murid di baris depan kelas.', score: 4 },
       { id: 'E', text: 'Asesmen diagnostik singkat merata untuk memetakan kesiapan belajar semua murid.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Cek bekal awal sebelum materi = asesmen diagnostik menyeluruh → E (5). Paham Kilat: Sebelum mengajar hal baru, guru perlu tahu siapa yang sudah paham dan siapa yang masih keliru lewat kuis ringan tanpa nilai rapor. Opsi D skor 4 karena hanya menjangkau dua anak, belum seluruh kelas.',
+    explanation: 'Trik Cepat: Cek bekal awal sebelum materi = asesmen diagnostik menyeluruh. Paham Kilat: Sebelum mengajar hal baru, guru perlu tahu siapa yang sudah paham dan siapa yang masih keliru lewat kuis ringan tanpa nilai rapor. Pengecoh utama skor 4 karena hanya menjangkau dua anak, belum seluruh kelas.',
     tip: 'Bedakan diagnostik (awal belajar, pemetaan), formatif (proses, umpan balik), dan sumatif (akhir, nilai rapor).'
   },
   {
@@ -104,7 +104,7 @@ export const PPPK_GURU_FR_2024_2026_BANK: Question[] = [
       { id: 'C', text: 'Mengirim buku panduan tebal lewat grup pesan tanpa latihan penyusunan rubrik.', score: 3 },
       { id: 'D', text: 'Memandu lokakarya singkat penyamaan rubrik dan menyediakan contoh siap pakai.', score: 4 }
     ],
-    explanation: 'Trik Cepat: Resistensi perubahan → pendampingan praktis + contoh siap pakai → D (4). Paham Kilat: Guru senior biasanya tidak menolak aturan baru, hanya butuh contoh nyata yang praktis agar hemat waktu. Opsi C skor 3 karena hanya melempar panduan tanpa praktik bersama.',
+    explanation: 'Trik Cepat: Resistensi perubahan → pendampingan praktis + contoh siap pakai. Paham Kilat: Guru senior biasanya tidak menolak aturan baru, hanya butuh contoh nyata yang praktis agar hemat waktu. Pengecoh utama skor 3 karena hanya melempar panduan tanpa praktik bersama.',
     tip: 'Skala Manajerial PPPK memakai 4 opsi (A–D) skor 1–4: cari tindakan memfasilitasi perubahan secara bertahap.'
   }
 ];
@@ -132,7 +132,7 @@ export const PPPK_NAKES_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Menggunakan nomor kamar dan jenis kelamin sebagai acuan utama pemberian obat.', score: 0 },
       { id: 'E', text: 'Memberikan obat dahulu lalu mencocokkan gelang identitas setelah tindakan selesai.', score: 0 }
     ],
-    explanation: 'Trik Cepat: SKP 1 identifikasi aktif = minimal 2 identitas (nama lengkap + tanggal lahir/RM) → B. Paham Kilat: Jangan pernah memakai nomor kamar atau nama panggilan saja karena mudah tertukar. Selalu minta pasien menyebut nama lengkap dan tanggal lahir sambil cocokkan gelang pasien. Opsi A salah karena nomor bed bukan pengenal resmi.',
+    explanation: 'Trik Cepat: SKP 1 identifikasi aktif = minimal 2 identitas (nama lengkap + tanggal lahir/RM). Paham Kilat: Jangan pernah memakai nomor kamar atau nama panggilan saja karena mudah tertukar. Selalu minta pasien menyebut nama lengkap dan tanggal lahir sambil cocokkan gelang pasien. Pengecoh utama salah karena nomor bed bukan pengenal resmi.',
     tip: 'Pada identifikasi pasien: gunakan minimal dua penanda aktif dan jangan pernah memakai nomor kamar.'
   },
   {
@@ -157,7 +157,7 @@ export const PPPK_NAKES_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Membilas tangan sebentar dengan air dingin tanpa sabun di wastafel ruang jaga.', score: 0 },
       { id: 'E', text: 'Menunda cuci tangan hingga seluruh kunjungan pasien pada sif pagi selesai.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Tangan tampak kotor/terkena cairan tubuh → wajib sabun + air mengalir 40–60 detik → A. Paham Kilat: Handrub alkohol tidak ampuh menghilangkan kotoran yang kelihatan menempel di kulit. Wajib pakai sabun dan air mengalir sampai bersih. Opsi B salah karena alkohol hanya dipakai bila tangan tampak bersih.',
+    explanation: 'Trik Cepat: Tangan tampak kotor/terkena cairan tubuh → wajib sabun + air mengalir 40–60 detik. Paham Kilat: Handrub alkohol tidak ampuh menghilangkan kotoran yang kelihatan menempel di kulit. Wajib pakai sabun dan air mengalir sampai bersih. Pengecoh utama salah karena alkohol hanya dipakai bila tangan tampak bersih.',
     tip: 'Aturan emas PPI: tampak kotor = handwash (40–60 detik); tampak bersih = handrub (20–30 detik).'
   },
   {
@@ -182,7 +182,7 @@ export const PPPK_NAKES_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Meminta keduanya kembali pekan depan tanpa melakukan skrining tanda bahaya awal.', score: 0 },
       { id: 'E', text: 'Memprioritaskan pemeriksaan hanya bagi pasien yang membeli obat tambahan mandiri.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Siklus hidup ILP: Ibu & Anak = Klaster 2; Dewasa & Lansia = Klaster 3 → C. Paham Kilat: Sistem puskesmas modern mengelompokkan pasien sesuai usia agar periksa lebih rapi dan menyeluruh. Bayi masuk jalur Ibu-Anak, nenek masuk jalur Dewasa-Lansia. Opsi A salah karena menghambat akses layanan kesehatan dasar.',
+    explanation: 'Trik Cepat: Siklus hidup ILP: Ibu & Anak = Klaster 2; Dewasa & Lansia = Klaster 3. Paham Kilat: Sistem puskesmas modern mengelompokkan pasien sesuai usia agar periksa lebih rapi dan menyeluruh. Bayi masuk jalur Ibu-Anak, nenek masuk jalur Dewasa-Lansia. Pengecoh utama salah karena menghambat akses layanan kesehatan dasar.',
     tip: 'Hafalkan klaster ILP inti: Klaster 1 Manajemen, Klaster 2 Ibu & Anak, Klaster 3 Dewasa & Lansia, Klaster 4 P2P.'
   },
   {
@@ -206,7 +206,7 @@ export const PPPK_NAKES_FR_2024_2026_BANK: Question[] = [
       { id: 'C', text: 'Menolak permintaan kerabat dengan nada emosi di depan seluruh pasien ruang tunggu.', score: 3 },
       { id: 'D', text: 'Menolak sopan sesuai aturan antrean dan utamakan pasien berdasarkan urgensi medis.', score: 4 }
     ],
-    explanation: 'Trik Cepat: Layanan kesehatan adil → tolak kolusi secara sopan + patuhi triase medis → D (4). Paham Kilat: Keluarga tetap harus mengantre seperti warga lain, apalagi ada lansia yang kondisinya lebih mendesak. Opsi C skor 3 karena caranya marah-marah mengganggu kenyamanan ruang tunggu.',
+    explanation: 'Trik Cepat: Layanan kesehatan adil → tolak kolusi secara sopan + patuhi triase medis. Paham Kilat: Keluarga tetap harus mengantre seperti warga lain, apalagi ada lansia yang kondisinya lebih mendesak. Pengecoh utama skor 3 karena caranya marah-marah mengganggu kenyamanan ruang tunggu.',
     tip: 'Pada Wawancara PPPK (skala 1–4), tolak nepotisme secara santun, tegas, dan berdasar prioritas layanan.'
   }
 ];
@@ -234,7 +234,7 @@ export const PPPK_TEKNIS_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Pengiriman berkas tanpa nomor surat agar lebih cepat sampai ke instansi tujuan.', score: 0 },
       { id: 'E', text: 'Pemindahan file ke akun penyimpanan pribadi tanpa log riwayat pengesahan.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Surat elektronik sah = Tanda Tangan Elektronik (TTE) tersertifikasi pejabat berwenang → A. Paham Kilat: Gambar tanda tangan hasil tempelan mudah dipalsukan. Surat resmi di aplikasi pemerintah harus ditandatangani secara digital resmi supaya aman dan sah secara hukum. Opsi B salah karena tempelan gambar tidak punya verifikasi keaslian.',
+    explanation: 'Trik Cepat: Surat elektronik sah = Tanda Tangan Elektronik (TTE) tersertifikasi pejabat berwenang. Paham Kilat: Gambar tanda tangan hasil tempelan mudah dipalsukan. Surat resmi di aplikasi pemerintah harus ditandatangani secara digital resmi supaya aman dan sah secara hukum. Pengecoh utama salah karena tempelan gambar tidak punya verifikasi keaslian.',
     tip: 'SRIKANDI mewajibkan TTE tersertifikasi (BSrE) sebagai pengganti sah tanda tangan basah.'
   },
   {
@@ -259,7 +259,7 @@ export const PPPK_TEKNIS_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Membuang berkas langsung ke tempat sampah umum tanpa memilah isi data penting.', score: 0 },
       { id: 'E', text: 'Menyimpan semua arsip selamanya tanpa pernah melakukan penyusutan berkas resmi.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Pemusnahan arsip wajib lewat panitia penilai + persetujuan + berita acara → C. Paham Kilat: Arsip pemerintah tidak boleh langsung dibakar atau dijual karena bisa berisi data penting. Harus dicek panitia, disetujui pimpinan, dan dicatat dalam berita acara resmi. Opsi B salah keras karena melanggar keamanan informasi negara.',
+    explanation: 'Trik Cepat: Pemusnahan arsip wajib lewat panitia penilai + persetujuan + berita acara. Paham Kilat: Arsip pemerintah tidak boleh langsung dibakar atau dijual karena bisa berisi data penting. Harus dicek panitia, disetujui pimpinan, dan dicatat dalam berita acara resmi. Pengecoh utama salah keras karena melanggar keamanan informasi negara.',
     tip: 'Ingat syarat penyusutan arsip musnah: cek JRA → panitia penilai → persetujuan pimpinan → berita acara.'
   },
   {
@@ -284,7 +284,7 @@ export const PPPK_TEKNIS_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Membalas warga agar mencari nomor telepon instansi yang tepat melalui pencarian.', score: 0 },
       { id: 'E', text: 'Meneruskan tiket ke dinas berwenang lewat sistem dan mengabarkan status ke warga.', score: 5 }
     ],
-    explanation: 'Trik Cepat: Prinsip no wrong door SP4N-LAPOR! → teruskan lewat sistem + kabari warga → E. Paham Kilat: Warga tidak perlu bingung harus melapor ke dinas mana. Petugas yang menerima wajib menyambungkan laporan ke dinas terkait dan memberi kabar perkembangannya. Opsi A salah karena menghapus aduan merusak kepercayaan publik.',
+    explanation: 'Trik Cepat: Prinsip no wrong door SP4N-LAPOR! → teruskan lewat sistem + kabari warga. Paham Kilat: Warga tidak perlu bingung harus melapor ke dinas mana. Petugas yang menerima wajib menyambungkan laporan ke dinas terkait dan memberi kabar perkembangannya. Pengecoh utama salah karena menghapus aduan merusak kepercayaan publik.',
     tip: 'SP4N-LAPOR! menerapkan koordinasi lintas instansi agar warga tidak dipingpong.'
   },
   {
@@ -308,7 +308,7 @@ export const PPPK_TEKNIS_FR_2024_2026_BANK: Question[] = [
       { id: 'C', text: 'Meminta kedua tim bertukar pendapat sendiri di koridor tanpa jadwal yang jelas.', score: 3 },
       { id: 'D', text: 'Memfasilitasi dialog terbuka dan menyepakati jadwal adil berbasis prioritas tugas.', score: 4 }
     ],
-    explanation: 'Trik Cepat: Mediasi netral + jadwal transparan berbasis urgensi → D (4). Paham Kilat: Pengelola ruang tidak boleh pilih kasih. Ajak kedua tim bicara santai dan susun jadwal terbuka sesuai kebutuhan yang paling mendesak. Opsi B skor 2 karena memihak berdasarkan kedekatan pribadi.',
+    explanation: 'Trik Cepat: Mediasi netral + jadwal transparan berbasis urgensi. Paham Kilat: Pengelola ruang tidak boleh pilih kasih. Ajak kedua tim bicara santai dan susun jadwal terbuka sesuai kebutuhan yang paling mendesak. Pengecoh utama skor 2 karena memihak berdasarkan kedekatan pribadi.',
     tip: 'Sosiokultural PPPK (skala 1–4) selalu mengapresiasi peran penengah yang netral, inklusif, dan solutif.'
   }
 ];
@@ -336,7 +336,7 @@ export const UKOM_NAKES_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Mencatat riwayat alergi obat lengkap melalui wawancara mendalam dengan keluarga.', score: 0 },
       { id: 'E', text: 'Memberikan selimut penghangat guna mencegah penurunan suhu tubuh ruang tindakan.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Snoring + trauma = sumbatan Airway (A) → jaw thrust + lindungi leher → A. Paham Kilat: Pada urutan pertolongan darurat, hal paling penting nomor satu adalah memastikan udara bisa masuk ke paru-paru dulu sebelum infus atau foto rontgen. Karena ada trauma kecelakaan, pakai cara jaw thrust supaya tulang leher tetap aman. Opsi B salah karena mendahulukan sirkulasi (C) saat jalan napas (A) masih tersumbat.',
+    explanation: 'Trik Cepat: Snoring + trauma = sumbatan Airway (A) → jaw thrust + lindungi leher. Paham Kilat: Pada urutan pertolongan darurat, hal paling penting nomor satu adalah memastikan udara bisa masuk ke paru-paru dulu sebelum infus atau foto rontgen. Karena ada trauma kecelakaan, pakai cara jaw thrust supaya tulang leher tetap aman. Pengecoh utama salah karena mendahulukan sirkulasi (C) saat jalan napas (A) masih tersumbat.',
     tip: 'Pada soal vignette UKOM, baca kalimat tanya paling bawah dulu, lalu cek urutan prioritas A → B → C.'
   },
   {
@@ -355,13 +355,13 @@ export const UKOM_NAKES_FR_2024_2026_BANK: Question[] = [
     regulationRef: 'UU No. 17 Tahun 2023 · Rekonstruksi Pola FR UKOM 2025',
     stem: 'Ibu hamil usia kehamilan 34 minggu datang dengan keluhan nyeri kepala hebat, penglihatan kabur, tekanan darah 170/110 mmHg, dan proteinuria +3. Risiko komplikasi utama yang wajib segera diantisipasi bidan adalah ...',
     options: [
-      { id: 'A', text: 'Anemia defisiensi besi ringan pada akhir trimester ketiga kehamilan normal.', score: 0 },
+      { id: 'A', text: 'Anemia defisiensi besi ringan pada akhir trimester ketiga kehamilan normal di lingkungan kerja tersebut', score: 0 },
       { id: 'B', text: 'Infeksi saluran kemih bawah akibat kurangnya asupan air putih harian ibu.', score: 0 },
-      { id: 'C', text: 'Eklamsia (kejang) akibat preeklamsia berat sehingga perlu rujukan kolaboratif.', score: 5 },
+      { id: 'C', text: 'Eklamsia (kejang) akibat preeklamsia berat sehingga perlu rujukan kolaboratif sesuai prosedur yang berlaku', score: 5 },
       { id: 'D', text: 'Gastritis akut karena perubahan pola makan selama masa kehamilan trimester dua.', score: 0 },
       { id: 'E', text: 'Hipotensi ortostatik fisiologis ketika ibu berdiri terlalu cepat dari tempat tidur.', score: 0 }
     ],
-    explanation: 'Trik Cepat: TD ≥ 160/110 + proteinuria + nyeri kepala/kabur = preeklamsia berat → waspada eklamsia → C. Paham Kilat: Tekanan darah sangat tinggi disertai pusing berat dan mata kabur adalah tanda bahaya besar pada ibu hamil yang bisa memicu kejang (eklamsia). Bidan wajib segera stabilisasi dan merujuk. Opsi A salah karena tekanan darah tinggi bukan gejala anemia ringan.',
+    explanation: 'Trik Cepat: TD ≥ 160/110 + proteinuria + nyeri kepala/kabur = preeklamsia berat → waspada eklamsia. Paham Kilat: Tekanan darah sangat tinggi disertai pusing berat dan mata kabur adalah tanda bahaya besar pada ibu hamil yang bisa memicu kejang (eklamsia). Bidan wajib segera stabilisasi dan merujuk. Pengecoh utama salah karena tekanan darah tinggi bukan gejala anemia ringan.',
     tip: 'Kenali trias bahaya preeklamsia berat: hipertensi berat, proteinuria positif, dan gejala neurologis.'
   },
   {
@@ -386,7 +386,7 @@ export const UKOM_NAKES_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Mencampur seluruh jenis insulin dalam satu kotak polos supaya menghemat tempat rak.', score: 0 },
       { id: 'E', text: 'Mengubah satuan dosis pada resep dari unit menjadi mililiter tanpa konfirmasi.', score: 0 }
     ],
-    explanation: 'Trik Cepat: Obat High-Alert (insulin, KCl, heparin) → double check independen + label merah → B. Paham Kilat: Obat yang salah sedikit saja bisa berbahaya seperti insulin wajib dicek ulang oleh dua petugas berbeda dan diberi tanda merah khusus. Opsi D salah karena mencampur obat tanpa sekat memicu salah ambil.',
+    explanation: 'Trik Cepat: Obat High-Alert (insulin, KCl, heparin) → double check independen + label merah. Paham Kilat: Obat yang salah sedikit saja bisa berbahaya seperti insulin wajib dicek ulang oleh dua petugas berbeda dan diberi tanda merah khusus. Pengecoh utama salah karena mencampur obat tanpa sekat memicu salah ambil.',
     tip: 'Aturan keselamatan obat High-Alert: pisahkan penyimpanan, beri penandaan khusus, dan lakukan double check.'
   },
   {
@@ -411,7 +411,7 @@ export const UKOM_NAKES_FR_2024_2026_BANK: Question[] = [
       { id: 'D', text: 'Hijau (prioritas ketiga luka ringan karena korban mampu berjalan).', score: 5 },
       { id: 'E', text: 'Biru (prioritas observasi laboratorium lanjutan di ruangan ICU).', score: 0 }
     ],
-    explanation: 'Trik Cepat: Korban bisa berjalan sendiri (walking wounded) → selalu label Hijau → D. Paham Kilat: Saat kejadian ramai korban, yang masih kuat jalan sendiri diberi pita hijau supaya petugas fokus menyelamatkan korban kritis (merah) lebih dulu. Opsi A salah karena merah khusus pasien kritis yang nyawanya terancam.',
+    explanation: 'Trik Cepat: Korban bisa berjalan sendiri (walking wounded) → selalu label Hijau. Paham Kilat: Saat kejadian ramai korban, yang masih kuat jalan sendiri diberi pita hijau supaya petugas fokus menyelamatkan korban kritis (merah) lebih dulu. Pengecoh utama salah karena merah khusus pasien kritis yang nyawanya terancam.',
     tip: 'Langkah nol triase START: panggil semua yang bisa berjalan → arahkan ke zona Hijau.'
   }
 ];

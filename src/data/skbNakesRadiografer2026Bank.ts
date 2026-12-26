@@ -609,7 +609,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Publikasi terbuka citra rontgen dan identitas pasien",
+          "text": "Publikasi secara terbuka citra rontgen dan identitas pasien",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         },
@@ -1173,7 +1173,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Efek deterministik hanya terjadi pada dosis sangat rendah (<0,1 mSv), sedangkan efek stokastik hanya pada dosis radioterapi",
+          "text": "Efek deterministik terjadi pada dosis sangat rendah (<0,1 mSv), sedangkan efek stokastik pada dosis radioterapi",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -1281,7 +1281,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Dipinjamkan bergantian kepada seluruh mahasiswa magang dan perawat ruangan",
+          "text": "Dipinjamkan bergantian kepada seluruh mahasiswa magang dan perawat ruangan sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -1569,7 +1569,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Menyerap foton sinar-X berenergi rendah yang tidak berguna membentuk citra",
+          "text": "Menyerap foton sinar-X berenergi rendah tanpa berguna membentuk citra",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         },
@@ -1797,7 +1797,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Hamburan Compton menghasilkan kontras tulang terbaik tanpa menimbulkan radiasi hambur",
+          "text": "Hamburan Compton menghasilkan kontras tulang terbaik tanpa menimbulkan radiasi hambur di lingkungan kerja tersebut",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -2289,7 +2289,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Direct conversion menggunakan fotokonduktor Amorphous Selenium yang mengubah foton sinar-X LANGSUNG menjadi muatan listrik",
+          "text": "Direct conversion menggunakan fotokonduktor Amorphous Selenium yang mengubah foton sinar-X menjadi muatan listrik",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         },
@@ -2571,19 +2571,19 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Abdomen AP Supinasi dengan inspirasi dalam",
+          "text": "Abdomen AP Supinasi dengan inspirasi di di dalam",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
         {
           "id": "C",
-          "text": "Abdomen PA Prone (tengkurap) dengan sinar vertikal",
+          "text": "Abdomen PA Prone (tengkurap) dengan sinar vertikal di lingkungan kerja tersebut",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
         {
           "id": "D",
-          "text": "Left Lateral Decubitus (sisi kiri bawah)",
+          "text": "Left Lateral Decubitus (sisi kiri bawah) sesuai prosedur yang berlaku",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         },
@@ -2763,7 +2763,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "B",
-          "text": "Tangan dipronasikan penuh sambil siku ditekuk 45°",
+          "text": "Tangan dipronasikan penuh sambil siku ditekuk 45° di lingkungan kerja tersebut",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -2805,7 +2805,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Memposisikan kaki plantar fleksi ekstrem 60°",
+          "text": "Memposisikan kaki plantar fleksi ekstrem 60° sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -3063,13 +3063,13 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "D",
-          "text": "Spondilolisis pada pars interartikularis leher Scotty Dog",
+          "text": "Spondilolisis pada pars interartikularis leher Scotty Dog di lingkungan kerja",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         },
         {
           "id": "E",
-          "text": "Spina bifida okulta pada prosesus spinosus",
+          "text": "Spina bifida okulta pada prosesus spinosus sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         }
@@ -3333,13 +3333,13 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "45° ke arah medial dari sisi lateral",
+          "text": "45° ke arah medial dari sisi lateral di lingkungan kerja tersebut",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
         {
           "id": "B",
-          "text": "Tegak lurus 0° setinggi T10",
+          "text": "Tegak lurus 0° setinggi T10 secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -3357,7 +3357,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Sudut 15°–30° sefalad menuju pertengahan klavikula",
+          "text": "Sudut 15°–30° sefalad menuju pertengahan klavikula sesuai prosedur yang berlaku",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         }
@@ -3597,7 +3597,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Menit ke-5 fase nefrogram; menit ke-15 pengisian pelvokaliseal",
+          "text": "Menit ke-5 fase nefrogram; menit ke-15 pengisian pelvokaliseal terukur dan akuntabel",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         }
@@ -3621,7 +3621,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Menahan kontras sementara agar sistem pelvokaliseal terisi",
+          "text": "Menahan kontras sementara agar dapat sistem pelvokaliseal terisi",
           "score": 5,
           "reason": "Benar (+5). Sesuai standar profesi radiografer (Kepmenkes 316/2020), Permenkes 24/2020, PP 45/2023, dan BAPETEN terbaru."
         },
@@ -3681,7 +3681,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "C",
-          "text": "Mengurangi kebutuhan penggunaan grid anti-hambur saat eksposi",
+          "text": "Mengurangi kebutuhan penggunaan grid anti-hambur pada saat eksposi",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -4173,7 +4173,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
         },
         {
           "id": "E",
-          "text": "Pitch = 0,67; menaikkan pitch > 1 menggandakan dosis radiasi pasien",
+          "text": "Pitch = 0,67; menaikkan pitch > 1 menggandakan dosis radiasi pasien secara terukur dan akuntabel",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         }
@@ -4389,7 +4389,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "MRI menggunakan sinar-X berenergi tinggi sehingga lemak tampak radiopak",
+          "text": "MRI menggunakan sinar-X berenergi tinggi sehingga lemak tampak radiopak sesuai prosedur yang berlaku",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },
@@ -4773,7 +4773,7 @@ export const SKB_PPPK_RADIOGRAFER_2026: Question[] = [
       "options": [
         {
           "id": "A",
-          "text": "Untuk menghapus seluruh data pasien dari server PACS rumah sakit",
+          "text": "Untuk mengkalibrasi ulang memori arsip citra pasien pada server PACS instalasi radiologi",
           "score": 0,
           "reason": "Kurang tepat (0). Tidak sesuai konsep klinis, prosedur standar, atau ketentuan regulasi pada pertanyaan ini."
         },

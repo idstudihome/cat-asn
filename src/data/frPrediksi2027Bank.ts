@@ -43,7 +43,7 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
       },
       {
         id: 'C',
-        text: 'Membatalkan seluruh rencana pembangunan embung secara permanen supaya pemerintah daerah terhindar dari potensi penolakan masyarakat lokal.',
+        text: 'Membatalkan seluruh rencana pembangunan embung secara permanen supaya pemerintah daerah terhindar dari potensi penolakan masyarakat lokal di lingkungan kerja tersebut',
         score: 0,
         reason: 'Mengorbankan kepentingan ketahanan pangan warga luas tanpa mencari jalan tengah.'
       },
@@ -193,7 +193,7 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
       },
       {
         id: 'D',
-        text: 'Melanggar asas netralitas ASN karena menyebarkan dukungan politik di media digital dilarang baik di dalam maupun luar jam kerja.',
+        text: 'Melanggar asas netralitas ASN karena menyebarkan dukungan politik di media digital dilarang baik dalam maupun luar jam kerja.',
         score: 5,
         reason: 'Tepat. UU No. 20/2023 dan SKB Netralitas ASN melarang ASN mengunggah, menyukai, berkomentar, atau membagikan konten kampanye.'
       },
@@ -1108,7 +1108,7 @@ export const FR_PREDIKSI_2027_BANK: Question[] = [
       },
       {
         id: 'D',
-        text: 'Mengintegrasikan layanan prioritas berbasis identitas digital tunggal agar warga cukup mengisi sekali.',
+        text: 'Mengintegrasikan layanan prioritas berbasis identitas digital tunggal agar dapat warga cukup mengisi sekali.',
         score: 5,
         reason: 'Tepat. Prinsip "once-only", Single Sign-On identitas digital nasional, dan interoperabilitas data adalah inti Perpres 82/2023.'
       },
