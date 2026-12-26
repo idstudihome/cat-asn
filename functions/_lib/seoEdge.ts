@@ -5,6 +5,7 @@ import {
   type PublicQuestionIndexData
 } from '../../src/engine/publicQuestionIndex';
 import {
+  HTML_NO_STORE_CACHE_HEADER,
   SEO_DEFAULT_DATE_MODIFIED,
   SEO_PACKAGE_ROUTES,
   SEO_PILLAR_ROUTES,
@@ -67,6 +68,7 @@ export interface SeoEdgeEnv {
 }
 
 export const EDGE_SEO_CACHE_HEADER = 'public, s-maxage=120, stale-while-revalidate=600';
+export const HTML_SEO_CACHE_HEADER = HTML_NO_STORE_CACHE_HEADER;
 export const SUPABASE_PAGE_SIZE = 1000;
 
 /**
@@ -1215,7 +1217,7 @@ export async function handleSeoEdgeRequest(
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+        'Cache-Control': HTML_SEO_CACHE_HEADER
       }
     });
   }
@@ -1247,7 +1249,7 @@ export async function handleSeoEdgeRequest(
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+        'Cache-Control': HTML_SEO_CACHE_HEADER
       }
     });
   }
@@ -1269,7 +1271,7 @@ export async function handleSeoEdgeRequest(
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+        'Cache-Control': HTML_SEO_CACHE_HEADER
       }
     });
   }
@@ -1295,7 +1297,7 @@ export async function handleSeoEdgeRequest(
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+        'Cache-Control': HTML_SEO_CACHE_HEADER
       }
     });
   }
@@ -1317,7 +1319,7 @@ export async function handleSeoEdgeRequest(
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+        'Cache-Control': HTML_SEO_CACHE_HEADER
       }
     });
   }
@@ -1353,7 +1355,7 @@ export async function handleSeoEdgeRequest(
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+        'Cache-Control': HTML_SEO_CACHE_HEADER
       }
     });
   }
@@ -1388,7 +1390,7 @@ export async function handleSeoEdgeRequest(
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+        'Cache-Control': HTML_SEO_CACHE_HEADER
       }
     });
   }
@@ -1399,7 +1401,8 @@ export async function handleSeoEdgeRequest(
     status: 404,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'X-Robots-Tag': 'noindex, nofollow'
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Cache-Control': HTML_SEO_CACHE_HEADER
     }
   });
 }

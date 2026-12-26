@@ -525,6 +525,62 @@ export function isBotProbePath(pathname: string): boolean {
   );
 }
 
+/** Anti-stale cache policy for all HTML documents (SPA shell, SSR SEO routes, and 404 HTML). */
+export const HTML_NO_STORE_CACHE_HEADER = 'no-cache, no-store, must-revalidate';
+
+const STRICT_ASSET_EXT_RE =
+  /\.(js|mjs|cjs|css|wasm|map|json|webmanifest|svg|png|jpg|jpeg|webp|avif|gif|ico|woff|woff2|ttf|eot|txt|xml)$/i;
+
+const CRITICAL_MIME_ASSET_EXT_RE =
+  /\.(js|mjs|cjs|css|wasm|map|json|webmanifest|svg|png|jpg|jpeg|webp|avif|gif|ico|woff|woff2|ttf|eot)$/i;
+
+export function isDynamicSeoEndpointPath(pathname: string, indexNowKey = ''): boolean {
+  const clean = String(pathname || '').split('?')[0].split('#')[0];
+  const lower = clean.toLowerCase();
+  if (
+    lower === '/robots.txt' ||
+    lower === '/feed-soal.xml' ||
+    lower === '/sitemap.xml' ||
+    lower === '/sitemap-pages.xml' ||
+    /^\/sitemap-soal-[a-z0-9-]+\.xml$/i.test(lower) ||
+    lower === '/llms.txt' ||
+    lower === '/llms-full.txt' ||
+    lower === '/indexnow-key.txt'
+  ) {
+    return true;
+  }
+  const key = indexNowKey.trim();
+  if (key && clean === `/${key}.txt`) {
+    return true;
+  }
+  return false;
+}
+
+export function isStrictStaticAssetPath(pathname: string, indexNowKey = ''): boolean {
+  const clean = String(pathname || '').split('?')[0].split('#')[0];
+  const lower = clean.toLowerCase();
+  if (isDynamicSeoEndpointPath(clean, indexNowKey)) return false;
+  if (
+    lower.startsWith('/assets/') ||
+    lower.startsWith('/images/') ||
+    lower === '/sw.js' ||
+    lower === '/asset-recovery.js' ||
+    lower === '/manifest.webmanifest' ||
+    lower === '/favicon.ico'
+  ) {
+    return true;
+  }
+  return STRICT_ASSET_EXT_RE.test(lower);
+}
+
+export function isCriticalMimeAssetPath(pathname: string, indexNowKey = ''): boolean {
+  const clean = String(pathname || '').split('?')[0].split('#')[0];
+  const lower = clean.toLowerCase();
+  if (isDynamicSeoEndpointPath(clean, indexNowKey)) return false;
+  if (lower.startsWith('/assets/') || lower.startsWith('/images/')) return true;
+  return CRITICAL_MIME_ASSET_EXT_RE.test(lower);
+}
+
 /**
  * Keeps only valid pagination query (`?page=N` when N >= 2) and strips junk tracking params.
  */

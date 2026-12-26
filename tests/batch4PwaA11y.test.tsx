@@ -104,12 +104,13 @@ describe('Batch 4 — PWA Manifest, Icons, Cloudflare-Safe SW & WCAG 2.2 AA', ()
     expect(ico.readUInt16LE(4)).toBeGreaterThanOrEqual(1);
   });
 
-  it('configures Cloudflare-safe Network-First Service Worker without offline.html trap and valid _headers + index.html tags', () => {
+  it('configures Cloudflare-safe v10 Service Worker bypassing HTML & hashed assets without offline.html trap and valid _headers + index.html tags', () => {
     const sw = readFileSync('public/sw.js', 'utf8');
-    expect(sw).toContain("request.mode === 'navigate'");
-    expect(sw).toContain("cache: 'no-cache'");
+    expect(sw).toContain("const CACHE_VERSION = 'v10';");
+    expect(sw).toContain("if (request.mode === 'navigate') return;");
+    expect(sw).toContain('BYPASSED_DESTINATIONS');
     expect(sw).toContain('isBypassedUrl');
-    expect(sw).toContain('fetch(request.url');
+    expect(sw).not.toContain('SHELL_CACHE');
     expect(sw).not.toContain('new Request(request,');
     expect(sw).not.toContain('/offline.html');
 

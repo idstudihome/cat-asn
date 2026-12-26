@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
+  HTML_NO_STORE_CACHE_HEADER,
   SEO_PACKAGE_ROUTES,
   SEO_PILLAR_ROUTES,
   SEO_SITE_ORIGIN,
@@ -49,6 +50,7 @@ import {
   onRequestPost as seoAdminPost
 } from '../functions/api/seo-admin';
 import { onRequestGet as publicSeoPageGet } from '../functions/api/public-seo-page';
+import { onRequest as pagesMiddlewareOnRequest } from '../functions/_middleware';
 
 describe('SEO, GEO & Full Auto-Indexing Push', () => {
   beforeEach(() => {
@@ -868,18 +870,20 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     expect(llms).toContain(`${SEO_SITE_ORIGIN}/soal`);
   });
 
-  it('bypasses SEO/redirect/metadata & trailing-slash routes in public/sw.js and never returns redirected responses or caches opaqueredirect', async () => {
+  it('hardens public/sw.js to v10: bypasses HTML/assets/scripts/styles/fonts/workers/SEO routes and never caches text/html', async () => {
     const swSrc = readFileSync(path.resolve(process.cwd(), 'public', 'sw.js'), 'utf8');
-    expect(swSrc).toContain("const CACHE_VERSION = 'v9';");
+    expect(swSrc).toContain("const CACHE_VERSION = 'v10';");
     expect(swSrc).toContain('self.skipWaiting()');
     expect(swSrc).toContain('self.clients.claim()');
-    expect(swSrc).toContain("redirect: 'manual'");
+    expect(swSrc).not.toContain('SHELL_CACHE');
+    expect(swSrc).not.toContain('ASSETS_CACHE');
+    expect(swSrc).not.toContain("cache.put('/',");
 
     const vm = await import('node:vm');
     const listeners = new Map<string, (e: Record<string, unknown>) => void>();
     const cachePuts: string[] = [];
     const mockCache = {
-      put: async (key: string) => {
+      put: async (key: unknown) => {
         cachePuts.push(String(key));
       },
       match: async () => undefined,
@@ -892,7 +896,8 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
         status: 200,
         type: 'basic',
         redirected: false,
-        url: SEO_SITE_ORIGIN,
+        headers: { get: () => 'image/png' },
+        url: `${SEO_SITE_ORIGIN}/icon-192.png`,
         clone: () => ({})
       });
 
@@ -901,6 +906,7 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
       Set,
       Promise,
       Response: {
+        error: () => ({ __isNetworkError: true, ok: false, status: 0 }),
         redirect: (url: string, status: number) => ({
           __isSyntheticRedirect: true,
           url,
@@ -918,7 +924,7 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
       caches: {
         open: async () => mockCache,
         match: async () => undefined,
-        keys: async () => [],
+        keys: async () => ['cat-app-shell-v9', 'cat-app-assets-v9', 'cat-app-static-v9', 'cat-app-static-v10'],
         delete: async () => true
       },
       fetch: (url: string, init?: RequestInit) => fetchHandler(url, init)
@@ -928,11 +934,11 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     const onFetch = listeners.get('fetch');
     expect(onFetch).toBeTypeOf('function');
 
-    const dispatchFetch = (rawUrl: string, mode = 'navigate') => {
+    const dispatchFetch = (rawUrl: string, mode = 'cors', destination = '') => {
       let responded: Promise<unknown> | null = null;
       const pending: Array<Promise<unknown>> = [];
       onFetch!({
-        request: { url: rawUrl, method: 'GET', mode },
+        request: { url: rawUrl, method: 'GET', mode, destination },
         respondWith: (p: Promise<unknown>) => {
           responded = p;
         },
@@ -943,66 +949,166 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
       return { responded, pending };
     };
 
-    // Bypassed SEO / metadata / trailing-slash URLs must NEVER call event.respondWith
-    const bypassed = [
-      '/kisi-kisi',
-      '/kisi-kisi/',
-      '/kisi-kisi/skd-cpns',
-      '/paket',
-      '/paket/',
-      '/paket/skd-cpns-2027',
-      '/soal',
-      '/soal/',
-      '/soal/cpns-pppk-nakes/UKOM27-CBT-001',
-      '/sitemap.xml',
-      '/sitemap-pages.xml',
-      '/feed-soal.xml',
-      '/llms.txt',
-      '/llms-full.txt',
-      '/robots.txt',
-      '/indexnow-key.txt',
-      '/random-trailing/'
+    // Bypassed HTML, hashed assets, scripts, styles, SEO routes, metadata, & trailing-slash URLs
+    const bypassed: Array<[string, string, string]> = [
+      ['/', 'navigate', 'document'],
+      ['/index.html', 'navigate', 'document'],
+      ['/assets/index-CDZJ13XB.js', 'cors', 'script'],
+      ['/assets/style-ABC123.css', 'no-cors', 'style'],
+      ['/assets/chunk-OLD.mjs', 'cors', 'script'],
+      ['/sw.js', 'same-origin', 'serviceworker'],
+      ['/asset-recovery.js', 'no-cors', 'script'],
+      ['/fonts/inter.woff2', 'cors', 'font'],
+      ['/kisi-kisi', 'navigate', 'document'],
+      ['/kisi-kisi/', 'navigate', 'document'],
+      ['/kisi-kisi/skd-cpns', 'navigate', 'document'],
+      ['/paket', 'navigate', 'document'],
+      ['/paket/', 'navigate', 'document'],
+      ['/paket/skd-cpns-2027', 'navigate', 'document'],
+      ['/soal', 'navigate', 'document'],
+      ['/soal/', 'navigate', 'document'],
+      ['/soal/cpns-pppk-nakes/UKOM27-CBT-001', 'navigate', 'document'],
+      ['/sitemap.xml', 'cors', ''],
+      ['/sitemap-pages.xml', 'cors', ''],
+      ['/feed-soal.xml', 'cors', ''],
+      ['/llms.txt', 'cors', ''],
+      ['/llms-full.txt', 'cors', ''],
+      ['/robots.txt', 'cors', ''],
+      ['/indexnow-key.txt', 'cors', ''],
+      ['/random-trailing/', 'navigate', 'document']
     ];
-    for (const p of bypassed) {
-      const { responded } = dispatchFetch(`${SEO_SITE_ORIGIN}${p}`);
-      expect(responded, `should bypass ${p}`).toBeNull();
+    for (const [p, mode, dest] of bypassed) {
+      const { responded } = dispatchFetch(`${SEO_SITE_ORIGIN}${p}`, mode, dest);
+      expect(responded, `should bypass ${p} (${mode}/${dest})`).toBeNull();
     }
 
-    // opaqueredirect must be returned directly without cache.put
+    // Safe icon path MUST NOT cache text/html fallback responses
+    fetchHandler = async () => ({
+      ok: true,
+      status: 200,
+      type: 'basic',
+      redirected: false,
+      headers: { get: () => 'text/html; charset=utf-8' },
+      url: `${SEO_SITE_ORIGIN}/icon-192.png`,
+      clone: () => ({})
+    });
+    const htmlIcon = dispatchFetch(`${SEO_SITE_ORIGIN}/icon-192.png`, 'no-cors', 'image');
+    expect(htmlIcon.responded).not.toBeNull();
+    await htmlIcon.responded!;
+    expect(cachePuts.length).toBe(0);
+
+    // Safe icon path MUST NOT cache opaqueredirect
     fetchHandler = async () => ({
       ok: false,
       status: 0,
       type: 'opaqueredirect',
       redirected: false,
+      headers: { get: () => '' },
       url: '',
       clone: () => ({})
     });
-    const opq = dispatchFetch(`${SEO_SITE_ORIGIN}/some-nav-redirect`);
-    expect(opq.responded).not.toBeNull();
-    const opqRes = (await opq.responded!) as { type: string };
+    const opqIcon = dispatchFetch(`${SEO_SITE_ORIGIN}/favicon.ico`, 'no-cors', 'image');
+    expect(opqIcon.responded).not.toBeNull();
+    const opqRes = (await opqIcon.responded!) as { type: string };
     expect(opqRes.type).toBe('opaqueredirect');
     expect(cachePuts.length).toBe(0);
 
-    // redirected === true safety net must return Response.redirect(res.url, 302)
-    fetchHandler = async () => ({
-      ok: true,
-      status: 200,
-      type: 'basic',
-      redirected: true,
-      url: `${SEO_SITE_ORIGIN}/target-final`,
-      clone: () => ({})
-    });
-    const redir = dispatchFetch(`${SEO_SITE_ORIGIN}/edge-nav`);
-    expect(redir.responded).not.toBeNull();
-    const redirRes = (await redir.responded!) as {
-      __isSyntheticRedirect?: boolean;
-      url: string;
-      status: number;
+    // Activate event purges legacy v9 caches and keeps only v10 STATIC_CACHE
+    const deletedKeys: string[] = [];
+    sandbox.caches.delete = async (key: string) => {
+      deletedKeys.push(key);
+      return true;
     };
-    expect(redirRes.__isSyntheticRedirect).toBe(true);
-    expect(redirRes.url).toBe(`${SEO_SITE_ORIGIN}/target-final`);
-    expect(redirRes.status).toBe(302);
-    expect(cachePuts.length).toBe(0);
+    const onActivate = listeners.get('activate');
+    expect(onActivate).toBeTypeOf('function');
+    let activatePromise: Promise<unknown> | null = null;
+    onActivate!({
+      waitUntil: (p: Promise<unknown>) => {
+        activatePromise = p;
+      }
+    });
+    await activatePromise!;
+    expect(deletedKeys).toContain('cat-app-shell-v9');
+    expect(deletedKeys).toContain('cat-app-assets-v9');
+    expect(deletedKeys).toContain('cat-app-static-v9');
+    expect(deletedKeys).not.toContain('cat-app-static-v10');
+  });
+
+  it('blocks SPA text/html fallback on missing/stale /assets/* bundles, enforces anti-stale HTML Cache-Control, and verifies Vite base & _headers', async () => {
+    // 1. _middleware.ts returns HTTP 404 text/plain when Cloudflare SPA fallback returns 200 text/html for missing hashed bundles
+    const staleAssets = [
+      '/assets/index-CDZJ13XB.js',
+      '/assets/index-TIDAKADA.css',
+      '/assets/chunk-OLD.mjs',
+      '/assets/module.wasm',
+      '/fonts/missing.woff2',
+      '/images/missing.webp'
+    ];
+    for (const assetPath of staleAssets) {
+      const res = await pagesMiddlewareOnRequest({
+        request: new Request(`${SEO_SITE_ORIGIN}${assetPath}`),
+        env: { SITE_URL: SEO_SITE_ORIGIN },
+        next: async () =>
+          new Response('<!doctype html><html><body>SPA Fallback</body></html>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html; charset=utf-8' }
+          }),
+        waitUntil: () => {}
+      });
+      expect(res.status, assetPath).toBe(404);
+      expect(res.headers.get('Content-Type'), assetPath).toContain('text/plain');
+      expect(res.headers.get('Content-Type'), assetPath).not.toContain('text/html');
+      expect(res.headers.get('Cache-Control'), assetPath).toBe('no-store');
+      expect(res.headers.get('X-Robots-Tag'), assetPath).toBe('noindex, nofollow');
+    }
+
+    // 2. Real JS asset passes through with immutable 1-year Cache-Control
+    const validJsRes = await pagesMiddlewareOnRequest({
+      request: new Request(`${SEO_SITE_ORIGIN}/assets/index-REALHASH.js`),
+      env: { SITE_URL: SEO_SITE_ORIGIN },
+      next: async () =>
+        new Response('export const ok = true;', {
+          status: 200,
+          headers: { 'Content-Type': 'application/javascript; charset=utf-8' }
+        }),
+      waitUntil: () => {}
+    });
+    expect(validJsRes.status).toBe(200);
+    expect(validJsRes.headers.get('Content-Type')).toContain('application/javascript');
+    expect(validJsRes.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+
+    // 3. HTML SSR routes all return anti-stale Cache-Control while keeping SEO metadata intact
+    const baseTemplate = async () =>
+      readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    for (const htmlRoute of ['/', '/kisi-kisi', '/paket', '/soal']) {
+      const res = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}${htmlRoute}`),
+        { SITE_URL: SEO_SITE_ORIGIN },
+        baseTemplate
+      );
+      expect(res?.status, htmlRoute).toBe(200);
+      expect(res?.headers.get('Cache-Control'), htmlRoute).toBe(HTML_NO_STORE_CACHE_HEADER);
+      const html = await res!.text();
+      expect(html, htmlRoute).toContain('application/ld+json');
+      expect(html, htmlRoute).toContain('rel="canonical"');
+      expect(html, htmlRoute).toContain('google-site-verification');
+      expect(html, htmlRoute).toContain('msvalidate.01');
+      expect(html, htmlRoute).toContain('/favicon.svg?v=2');
+    }
+
+    // 4. public/_headers, vite.config.ts, and public/asset-recovery.js checks
+    const headersFile = readFileSync(path.resolve(process.cwd(), 'public', '_headers'), 'utf8');
+    expect(headersFile).toMatch(/\/assets\/\*\s+Cache-Control:\s*public, max-age=31536000, immutable/);
+    expect(headersFile).toMatch(/\/sw\.js\s+Cache-Control:\s*no-cache, no-store, must-revalidate/);
+    expect(headersFile).toMatch(/\/index\.html\s+Cache-Control:\s*no-cache, no-store, must-revalidate/);
+    expect(headersFile).toMatch(/\/asset-recovery\.js\s+Cache-Control:\s*no-cache, no-store, must-revalidate/);
+
+    const viteCfg = readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
+    expect(viteCfg).toMatch(/base:\s*['"]\/['"]/);
+
+    const recoverySrc = readFileSync(path.resolve(process.cwd(), 'public', 'asset-recovery.js'), 'utf8');
+    expect(recoverySrc).toContain('cat_asset_reload_ts');
+    expect(recoverySrc).toContain('60000');
   });
 
   it('prevents EventSource SSE MIME errors by disabling EventSource on SEO routes, 404s, and Cloudflare Pages production', () => {

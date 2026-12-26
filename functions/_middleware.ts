@@ -1,4 +1,10 @@
-import { isBotProbePath, isPrivateSeoPath } from '../src/engine/seoCatalog';
+import {
+  HTML_NO_STORE_CACHE_HEADER,
+  isBotProbePath,
+  isCriticalMimeAssetPath,
+  isPrivateSeoPath,
+  isStrictStaticAssetPath
+} from '../src/engine/seoCatalog';
 import { handleSeoEdgeRequest, type SeoEdgeEnv } from './_lib/seoEdge';
 
 interface PagesMiddlewareContext {
@@ -10,14 +16,55 @@ interface PagesMiddlewareContext {
   waitUntil: (promise: Promise<unknown>) => void;
 }
 
+function buildMissingAssetResponse(): Response {
+  return new Response('Asset not found', {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow'
+    }
+  });
+}
+
 export async function onRequest(context: PagesMiddlewareContext): Promise<Response> {
   const { request, env, next } = context;
   const url = new URL(request.url);
   const pathname = url.pathname;
+  const indexNowKey = (env.INDEXNOW_KEY || '').trim();
 
   // Never intercept API endpoints here (they have their own Pages Functions)
   if (pathname.startsWith('/api/')) {
     return next();
+  }
+
+  // LAPIS 1: Strict static asset bypass + anti-MIME text/html fallback guard
+  if (isStrictStaticAssetPath(pathname, indexNowKey)) {
+    const res = await next();
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    const isHtmlFallback = contentType.includes('text/html');
+    const isCritical = isCriticalMimeAssetPath(pathname, indexNowKey);
+
+    // NEVER allow Cloudflare Pages SPA fallback to return text/html for missing/stale assets
+    if (isCritical && (res.status === 404 || isHtmlFallback)) {
+      return buildMissingAssetResponse();
+    }
+
+    const headers = new Headers(res.headers);
+    if (pathname.startsWith('/assets/')) {
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (
+      pathname === '/sw.js' ||
+      pathname === '/asset-recovery.js' ||
+      pathname === '/manifest.webmanifest'
+    ) {
+      headers.set('Cache-Control', HTML_NO_STORE_CACHE_HEADER);
+    }
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers
+    });
   }
 
   // Fast-reject common bot scanner probes immediately (zero DB hit, zero SPA fallback)
@@ -32,33 +79,19 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     });
   }
 
-  // Enforce X-Robots-Tag: noindex, nofollow on private routes
+  // Enforce X-Robots-Tag: noindex, nofollow & anti-stale HTML on private routes
   if (isPrivateSeoPath(pathname)) {
     const res = await next();
     const headers = new Headers(res.headers);
     headers.set('X-Robots-Tag', 'noindex, nofollow');
+    if ((headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+      headers.set('Cache-Control', HTML_NO_STORE_CACHE_HEADER);
+    }
     return new Response(res.body, {
       status: res.status,
       statusText: res.statusText,
       headers
     });
-  }
-
-  // Skip static asset bundles quickly
-  if (
-    pathname.startsWith('/assets/') ||
-    pathname.startsWith('/images/') ||
-    pathname === '/sw.js' ||
-    pathname === '/manifest.webmanifest' ||
-    pathname === '/favicon.ico' ||
-    pathname.endsWith('.png') ||
-    pathname.endsWith('.webp') ||
-    pathname.endsWith('.svg') ||
-    pathname.endsWith('.js') ||
-    pathname.endsWith('.css') ||
-    pathname.endsWith('.woff2')
-  ) {
-    return next();
   }
 
   const seoRes = await handleSeoEdgeRequest(request, env, async () => {
@@ -80,5 +113,16 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     return seoRes;
   }
 
-  return next();
+  const fallbackRes = await next();
+  const fbContentType = (fallbackRes.headers.get('content-type') || '').toLowerCase();
+  if (fbContentType.includes('text/html')) {
+    const headers = new Headers(fallbackRes.headers);
+    headers.set('Cache-Control', HTML_NO_STORE_CACHE_HEADER);
+    return new Response(fallbackRes.body, {
+      status: fallbackRes.status,
+      statusText: fallbackRes.statusText,
+      headers
+    });
+  }
+  return fallbackRes;
 }

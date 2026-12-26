@@ -9,12 +9,15 @@ import {
 } from './src/engine/catProxyHelpers';
 import { sanitizePublicCatalogPayload } from './src/engine/publicCatalogSync';
 import {
+  HTML_NO_STORE_CACHE_HEADER,
   SEO_PILLAR_ROUTES,
   SEO_SITE_ORIGIN,
   SEO_STATIC_CORE_PAGE_COUNT,
   buildQuestionPath,
   isBotProbePath,
-  isPrivateSeoPath
+  isCriticalMimeAssetPath,
+  isPrivateSeoPath,
+  isStrictStaticAssetPath
 } from './src/engine/seoCatalog';
 import {
   buildDeltaUrlsForCatalog,
@@ -690,18 +693,48 @@ async function createServer() {
     }
     if (isPrivateSeoPath(reqPath)) {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Cache-Control', HTML_NO_STORE_CACHE_HEADER);
       next();
       return;
     }
-    // Skip real static files quickly (let express.static / Vite serve them)
-    if (
-      reqPath.startsWith('/assets/') ||
-      reqPath.startsWith('/images/') ||
-      reqPath === '/sw.js' ||
-      reqPath === '/manifest.webmanifest' ||
-      reqPath === '/favicon.ico' ||
-      /\.(png|jpg|jpeg|webp|svg|ico|js|mjs|css|woff2?|ttf|map|json)$/i.test(reqPath)
-    ) {
+    const indexNowKey = (process.env.INDEXNOW_KEY || '').trim();
+    // Skip Vite internal dev module paths safely
+    const isViteInternal =
+      !isProduction &&
+      (reqPath.startsWith('/@vite') ||
+        reqPath.startsWith('/@fs') ||
+        reqPath.startsWith('/@id') ||
+        reqPath.startsWith('/@react-refresh') ||
+        reqPath.startsWith('/src/') ||
+        reqPath.startsWith('/node_modules/'));
+    if (isViteInternal) {
+      next();
+      return;
+    }
+    // Skip real static files, and block SPA text/html fallback for missing /assets/* files
+    if (isStrictStaticAssetPath(reqPath, indexNowKey)) {
+      if (isCriticalMimeAssetPath(reqPath, indexNowKey) && reqPath.startsWith('/assets/')) {
+        const assetFullPath = path.resolve(
+          __dirname,
+          isProduction ? 'dist' : 'public',
+          reqPath.replace(/^\/+/, '')
+        );
+        if (!existsSync(assetFullPath)) {
+          res.status(404);
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+          res.end('Asset not found');
+          return;
+        }
+      }
+      if (
+        reqPath === '/sw.js' ||
+        reqPath === '/asset-recovery.js' ||
+        reqPath === '/manifest.webmanifest'
+      ) {
+        res.setHeader('Cache-Control', HTML_NO_STORE_CACHE_HEADER);
+      }
       next();
       return;
     }
@@ -899,10 +932,11 @@ export class ErrorOverlay extends HTMLElement {}
         setHeaders(res, filePath) {
           if (
             filePath.endsWith('sw.js') ||
+            filePath.endsWith('asset-recovery.js') ||
             filePath.endsWith('manifest.webmanifest') ||
             filePath.endsWith('index.html')
           ) {
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Cache-Control', HTML_NO_STORE_CACHE_HEADER);
           } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           }
@@ -914,7 +948,16 @@ export class ErrorOverlay extends HTMLElement {}
         next();
         return;
       }
-      res.setHeader('Cache-Control', 'no-cache');
+      const reqPath = String(req.path || '/');
+      if (isCriticalMimeAssetPath(reqPath, (process.env.INDEXNOW_KEY || '').trim())) {
+        res.status(404);
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.end('Asset not found');
+        return;
+      }
+      res.setHeader('Cache-Control', HTML_NO_STORE_CACHE_HEADER);
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

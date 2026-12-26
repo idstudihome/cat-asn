@@ -4,6 +4,26 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import './style.css';
 
+const ASSET_RELOAD_COOLDOWN_MS = 60_000;
+const ASSET_RELOAD_STORAGE_KEY = 'cat_asset_reload_ts';
+
+function tryOneShotAssetReload() {
+  try {
+    const now = Date.now();
+    const prev = Number(window.sessionStorage.getItem(ASSET_RELOAD_STORAGE_KEY) || '0');
+    if (prev && now - prev < ASSET_RELOAD_COOLDOWN_MS) return;
+    window.sessionStorage.setItem(ASSET_RELOAD_STORAGE_KEY, String(now));
+    window.location.reload();
+  } catch {
+    // Ignore storage access errors in restricted iframes
+  }
+}
+
+window.addEventListener('vite:preloadError', event => {
+  event.preventDefault();
+  tryOneShotAssetReload();
+});
+
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
@@ -46,13 +66,18 @@ if ('serviceWorker' in navigator) {
         return;
       }
 
-      // Purge legacy cat-shell-* caches that previously caused offline screen traps
+      // Purge legacy shell/assets caches that could reference deleted bundle hashes
       if ('caches' in window) {
         caches
           .keys()
           .then(keys => {
             keys
-              .filter(k => k.startsWith('cat-shell-'))
+              .filter(
+                k =>
+                  k.startsWith('cat-shell-') ||
+                  k.startsWith('cat-app-shell-') ||
+                  k.startsWith('cat-app-assets-')
+              )
               .forEach(k => {
                 void caches.delete(k).catch(() => {});
               });
@@ -60,7 +85,7 @@ if ('serviceWorker' in navigator) {
           .catch(() => {});
       }
 
-      // Register Cloudflare-safe Network-First Service Worker on production HTTPS origins
+      // Register hardened v10 Service Worker on production HTTPS origins (zero reload loops)
       if (window.location.protocol === 'https:') {
         navigator.serviceWorker
           .register('/sw.js', { scope: '/', updateViaCache: 'none' })

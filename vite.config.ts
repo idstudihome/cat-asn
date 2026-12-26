@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
   ).replace(/\/+$/, '');
 
   return {
+    base: '/',
     plugins: [
       react(),
       {
