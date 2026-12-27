@@ -92,6 +92,7 @@ import QuestionCountdownBar, {
   formatCountdownCompact,
   getTimerTier
 } from './components/QuestionCountdownBar';
+import TrialTtsButton from './components/TrialTtsButton';
 import {
   expandVerifiedPackageIdsWithLegacy,
   resolvePackageIdWithLegacy
@@ -3364,7 +3365,10 @@ export default function App() {
                   />
 
                   {demoChecked && (
-                    <Explanation q={currentDemoQ} picked={demoChoice} />
+                    <>
+                      <TrialTtsButton q={currentDemoQ} isTrial />
+                      <Explanation q={currentDemoQ} picked={demoChoice} />
+                    </>
                   )}
 
                   <div className="cat-save-bar">

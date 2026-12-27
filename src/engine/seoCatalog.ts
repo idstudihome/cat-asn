@@ -563,6 +563,7 @@ export function isStrictStaticAssetPath(pathname: string, indexNowKey = ''): boo
   if (
     lower.startsWith('/assets/') ||
     lower.startsWith('/images/') ||
+    lower.startsWith('/audio/') ||
     lower === '/sw.js' ||
     lower === '/asset-recovery.js' ||
     lower === '/manifest.webmanifest' ||

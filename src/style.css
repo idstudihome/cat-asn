@@ -30655,3 +30655,79 @@ body:has(.pkg6-detail-overlay) .back-to-top-glass{
   }
 }
 
+
+/* Trial-60 Neural TTS Button */
+.trial-tts-bar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:14px 0 10px;
+  padding:10px 12px;
+  border:1px solid #cbd5e1;
+  border-radius:12px;
+  background:#f8fafc;
+}
+.trial-tts-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:40px;
+  padding:0 14px;
+  border:1px solid #0f2744;
+  border-radius:10px;
+  background:#0f2744;
+  color:#ffffff;
+  font-size:13.5px;
+  font-weight:700;
+  line-height:1;
+  cursor:pointer;
+  transition:background-color .18s ease, border-color .18s ease, transform .12s ease;
+}
+.trial-tts-btn:hover{
+  background:#163861;
+  border-color:#163861;
+}
+.trial-tts-btn:focus-visible{
+  outline:3px solid #2563eb;
+  outline-offset:2px;
+}
+.trial-tts-btn.is-playing{
+  background:#047857;
+  border-color:#047857;
+}
+.trial-tts-btn.is-playing:hover{
+  background:#065f46;
+  border-color:#065f46;
+}
+.trial-tts-btn.is-loading{
+  background:#1e3a5f;
+  border-color:#1e3a5f;
+}
+.trial-tts-hint{
+  font-size:12.5px;
+  color:#475569;
+  font-weight:500;
+}
+.trial-tts-spin{
+  animation:trialTtsSpin .85s linear infinite;
+}
+@keyframes trialTtsSpin{
+  from{transform:rotate(0deg);}
+  to{transform:rotate(360deg);}
+}
+@media (prefers-reduced-motion: reduce){
+  .trial-tts-spin{animation:none;}
+  .trial-tts-btn{transition:none;}
+}
+@media (max-width: 640px){
+  .trial-tts-bar{
+    gap:8px;
+    padding:9px 10px;
+  }
+  .trial-tts-btn{
+    min-height:44px;
+    padding:0 14px;
+  }
+}
