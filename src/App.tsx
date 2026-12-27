@@ -450,7 +450,9 @@ export default function App() {
   const [demoTrack, setDemoTrack] = useState<TrialTrackId>('CPNS_UMUM');
   const [demoSelectedLabel, setDemoSelectedLabel] = useState<string>('');
   const [demoQuestions, setDemoQuestions] = useState<Question[]>(() =>
-    shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK.CPNS_UMUM)
+    shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK.CPNS_UMUM, Math.random, {
+      preserveOptionLetters: true
+    })
   );
   const [demoStarted, setDemoStarted] = useState(false);
   const [demoIndex, setDemoIndex] = useState(0);
@@ -2337,7 +2339,11 @@ export default function App() {
   }, [demoStarted, demoFinished, demoSecondsLeft > 0]);
 
   function selectDemoTrack(nextTrack: TrialTrackId, customLabel?: string) {
-    const nextQuestions = shuffleTrialQuestions(TRIAL_QUESTIONS_BY_TRACK[nextTrack]);
+    const nextQuestions = shuffleTrialQuestions(
+      TRIAL_QUESTIONS_BY_TRACK[nextTrack],
+      Math.random,
+      { preserveOptionLetters: true }
+    );
     const nextDuration = computeDemoDurationSeconds(nextQuestions);
     setDemoTrack(nextTrack);
     setDemoSelectedLabel(customLabel || '');

@@ -24,15 +24,26 @@ function fisherYatesShuffle<T>(
 }
 
 /**
- * Mengacak urutan soal SEKALIGUS urutan pilihan jawaban (A–E) pada setiap sesi Uji Coba.
- * Huruf opsi disusun ulang rapi (A, B, C, D, E) setelah posisi jawaban diacak,
- * sehingga kunci jawaban tidak pernah menempel pada huruf tertentu.
+ * Mengacak urutan soal (dan opsional urutan pilihan jawaban A–E) pada setiap sesi Uji Coba.
+ * - Default (`preserveOptionLetters` false/kosong): mengacak soal SEKALIGUS opsi (A–E).
+ * - `preserveOptionLetters: true`: tetap mengacak urutan soal, namun mempertahankan posisi
+ *   huruf opsi (A–E) agar 100% sinkron dengan audio pembahasan MP3 statis permanen.
  */
 export function shuffleTrialQuestions(
   questions: readonly Question[],
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  options?: { preserveOptionLetters?: boolean }
 ): Question[] {
   const shuffledQuestions = fisherYatesShuffle(questions, rng);
+  if (options?.preserveOptionLetters) {
+    return shuffledQuestions.map(q => ({
+      ...q,
+      options: q.options.map((opt, idx) => ({
+        ...opt,
+        id: opt.id || OPTION_LETTERS[idx]
+      }))
+    }));
+  }
   return shuffledQuestions.map(q => {
     const shuffledOptions = fisherYatesShuffle(q.options, rng).map(
       (opt, idx) => ({

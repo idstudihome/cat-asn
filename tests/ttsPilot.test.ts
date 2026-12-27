@@ -13,7 +13,10 @@ import {
   TRIAL_STATIC_AUDIO_MAP,
   getTrialStaticAudioUrl
 } from '../src/config/trialAudioManifest';
-import { TRIAL_QUESTIONS_BY_TRACK } from '../src/data/trialBank2027';
+import {
+  TRIAL_QUESTIONS_BY_TRACK,
+  shuffleTrialQuestions
+} from '../src/data/trialBank2027';
 import {
   computeTtsHash8,
   normalizeTextForTts,
@@ -334,5 +337,30 @@ describe('Trial-60 Gemini 3.8 Flash-Lite TTS Pilot', () => {
     expect(fetchSpy.mock.calls[0][0]).toBe('/audio/trial/uc-cpns-25-01.mp3');
     expect(playMock).toHaveBeenCalledTimes(1);
     expect(ttsService.getState().source).toBe('static');
+  });
+
+  it('keeps displayed option letters A–E synced with pre-generated MP3 audio across all 4 tracks while still shuffling question order', () => {
+    for (const source of Object.values(TRIAL_QUESTIONS_BY_TRACK)) {
+      let seed = 1337;
+      const seededRng = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+      const shuffled = shuffleTrialQuestions(source, seededRng, {
+        preserveOptionLetters: true
+      });
+      expect(shuffled.map(q => q.code)).not.toEqual(source.map(q => q.code));
+
+      for (const sq of shuffled) {
+        const orig = source.find(o => o.code === sq.code)!;
+        const origBest = [...orig.options].sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
+        const shuffledBest = [...sq.options].sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
+        expect(shuffledBest.id).toBe(origBest.id);
+        expect(shuffledBest.text).toBe(origBest.text);
+        expect(sq.options.map(o => `${o.id}:${o.text}`)).toEqual(
+          orig.options.map(o => `${o.id}:${o.text}`)
+        );
+      }
+    }
   });
 });
