@@ -918,6 +918,7 @@ export async function savePublicCatalogToServer(params: {
   testimonials?: import('./types').Testimonial2027[];
   faqItems?: import('./engine/publicCatalogSync').PublicCatalogFaqItem[];
   passingGradeInfo?: import('./engine/publicCatalogSync').PublicCatalogPassingGradeItem[];
+  purchaseNotices?: import('./types').PurchaseNoticeItem[];
 }): Promise<import('./engine/publicCatalogSync').PushCatalogResult> {
   if (!configured) {
     return {
@@ -936,7 +937,8 @@ export async function savePublicCatalogToServer(params: {
     ...(params.heroSlides ? { heroSlides: params.heroSlides } : {}),
     ...(params.testimonials ? { testimonials: params.testimonials } : {}),
     ...(params.faqItems ? { faqItems: params.faqItems } : {}),
-    ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {})
+    ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {}),
+    ...(params.purchaseNotices ? { purchaseNotices: params.purchaseNotices } : {})
   };
   if (JSON.stringify(payload).length > MAX_PUBLIC_CATALOG_BYTES) {
     return {

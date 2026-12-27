@@ -84,6 +84,7 @@ import BrandLogoMark from './components/BrandLogoMark';
 import AnimatedBrandWordmark from './components/AnimatedBrandWordmark';
 import PWAInstallButton from './components/PWAInstallButton';
 import BackToTopButton from './components/BackToTopButton';
+import PurchaseNoticeToast from './components/PurchaseNoticeToast';
 import HomeFaqSection from './components/HomeFaqSection';
 import ExamDetailPrepareView from './components/ExamDetailPrepareView';
 import MemberHomeDashboard from './components/MemberHomeDashboard';
@@ -118,6 +119,7 @@ import {
   getParticipantProfile,
   getPromoConfig,
   getPublicContent,
+  getPurchaseNotices,
   getSalesPackages,
   getTestimonials,
   isStaleLegacyTestimonialsSeed,
@@ -130,6 +132,7 @@ import {
   saveParticipantProfile,
   savePromoConfig,
   savePublicContent,
+  savePurchaseNotices,
   saveSalesPackages,
   saveTestimonials,
   setAdminPreviewPackage,
@@ -142,6 +145,7 @@ import {
   computePublicCatalogDigest,
   subscribeRemotePublicCatalog
 } from './engine/publicCatalogSync';
+import { isLegacy35PurchaseNoticesSeed } from './engine/purchaseNotices';
 import {
   CPNS_FORMATION_LIST,
   CPNS_FORMATION_RULES,
@@ -196,6 +200,7 @@ import type {
   PppkTeknisScoringMode,
   PromoConfig2027,
   PublicContent2027,
+  PurchaseNoticeItem,
   Question,
   SalesPackage2027,
   Testimonial2027,
@@ -262,6 +267,9 @@ export default function App() {
   const [testimonials, setTestimonials] = useState<Testimonial2027[]>(() =>
     getTestimonials()
   );
+  const [purchaseNotices, setPurchaseNotices] = useState<PurchaseNoticeItem[]>(() =>
+    getPurchaseNotices()
+  );
   const [faqItems, setFaqItems] = useState(() => getFaqItems());
   const [activeTestiIdx, setActiveTestiIdx] = useState(0);
   const [testiFading, setTestiFading] = useState(false);
@@ -307,6 +315,7 @@ export default function App() {
       setPublicContent(getPublicContent());
       setHeroSlides(getHeroSlides());
       setTestimonials(getTestimonials());
+      setPurchaseNotices(getPurchaseNotices());
       setFaqItems(getFaqItems());
     };
     const handleStorage = (e: StorageEvent) => {
@@ -337,7 +346,8 @@ export default function App() {
             publicContent: getPublicContent(),
             heroSlides: getHeroSlides(),
             testimonials: getTestimonials(),
-            faqItems: getFaqItems()
+            faqItems: getFaqItems(),
+            purchaseNotices: getPurchaseNotices()
           }
         );
         const nextDigest = computePublicCatalogDigest(
@@ -347,7 +357,8 @@ export default function App() {
             publicContent: remote.publicContent ?? getPublicContent(),
             heroSlides: remote.heroSlides ?? getHeroSlides(),
             testimonials: remote.testimonials ?? getTestimonials(),
-            faqItems: remote.faqItems ?? getFaqItems()
+            faqItems: remote.faqItems ?? getFaqItems(),
+            purchaseNotices: remote.purchaseNotices ?? getPurchaseNotices()
           }
         );
         if (nextDigest === currentDigest && rev <= lastAppliedRevision) return;
@@ -377,6 +388,16 @@ export default function App() {
         if (remote.faqItems && remote.faqItems.length > 0) {
           const savedFaq = saveFaqItems(remote.faqItems, { silentEvent: true });
           setFaqItems(savedFaq);
+        }
+        if (
+          remote.purchaseNotices &&
+          remote.purchaseNotices.length > 0 &&
+          !isLegacy35PurchaseNoticesSeed(remote.purchaseNotices)
+        ) {
+          const savedNotices = savePurchaseNotices(remote.purchaseNotices, {
+            silentEvent: true
+          });
+          setPurchaseNotices(savedNotices);
         }
       },
       {
@@ -1570,6 +1591,7 @@ export default function App() {
     setPublicContent(getPublicContent());
     setHeroSlides(getHeroSlides());
     setTestimonials(getTestimonials());
+    setPurchaseNotices(getPurchaseNotices());
     if (p === 'home' || p === 'history') {
       if (profile?.enabled) run(loadDashboard);
       else setHistory(getLocalHistory());
@@ -3927,6 +3949,7 @@ export default function App() {
                   setTestimonials(items);
                   setActiveTestiIdx(0);
                 }}
+                onPurchaseNoticesUpdated={items => setPurchaseNotices(items)}
                 onPreviewQris={() => openQrisForPackage(salesPackages[0]?.id)}
               />
             </Suspense>
@@ -3975,35 +3998,60 @@ export default function App() {
                 <nav className="footer-seo-links" aria-label="Peta halaman publik">
                   <div className="footer-seo-row">
                     <span className="footer-seo-label">Paket</span>
-                    {SEO_PILLAR_ROUTES.map(pillar => (
-                      <a
-                        key={`pkg-${pillar.packageSlug}`}
-                        href={`/paket/${pillar.packageSlug}`}
-                        onClick={e => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          navigateSeoPath(`/paket/${pillar.packageSlug}`);
-                        }}
-                      >
-                        {pillar.shortName}
-                      </a>
-                    ))}
+                    {SEO_PILLAR_ROUTES.map(pillar => {
+                      const compactLabel = pillar.shortName
+                        .replace(/^SKD CPNS$/i, 'SKD')
+                        .replace(/^PPPK\s+/i, '')
+                        .replace(/^UKOM Nakes$/i, 'UKOM');
+                      return (
+                        <a
+                          key={`pkg-${pillar.packageSlug}`}
+                          href={`/paket/${pillar.packageSlug}`}
+                          aria-label={`Paket ${pillar.shortName}`}
+                          onClick={e => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                            e.preventDefault();
+                            navigateSeoPath(`/paket/${pillar.packageSlug}`);
+                          }}
+                        >
+                          <span className="footer-label-full">{pillar.shortName}</span>
+                          <span className="footer-label-short" aria-hidden="true">
+                            {compactLabel}
+                          </span>
+                        </a>
+                      );
+                    })}
                   </div>
                   <div className="footer-seo-row">
-                    <span className="footer-seo-label">Kisi-Kisi</span>
-                    {SEO_PILLAR_ROUTES.map(pillar => (
-                      <a
-                        key={`pillar-${pillar.slug}`}
-                        href={`/kisi-kisi/${pillar.slug}`}
-                        onClick={e => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          navigateSeoPath(`/kisi-kisi/${pillar.slug}`);
-                        }}
-                      >
-                        {pillar.shortName}
-                      </a>
-                    ))}
+                    <span className="footer-seo-label">
+                      <span className="footer-label-full">Kisi-Kisi</span>
+                      <span className="footer-label-short" aria-hidden="true">
+                        Kisi
+                      </span>
+                    </span>
+                    {SEO_PILLAR_ROUTES.map(pillar => {
+                      const compactLabel = pillar.shortName
+                        .replace(/^SKD CPNS$/i, 'SKD')
+                        .replace(/^PPPK\s+/i, '')
+                        .replace(/^UKOM Nakes$/i, 'UKOM');
+                      return (
+                        <a
+                          key={`pillar-${pillar.slug}`}
+                          href={`/kisi-kisi/${pillar.slug}`}
+                          aria-label={`Kisi-Kisi ${pillar.shortName}`}
+                          onClick={e => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                            e.preventDefault();
+                            navigateSeoPath(`/kisi-kisi/${pillar.slug}`);
+                          }}
+                        >
+                          <span className="footer-label-full">{pillar.shortName}</span>
+                          <span className="footer-label-short" aria-hidden="true">
+                            {compactLabel}
+                          </span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </nav>
               </div>
@@ -4602,6 +4650,19 @@ export default function App() {
           </div>
         );
       })()}
+      <PurchaseNoticeToast
+        items={purchaseNotices}
+        visible={
+          (page === 'home' ||
+            page === 'bank2027' ||
+            page === 'demo' ||
+            page === 'seo') &&
+          !isExamFullscreen &&
+          !(page === 'demo' && demoStarted && !demoFinished) &&
+          !login &&
+          !showQris
+        }
+      />
       <BackToTopButton hidden={isExamFullscreen} />
     </div>
   );

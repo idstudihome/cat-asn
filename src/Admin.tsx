@@ -58,6 +58,8 @@ import {
   DEFAULT_PASSING_GRADE_GUIDE
 } from './components/admin/AdminFaqAndGuideEditor';
 import { AdminToastBar } from './components/admin/AdminToastBar';
+import AdminPurchaseNoticesPanel from './components/admin/AdminPurchaseNoticesPanel';
+import { isLegacy35PurchaseNoticesSeed } from './engine/purchaseNotices';
 import { AdminCurrencyInput } from './components/admin/AdminCurrencyInput';
 import { AdminVerifiedFrImporter } from './components/admin/AdminVerifiedFrImporter';
 import {
@@ -161,6 +163,7 @@ import {
   getOrders,
   getPromoConfig,
   getPublicContent,
+  getPurchaseNotices,
   getSalesPackages,
   getTestimonials,
   rejectOrder,
@@ -170,6 +173,7 @@ import {
   saveManagedUsers,
   savePromoConfig,
   savePublicContent,
+  savePurchaseNotices,
   saveSalesPackages,
   saveTestimonials,
   upsertBulkCustomAdminQuestions,
@@ -232,6 +236,7 @@ import type {
   Question,
   SalesPackage2027,
   Testimonial2027,
+  PurchaseNoticeItem,
   TrialTrackId
 } from './types';
 
@@ -514,6 +519,7 @@ export default function Admin({
   onPublicContentUpdated,
   onHeroSlidesUpdated,
   onTestimonialsUpdated,
+  onPurchaseNoticesUpdated,
   onPreviewQris
 }: {
   hasServerSession?: boolean;
@@ -523,6 +529,7 @@ export default function Admin({
   onPublicContentUpdated?: (content: PublicContent2027) => void;
   onHeroSlidesUpdated?: (slides: HeroSlideConfig[]) => void;
   onTestimonialsUpdated?: (items: Testimonial2027[]) => void;
+  onPurchaseNoticesUpdated?: (items: PurchaseNoticeItem[]) => void;
   onPreviewQris?: () => void;
 }) {
   const useRemoteAdminApi = configured && hasServerSession;
@@ -552,6 +559,9 @@ export default function Admin({
   );
   const [testimonials, setTestimonials] = useState<Testimonial2027[]>(() =>
     getTestimonials()
+  );
+  const [purchaseNotices, setPurchaseNotices] = useState<PurchaseNoticeItem[]>(() =>
+    getPurchaseNotices()
   );
   const [newTestiName, setNewTestiName] = useState('');
   const [newTestiText, setNewTestiText] = useState('');
@@ -591,12 +601,15 @@ export default function Admin({
   latestHeroSlidesRef.current = heroSlides;
   const latestTestimonialsRef = useRef<Testimonial2027[]>(testimonials);
   latestTestimonialsRef.current = testimonials;
+  const latestPurchaseNoticesRef = useRef<PurchaseNoticeItem[]>(purchaseNotices);
+  latestPurchaseNoticesRef.current = purchaseNotices;
   const lastFailedCatalogSyncRef = useRef<{
     savedPkgs: SalesPackage2027[];
     savedPromo: PromoConfig2027;
     publicContent: PublicContent2027;
     heroSlides: HeroSlideConfig[];
     testimonials: Testimonial2027[];
+    purchaseNotices?: PurchaseNoticeItem[];
     successMessage: string;
   } | null>(null);
   const [lastApprovedOrder, setLastApprovedOrder] = useState<{
@@ -971,6 +984,17 @@ export default function Admin({
         if (remotePublic.faqItems && remotePublic.faqItems.length > 0) {
           const savedFaq = saveFaqItems(remotePublic.faqItems, { silentEvent: true });
           setFaqItems(savedFaq);
+        }
+        if (
+          remotePublic.purchaseNotices &&
+          remotePublic.purchaseNotices.length > 0 &&
+          !isLegacy35PurchaseNoticesSeed(remotePublic.purchaseNotices)
+        ) {
+          const savedNotices = savePurchaseNotices(remotePublic.purchaseNotices, {
+            silentEvent: true
+          });
+          setPurchaseNotices(savedNotices);
+          onPurchaseNoticesUpdated?.(savedNotices);
         }
         if (remotePublic.passingGradeInfo && remotePublic.passingGradeInfo.length > 0) {
           setPassingGradeInfo(remotePublic.passingGradeInfo);
@@ -1773,6 +1797,7 @@ export default function Admin({
       publicContent?: PublicContent2027;
       heroSlides?: HeroSlideConfig[];
       testimonials?: Testimonial2027[];
+      purchaseNotices?: PurchaseNoticeItem[];
     }
   ): Promise<boolean> {
     setPublicSyncState('syncing');
@@ -1782,6 +1807,8 @@ export default function Admin({
     const snapshotPublicContent = extras?.publicContent ?? latestPublicContentRef.current;
     const snapshotHeroSlides = extras?.heroSlides ?? latestHeroSlidesRef.current;
     const snapshotTestimonials = extras?.testimonials ?? latestTestimonialsRef.current;
+    const snapshotPurchaseNotices =
+      extras?.purchaseNotices ?? latestPurchaseNoticesRef.current;
     const snapshotFaqItems = getFaqItems();
 
     const authHeaders = useRemoteAdminApi
@@ -1795,7 +1822,8 @@ export default function Admin({
           publicContent: snapshotPublicContent,
           heroSlides: snapshotHeroSlides,
           testimonials: snapshotTestimonials,
-          faqItems: snapshotFaqItems
+          faqItems: snapshotFaqItems,
+          purchaseNotices: snapshotPurchaseNotices
         })
       : null;
 
@@ -1806,6 +1834,7 @@ export default function Admin({
       heroSlides: snapshotHeroSlides,
       testimonials: snapshotTestimonials,
       faqItems: snapshotFaqItems,
+      purchaseNotices: snapshotPurchaseNotices,
       authHeaders
     });
 
@@ -1833,6 +1862,7 @@ export default function Admin({
       publicContent: snapshotPublicContent,
       heroSlides: snapshotHeroSlides,
       testimonials: snapshotTestimonials,
+      purchaseNotices: snapshotPurchaseNotices,
       successMessage
     };
 
@@ -1880,6 +1910,7 @@ export default function Admin({
     const content = draft?.publicContent ?? latestPublicContentRef.current;
     const slides = draft?.heroSlides ?? latestHeroSlidesRef.current;
     const testis = draft?.testimonials ?? latestTestimonialsRef.current;
+    const notices = draft?.purchaseNotices ?? latestPurchaseNoticesRef.current;
     const msg =
       draft?.successMessage ??
       'Katalog publik & konten berhasil disinkronkan ulang ke server realtime.';
@@ -1887,7 +1918,8 @@ export default function Admin({
       const ok = await syncCatalogToPublicServer(pkgs, promo, msg, {
         publicContent: content,
         heroSlides: slides,
-        testimonials: testis
+        testimonials: testis,
+        purchaseNotices: notices
       });
       if (useRemoteAdminApi && ok) {
         await syncPackageEntitlementsToServer(pkgs, msg, { suppressNote: false });
@@ -2662,7 +2694,7 @@ export default function Admin({
       group: 'Konten Publik & Katalog',
       label: `Testimoni (${testimonials.length})`,
       shortTitle: 'Testimoni',
-      subLabel: 'Ulasan peserta',
+      subLabel: 'Ulasan & notice pembeli',
       badge: String(testimonials.length),
       icon: <FileQuestion size={16} />
     },
@@ -5240,6 +5272,23 @@ export default function Admin({
             </div>
           </form>
         </section>
+      )}
+
+      {tab === 'testimonials' && (
+        <AdminPurchaseNoticesPanel
+          items={purchaseNotices}
+          onSave={async nextItems => {
+            const saved = savePurchaseNotices(nextItems);
+            setPurchaseNotices(saved);
+            onPurchaseNoticesUpdated?.(saved);
+            await syncCatalogToPublicServer(
+              latestSalesPackagesRef.current,
+              latestPromoFormRef.current,
+              `Daftar Notice Pembeli (${saved.length} item) berhasil disimpan & disinkronkan.`,
+              { purchaseNotices: saved }
+            );
+          }}
+        />
       )}
 
       {/* TAB 4: BANK SOAL MODERN — LATIHAN & TRYOUT PER BIDANG (AUTO-SYNC) */}

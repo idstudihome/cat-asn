@@ -387,3 +387,9 @@ export type HeroSlideConfig = {
   uniformAlt: string;
   imageSrc: string;
 };
+
+export type PurchaseNoticeItem = {
+  id: string;
+  buyerName: string;
+  packageName: string;
+};

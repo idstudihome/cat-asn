@@ -37,6 +37,7 @@ import type {
   PppkTeknisScoringMode,
   PromoConfig2027,
   PublicContent2027,
+  PurchaseNoticeItem,
   Question,
   Result,
   SalesPackage2027,
@@ -49,6 +50,11 @@ import {
   resolvePackageIdWithLegacy,
   SIX_SALES_PACKAGES_2027
 } from './packageCatalog';
+import {
+  cloneDefaultPurchaseNotices,
+  isLegacy35PurchaseNoticesSeed,
+  sanitizePurchaseNotices
+} from './purchaseNotices';
 
 const CUSTOM_BANK_STORAGE_KEY = 'cat_siap_asn_custom_bank_v1';
 const QUESTIONS_SYNC_CHANNEL = 'cat_siap_asn_questions_sync';
@@ -72,6 +78,7 @@ export type LocalCatState = {
   heroSlides: HeroSlideConfig[];
   testimonials: Testimonial2027[];
   faqItems?: HomeFaqItem[];
+  purchaseNotices?: PurchaseNoticeItem[];
   orders: OrderRecord2027[];
   managedUsers: ManagedUser2027[];
   activeMemberEmail: string | null;
@@ -887,6 +894,12 @@ export function migrateState(raw: unknown): LocalCatState {
           }))
       : structuredClone(HOME_FAQ_ITEMS);
 
+  const sanitizedNotices = sanitizePurchaseNotices(obj.purchaseNotices);
+  const purchaseNotices =
+    !sanitizedNotices || isLegacy35PurchaseNoticesSeed(sanitizedNotices)
+      ? cloneDefaultPurchaseNotices()
+      : sanitizedNotices;
+
   return {
     schemaVersion: SCHEMA_VERSION,
     profile,
@@ -896,6 +909,7 @@ export function migrateState(raw: unknown): LocalCatState {
     heroSlides,
     testimonials,
     faqItems,
+    purchaseNotices,
     orders,
     managedUsers,
     activeMemberEmail,
@@ -926,7 +940,15 @@ export function getLastLocalSaveError(): string | null {
 }
 
 export function emitCatalogUpdated(
-  scope: 'all' | 'promo' | 'salesPackages' | 'publicContent' | 'heroSlides' | 'testimonials' | 'faqItems' = 'all'
+  scope:
+    | 'all'
+    | 'promo'
+    | 'salesPackages'
+    | 'publicContent'
+    | 'heroSlides'
+    | 'testimonials'
+    | 'faqItems'
+    | 'purchaseNotices' = 'all'
 ): void {
   try {
     if (typeof window !== 'undefined') {
@@ -1159,6 +1181,27 @@ export function saveFaqItems(
     emitCatalogUpdated('faqItems');
   }
   return state.faqItems;
+}
+
+export function getPurchaseNotices(): PurchaseNoticeItem[] {
+  const cleaned = sanitizePurchaseNotices(loadLocalCatState().purchaseNotices);
+  if (!cleaned || isLegacy35PurchaseNoticesSeed(cleaned)) {
+    return cloneDefaultPurchaseNotices();
+  }
+  return cleaned;
+}
+
+export function savePurchaseNotices(
+  list: PurchaseNoticeItem[],
+  options?: { silentEvent?: boolean }
+): PurchaseNoticeItem[] {
+  const state = loadLocalCatState();
+  const cleaned = sanitizePurchaseNotices(list);
+  state.purchaseNotices = cleaned ?? cloneDefaultPurchaseNotices();
+  if (saveLocalCatState(state) && !options?.silentEvent) {
+    emitCatalogUpdated('purchaseNotices');
+  }
+  return state.purchaseNotices;
 }
 
 export function getOrders(): OrderRecord2027[] {

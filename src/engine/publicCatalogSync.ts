@@ -2,11 +2,13 @@ import type {
   HeroSlideConfig,
   PromoConfig2027,
   PublicContent2027,
+  PurchaseNoticeItem,
   SalesPackage2027,
   Testimonial2027,
   TrialTrackId
 } from '../types';
 import { isPrivateSeoPath } from './seoCatalog';
+import { sanitizePurchaseNotices } from './purchaseNotices';
 
 export const PUBLIC_CATALOG_SSE_PATH = '/api/public-catalog/stream';
 
@@ -78,6 +80,7 @@ export interface PublicCatalogSnapshot {
   testimonials?: Testimonial2027[];
   faqItems?: PublicCatalogFaqItem[];
   passingGradeInfo?: PublicCatalogPassingGradeItem[];
+  purchaseNotices?: PurchaseNoticeItem[];
 }
 
 export interface PushCatalogResult {
@@ -448,6 +451,7 @@ export function sanitizePublicCatalogPayload(raw: unknown): PublicCatalogSnapsho
   const testimonials = sanitizeTestimonials(obj.testimonials);
   const faqItems = sanitizeFaqItems(obj.faqItems);
   const passingGradeInfo = sanitizePassingGradeInfo(obj.passingGradeInfo);
+  const purchaseNotices = sanitizePurchaseNotices(obj.purchaseNotices);
 
   const rawRevision = Number(obj.revision);
   const revision = Number.isFinite(rawRevision) && rawRevision >= 1 ? Math.floor(rawRevision) : undefined;
@@ -465,7 +469,8 @@ export function sanitizePublicCatalogPayload(raw: unknown): PublicCatalogSnapsho
     ...(heroSlides ? { heroSlides } : {}),
     ...(testimonials ? { testimonials } : {}),
     ...(faqItems ? { faqItems } : {}),
-    ...(passingGradeInfo ? { passingGradeInfo } : {})
+    ...(passingGradeInfo ? { passingGradeInfo } : {}),
+    ...(purchaseNotices ? { purchaseNotices } : {})
   };
 }
 
@@ -500,6 +505,7 @@ export function computePublicCatalogDigest(
     heroSlides?: HeroSlideConfig[];
     testimonials?: Testimonial2027[];
     faqItems?: PublicCatalogFaqItem[];
+    purchaseNotices?: PurchaseNoticeItem[];
   }
 ): string {
   return JSON.stringify({
@@ -514,7 +520,8 @@ export function computePublicCatalogDigest(
     ...(extras?.publicContent ? { publicContent: extras.publicContent } : {}),
     ...(extras?.heroSlides ? { heroSlides: extras.heroSlides } : {}),
     ...(extras?.testimonials ? { testimonials: extras.testimonials } : {}),
-    ...(extras?.faqItems ? { faqItems: extras.faqItems } : {})
+    ...(extras?.faqItems ? { faqItems: extras.faqItems } : {}),
+    ...(extras?.purchaseNotices ? { purchaseNotices: extras.purchaseNotices } : {})
   });
 }
 
@@ -565,6 +572,7 @@ export async function pushRemotePublicCatalog(params: {
   testimonials?: Testimonial2027[];
   faqItems?: PublicCatalogFaqItem[];
   passingGradeInfo?: PublicCatalogPassingGradeItem[];
+  purchaseNotices?: PurchaseNoticeItem[];
   authHeaders?: Record<string, string>;
 }): Promise<PushCatalogResult> {
   if (typeof fetch !== 'function') {
@@ -583,7 +591,8 @@ export async function pushRemotePublicCatalog(params: {
     ...(params.heroSlides ? { heroSlides: params.heroSlides } : {}),
     ...(params.testimonials ? { testimonials: params.testimonials } : {}),
     ...(params.faqItems ? { faqItems: params.faqItems } : {}),
-    ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {})
+    ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {}),
+    ...(params.purchaseNotices ? { purchaseNotices: params.purchaseNotices } : {})
   });
   if (!payload) {
     return {
@@ -684,7 +693,8 @@ export function subscribeRemotePublicCatalog(
       publicContent: clean.publicContent,
       heroSlides: clean.heroSlides,
       testimonials: clean.testimonials,
-      faqItems: clean.faqItems
+      faqItems: clean.faqItems,
+      purchaseNotices: clean.purchaseNotices
     });
 
     // Ignore stale snapshots when revision or timestamp clearly regresses
