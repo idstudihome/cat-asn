@@ -11,6 +11,7 @@ export type AdminTabId =
   | 'members'
   | 'chat'
   | 'reports'
+  | 'traffic'
   | 'sales_packages'
   | 'qris_settings'
   | 'public_cms'
@@ -47,7 +48,7 @@ export type PublicSyncVisualState =
 export type EntitlementsSyncVisualState = 'local' | 'synced' | 'migration_needed';
 
 export function getAdminTabCategoryKey(tabId: string): string {
-  if (tabId === 'orders' || tabId === 'members' || tabId === 'reports' || tabId === 'chat') {
+  if (tabId === 'orders' || tabId === 'members' || tabId === 'reports' || tabId === 'chat' || tabId === 'traffic') {
     return 'orders';
   }
   if (tabId === 'sales_packages' || tabId === 'qris_settings') return 'sales';

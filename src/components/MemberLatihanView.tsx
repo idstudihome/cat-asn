@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { recordVisitIntent } from '../services/visitTracker';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -748,6 +749,7 @@ export default function MemberLatihanView({
           setAudioError('Audio tidak dapat diputar di perangkat ini.');
         };
         await audio.play();
+        recordVisitIntent('audio_play');
         setAudioStatus('playing');
         return;
       } catch {

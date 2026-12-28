@@ -33,6 +33,8 @@ import {
   resolvePublicSeoPageResponse,
   type SeoEdgeEnv
 } from './functions/_lib/seoEdge';
+import { handleTrackVisitRequest } from './functions/api/track-visit';
+import { handleAdminAnalyticsGet } from './functions/api/admin-analytics';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -511,6 +513,69 @@ async function createServer() {
         (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
       )
     });
+  });
+
+  app.post('/api/track-visit', async (req, res) => {
+    try {
+      const envLike = getSeoEnv();
+      const origin = String(req.headers.origin || `http://${req.headers.host || 'localhost:3000'}`);
+      const webReq = new Request(`${origin.replace(/\/+$/, '')}/api/track-visit`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: String(req.headers.origin || ''),
+          referer: String(req.headers.referer || ''),
+          host: String(req.headers.host || ''),
+          'user-agent': String(req.headers['user-agent'] || ''),
+          'x-forwarded-for': String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')
+        },
+        body: JSON.stringify(req.body || {})
+      });
+      await handleTrackVisitRequest(webReq, envLike);
+    } catch {
+      // Always silent 204
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.status(204).end();
+  });
+
+  app.get('/api/admin-analytics', async (req, res) => {
+    const envLike = getSeoEnv();
+    const baseOrigin = `http://${req.headers.host || 'localhost:3000'}`;
+    const webReq = new Request(`${baseOrigin}${req.originalUrl}`, {
+      method: 'GET',
+      headers: {
+        origin: String(req.headers.origin || ''),
+        host: String(req.headers.host || ''),
+        authorization: String(req.headers.authorization || '')
+      }
+    });
+    if (!isProduction && !envLike.SUPABASE_URL && !envLike.VITE_SUPABASE_URL) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({
+        ok: false,
+        migrationRequired: true,
+        error: 'MIGRATION_REQUIRED',
+        message:
+          'Mode lokal tanpa Supabase: jalankan install/sql/24-visitor-analytics.sql di Supabase SQL Editor dan hubungkan env Supabase untuk menampilkan data trafik live.'
+      });
+      return;
+    }
+    try {
+      const apiRes = await handleAdminAnalyticsGet(webReq, envLike);
+      res.status(apiRes.status);
+      apiRes.headers.forEach((value, key) => {
+        res.setHeader(key, value);
+      });
+      res.send(await apiRes.text());
+    } catch {
+      res.status(502).json({
+        ok: false,
+        error: 'ANALYTICS_NETWORK_ERROR',
+        message: 'Gagal memuat data trafik.'
+      });
+    }
   });
 
   app.get('/api/seo-admin', async (req, res) => {

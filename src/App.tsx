@@ -60,6 +60,11 @@ import {
 } from './demo';
 import { resolveEffectiveAdminRole } from './engine/adminRbac';
 import {
+  recordVisitIntent,
+  setTrackerSuppressed,
+  trackPublicPageview
+} from './services/visitTracker';
+import {
   SscasnExamView,
   SscasnResultView,
   SscasnQuestionBody,
@@ -577,6 +582,27 @@ export default function App() {
       setPage('admin');
     }
   }, [effectiveAdminRole, isOwnerUser, isOnPublicSeoRoute, page]);
+
+  // Headless Visitor Intelligence (0 elemen visual di publik, otomatis nonaktif untuk owner/admin & /admin)
+  useEffect(() => {
+    setTrackerSuppressed(isAdminUser);
+    if (isAdminUser || page === 'admin') return;
+    const virtualPath =
+      page === 'seo'
+        ? seoLoc.pathname
+        : page === 'home'
+          ? '/'
+          : page === 'bank2027'
+            ? '/modul'
+            : page === 'demo'
+              ? '/uji-coba'
+              : `/${page}`;
+    const virtualSearch = page === 'seo' ? seoLoc.search : window.location.search;
+    trackPublicPageview(virtualPath, virtualSearch);
+    if (page === 'bank2027' || virtualPath.toLowerCase().startsWith('/paket')) {
+      recordVisitIntent('package_view');
+    }
+  }, [isAdminUser, page, seoLoc.pathname, seoLoc.search]);
 
   const isLandingMotionActive =
     page === 'home' &&
@@ -2015,6 +2041,7 @@ export default function App() {
     : null;
 
   function openLoginModal() {
+    recordVisitIntent('login_open');
     setEmail('');
     setPassword('');
     setRecoverName('');
@@ -2038,10 +2065,13 @@ export default function App() {
   }
 
   function packageClick(p: Package) {
+    recordVisitIntent('package_view');
     requirePremiumAccount(p);
   }
 
   function openQrisForPackage(pkgId?: string) {
+    recordVisitIntent('buy_click');
+    recordVisitIntent('qris_open');
     setQrisInitialPackageId(pkgId);
     setShowQris(true);
   }
@@ -2363,6 +2393,7 @@ export default function App() {
     setDemoSecondsLeft(nextDuration);
     setDemoSessionKey(prev => prev + 1);
     setDemoStarted(true);
+    recordVisitIntent('trial_start');
     setDemoIndex(0);
     setDemoChoice('');
     setDemoChecked(false);

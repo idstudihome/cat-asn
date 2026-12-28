@@ -290,7 +290,7 @@ export const AdminMobileBottomNav: React.FC<AdminMobileBottomNavProps> = ({
     { id: 'public_cms', label: 'Konten', icon: <LayoutTemplate size={18} />, badge: 0 }
   ];
 
-  const isDrawerTab = ['members', 'reports', 'chat', 'qris_settings', 'packages', 'testimonials', 'system_health'].includes(
+  const isDrawerTab = ['members', 'reports', 'traffic', 'chat', 'qris_settings', 'packages', 'testimonials', 'system_health'].includes(
     activeTab
   );
 

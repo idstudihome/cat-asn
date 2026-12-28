@@ -62,6 +62,7 @@ import {
 } from './components/admin/AdminFaqAndGuideEditor';
 import { AdminToastBar } from './components/admin/AdminToastBar';
 import { AdminOrderWorkspace } from './components/admin/AdminOrderWorkspace';
+import { AdminTrafficWorkspace } from './components/admin/AdminTrafficWorkspace';
 import { clampAdminTabForRole } from './engine/adminRbac';
 import AdminPurchaseNoticesPanel from './components/admin/AdminPurchaseNoticesPanel';
 import { isLegacy35PurchaseNoticesSeed } from './engine/purchaseNotices';
@@ -2708,6 +2709,14 @@ export default function Admin({
       icon: <UserCheck size={16} />
     },
     {
+      id: 'traffic',
+      group: 'Operasional Harian',
+      label: 'Trafik & Pengunjung Live',
+      shortTitle: 'Trafik',
+      subLabel: 'Visitor intelligence realtime',
+      icon: <Activity size={16} />
+    },
+    {
       id: 'sales_packages',
       group: 'Konten Publik & Katalog',
       label: 'Edit Paket & QRIS Per Paket',
@@ -3062,8 +3071,8 @@ export default function Admin({
           </div>
         </nav>
 
-        {/* Strip Metrik Ringkas 1-Elevasi (tampil pada tab non-order agar tidak duplikat dengan KPI Order Workspace) */}
-        {tab !== 'orders' && (
+        {/* Strip Metrik Ringkas 1-Elevasi (tampil pada tab non-order & non-trafik agar tidak duplikat dengan KPI workspace) */}
+        {tab !== 'orders' && tab !== 'traffic' && (
         <section
           className="admin-kpi-strip"
           aria-label="Ringkasan metrik admin"
@@ -3250,6 +3259,10 @@ export default function Admin({
           onRefreshOrders={() => void syncOrdersAndUsers(false, true)}
           onReloadEntitlements={() => void loadServerPackageEntitlements()}
         />
+      )}
+
+      {!isOrderOnlyAdmin && tab === 'traffic' && (
+        <AdminTrafficWorkspace useRemoteAdminApi={useRemoteAdminApi} />
       )}
 
       {/* TAB 2: KELOLA PAKET & QRIS */}
