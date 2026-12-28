@@ -46,6 +46,87 @@ function isValidEmail(val: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val.trim());
 }
 
+// =============================================================================
+// ZERO-TRUST RBAC HELPERS (Baca role & enabled dinamis dari cat_private.users)
+// DILARANG hardcode email atau User UID di repo publik.
+// =============================================================================
+type VerifiedActorRole = 'owner' | 'admin' | 'participant';
+
+interface VerifiedActor {
+  role: VerifiedActorRole;
+  enabled: boolean;
+}
+
+const ORDER_MANAGER_ACTIONS = new Set<string>([
+  'admin_orders_sync',
+  'admin_approve_order',
+  'admin_reject_order'
+]);
+
+function normalizeVerifiedRole(rawRole: unknown): VerifiedActorRole {
+  const clean = String(rawRole ?? '')
+    .trim()
+    .toLowerCase();
+  if (clean === 'owner') return 'owner';
+  if (clean === 'admin') return 'admin';
+  return 'participant';
+}
+
+async function resolveVerifiedActorRole(
+  // deno-lint-ignore no-explicit-any
+  client: any,
+  userId: string
+): Promise<VerifiedActor | null> {
+  try {
+    const { data: verifiedProfile, error: vpErr } = await client.rpc(
+      'cat_orders_rpc',
+      {
+        p_actor: userId,
+        p_action: 'get_verified_profile',
+        p_data: {}
+      }
+    );
+    if (!vpErr && verifiedProfile && typeof verifiedProfile === 'object') {
+      const vp = verifiedProfile as { role?: unknown; enabled?: unknown };
+      return {
+        role: normalizeVerifiedRole(vp.role),
+        enabled: vp.enabled === true
+      };
+    }
+    const { data: basicProfile, error: bpErr } = await client.rpc('cat_api', {
+      p_actor: userId,
+      p_action: 'profile',
+      p_data: {}
+    });
+    if (!bpErr && basicProfile && typeof basicProfile === 'object') {
+      const bp = basicProfile as { role?: unknown; enabled?: unknown };
+      return {
+        role: normalizeVerifiedRole(bp.role),
+        enabled: bp.enabled === true
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function isOrderManagerAllowed(actor: VerifiedActor | null): boolean {
+  return Boolean(
+    actor &&
+      actor.enabled === true &&
+      (actor.role === 'owner' || actor.role === 'admin')
+  );
+}
+
+function isOwnerAllowed(actor: VerifiedActor | null): boolean {
+  return Boolean(actor && actor.enabled === true && actor.role === 'owner');
+}
+
+function isPrivilegedAction(action: string): boolean {
+  return String(action || '').trim().startsWith('admin_');
+}
+
 async function ensureSupabaseParticipantAuth(
   // deno-lint-ignore no-explicit-any
   adminClient: any,
@@ -693,8 +774,8 @@ Deno.serve(async (req: Request) => {
       const profObj = profileData as { enabled?: boolean; role?: string };
       let deviceData: unknown = null;
 
-      // Kunci perangkat tunggal hanya diikat saat akun aktif / admin
-      if (profObj.enabled || profObj.role === 'owner' || profObj.role === 'admin') {
+      // Kunci perangkat tunggal hanya diikat saat akun benar-benar aktif
+      if (profObj.enabled === true) {
         const { data: devRes, error: devErr } = await client.rpc('cat_api', {
           p_actor: user.id,
           p_action: 'register_device_login',
@@ -808,7 +889,34 @@ Deno.serve(async (req: Request) => {
       return reply({ data: updatedProf });
     }
 
-    // 4B. Admin Realtime Orders & Managed Users Sync
+    // Zero-Trust Server-Side RBAC Gate untuk seluruh aksi admin_*
+    let verifiedActor: VerifiedActor | null = null;
+    if (isPrivilegedAction(body.action)) {
+      verifiedActor = await resolveVerifiedActorRole(client, user.id);
+      if (ORDER_MANAGER_ACTIONS.has(body.action)) {
+        if (!isOrderManagerAllowed(verifiedActor)) {
+          return reply(
+            {
+              error: 'FORBIDDEN',
+              code: 'FORBIDDEN',
+              message: 'Akses ditolak: akun Anda tidak memiliki izin pengelola order.'
+            },
+            403
+          );
+        }
+      } else if (!isOwnerAllowed(verifiedActor)) {
+        return reply(
+          {
+            error: 'FORBIDDEN',
+            code: 'FORBIDDEN',
+            message: 'Akses ditolak: fitur ini khusus Owner.'
+          },
+          403
+        );
+      }
+    }
+
+    // 4B. Admin Realtime Orders Sync (owner menerima orders + users; admin hanya orders)
     if (body.action === 'admin_orders_sync') {
       const { data: syncData, error: syncErr } = await client.rpc(
         'cat_orders_rpc',
@@ -821,6 +929,16 @@ Deno.serve(async (req: Request) => {
       if (syncErr || !syncData) {
         const mapped = mapRpcError(syncErr?.message || 'SERVER_ERROR');
         return reply({ error: mapped.code }, mapped.status);
+      }
+      if (verifiedActor?.role === 'admin' && typeof syncData === 'object') {
+        const payloadObj = syncData as Record<string, unknown>;
+        return reply({
+          data: {
+            ...payloadObj,
+            orders: Array.isArray(payloadObj.orders) ? payloadObj.orders : [],
+            users: []
+          }
+        });
       }
       return reply({ data: syncData });
     }

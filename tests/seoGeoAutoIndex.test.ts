@@ -510,7 +510,16 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     });
     expect(res403.status).toBe(403);
     const body403 = (await res403.json()) as { message: string };
-    expect(body403.message).toContain('owner/admin');
+    expect(body403.message).toMatch(/owner/i);
+
+    // 2b. Staff admin role (enabled) -> 403 Owner-only
+    roleToReturn = 'admin';
+    enabledToReturn = true;
+    const resAdmin403 = await seoAdminPost({
+      request: mkPost({ action: 'audit_paywall' }, 'Bearer valid-jwt'),
+      env
+    });
+    expect(resAdmin403.status).toBe(403);
 
     // 3. Disabled owner -> 403
     roleToReturn = 'owner';

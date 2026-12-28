@@ -58,6 +58,7 @@ import {
   TRIAL_QUESTIONS_BY_TRACK,
   TRIAL_TRACKS
 } from './demo';
+import { resolveEffectiveAdminRole } from './engine/adminRbac';
 import {
   SscasnExamView,
   SscasnResultView,
@@ -290,6 +291,7 @@ export default function App() {
   });
 
   const isAdminUserRef = useRef(false);
+  const prevEffectiveAdminRoleRef = useRef<'owner' | 'admin' | null>(null);
 
   useEffect(() => {
     const onPopState = () => {
@@ -301,7 +303,7 @@ export default function App() {
       } else if (nextPath.toLowerCase().startsWith('/admin') && isAdminUserRef.current) {
         setPage('admin');
       } else if (nextPath === '/' || nextPath === '') {
-        setPage(prev => (prev === 'seo' ? (isAdminUserRef.current ? 'admin' : 'home') : prev));
+        setPage(prev => (prev === 'seo' ? 'home' : prev));
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -545,11 +547,17 @@ export default function App() {
     };
   }, []);
 
+  const effectiveAdminRole = resolveEffectiveAdminRole({
+    profileRole: profile?.role,
+    profileEnabled: profile?.enabled,
+    prodMode,
+    localRole
+  });
+  const isOwnerUser = effectiveAdminRole === 'owner';
+  const isStaffAdminUser = effectiveAdminRole === 'admin';
+  const isAdminUser = isOwnerUser || isStaffAdminUser;
   const isPremiumUser =
     (!!session && !!profile?.enabled) || (!prodMode && localRole !== null);
-  const isAdminUser =
-    (!!profile?.enabled && profile.role !== 'participant') ||
-    (!prodMode && localRole === 'admin');
   const isParticipantUser = isPremiumUser && !isAdminUser;
   const isSignedInParticipant =
     Boolean(session && profile && profile.role === 'participant') ||
@@ -557,15 +565,18 @@ export default function App() {
 
   isAdminUserRef.current = isAdminUser;
 
-  // Pastikan Dashboard Admin selalu terpisah penuh dari Dashboard Pengguna,
-  // namun rute publik SEO (/kisi-kisi, /paket, /soal, 404) tetap punya prioritas lebih tinggi.
+  // Rute publik SEO (/kisi-kisi, /paket, /soal, 404) selalu punya prioritas tertinggi.
+  // - `owner`: otomatis diarahkan ke Dashboard Admin sekali saat login (tetap bebas pratinjau Beranda/Modul/Uji Coba).
+  // - `admin`: TIDAK pernah dipaksa keluar dari Beranda, Modul, Uji Coba, atau rute SEO.
   const isOnPublicSeoRoute =
     page === 'seo' || isPublicSeoPathname(seoLoc.pathname);
   useEffect(() => {
-    if (isAdminUser && !isOnPublicSeoRoute && page !== 'admin') {
+    const prevRole = prevEffectiveAdminRoleRef.current;
+    prevEffectiveAdminRoleRef.current = effectiveAdminRole;
+    if (isOwnerUser && prevRole !== 'owner' && !isOnPublicSeoRoute && page !== 'admin') {
       setPage('admin');
     }
-  }, [isAdminUser, isOnPublicSeoRoute, page]);
+  }, [effectiveAdminRole, isOwnerUser, isOnPublicSeoRoute, page]);
 
   const isLandingMotionActive =
     page === 'home' &&
@@ -2420,21 +2431,49 @@ export default function App() {
           </button>
         </div>
         <div className="workspace-label">
-          {isAdminUser
-            ? 'DASHBOARD ADMIN'
-            : isSignedInParticipant
-            ? 'DASHBOARD PENGGUNA'
-            : 'NAVIGASI UTAMA'}
+          {isOwnerUser
+            ? 'DASHBOARD OWNER'
+            : isStaffAdminUser
+              ? 'PANEL ORDER & PUBLIK'
+              : isSignedInParticipant
+                ? 'DASHBOARD PENGGUNA'
+                : 'NAVIGASI UTAMA'}
         </div>
         <nav>
           {isAdminUser ? (
             <>
               <button
+                className={page === 'home' ? 'active' : ''}
+                onClick={() => go('home')}
+              >
+                <LayoutDashboard size={19} />
+                Beranda
+              </button>
+              <button
+                className={page === 'bank2027' ? 'active' : ''}
+                onClick={() => go('bank2027')}
+              >
+                <Database size={19} />
+                Modul
+              </button>
+              <button
+                className={page === 'demo' ? 'active' : ''}
+                onClick={() => {
+                  setDemoIndex(0);
+                  setDemoChoice('');
+                  setDemoChecked(false);
+                  go('demo');
+                }}
+              >
+                <BookOpen size={19} />
+                Uji Coba
+              </button>
+              <button
                 className={page === 'admin' ? 'active' : ''}
                 onClick={() => go('admin')}
               >
                 <ShieldCheck size={19} />
-                Dashboard Admin
+                {isOwnerUser ? 'Dashboard Admin' : 'Panel Order'}
               </button>
               <button
                 type="button"
@@ -2561,9 +2600,11 @@ export default function App() {
           </div>
         ) : isAdminUser ? (
           <div className="sidebar-note">
-            <strong>Mode Admin Pengelola</strong>
+            <strong>{isOwnerUser ? 'Mode Owner Pengelola' : 'Mode Admin Order'}</strong>
             <p>
-              Kelola order realtime, akun member, paket, testimoni &amp; bank soal.
+              {isOwnerUser
+                ? 'Kelola order realtime, akun member, paket, testimoni & bank soal.'
+                : 'Verifikasi order masuk serta akses bebas Beranda, Modul, dan Uji Coba.'}
             </p>
           </div>
         ) : (
@@ -2590,24 +2631,24 @@ export default function App() {
 
       <div className="main">
         {!isExamFullscreen && (
-        <header className={isAdminUser ? 'topbar topbar-admin' : 'topbar'}>
+        <header className={page === 'admin' && isAdminUser ? 'topbar topbar-admin' : 'topbar'}>
           <div className="topbar-left">
             <a
               href="/"
-              className={`header-brand${!isAdminUser ? ' has-abw-header' : ''}`}
+              className={`header-brand${!(page === 'admin' && isAdminUser) ? ' has-abw-header' : ''}`}
               onClick={e => {
                 e.preventDefault();
-                go(isAdminUser ? 'admin' : 'home');
+                go('home');
               }}
             >
-              {isAdminUser ? (
+              {page === 'admin' && isAdminUser ? (
                 <>
                   <span className="brand-icon small-brand-icon brand-icon-svg-wrap">
                     <BrandLogoMark size={28} className="brand-mark-img" />
                   </span>
                   <span className="header-brand-text">
                     <strong>CAT</strong>
-                    <small>Panel Pengelola · Admin</small>
+                    <small>{isOwnerUser ? 'Panel Pengelola · Owner' : 'Panel Order · Admin'}</small>
                   </span>
                 </>
               ) : (
@@ -2628,7 +2669,11 @@ export default function App() {
                       <small>
                         {isSignedInParticipant
                           ? activeMemberName || 'Peserta ASN'
-                          : 'Cetak ASN Terbaik'}
+                          : isStaffAdminUser
+                            ? 'Admin Order'
+                            : isOwnerUser
+                              ? 'Owner Pengelola'
+                              : 'Cetak ASN Terbaik'}
                       </small>
                     </span>
                   </span>
@@ -2640,14 +2685,45 @@ export default function App() {
           <div className="topbar-right">
             <nav className="desktop-top-nav" aria-label="Menu utama header">
               {isAdminUser ? (
-                <button
-                  type="button"
-                  className={page === 'admin' ? 'active' : ''}
-                  onClick={() => go('admin')}
-                >
-                  <ShieldCheck size={16} />
-                  <span>Dashboard Admin</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={page === 'home' ? 'active' : ''}
+                    onClick={() => go('home')}
+                  >
+                    <LayoutDashboard size={16} />
+                    <span>Beranda</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={page === 'bank2027' ? 'active' : ''}
+                    onClick={() => go('bank2027')}
+                  >
+                    <Database size={16} />
+                    <span>Modul</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={page === 'demo' ? 'active' : ''}
+                    onClick={() => {
+                      setDemoIndex(0);
+                      setDemoChoice('');
+                      setDemoChecked(false);
+                      go('demo');
+                    }}
+                  >
+                    <BookOpen size={16} />
+                    <span>Uji Coba</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={page === 'admin' ? 'active' : ''}
+                    onClick={() => go('admin')}
+                  >
+                    <ShieldCheck size={16} />
+                    <span>{isOwnerUser ? 'Dashboard Admin' : 'Panel Order'}</span>
+                  </button>
+                </>
               ) : isSignedInParticipant ? (
                 <>
                   <button
@@ -3950,6 +4026,9 @@ export default function App() {
             <Suspense fallback={<p>Memuat panel admin…</p>}>
               <Admin
                 hasServerSession={Boolean(session)}
+                actorRole={isOwnerUser ? 'owner' : 'admin'}
+                onNavigatePublic={target => go(target)}
+                onSignOut={signOutAll}
                 onError={setError}
                 onPromoUpdated={updated => setPromo(updated)}
                 onSalesPackagesUpdated={pkgs => setSalesPackages(pkgs)}
@@ -3977,7 +4056,10 @@ export default function App() {
                 onOpenLogin={() => openLoginModal()}
                 dashboardCta={
                   isAdminUser
-                    ? { label: 'Dashboard Admin', onClick: () => go('admin') }
+                    ? {
+                        label: isOwnerUser ? 'Dashboard Admin' : 'Panel Order',
+                        onClick: () => go('admin')
+                      }
                     : isSignedInParticipant
                       ? { label: 'Dashboard Member', onClick: () => go('home') }
                       : undefined
@@ -4079,21 +4161,44 @@ export default function App() {
               <>
                 <button
                   type="button"
-                  aria-label="Navigasi Dashboard Admin"
+                  aria-label="Navigasi Beranda"
+                  className={`dock-item ${page === 'home' ? 'active' : ''}`}
+                  onClick={() => go('home')}
+                >
+                  <LayoutDashboard size={20} />
+                  <span>Beranda</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Modul"
+                  className={`dock-item ${page === 'bank2027' ? 'active' : ''}`}
+                  onClick={() => go('bank2027')}
+                >
+                  <Database size={20} />
+                  <span>Modul</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Navigasi Uji Coba"
+                  className={`dock-item ${page === 'demo' ? 'active' : ''}`}
+                  onClick={() => {
+                    setDemoIndex(0);
+                    setDemoChoice('');
+                    setDemoChecked(false);
+                    go('demo');
+                  }}
+                >
+                  <BookOpen size={20} />
+                  <span>Uji Coba</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={isOwnerUser ? 'Navigasi Dashboard Admin' : 'Navigasi Panel Order'}
                   className={`dock-item ${page === 'admin' ? 'active' : ''}`}
                   onClick={() => go('admin')}
                 >
                   <ShieldCheck size={20} />
-                  <span>Admin</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Keluar Akun Admin"
-                  className="dock-item"
-                  onClick={signOutAll}
-                >
-                  <LogOut size={20} />
-                  <span>Keluar</span>
+                  <span>{isOwnerUser ? 'Admin' : 'Order'}</span>
                 </button>
               </>
             ) : isSignedInParticipant ? (

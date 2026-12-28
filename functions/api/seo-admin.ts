@@ -209,14 +209,15 @@ export async function verifyAdminAuthDetail(
     // cat-api returns data.role and data.enabled directly; keep nested fallbacks for compatibility
     const rawRole = json?.data?.role ?? json?.data?.user?.role ?? json?.data?.profile?.role ?? '';
     const role = String(rawRole).trim().toLowerCase();
-    const enabled =
-      json?.data?.enabled ?? json?.data?.user?.enabled ?? json?.data?.profile?.enabled ?? true;
-    if (enabled === false || (role !== 'owner' && role !== 'admin')) {
+    const rawEnabled =
+      json?.data?.enabled ?? json?.data?.user?.enabled ?? json?.data?.profile?.enabled;
+    const enabled = rawEnabled === true;
+    if (!enabled || role !== 'owner') {
       return {
         ok: false,
         status: 403,
         code: 'FORBIDDEN_ROLE',
-        message: '403 Akun bukan role owner/admin aktif.'
+        message: '403 Akses ditolak: fitur SEO & Auto-Index khusus Owner aktif.'
       };
     }
     return {

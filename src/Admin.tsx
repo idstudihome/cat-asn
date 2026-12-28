@@ -3,6 +3,7 @@ import {
   Archive,
   ArrowDown,
   ArrowUp,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -14,8 +15,10 @@ import {
   Database,
   Download,
   Eye,
+  LayoutDashboard,
   LayoutTemplate,
   Layers,
+  LogOut,
   Menu,
   MessageCircle,
   Plus,
@@ -58,6 +61,8 @@ import {
   DEFAULT_PASSING_GRADE_GUIDE
 } from './components/admin/AdminFaqAndGuideEditor';
 import { AdminToastBar } from './components/admin/AdminToastBar';
+import { AdminOrderWorkspace } from './components/admin/AdminOrderWorkspace';
+import { clampAdminTabForRole } from './engine/adminRbac';
 import AdminPurchaseNoticesPanel from './components/admin/AdminPurchaseNoticesPanel';
 import { isLegacy35PurchaseNoticesSeed } from './engine/purchaseNotices';
 import { AdminCurrencyInput } from './components/admin/AdminCurrencyInput';
@@ -513,6 +518,9 @@ const BULK_CSV_TEMPLATE = [
 
 export default function Admin({
   hasServerSession = false,
+  actorRole,
+  onNavigatePublic,
+  onSignOut,
   onError,
   onPromoUpdated,
   onSalesPackagesUpdated,
@@ -523,6 +531,9 @@ export default function Admin({
   onPreviewQris
 }: {
   hasServerSession?: boolean;
+  actorRole?: 'owner' | 'admin';
+  onNavigatePublic?: (target: 'home' | 'bank2027' | 'demo') => void;
+  onSignOut?: () => void;
   onError: (s: string) => void;
   onPromoUpdated?: (p: PromoConfig2027) => void;
   onSalesPackagesUpdated?: (pkgs: SalesPackage2027[]) => void;
@@ -533,12 +544,18 @@ export default function Admin({
   onPreviewQris?: () => void;
 }) {
   const useRemoteAdminApi = configured && hasServerSession;
+  // Fail-closed: bila sesi server aktif tanpa prop actorRole eksplisit, kunci ke mode Order-only ('admin')
+  const effectiveActorRole: 'owner' | 'admin' =
+    actorRole ?? (useRemoteAdminApi ? 'admin' : 'owner');
+  const isOrderOnlyAdmin = effectiveActorRole === 'admin';
   const [tab, setTab] = useState('orders');
   const tabContentRef = useRef<HTMLDivElement | null>(null);
-  const [rows, setRows] = useState<Row[]>(() => buildInitialAdminRows());
+  const [rows, setRows] = useState<Row[]>(() =>
+    isOrderOnlyAdmin ? [] : buildInitialAdminRows()
+  );
   const [orders, setOrders] = useState<OrderRecord2027[]>(() => getOrders());
   const [managedUsers, setManagedUsers] = useState<ManagedUser2027[]>(() =>
-    getManagedUsers()
+    isOrderOnlyAdmin ? [] : getManagedUsers()
   );
   const [salesPackages, setSalesPackages] = useState<SalesPackage2027[]>(() =>
     getSalesPackages()
@@ -701,6 +718,9 @@ export default function Admin({
     type: 'reject_order' | 'archive_question' | 'delete_sales_package';
     id: string;
   } | null>(null);
+  const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
+  const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null);
+  const [syncingOrders, setSyncingOrders] = useState(false);
   const ordersApiPausedRef = useRef(false);
   const [packageJson, setPackageJson] = useState(() =>
     JSON.stringify(
@@ -916,6 +936,7 @@ export default function Admin({
       if (forceRetry) {
         ordersApiPausedRef.current = false;
       }
+      if (!silent) setSyncingOrders(true);
       try {
         const remote = await api<{
           orders: OrderRecord2027[];
@@ -924,7 +945,7 @@ export default function Admin({
         ordersApiPausedRef.current = false;
         setOrdersSyncWarning('');
         setOrders(remote.orders || []);
-        setManagedUsers(remote.users || []);
+        setManagedUsers(isOrderOnlyAdmin ? [] : remote.users || []);
       } catch (err) {
         const msg =
           err instanceof Error
@@ -940,11 +961,13 @@ export default function Admin({
         if (!silent) {
           onError(msg);
         }
+      } finally {
+        if (!silent) setSyncingOrders(false);
       }
       return;
     }
     setOrders(getOrders());
-    setManagedUsers(getManagedUsers());
+    setManagedUsers(isOrderOnlyAdmin ? [] : getManagedUsers());
   };
 
   async function loadServerPackageEntitlements() {
@@ -1056,10 +1079,13 @@ export default function Admin({
   useEffect(() => {
     ordersApiPausedRef.current = false;
     setOrdersSyncWarning('');
-    task(load);
+    // Zero over-fetching: role 'admin' HANYA memuat data Order (tanpa bank soal 2.227 item, katalog, entitlements, atau testimoni).
+    if (!isOrderOnlyAdmin) {
+      task(load);
+      void loadServerPackageEntitlements();
+    }
     void syncOrdersAndUsers(true, true);
-    void loadServerPackageEntitlements();
-  }, [useRemoteAdminApi]);
+  }, [useRemoteAdminApi, isOrderOnlyAdmin]);
 
   // Sinkronisasi orderan masuk secara realtime (polling ringan 8 detik saat tab aktif + BroadcastChannel/storage lintas tab)
   useEffect(() => {
@@ -1111,8 +1137,9 @@ export default function Admin({
     };
   }, [useRemoteAdminApi]);
 
-  // Sinkronisasi badge pesan member masuk secara realtime lintas tab
+  // Sinkronisasi badge pesan member masuk secara realtime lintas tab (khusus Owner)
   useEffect(() => {
+    if (isOrderOnlyAdmin) return;
     const refreshUnread = () => {
       setChatUnreadCount(
         getAdminLocalChatThreads().reduce((sum, t) => sum + t.unreadCount, 0)
@@ -1120,7 +1147,7 @@ export default function Admin({
     };
     refreshUnread();
     return subscribeChatUpdates(() => refreshUnread());
-  }, []);
+  }, [isOrderOnlyAdmin]);
 
   function validate(q: Question) {
     const cleanCode = (q.code || '').trim();
@@ -1633,28 +1660,36 @@ export default function Admin({
   }
 
   function handleApproveOrder(orderId: string) {
+    if (processingOrderId) return;
     if (useRemoteAdminApi) {
+      setProcessingOrderId(orderId);
+      setProcessingAction('approve');
       void task(async () => {
-        const res = await api<{ order: OrderRecord2027 }>(
-          'admin_approve_order',
-          { order_id: orderId }
-        );
-        await syncOrdersAndUsers(true);
-        setLastApprovedOrder({
-          buyerName: res.order.buyerName,
-          buyerEmail: res.order.buyerEmail,
-          buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
-          packageTitle: res.order.packageTitle
-        });
-        setNote(
-          `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Paket langsung terbuka saat peserta masuk dengan akun Google.`
-        );
+        try {
+          const res = await api<{ order: OrderRecord2027 }>(
+            'admin_approve_order',
+            { order_id: orderId }
+          );
+          await syncOrdersAndUsers(true);
+          setLastApprovedOrder({
+            buyerName: res.order.buyerName,
+            buyerEmail: res.order.buyerEmail,
+            buyerWhatsapp: res.order.buyerWhatsapp || '081234567890',
+            packageTitle: res.order.packageTitle
+          });
+          setNote(
+            `Order ${res.order.buyerName} (${res.order.buyerEmail}) DISETUJUI. Paket langsung terbuka saat peserta masuk dengan akun Google.`
+          );
+        } finally {
+          setProcessingOrderId(null);
+          setProcessingAction(null);
+        }
       });
       return;
     }
     const res = approveOrder(orderId);
     setOrders(res.orders);
-    setManagedUsers(res.users);
+    if (!isOrderOnlyAdmin) setManagedUsers(res.users);
     setLastApprovedOrder({
       buyerName: res.order.buyerName,
       buyerEmail: res.order.buyerEmail,
@@ -1667,25 +1702,33 @@ export default function Admin({
   }
 
   function handleRejectOrder(orderId: string) {
+    if (processingOrderId) return;
     if (useRemoteAdminApi) {
+      setProcessingOrderId(orderId);
+      setProcessingAction('reject');
       void task(async () => {
-        const res = await api<{ ok?: boolean; kept_active?: boolean }>(
-          'admin_reject_order',
-          { order_id: orderId }
-        );
-        await syncOrdersAndUsers(true);
-        setLastApprovedOrder(null);
-        setNote(
-          res?.kept_active
-            ? `Order #${orderId} DITOLAK. Paket lain yang sudah disetujui tetap aktif untuk peserta ini.`
-            : `Order #${orderId} telah DITOLAK & akses peserta dinonaktifkan.`
-        );
+        try {
+          const res = await api<{ ok?: boolean; kept_active?: boolean }>(
+            'admin_reject_order',
+            { order_id: orderId }
+          );
+          await syncOrdersAndUsers(true);
+          setLastApprovedOrder(null);
+          setNote(
+            res?.kept_active
+              ? `Order #${orderId} DITOLAK. Paket lain yang sudah disetujui tetap aktif untuk peserta ini.`
+              : `Order #${orderId} telah DITOLAK & akses peserta dinonaktifkan.`
+          );
+        } finally {
+          setProcessingOrderId(null);
+          setProcessingAction(null);
+        }
       });
       return;
     }
     const res = rejectOrder(orderId);
     setOrders(res.orders);
-    setManagedUsers(res.users);
+    if (!isOrderOnlyAdmin) setManagedUsers(res.users);
     setLastApprovedOrder(null);
     setNote(
       res.keptActive
@@ -2746,7 +2789,8 @@ export default function Admin({
     return getQuestionDomainMeta(bankTrackFilter).blueprintSummary;
   })();
 
-  const selectAdminTab = (nextTab: string) => {
+  const selectAdminTab = (nextTabRaw: string) => {
+    const nextTab = clampAdminTabForRole(nextTabRaw, effectiveActorRole);
     setTab(nextTab);
     setPendingConfirm(null);
     setMobileMenuOpen(false);
@@ -2759,10 +2803,10 @@ export default function Admin({
     if (nextTab === 'orders') {
       void syncOrdersAndUsers(false);
     }
-    if (nextTab === 'reports' && useRemoteAdminApi) {
+    if (!isOrderOnlyAdmin && nextTab === 'reports' && useRemoteAdminApi) {
       task(async () => setReports(await api('admin_results')));
     }
-    if (nextTab === 'packages' && useRemoteAdminApi) {
+    if (!isOrderOnlyAdmin && nextTab === 'packages' && useRemoteAdminApi) {
       task(async () =>
         setPackageJson(JSON.stringify(await api('admin_packages'), null, 2))
       );
@@ -2780,6 +2824,129 @@ export default function Admin({
       }
     }
   };
+
+  // TAMPILAN KHUSUS ROLE `admin` — RUANG KERJA ORDER SAJA (ZERO NON-ORDER TABS, ZERO SIDEBAR CLUTTER)
+  if (isOrderOnlyAdmin) {
+    return (
+      <div
+        className="admin-ow-shell"
+        data-testid="admin-order-only-shell"
+      >
+        <header className="admin-ow-header">
+          <div className="admin-ow-header-brand">
+            <div className="admin-ow-brand-mark" aria-hidden="true">
+              <ShieldCheck size={20} />
+            </div>
+            <div>
+              <div className="admin-ow-header-title-row">
+                <h1>Panel Order</h1>
+                <span
+                  className="admin-ow-role-badge is-admin"
+                  data-testid="admin-role-badge"
+                >
+                  Admin · Akses Order
+                </span>
+              </div>
+              <p>Ruang kerja verifikasi pesanan masuk secara fokus dan aman.</p>
+            </div>
+          </div>
+
+          <div className="admin-ow-header-actions">
+            {onNavigatePublic && (
+              <nav
+                className="admin-ow-quick-nav"
+                aria-label="Navigasi cepat halaman publik"
+              >
+                <button
+                  type="button"
+                  className="admin-ow-qnav-btn"
+                  onClick={() => onNavigatePublic('home')}
+                >
+                  <LayoutDashboard size={14} aria-hidden="true" />
+                  <span>Beranda</span>
+                </button>
+                <button
+                  type="button"
+                  className="admin-ow-qnav-btn"
+                  onClick={() => onNavigatePublic('bank2027')}
+                >
+                  <Database size={14} aria-hidden="true" />
+                  <span>Modul</span>
+                </button>
+                <button
+                  type="button"
+                  className="admin-ow-qnav-btn"
+                  onClick={() => onNavigatePublic('demo')}
+                >
+                  <BookOpen size={14} aria-hidden="true" />
+                  <span>Uji Coba</span>
+                </button>
+              </nav>
+            )}
+            <button
+              type="button"
+              className="admin-ow-btn is-secondary"
+              disabled={busy || syncingOrders}
+              onClick={() => void syncOrdersAndUsers(false, true)}
+            >
+              <RefreshCw
+                size={14}
+                className={syncingOrders ? 'admin-ow-spin' : ''}
+                aria-hidden="true"
+              />
+              <span>Muat Ulang</span>
+            </button>
+            {onSignOut && (
+              <button
+                type="button"
+                className="admin-ow-btn is-ghost-dark"
+                onClick={onSignOut}
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        <AdminToastBar
+          note={note}
+          publicSyncState="idle"
+          publicSyncError=""
+          ordersSyncWarning={ordersSyncWarning}
+          onDismissNote={() => setNote('')}
+          onRetryPublicSync={() => undefined}
+          onRetryOrdersSync={() => void syncOrdersAndUsers(false, true)}
+        />
+
+        <AdminOrderWorkspace
+          actorRole="admin"
+          orders={orders}
+          managedUsers={[]}
+          salesPackages={salesPackages}
+          busy={busy}
+          syncing={syncingOrders}
+          processingOrderId={processingOrderId}
+          processingAction={processingAction}
+          orderStatusFilter={orderStatusFilter}
+          orderSearchQuery={orderSearchQuery}
+          lastApprovedOrder={lastApprovedOrder}
+          showManualUserForm={false}
+          manualBuyerName=""
+          manualBuyerEmail=""
+          manualBuyerWhatsapp=""
+          manualPackageId=""
+          onChangeStatusFilter={setOrderStatusFilter}
+          onChangeSearchQuery={setOrderSearchQuery}
+          onRefreshOrders={() => void syncOrdersAndUsers(false, true)}
+          onApproveOrder={handleApproveOrder}
+          onRejectOrder={handleRejectOrder}
+          onDismissApprovedBanner={() => setLastApprovedOrder(null)}
+          onNotify={msg => setNote(msg)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="admin-dashboard-shell admin-workspace-shell admin-mobile-fixed adm2-shell">
@@ -2814,6 +2981,12 @@ export default function Admin({
           data-testid="admin-contextual-subnav"
         >
           <div className="admin-subnav-left">
+            <span
+              className="admin-ow-role-badge is-owner"
+              data-testid="admin-role-badge"
+            >
+              Owner · Akses Penuh
+            </span>
             <span className="admin-subnav-group-name">{activeMenuItem.group}</span>
             <span className="admin-subnav-sep" aria-hidden="true">/</span>
             <div className="admin-subnav-tabs">
@@ -2889,7 +3062,8 @@ export default function Admin({
           </div>
         </nav>
 
-        {/* Strip Metrik Ringkas 1-Elevasi (Tanpa Kartu Bertumpuk) */}
+        {/* Strip Metrik Ringkas 1-Elevasi (tampil pada tab non-order agar tidak duplikat dengan KPI Order Workspace) */}
+        {tab !== 'orders' && (
         <section
           className="admin-kpi-strip"
           aria-label="Ringkasan metrik admin"
@@ -2958,6 +3132,7 @@ export default function Admin({
             <small>QRIS &amp; harga promo aktif</small>
           </button>
         </section>
+        )}
 
         <div
           ref={tabContentRef}
@@ -2975,414 +3150,46 @@ export default function Admin({
         onRetryOrdersSync={() => void syncOrdersAndUsers(false, true)}
       />
 
-      {/* TAB 1: PENGELOLAAN ORDER BERSIH & RAPI + MANAJEMEN AKUN PENGGUNA (100% FIX PONSEL) */}
+      {/* TAB 1: RUANG KERJA ORDER MODERN (OWNER) */}
       {tab === 'orders' && (
-        <div className="admin-orders-users-layout">
-          {lastApprovedOrder && (
-            <div
-              className="admin-generated-code-banner"
-              role="status"
-              data-testid="generated-login-code-banner"
-            >
-              <div className="generated-code-info">
-                <span className="eyebrow">
-                  <CheckCircle2 size={14} /> AKSES GOOGLE DISETUJUI
-                </span>
-                <h3>
-                  Akun {lastApprovedOrder.buyerName} ({lastApprovedOrder.buyerEmail}
-                  ) Telah Aktif
-                </h3>
-                <p>
-                  Paket: <b>{lastApprovedOrder.packageTitle}</b> · WA:{' '}
-                  <b>{lastApprovedOrder.buyerWhatsapp}</b>
-                </p>
-              </div>
-              <div className="generated-code-actions-wrap">
-                <div className="generated-code-box">
-                  <span data-testid="approved-access-badge">Login via Google</span>
-                </div>
-                <a
-                  href={buildCustomerGoogleApprovalWaUrl({
-                    customerName: lastApprovedOrder.buyerName,
-                    customerEmail: lastApprovedOrder.buyerEmail,
-                    customerWhatsapp: lastApprovedOrder.buyerWhatsapp,
-                    packageTitle: lastApprovedOrder.packageTitle
-                  })}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn wa-confirm-btn small"
-                  data-testid="send-wa-customer-btn"
-                >
-                  <MessageCircle size={15} /> Kirim WA ke Customer
-                </a>
-              </div>
-            </div>
-          )}
-
-          {/* TAB TERPADU: ORDER & AKUN MEMBER DALAM 1 BARIS RINGKAS */}
-          <section
-            className="question-card admin-section-card admin-unified-card"
-            data-testid="admin-unified-orders-users-section"
-          >
-            <div className="admin-section-header-bar admin-unified-head">
-              <div>
-                <h2>
-                  Order &amp; Akun Member ({unifiedOrderUserRows.length})
-                </h2>
-                <p>
-                  Setujui pesanan masuk untuk membuka akses paket member secara langsung lewat akun Google mereka.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn small"
-                data-testid="admin-toggle-manual-user-btn"
-                onClick={() => setShowManualUserForm(v => !v)}
-              >
-                <Plus size={14} />
-                {showManualUserForm ? 'Tutup Form' : 'Tambah Akun'}
-              </button>
-            </div>
-
-            {showManualUserForm && (
-              <form
-                onSubmit={e => {
-                  handleCreateManualOrder(e);
-                  setShowManualUserForm(false);
-                }}
-                className="admin-quick-user-form admin-collapsible-user-form"
-              >
-                <input
-                  required
-                  placeholder="Nama Lengkap Peserta"
-                  aria-label="Nama Lengkap Peserta Baru"
-                  value={manualBuyerName}
-                  onChange={e => setManualBuyerName(e.target.value)}
-                />
-                <input
-                  required
-                  type="email"
-                  placeholder="Email Login Peserta"
-                  aria-label="Email Peserta Baru"
-                  value={manualBuyerEmail}
-                  onChange={e => setManualBuyerEmail(e.target.value)}
-                />
-                <input
-                  type="tel"
-                  placeholder="Nomor WA (0812...)"
-                  aria-label="Nomor WA Peserta Baru"
-                  value={manualBuyerWhatsapp}
-                  onChange={e => setManualBuyerWhatsapp(e.target.value)}
-                />
-                <select
-                  aria-label="Pilih Paket Peserta Baru"
-                  value={manualPackageId}
-                  onChange={e => setManualPackageId(e.target.value)}
-                >
-                  {salesPackages.map(sp => (
-                    <option key={sp.id} value={sp.id}>
-                      {sp.title} ({formatRupiah(sp.discountPrice)})
-                    </option>
-                  ))}
-                </select>
-                <button type="submit" className="btn small">
-                  <Plus size={15} /> Buat Akun &amp; Aktifkan
-                </button>
-              </form>
-            )}
-
-            <div className="admin-order-toolbar">
-              <div
-                className="admin-order-filter-pills"
-                role="group"
-                aria-label="Filter status order dan akun"
-              >
-                <button
-                  type="button"
-                  className={`admin-filter-chip ${orderStatusFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('all')}
-                >
-                  Semua ({unifiedFilterCounts.all})
-                </button>
-                <button
-                  type="button"
-                  className={`admin-filter-chip is-pending ${orderStatusFilter === 'pending' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('pending')}
-                >
-                  Menunggu ({unifiedFilterCounts.pending})
-                </button>
-                <button
-                  type="button"
-                  className={`admin-filter-chip is-approved ${orderStatusFilter === 'approved' ? 'active' : ''}`}
-                  onClick={() => setOrderStatusFilter('approved')}
-                >
-                  Aktif ({unifiedFilterCounts.active})
-                </button>
-                {unifiedFilterCounts.rejected > 0 && (
-                  <button
-                    type="button"
-                    className={`admin-filter-chip is-rejected ${orderStatusFilter === 'rejected' ? 'active' : ''}`}
-                    onClick={() => setOrderStatusFilter('rejected')}
-                  >
-                    Ditolak ({unifiedFilterCounts.rejected})
-                  </button>
-                )}
-              </div>
-
-              <label className="admin-compact-search">
-                <Search size={15} />
-                <input
-                  type="search"
-                  placeholder="Cari nama, email, WA, paket, atau ID…"
-                  aria-label="Cari order dan akun member"
-                  value={orderSearchQuery}
-                  onChange={e => setOrderSearchQuery(e.target.value)}
-                />
-              </label>
-            </div>
-
-            {unifiedOrderUserRows.length === 0 ? (
-              <div className="admin-empty-box">
-                <p>Tidak ada data order atau akun yang cocok dengan filter saat ini.</p>
-              </div>
-            ) : (
-              <div className="admin-unified-table-wrap">
-                <table
-                  className="admin-unified-table"
-                  data-testid="admin-unified-row-table"
-                >
-                  <thead>
-                    <tr>
-                      <th>Peserta</th>
-                      <th>Paket</th>
-                      <th>Status</th>
-                      <th>Kuota</th>
-                      <th className="col-actions">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {unifiedOrderUserRows.map(row => {
-                      const ord = row.order;
-                      const u = row.user;
-                      const badgeText =
-                        row.status === 'pending'
-                          ? 'Menunggu'
-                          : row.status === 'approved'
-                            ? 'Disetujui'
-                            : row.status === 'rejected'
-                              ? 'Ditolak'
-                              : row.status === 'admin'
-                                ? 'Admin'
-                                : row.status === 'active'
-                                  ? 'Aktif'
-                                  : 'Nonaktif';
-                      const badgeTone =
-                        row.status === 'pending'
-                          ? 'gold-pill'
-                          : row.status === 'rejected' || row.status === 'disabled'
-                            ? 'pg-fail'
-                            : 'pg-pass';
-
-                      return (
-                        <tr
-                          key={row.rowKey}
-                          className={`admin-u-row is-${row.status}`}
-                        >
-                          <td data-label="Peserta">
-                            <div className="admin-u-identity">
-                              <strong>{row.name}</strong>
-                              <small>{row.email}</small>
-                              <small className="tabular-num">
-                                WA: {row.whatsapp || '—'}
-                                {ord ? ` · ${ord.id}` : ''}
-                              </small>
-                            </div>
-                          </td>
-                          <td data-label="Paket">
-                            <div className="admin-u-package">
-                              <span>
-                                {row.packageTitle}
-                                {row.ownedPackageCount > 1 && (
-                                  <small className="admin-u-pkg-count">
-                                    {' '}
-                                    (+{row.ownedPackageCount - 1} paket lain)
-                                  </small>
-                                )}
-                              </span>
-                              {row.amount !== null && (
-                                <strong className="tabular-num">
-                                  {formatRupiah(row.amount)}
-                                </strong>
-                              )}
-                            </div>
-                          </td>
-                          <td data-label="Status">
-                            <span className={`pill ${badgeTone}`}>
-                              {badgeText}
-                            </span>
-                          </td>
-                          <td data-label="Perangkat">
-                            {u ? (
-                              u.role === 'admin' || u.deviceUnlimited ? (
-                                <span className="admin-u-device-unlimited">
-                                  Bebas
-                                </span>
-                              ) : (
-                                <span className="admin-u-device tabular-num">
-                                  {u.deviceSwitchCount ?? 0}/{u.deviceSwitchLimit ?? 3}x
-                                </span>
-                              )
-                            ) : (
-                              <span className="admin-code-placeholder">—</span>
-                            )}
-                          </td>
-                          <td data-label="Aksi" className="col-actions">
-                            <div className="admin-u-actions">
-                              {ord &&
-                                (ord.status === 'pending' ||
-                                  ord.status === 'rejected') && (
-                                <button
-                                  type="button"
-                                  className="btn small admin-approve-btn"
-                                  onClick={() => {
-                                    setPendingConfirm(null);
-                                    handleApproveOrder(ord.id);
-                                  }}
-                                >
-                                  <Check size={13} /> Setujui
-                                </button>
-                              )}
-
-                              {ord &&
-                                ord.status === 'pending' &&
-                                (pendingConfirm?.type === 'reject_order' &&
-                                pendingConfirm.id === ord.id ? (
-                                  <div className="admin-inline-confirm">
-                                    <button
-                                      type="button"
-                                      className="btn small admin-danger-confirm-btn"
-                                      onClick={() => {
-                                        setPendingConfirm(null);
-                                        handleRejectOrder(ord.id);
-                                      }}
-                                    >
-                                      Yakin
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn ghost small"
-                                      onClick={() => setPendingConfirm(null)}
-                                    >
-                                      Batal
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    className="btn secondary small admin-reject-btn"
-                                    onClick={() =>
-                                      setPendingConfirm({
-                                        type: 'reject_order',
-                                        id: ord.id
-                                      })
-                                    }
-                                  >
-                                    <XCircle size={13} /> Tolak
-                                  </button>
-                                ))}
-
-                              {(row.status === 'approved' ||
-                                row.status === 'active' ||
-                                row.status === 'admin') && (
-                                  <a
-                                    href={buildCustomerGoogleApprovalWaUrl({
-                                      customerName: row.name,
-                                      customerEmail: row.email,
-                                      customerWhatsapp: row.whatsapp || '081234567890',
-                                      packageTitle: row.packageTitle
-                                    })}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="btn wa-confirm-btn small admin-wa-btn"
-                                    title="Kirim WA Customer"
-                                    data-testid={
-                                      ord ? `wa-order-customer-${ord.id}` : undefined
-                                    }
-                                  >
-                                    <MessageCircle size={13} /> WA
-                                  </a>
-                                )}
-
-                              {u && u.role !== 'admin' && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="btn secondary small"
-                                    title="Reset perangkat aktif & kuota pindah (0/3)"
-                                    data-testid={`admin-reset-device-${u.id}`}
-                                    onClick={() => {
-                                      if (useRemoteAdminApi) {
-                                        void task(async () => {
-                                          await api('admin_reset_device', {
-                                            user_id: u.id
-                                          });
-                                          await syncOrdersAndUsers(true);
-                                          setNote(
-                                            `Perangkat aktif & kuota pindah perangkat ${u.name} berhasil direset (0/3).`
-                                          );
-                                        });
-                                        return;
-                                      }
-                                      const res = resetUserDeviceQuota(u.id);
-                                      setManagedUsers(res.users);
-                                      setNote(
-                                        `Perangkat aktif & kuota pindah perangkat ${res.user.name} berhasil direset (0/3).`
-                                      );
-                                    }}
-                                  >
-                                    <Smartphone size={12} /> Reset
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    className="btn secondary small"
-                                    onClick={() => {
-                                      if (useRemoteAdminApi) {
-                                        void task(async () => {
-                                          await api('admin_access', {
-                                            user_id: u.id,
-                                            enabled: !u.enabled
-                                          });
-                                          await syncOrdersAndUsers(true);
-                                          setNote(
-                                            `Status akun ${u.name} diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
-                                          );
-                                        });
-                                        return;
-                                      }
-                                      setManagedUsers(
-                                        toggleManagedUserEnabled(u.id, !u.enabled)
-                                      );
-                                      setNote(
-                                        `Status akun ${u.name} diubah menjadi ${!u.enabled ? 'Aktif' : 'Nonaktif'}.`
-                                      );
-                                    }}
-                                  >
-                                    {u.enabled ? 'Nonaktif' : 'Aktifkan'}
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
+        <AdminOrderWorkspace
+          actorRole="owner"
+          orders={orders}
+          managedUsers={managedUsers}
+          salesPackages={salesPackages}
+          busy={busy}
+          syncing={syncingOrders}
+          processingOrderId={processingOrderId}
+          processingAction={processingAction}
+          orderStatusFilter={orderStatusFilter}
+          orderSearchQuery={orderSearchQuery}
+          lastApprovedOrder={lastApprovedOrder}
+          showManualUserForm={showManualUserForm}
+          manualBuyerName={manualBuyerName}
+          manualBuyerEmail={manualBuyerEmail}
+          manualBuyerWhatsapp={manualBuyerWhatsapp}
+          manualPackageId={manualPackageId}
+          onChangeStatusFilter={setOrderStatusFilter}
+          onChangeSearchQuery={setOrderSearchQuery}
+          onRefreshOrders={() => void syncOrdersAndUsers(false, true)}
+          onApproveOrder={handleApproveOrder}
+          onRejectOrder={handleRejectOrder}
+          onDismissApprovedBanner={() => setLastApprovedOrder(null)}
+          onToggleManualUserForm={() => setShowManualUserForm(v => !v)}
+          onChangeManualField={(field, value) => {
+            if (field === 'name') setManualBuyerName(value);
+            else if (field === 'email') setManualBuyerEmail(value);
+            else if (field === 'whatsapp') setManualBuyerWhatsapp(value);
+            else if (field === 'packageId') setManualPackageId(value);
+          }}
+          onSubmitManualOrder={e => {
+            handleCreateManualOrder(e);
+            setShowManualUserForm(false);
+          }}
+          onToggleMemberEnabled={handleToggleMemberEnabled}
+          onResetMemberDevice={handleResetMemberDevice}
+          onNotify={msg => setNote(msg)}
+        />
       )}
 
       {tab === 'members' && (
