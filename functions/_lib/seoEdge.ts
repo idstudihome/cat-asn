@@ -2445,6 +2445,70 @@ export async function handleSeoEdgeRequest(
     });
   }
 
+  if (lowerNormPath === '/uji-coba') {
+    const baseHtml = await loadBaseHtml();
+    const canonicalUrl = buildCanonicalUrl('/uji-coba', origin);
+    const title = 'Uji Coba CAT BKN Gratis — Diagnostik 10 Soal | CAT — Cetak ASN Terbaik';
+    const description =
+      'Coba simulasi CAT BKN 2026/2027 gratis 10 soal diagnostik untuk SKD CPNS, PPPK Guru, Nakes, dan Teknis lengkap dengan evaluasi passing grade otomatis serta pembahasan audio.';
+    const jsonLd: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          name: title,
+          url: canonicalUrl,
+          description,
+          inLanguage: 'id-ID',
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'CAT — Cetak ASN Terbaik',
+            url: buildCanonicalUrl('/', origin)
+          }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Beranda',
+              item: buildCanonicalUrl('/', origin)
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Uji Coba Gratis',
+              item: canonicalUrl
+            }
+          ]
+        }
+      ]
+    };
+    const bodyHtml = [
+      '<article class="seo-ssr-article">',
+      '<nav aria-label="Breadcrumb"><a href="/">Beranda</a> &rsaquo; <span>Uji Coba Gratis</span></nav>',
+      '<h1>Uji Coba CAT BKN Gratis 2026/2027 — Diagnostik 10 Soal</h1>',
+      `<p>${escapeHtml(description)}</p>`,
+      '<section><h2>Pilihan Jalur Uji Coba Diagnostik</h2><ul>',
+      '<li><strong>SKD CPNS 2027</strong> — TWK, TIU &amp; TKP (Simulasi BKN)</li>',
+      '<li><strong>PPPK Guru 2027</strong> — Kompetensi Teknis Guru, Manajerial, Sosiokultural &amp; Wawancara</li>',
+      '<li><strong>PPPK &amp; CPNS Nakes 2027</strong> — Uji Klinis Tenaga Kesehatan &amp; Kompetensi ASN</li>',
+      '<li><strong>PPPK Teknis &amp; Non-Guru 2027</strong> — Kompetensi Teknis Umum, Manajerial &amp; Wawancara</li>',
+      '</ul></section>',
+      '<p>Jelajahi juga <a href="/paket">Daftar 6 Paket Tryout</a>, <a href="/kisi-kisi">Kisi-Kisi CAT BKN 2027</a>, dan <a href="/soal">Bank Soal Publik</a>.</p>',
+      '</article>'
+    ].join('');
+    return buildHtmlSeoResponse(baseHtml, {
+      title,
+      description,
+      canonicalUrl,
+      ogType: 'website',
+      jsonLd,
+      bodyHtml
+    });
+  }
+
   if (lowerNormPath === '/kisi-kisi') {
     const [baseHtml, summary] = await Promise.all([loadBaseHtml(), fetchSeoSummary(env)]);
     const dataset = buildEmptyMergedFromSummary(summary);

@@ -919,6 +919,8 @@ export async function savePublicCatalogToServer(params: {
   faqItems?: import('./engine/publicCatalogSync').PublicCatalogFaqItem[];
   passingGradeInfo?: import('./engine/publicCatalogSync').PublicCatalogPassingGradeItem[];
   purchaseNotices?: import('./types').PurchaseNoticeItem[];
+  purchaseNoticeMode?: import('./types').PurchaseNoticeMode;
+  realPurchaseNotices?: import('./types').PurchaseNoticeItem[];
 }): Promise<import('./engine/publicCatalogSync').PushCatalogResult> {
   if (!configured) {
     return {
@@ -938,7 +940,9 @@ export async function savePublicCatalogToServer(params: {
     ...(params.testimonials ? { testimonials: params.testimonials } : {}),
     ...(params.faqItems ? { faqItems: params.faqItems } : {}),
     ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {}),
-    ...(params.purchaseNotices ? { purchaseNotices: params.purchaseNotices } : {})
+    ...(params.purchaseNotices ? { purchaseNotices: params.purchaseNotices } : {}),
+    ...(params.purchaseNoticeMode ? { purchaseNoticeMode: params.purchaseNoticeMode } : {}),
+    ...(params.realPurchaseNotices !== undefined ? { realPurchaseNotices: params.realPurchaseNotices } : {})
   };
   if (JSON.stringify(payload).length > MAX_PUBLIC_CATALOG_BYTES) {
     return {

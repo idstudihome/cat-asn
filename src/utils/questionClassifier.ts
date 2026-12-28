@@ -111,7 +111,11 @@ export function classifyQuestionSmart(row: {
   const combinedText = `${topic} ${regRef}`.trim();
 
   // ---- PRIORITAS 1: Pencocokan Eksplisit sub_track / code prefix ----
-  if (subTrack.includes('UKOM') || code.includes('UKOM')) {
+  if (
+    subTrack.includes('UKOM') ||
+    code.includes('UKOM') ||
+    /^PKG05[-_]/i.test(code)
+  ) {
     return {
       packageCode: 'PKG-05',
       packageCodes: ['PKG-05'],
@@ -124,7 +128,8 @@ export function classifyQuestionSmart(row: {
     subTrack.includes('DIKDIN') ||
     code.includes('KEDINASAN') ||
     code.includes('DIKDIN') ||
-    /^KED(?:2[4-9])[-_]/i.test(code) ||
+    /^KED(?:2[4-9])?[-_0-9]/i.test(code) ||
+    /^PKG06[-_]/i.test(code) ||
     (!['TEKNIS', 'MANAJERIAL', 'SOSIOKULTURAL', 'WAWANCARA'].includes(subTrack) &&
       testTrack !== 'PPPK_NONGURU_TEKNIS' &&
       testTrack !== 'PPPK_GURU' &&
@@ -139,51 +144,18 @@ export function classifyQuestionSmart(row: {
     };
   }
 
-  // SKD CPNS & PPPK->PNS SKD (berbagi PKG-01 & PKG-06)
-  if (
-    subTrack.startsWith('SKD_CPNS') ||
-    subTrack === 'SKD_PPPK_KE_PNS' ||
-    code.startsWith('SKD26') ||
-    code.startsWith('LAT27-CPNS') ||
-    code.startsWith('LAT27-P3KPNS') ||
-    code.startsWith('CPNS25') ||
-    code.startsWith('FR24-CPNS') ||
-    code.startsWith('FR25-CPNS') ||
-    code.startsWith('FR27-CPNS') ||
-    code.startsWith('EXP27-CPNS') ||
-    code.startsWith('UC-CPNS') ||
-    code.startsWith('CAT26-TWK') ||
-    code.startsWith('CAT26-TIU') ||
-    code.startsWith('CAT26-TKP') ||
-    code.startsWith('TWK-') ||
-    code.startsWith('TIU-') ||
-    code.startsWith('TKP-') ||
-    code.startsWith('PKG01-')
-  ) {
-    return {
-      packageCode: 'PKG-01',
-      packageCodes: ['PKG-01', 'PKG-06'],
-      confidence: 'high',
-      ruleMatched: 'prefix:SKD_CPNS'
-    };
-  }
-
-  // PPPK Guru & SKB CPNS Guru
+  // PPPK Guru & SKB CPNS Guru (checked before generic SKD/TO/CAT rules)
   if (
     subTrack.startsWith('PPPK_GURU') ||
     subTrack.startsWith('SKB_CPNS_GURU') ||
-    code.startsWith('PPPK27-GURU') ||
-    code.startsWith('PPPK27B-GURU') ||
-    code.startsWith('PPPK26-GURU') ||
-    code.startsWith('SKB26-GURU') ||
-    code.startsWith('SKB26B-GURU') ||
-    code.startsWith('LAT27-P3KGURU') ||
-    code.startsWith('FR24-GURU') ||
-    code.startsWith('FR25-GURU') ||
-    code.startsWith('FR27-GURU') ||
-    code.startsWith('EXP27-GURU') ||
-    code.startsWith('UC-GURU') ||
-    code.startsWith('CAT26-GURU') ||
+    /^PPPK(?:2[4-9][A-Z]?)?[-_]GURU/i.test(code) ||
+    /^SKB(?:2[4-9][A-Z]?)?[-_]GURU/i.test(code) ||
+    /^LAT(?:2[4-9])?[-_]P3KGURU/i.test(code) ||
+    /^(?:FR|EXP)(?:2[4-9])?[-_]GURU/i.test(code) ||
+    /^UC[-_]GURU/i.test(code) ||
+    /^CAT(?:2[4-9])?[-_]GURU/i.test(code) ||
+    /^TO\d+[-_]GURU/i.test(code) ||
+    /^GURU(?:2[4-9])?[-_0-9]/i.test(code) ||
     code.startsWith('PKG02-')
   ) {
     return {
@@ -195,6 +167,22 @@ export function classifyQuestionSmart(row: {
   }
 
   // Nakes Non-Teknis RS/Puskesmas (cukup PKG-03, tidak ikut UKOM)
+  if (
+    /^PPPK(?:2[4-9][A-Z]?)?[-_]NAKES/i.test(code) &&
+    (code.includes('-MAN') ||
+      code.includes('-SOS') ||
+      code.includes('-WAW') ||
+      subTrack === 'MANAJERIAL' ||
+      subTrack === 'SOSIOKULTURAL' ||
+      subTrack === 'WAWANCARA')
+  ) {
+    return {
+      packageCode: 'PKG-03',
+      packageCodes: ['PKG-03'],
+      confidence: 'high',
+      ruleMatched: 'prefix:PPPK-NAKES-NONTEKNIS'
+    };
+  }
   if (code.startsWith('PPPK27-NAKES')) {
     return {
       packageCode: 'PKG-03',
@@ -207,20 +195,14 @@ export function classifyQuestionSmart(row: {
   // Nakes Klinis & Profesi Kesehatan (berbagi PKG-03 & PKG-05 UKOM)
   if (
     subTrack.startsWith('PPPK_NAKES') ||
-    code.startsWith('NAKES26') ||
-    code.startsWith('BIDAN26') ||
-    code.startsWith('RAD26') ||
-    code.startsWith('DOK26') ||
-    code.startsWith('DRG26') ||
-    code.startsWith('APT26') ||
-    code.startsWith('PPPK26-NAKES') ||
-    code.startsWith('LAT27-P3KNAKES') ||
-    code.startsWith('FR24-NAKES') ||
-    code.startsWith('FR25-NAKES') ||
-    code.startsWith('FR27-NAKES') ||
-    code.startsWith('EXP27-NAKES') ||
-    code.startsWith('UC-NAKES') ||
-    code.startsWith('CAT26-NAKES') ||
+    /^(?:NAKES|BIDAN|RAD|DOK|DRG|APT|PRW|PERAWAT|KES)(?:2[4-9])?[-_0-9]/i.test(code) ||
+    /^PPPK(?:2[4-9][A-Z]?)?[-_]NAKES/i.test(code) ||
+    /^SKB(?:2[4-9][A-Z]?)?[-_](?:NAKES|BIDAN|RAD|DOK|DRG|APT|PERAWAT|KES)/i.test(code) ||
+    /^LAT(?:2[4-9])?[-_]P3KNAKES/i.test(code) ||
+    /^(?:FR|EXP)(?:2[4-9])?[-_]NAKES/i.test(code) ||
+    /^UC[-_]NAKES/i.test(code) ||
+    /^CAT(?:2[4-9])?[-_]NAKES/i.test(code) ||
+    /^TO\d+[-_]NAKES/i.test(code) ||
     code.startsWith('PKG03-') ||
     (subTrack.startsWith('SKB_PPPK_') &&
       /(perawat|bidan|rad|dok|drg|apt|kes|nakes|farmasi|medis)/i.test(
@@ -239,21 +221,41 @@ export function classifyQuestionSmart(row: {
     };
   }
 
-  // PPPK Teknis & Operasional
+  // SKD CPNS & PPPK->PNS SKD (berbagi PKG-01 & PKG-06)
+  if (
+    subTrack.startsWith('SKD_CPNS') ||
+    subTrack === 'SKD_PPPK_KE_PNS' ||
+    /^SKD(?:2[4-9][A-Z]?)?[-_0-9]/i.test(code) ||
+    /^LAT(?:2[4-9])?[-_](?:CPNS|P3KPNS)/i.test(code) ||
+    /^CPNS(?:2[4-9])?[-_0-9]/i.test(code) ||
+    /^(?:FR|EXP)(?:2[4-9])?[-_]CPNS/i.test(code) ||
+    /^UC[-_]CPNS/i.test(code) ||
+    /^CAT(?:2[4-9])?[-_](?:TWK|TIU|TKP)/i.test(code) ||
+    /^CAT\d{2,4}$/i.test(code) ||
+    /^TO\d+[-_](?:TWK|TIU|TKP|\d+)/i.test(code) ||
+    /^(?:TWK|TIU|TKP)[-_0-9]/i.test(code) ||
+    code.startsWith('PKG01-')
+  ) {
+    return {
+      packageCode: 'PKG-01',
+      packageCodes: ['PKG-01', 'PKG-06'],
+      confidence: 'high',
+      ruleMatched: 'prefix:SKD_CPNS'
+    };
+  }
+
+  // PPPK Teknis & Operasional (termasuk PPPK001..PPPK025, CAT26/27-NONGURU-*, LAT27-PPPK-*)
   if (
     subTrack.startsWith('PPPK_TEKNIS') ||
     subTrack === 'PPPK_UMUM_INTI' ||
-    code.startsWith('PPPK26-TEKNIS') ||
-    code.startsWith('PPPK26-MAN') ||
-    code.startsWith('PPPK26-SOS') ||
-    code.startsWith('PPPK26-WAW') ||
-    code.startsWith('LAT27-PPPK') ||
-    code.startsWith('EXP27-TEK') ||
-    code.startsWith('FR24-TEK') ||
-    code.startsWith('FR25-TEK') ||
-    code.startsWith('FR27-TEK') ||
-    code.startsWith('UC-TEKNIS') ||
-    code.startsWith('CAT26-TEK') ||
+    /^PPPK(?:2[4-9][A-Z]?)?[-_](?:TEKNIS|TEK|MAN|SOS|WAW|UMUM|NONGURU)/i.test(code) ||
+    /^PPPK\d{2,4}$/i.test(code) ||
+    /^LAT(?:2[4-9])?[-_]PPPK/i.test(code) ||
+    /^(?:FR|EXP)(?:2[4-9])?[-_]TEK/i.test(code) ||
+    /^UC[-_]TEKNIS/i.test(code) ||
+    /^CAT(?:2[4-9])?[-_](?:TEK|NONGURU)/i.test(code) ||
+    /^TO\d+[-_](?:TEK|PPPK|NONGURU)/i.test(code) ||
+    /^SKB(?:2[4-9][A-Z]?)?[-_]TEK/i.test(code) ||
     code.startsWith('PKG04-')
   ) {
     return {
@@ -261,24 +263,6 @@ export function classifyQuestionSmart(row: {
       packageCodes: ['PKG-04'],
       confidence: 'high',
       ruleMatched: 'prefix:PPPK_TEKNIS'
-    };
-  }
-
-  if (code.startsWith('PKG05-')) {
-    return {
-      packageCode: 'PKG-05',
-      packageCodes: ['PKG-05'],
-      confidence: 'high',
-      ruleMatched: 'prefix:PKG05'
-    };
-  }
-
-  if (code.startsWith('PKG06-')) {
-    return {
-      packageCode: 'PKG-06',
-      packageCodes: ['PKG-06'],
-      confidence: 'high',
-      ruleMatched: 'prefix:PKG06'
     };
   }
 
@@ -340,7 +324,7 @@ export function classifyQuestionSmart(row: {
   }
 
   if (
-    /(perkantoran|kearsipan|\bsop\b|\bbmn\b|layanan operasional|srikandi|tata naskah|pengadaan barang|arsip)/i.test(
+    /(perkantoran|kearsipan|\bsop\b|\bbmn\b|layanan operasional|srikandi|tata naskah|pengadaan barang|arsip|manajemen asn|akuntabilitas kinerja|\bsakip\b|spbe|satu data|keterbukaan informasi|standar pelayanan|maklumat pelayanan|pengambilan keputusan|orientasi pada hasil|perekat bangsa|kearifan lokal|kesetaraan gender|anti-suap|etika kerahasiaan|netralitas)/i.test(
       combinedText
     )
   ) {

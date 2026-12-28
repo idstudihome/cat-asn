@@ -38,6 +38,7 @@ import type {
   PromoConfig2027,
   PublicContent2027,
   PurchaseNoticeItem,
+  PurchaseNoticeMode,
   Question,
   Result,
   SalesPackage2027,
@@ -51,8 +52,10 @@ import {
   SIX_SALES_PACKAGES_2027
 } from './packageCatalog';
 import {
+  DEFAULT_PURCHASE_NOTICE_MODE,
   cloneDefaultPurchaseNotices,
   isLegacy35PurchaseNoticesSeed,
+  sanitizePurchaseNoticeMode,
   sanitizePurchaseNotices
 } from './purchaseNotices';
 
@@ -79,6 +82,8 @@ export type LocalCatState = {
   testimonials: Testimonial2027[];
   faqItems?: HomeFaqItem[];
   purchaseNotices?: PurchaseNoticeItem[];
+  purchaseNoticeMode?: PurchaseNoticeMode;
+  realPurchaseNotices?: PurchaseNoticeItem[];
   orders: OrderRecord2027[];
   managedUsers: ManagedUser2027[];
   activeMemberEmail: string | null;
@@ -899,6 +904,8 @@ export function migrateState(raw: unknown): LocalCatState {
     !sanitizedNotices || isLegacy35PurchaseNoticesSeed(sanitizedNotices)
       ? cloneDefaultPurchaseNotices()
       : sanitizedNotices;
+  const purchaseNoticeMode = sanitizePurchaseNoticeMode(obj.purchaseNoticeMode);
+  const realPurchaseNotices = sanitizePurchaseNotices(obj.realPurchaseNotices) ?? [];
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -910,6 +917,8 @@ export function migrateState(raw: unknown): LocalCatState {
     testimonials,
     faqItems,
     purchaseNotices,
+    purchaseNoticeMode,
+    realPurchaseNotices,
     orders,
     managedUsers,
     activeMemberEmail,
@@ -1202,6 +1211,41 @@ export function savePurchaseNotices(
     emitCatalogUpdated('purchaseNotices');
   }
   return state.purchaseNotices;
+}
+
+export function getPurchaseNoticeMode(): PurchaseNoticeMode {
+  return sanitizePurchaseNoticeMode(
+    loadLocalCatState().purchaseNoticeMode ?? DEFAULT_PURCHASE_NOTICE_MODE
+  );
+}
+
+export function savePurchaseNoticeMode(
+  mode: PurchaseNoticeMode,
+  options?: { silentEvent?: boolean }
+): PurchaseNoticeMode {
+  const state = loadLocalCatState();
+  const safe = sanitizePurchaseNoticeMode(mode);
+  state.purchaseNoticeMode = safe;
+  if (saveLocalCatState(state) && !options?.silentEvent) {
+    emitCatalogUpdated('purchaseNotices');
+  }
+  return safe;
+}
+
+export function getRealPurchaseNotices(): PurchaseNoticeItem[] {
+  return sanitizePurchaseNotices(loadLocalCatState().realPurchaseNotices) ?? [];
+}
+
+export function saveRealPurchaseNotices(
+  list: PurchaseNoticeItem[],
+  options?: { silentEvent?: boolean }
+): PurchaseNoticeItem[] {
+  const state = loadLocalCatState();
+  state.realPurchaseNotices = sanitizePurchaseNotices(list) ?? [];
+  if (saveLocalCatState(state) && !options?.silentEvent) {
+    emitCatalogUpdated('purchaseNotices');
+  }
+  return state.realPurchaseNotices;
 }
 
 export function getOrders(): OrderRecord2027[] {

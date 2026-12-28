@@ -3,12 +3,16 @@ import type {
   PromoConfig2027,
   PublicContent2027,
   PurchaseNoticeItem,
+  PurchaseNoticeMode,
   SalesPackage2027,
   Testimonial2027,
   TrialTrackId
 } from '../types';
 import { isPrivateSeoPath } from './seoCatalog';
-import { sanitizePurchaseNotices } from './purchaseNotices';
+import {
+  sanitizePurchaseNoticeMode,
+  sanitizePurchaseNotices
+} from './purchaseNotices';
 
 export const PUBLIC_CATALOG_SSE_PATH = '/api/public-catalog/stream';
 
@@ -81,6 +85,8 @@ export interface PublicCatalogSnapshot {
   faqItems?: PublicCatalogFaqItem[];
   passingGradeInfo?: PublicCatalogPassingGradeItem[];
   purchaseNotices?: PurchaseNoticeItem[];
+  purchaseNoticeMode?: PurchaseNoticeMode;
+  realPurchaseNotices?: PurchaseNoticeItem[];
 }
 
 export interface PushCatalogResult {
@@ -452,6 +458,13 @@ export function sanitizePublicCatalogPayload(raw: unknown): PublicCatalogSnapsho
   const faqItems = sanitizeFaqItems(obj.faqItems);
   const passingGradeInfo = sanitizePassingGradeInfo(obj.passingGradeInfo);
   const purchaseNotices = sanitizePurchaseNotices(obj.purchaseNotices);
+  const purchaseNoticeMode =
+    obj.purchaseNoticeMode !== undefined
+      ? sanitizePurchaseNoticeMode(obj.purchaseNoticeMode)
+      : undefined;
+  const realPurchaseNotices = Array.isArray(obj.realPurchaseNotices)
+    ? (sanitizePurchaseNotices(obj.realPurchaseNotices) ?? [])
+    : undefined;
 
   const rawRevision = Number(obj.revision);
   const revision = Number.isFinite(rawRevision) && rawRevision >= 1 ? Math.floor(rawRevision) : undefined;
@@ -470,7 +483,9 @@ export function sanitizePublicCatalogPayload(raw: unknown): PublicCatalogSnapsho
     ...(testimonials ? { testimonials } : {}),
     ...(faqItems ? { faqItems } : {}),
     ...(passingGradeInfo ? { passingGradeInfo } : {}),
-    ...(purchaseNotices ? { purchaseNotices } : {})
+    ...(purchaseNotices ? { purchaseNotices } : {}),
+    ...(purchaseNoticeMode ? { purchaseNoticeMode } : {}),
+    ...(realPurchaseNotices !== undefined ? { realPurchaseNotices } : {})
   };
 }
 
@@ -506,6 +521,8 @@ export function computePublicCatalogDigest(
     testimonials?: Testimonial2027[];
     faqItems?: PublicCatalogFaqItem[];
     purchaseNotices?: PurchaseNoticeItem[];
+    purchaseNoticeMode?: PurchaseNoticeMode;
+    realPurchaseNotices?: PurchaseNoticeItem[];
   }
 ): string {
   return JSON.stringify({
@@ -521,7 +538,9 @@ export function computePublicCatalogDigest(
     ...(extras?.heroSlides ? { heroSlides: extras.heroSlides } : {}),
     ...(extras?.testimonials ? { testimonials: extras.testimonials } : {}),
     ...(extras?.faqItems ? { faqItems: extras.faqItems } : {}),
-    ...(extras?.purchaseNotices ? { purchaseNotices: extras.purchaseNotices } : {})
+    ...(extras?.purchaseNotices ? { purchaseNotices: extras.purchaseNotices } : {}),
+    ...(extras?.purchaseNoticeMode ? { purchaseNoticeMode: extras.purchaseNoticeMode } : {}),
+    ...(extras?.realPurchaseNotices ? { realPurchaseNotices: extras.realPurchaseNotices } : {})
   });
 }
 
@@ -573,6 +592,8 @@ export async function pushRemotePublicCatalog(params: {
   faqItems?: PublicCatalogFaqItem[];
   passingGradeInfo?: PublicCatalogPassingGradeItem[];
   purchaseNotices?: PurchaseNoticeItem[];
+  purchaseNoticeMode?: PurchaseNoticeMode;
+  realPurchaseNotices?: PurchaseNoticeItem[];
   authHeaders?: Record<string, string>;
 }): Promise<PushCatalogResult> {
   if (typeof fetch !== 'function') {
@@ -592,7 +613,9 @@ export async function pushRemotePublicCatalog(params: {
     ...(params.testimonials ? { testimonials: params.testimonials } : {}),
     ...(params.faqItems ? { faqItems: params.faqItems } : {}),
     ...(params.passingGradeInfo ? { passingGradeInfo: params.passingGradeInfo } : {}),
-    ...(params.purchaseNotices ? { purchaseNotices: params.purchaseNotices } : {})
+    ...(params.purchaseNotices ? { purchaseNotices: params.purchaseNotices } : {}),
+    ...(params.purchaseNoticeMode ? { purchaseNoticeMode: params.purchaseNoticeMode } : {}),
+    ...(params.realPurchaseNotices !== undefined ? { realPurchaseNotices: params.realPurchaseNotices } : {})
   });
   if (!payload) {
     return {
@@ -694,7 +717,9 @@ export function subscribeRemotePublicCatalog(
       heroSlides: clean.heroSlides,
       testimonials: clean.testimonials,
       faqItems: clean.faqItems,
-      purchaseNotices: clean.purchaseNotices
+      purchaseNotices: clean.purchaseNotices,
+      purchaseNoticeMode: clean.purchaseNoticeMode,
+      realPurchaseNotices: clean.realPurchaseNotices
     });
 
     // Ignore stale snapshots when revision or timestamp clearly regresses

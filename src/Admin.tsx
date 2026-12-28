@@ -65,7 +65,10 @@ import { AdminOrderWorkspace } from './components/admin/AdminOrderWorkspace';
 import { AdminTrafficWorkspace } from './components/admin/AdminTrafficWorkspace';
 import { clampAdminTabForRole } from './engine/adminRbac';
 import AdminPurchaseNoticesPanel from './components/admin/AdminPurchaseNoticesPanel';
-import { isLegacy35PurchaseNoticesSeed } from './engine/purchaseNotices';
+import {
+  buildRealOrderPurchaseNotices,
+  isLegacy35PurchaseNoticesSeed
+} from './engine/purchaseNotices';
 import { AdminCurrencyInput } from './components/admin/AdminCurrencyInput';
 import { AdminVerifiedFrImporter } from './components/admin/AdminVerifiedFrImporter';
 import {
@@ -169,7 +172,9 @@ import {
   getOrders,
   getPromoConfig,
   getPublicContent,
+  getPurchaseNoticeMode,
   getPurchaseNotices,
+  getRealPurchaseNotices,
   getSalesPackages,
   getTestimonials,
   rejectOrder,
@@ -179,7 +184,9 @@ import {
   saveManagedUsers,
   savePromoConfig,
   savePublicContent,
+  savePurchaseNoticeMode,
   savePurchaseNotices,
+  saveRealPurchaseNotices,
   saveSalesPackages,
   saveTestimonials,
   upsertBulkCustomAdminQuestions,
@@ -243,6 +250,7 @@ import type {
   SalesPackage2027,
   Testimonial2027,
   PurchaseNoticeItem,
+  PurchaseNoticeMode,
   TrialTrackId
 } from './types';
 
@@ -529,6 +537,8 @@ export default function Admin({
   onHeroSlidesUpdated,
   onTestimonialsUpdated,
   onPurchaseNoticesUpdated,
+  onPurchaseNoticeModeUpdated,
+  onRealPurchaseNoticesUpdated,
   onPreviewQris
 }: {
   hasServerSession?: boolean;
@@ -542,6 +552,8 @@ export default function Admin({
   onHeroSlidesUpdated?: (slides: HeroSlideConfig[]) => void;
   onTestimonialsUpdated?: (items: Testimonial2027[]) => void;
   onPurchaseNoticesUpdated?: (items: PurchaseNoticeItem[]) => void;
+  onPurchaseNoticeModeUpdated?: (mode: PurchaseNoticeMode) => void;
+  onRealPurchaseNoticesUpdated?: (items: PurchaseNoticeItem[]) => void;
   onPreviewQris?: () => void;
 }) {
   const useRemoteAdminApi = configured && hasServerSession;
@@ -580,6 +592,13 @@ export default function Admin({
   );
   const [purchaseNotices, setPurchaseNotices] = useState<PurchaseNoticeItem[]>(() =>
     getPurchaseNotices()
+  );
+  const [purchaseNoticeMode, setPurchaseNoticeMode] = useState<PurchaseNoticeMode>(() =>
+    getPurchaseNoticeMode()
+  );
+  const realPurchaseNotices = useMemo(
+    () => buildRealOrderPurchaseNotices(orders),
+    [orders]
   );
   const [newTestiName, setNewTestiName] = useState('');
   const [newTestiText, setNewTestiText] = useState('');
@@ -621,6 +640,10 @@ export default function Admin({
   latestTestimonialsRef.current = testimonials;
   const latestPurchaseNoticesRef = useRef<PurchaseNoticeItem[]>(purchaseNotices);
   latestPurchaseNoticesRef.current = purchaseNotices;
+  const latestPurchaseNoticeModeRef = useRef<PurchaseNoticeMode>(purchaseNoticeMode);
+  latestPurchaseNoticeModeRef.current = purchaseNoticeMode;
+  const latestRealPurchaseNoticesRef = useRef<PurchaseNoticeItem[]>(realPurchaseNotices);
+  latestRealPurchaseNoticesRef.current = realPurchaseNotices;
   const lastFailedCatalogSyncRef = useRef<{
     savedPkgs: SalesPackage2027[];
     savedPromo: PromoConfig2027;
@@ -628,6 +651,8 @@ export default function Admin({
     heroSlides: HeroSlideConfig[];
     testimonials: Testimonial2027[];
     purchaseNotices?: PurchaseNoticeItem[];
+    purchaseNoticeMode?: PurchaseNoticeMode;
+    realPurchaseNotices?: PurchaseNoticeItem[];
     successMessage: string;
   } | null>(null);
   const [lastApprovedOrder, setLastApprovedOrder] = useState<{
@@ -1019,6 +1044,19 @@ export default function Admin({
           });
           setPurchaseNotices(savedNotices);
           onPurchaseNoticesUpdated?.(savedNotices);
+        }
+        if (remotePublic.purchaseNoticeMode) {
+          const savedMode = savePurchaseNoticeMode(remotePublic.purchaseNoticeMode, {
+            silentEvent: true
+          });
+          setPurchaseNoticeMode(savedMode);
+          onPurchaseNoticeModeUpdated?.(savedMode);
+        }
+        if (Array.isArray(remotePublic.realPurchaseNotices)) {
+          const savedReal = saveRealPurchaseNotices(remotePublic.realPurchaseNotices, {
+            silentEvent: true
+          });
+          onRealPurchaseNoticesUpdated?.(savedReal);
         }
         if (remotePublic.passingGradeInfo && remotePublic.passingGradeInfo.length > 0) {
           setPassingGradeInfo(remotePublic.passingGradeInfo);
@@ -1842,6 +1880,8 @@ export default function Admin({
       heroSlides?: HeroSlideConfig[];
       testimonials?: Testimonial2027[];
       purchaseNotices?: PurchaseNoticeItem[];
+      purchaseNoticeMode?: PurchaseNoticeMode;
+      realPurchaseNotices?: PurchaseNoticeItem[];
     }
   ): Promise<boolean> {
     setPublicSyncState('syncing');
@@ -1853,6 +1893,10 @@ export default function Admin({
     const snapshotTestimonials = extras?.testimonials ?? latestTestimonialsRef.current;
     const snapshotPurchaseNotices =
       extras?.purchaseNotices ?? latestPurchaseNoticesRef.current;
+    const snapshotPurchaseNoticeMode =
+      extras?.purchaseNoticeMode ?? latestPurchaseNoticeModeRef.current;
+    const snapshotRealPurchaseNotices =
+      extras?.realPurchaseNotices ?? latestRealPurchaseNoticesRef.current;
     const snapshotFaqItems = getFaqItems();
 
     const authHeaders = useRemoteAdminApi
@@ -1867,7 +1911,9 @@ export default function Admin({
           heroSlides: snapshotHeroSlides,
           testimonials: snapshotTestimonials,
           faqItems: snapshotFaqItems,
-          purchaseNotices: snapshotPurchaseNotices
+          purchaseNotices: snapshotPurchaseNotices,
+          purchaseNoticeMode: snapshotPurchaseNoticeMode,
+          realPurchaseNotices: snapshotRealPurchaseNotices
         })
       : null;
 
@@ -1879,6 +1925,8 @@ export default function Admin({
       testimonials: snapshotTestimonials,
       faqItems: snapshotFaqItems,
       purchaseNotices: snapshotPurchaseNotices,
+      purchaseNoticeMode: snapshotPurchaseNoticeMode,
+      realPurchaseNotices: snapshotRealPurchaseNotices,
       authHeaders
     });
 
@@ -1907,6 +1955,8 @@ export default function Admin({
       heroSlides: snapshotHeroSlides,
       testimonials: snapshotTestimonials,
       purchaseNotices: snapshotPurchaseNotices,
+      purchaseNoticeMode: snapshotPurchaseNoticeMode,
+      realPurchaseNotices: snapshotRealPurchaseNotices,
       successMessage
     };
 
@@ -1955,6 +2005,8 @@ export default function Admin({
     const slides = draft?.heroSlides ?? latestHeroSlidesRef.current;
     const testis = draft?.testimonials ?? latestTestimonialsRef.current;
     const notices = draft?.purchaseNotices ?? latestPurchaseNoticesRef.current;
+    const noticeMode = draft?.purchaseNoticeMode ?? latestPurchaseNoticeModeRef.current;
+    const realNotices = draft?.realPurchaseNotices ?? latestRealPurchaseNoticesRef.current;
     const msg =
       draft?.successMessage ??
       'Katalog publik & konten berhasil disinkronkan ulang ke server realtime.';
@@ -1963,7 +2015,9 @@ export default function Admin({
         publicContent: content,
         heroSlides: slides,
         testimonials: testis,
-        purchaseNotices: notices
+        purchaseNotices: notices,
+        purchaseNoticeMode: noticeMode,
+        realPurchaseNotices: realNotices
       });
       if (useRemoteAdminApi && ok) {
         await syncPackageEntitlementsToServer(pkgs, msg, { suppressNote: false });
@@ -3558,14 +3612,34 @@ export default function Admin({
                         const result = smartAlignAllPackages(salesPackages);
                         if (result.changedCount === 0) {
                           setPkgSmartNotice(
-                            'Semua paket sudah selaras dengan rekomendasi 6 bidang.'
+                            `Semua ${result.nextPackages.length} paket sudah selaras dengan rekomendasi 6 bidang.`
                           );
                           return;
                         }
-                        setSalesPackages(result.nextPackages);
-                        setPkgSmartNotice(
-                          `${result.changedCount} paket diselaraskan otomatis. Klik "Simpan Perubahan" untuk menerapkan ke publik & member.`
-                        );
+                        const savedPkgs = saveSalesPackages(result.nextPackages);
+                        const localErr = getLastLocalSaveError();
+                        const effectivePkgs = localErr ? result.nextPackages : savedPkgs;
+                        setSalesPackages(effectivePkgs);
+                        onSalesPackagesUpdated?.(effectivePkgs);
+                        const syncMsg = `${result.changedCount} paket diselaraskan otomatis & tersimpan permanen (${effectivePkgs.length} sinkron · 0 konflik lintas bidang).`;
+                        setPkgSmartNotice(syncMsg);
+                        if (localErr) {
+                          onError(localErr);
+                        }
+                        void (async () => {
+                          const ok = await syncCatalogToPublicServer(
+                            effectivePkgs,
+                            latestPromoFormRef.current,
+                            syncMsg
+                          );
+                          if (useRemoteAdminApi) {
+                            await syncPackageEntitlementsToServer(
+                              effectivePkgs,
+                              syncMsg,
+                              { suppressNote: !ok }
+                            );
+                          }
+                        })();
                       }}
                     >
                       <RefreshCw size={13} aria-hidden="true" /> Selaraskan Otomatis {fleet.total} Paket
@@ -5097,15 +5171,46 @@ export default function Admin({
       {tab === 'testimonials' && (
         <AdminPurchaseNoticesPanel
           items={purchaseNotices}
+          mode={purchaseNoticeMode}
+          realOrderCount={realPurchaseNotices.length}
+          onModeChange={async nextMode => {
+            const savedMode = savePurchaseNoticeMode(nextMode);
+            const savedReal = saveRealPurchaseNotices(realPurchaseNotices);
+            setPurchaseNoticeMode(savedMode);
+            onPurchaseNoticeModeUpdated?.(savedMode);
+            onRealPurchaseNoticesUpdated?.(savedReal);
+            const modeLabel =
+              savedMode === 'off'
+                ? 'Nonaktif (disembunyikan)'
+                : savedMode === 'real_orders_only'
+                  ? `Hanya Order Lunas Nyata (${savedReal.length} tersedia)`
+                  : `Daftar Manual Admin (${purchaseNotices.length} item)`;
+            await syncCatalogToPublicServer(
+              latestSalesPackagesRef.current,
+              latestPromoFormRef.current,
+              `Mode Notice Pembeli diubah ke "${modeLabel}" & disinkronkan.`,
+              {
+                purchaseNotices: latestPurchaseNoticesRef.current,
+                purchaseNoticeMode: savedMode,
+                realPurchaseNotices: savedReal
+              }
+            );
+          }}
           onSave={async nextItems => {
             const saved = savePurchaseNotices(nextItems);
+            const savedReal = saveRealPurchaseNotices(realPurchaseNotices);
             setPurchaseNotices(saved);
             onPurchaseNoticesUpdated?.(saved);
+            onRealPurchaseNoticesUpdated?.(savedReal);
             await syncCatalogToPublicServer(
               latestSalesPackagesRef.current,
               latestPromoFormRef.current,
               `Daftar Notice Pembeli (${saved.length} item) berhasil disimpan & disinkronkan.`,
-              { purchaseNotices: saved }
+              {
+                purchaseNotices: saved,
+                purchaseNoticeMode: latestPurchaseNoticeModeRef.current,
+                realPurchaseNotices: savedReal
+              }
             );
           }}
         />
@@ -5170,16 +5275,49 @@ export default function Admin({
             onOpenSmartImport={() => setShowSmartImportModal(true)}
             onApplyOrganization={async organized => {
               const byCode = new Map(organized.map(q => [q.code, q]));
+              upsertBulkCustomAdminQuestions(organized);
               setRows(prev =>
                 prev.map(row => {
                   const updated = byCode.get(row.code);
                   return updated ? { ...row, payload: updated } : row;
                 })
               );
-              upsertBulkCustomAdminQuestions(organized);
-              setNote(
-                `Berhasil merapikan ${organized.length} soal ke 6 paket (PKG-01..PKG-06) tanpa mengubah kode soal asli.`
-              );
+              if (useRemoteAdminApi) {
+                setSyncingQuestions(true);
+                try {
+                  const chunks = chunkQuestionsForImport(organized, 100);
+                  for (let idx = 0; idx < chunks.length; idx += 1) {
+                    setNote(
+                      `Menyinkronkan perapian bank soal ke server (${idx + 1}/${chunks.length})...`
+                    );
+                    await api('admin_import', { questions: chunks[idx] });
+                  }
+                  const remoteRows = await fetchAllAdminQuestions<Row>((action, data) =>
+                    api<Row[]>(action, data)
+                  );
+                  const merged = mergeRemoteAndCuratedAdminRows(
+                    remoteRows,
+                    buildInitialAdminRows()
+                  );
+                  setRows(merged.rows);
+                  setPendingSyncQuestions(merged.pendingServerSyncQuestions);
+                  setNote(
+                    `Berhasil merapikan & menyinkronkan ${organized.length} soal ke 6 paket (PKG-01..PKG-06) di server secara in-place tanpa mengubah kode soal asli.`
+                  );
+                } catch (err) {
+                  onError(
+                    err instanceof Error
+                      ? err.message
+                      : 'Perapian tersimpan lokal, namun gagal menyinkronkan sebagian batch ke server.'
+                  );
+                } finally {
+                  setSyncingQuestions(false);
+                }
+              } else {
+                setNote(
+                  `Berhasil merapikan ${organized.length} soal ke 6 paket (PKG-01..PKG-06) tanpa mengubah kode soal asli.`
+                );
+              }
             }}
           />
 

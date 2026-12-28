@@ -126,7 +126,9 @@ import {
   getParticipantProfile,
   getPromoConfig,
   getPublicContent,
+  getPurchaseNoticeMode,
   getPurchaseNotices,
+  getRealPurchaseNotices,
   getSalesPackages,
   getTestimonials,
   isStaleLegacyTestimonialsSeed,
@@ -139,7 +141,9 @@ import {
   saveParticipantProfile,
   savePromoConfig,
   savePublicContent,
+  savePurchaseNoticeMode,
   savePurchaseNotices,
+  saveRealPurchaseNotices,
   saveSalesPackages,
   saveTestimonials,
   setAdminPreviewPackage,
@@ -208,6 +212,7 @@ import type {
   PromoConfig2027,
   PublicContent2027,
   PurchaseNoticeItem,
+  PurchaseNoticeMode,
   Question,
   SalesPackage2027,
   Testimonial2027,
@@ -227,6 +232,16 @@ import {
 const Admin = lazy(() => import('./Admin'));
 const PublicSeoRouteView = lazy(() => import('./components/PublicSeoRouteView'));
 
+function isUjiCobaPathname(pathname: string): boolean {
+  const clean =
+    String(pathname || '/')
+      .split('?')[0]
+      .split('#')[0]
+      .replace(/\/+$/, '')
+      .toLowerCase() || '/';
+  return clean === '/uji-coba';
+}
+
 function isPublicSeoPathname(pathname: string): boolean {
   const clean =
     String(pathname || '/')
@@ -234,6 +249,7 @@ function isPublicSeoPathname(pathname: string): boolean {
       .split('#')[0]
       .replace(/\/+$/, '') || '/';
   if (clean === '/' || clean.toLowerCase() === '/index.html') return false;
+  if (isUjiCobaPathname(clean)) return false;
   if (isPrivateSeoPath(clean)) return false;
   return true;
 }
@@ -277,6 +293,12 @@ export default function App() {
   const [purchaseNotices, setPurchaseNotices] = useState<PurchaseNoticeItem[]>(() =>
     getPurchaseNotices()
   );
+  const [purchaseNoticeMode, setPurchaseNoticeMode] = useState<PurchaseNoticeMode>(() =>
+    getPurchaseNoticeMode()
+  );
+  const [realPurchaseNotices, setRealPurchaseNotices] = useState<PurchaseNoticeItem[]>(() =>
+    getRealPurchaseNotices()
+  );
   const [faqItems, setFaqItems] = useState(() => getFaqItems());
   const [activeTestiIdx, setActiveTestiIdx] = useState(0);
   const [testiFading, setTestiFading] = useState(false);
@@ -289,8 +311,9 @@ export default function App() {
     search: typeof window !== 'undefined' ? window.location.search : ''
   }));
   const [page, setPage] = useState<Page>(() => {
-    if (typeof window !== 'undefined' && isPublicSeoPathname(window.location.pathname)) {
-      return 'seo';
+    if (typeof window !== 'undefined') {
+      if (isUjiCobaPathname(window.location.pathname)) return 'demo';
+      if (isPublicSeoPathname(window.location.pathname)) return 'seo';
     }
     return !isProdMode() && getLocalVipRole() === 'admin' ? 'admin' : 'home';
   });
@@ -303,12 +326,14 @@ export default function App() {
       const nextPath = window.location.pathname;
       const nextSearch = window.location.search;
       setSeoLoc({ pathname: nextPath, search: nextSearch });
-      if (isPublicSeoPathname(nextPath)) {
+      if (isUjiCobaPathname(nextPath)) {
+        setPage('demo');
+      } else if (isPublicSeoPathname(nextPath)) {
         setPage('seo');
       } else if (nextPath.toLowerCase().startsWith('/admin') && isAdminUserRef.current) {
         setPage('admin');
       } else if (nextPath === '/' || nextPath === '') {
-        setPage(prev => (prev === 'seo' ? 'home' : prev));
+        setPage(prev => (prev === 'seo' || prev === 'demo' ? 'home' : prev));
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -324,6 +349,8 @@ export default function App() {
       setHeroSlides(getHeroSlides());
       setTestimonials(getTestimonials());
       setPurchaseNotices(getPurchaseNotices());
+      setPurchaseNoticeMode(getPurchaseNoticeMode());
+      setRealPurchaseNotices(getRealPurchaseNotices());
       setFaqItems(getFaqItems());
     };
     const handleStorage = (e: StorageEvent) => {
@@ -355,7 +382,9 @@ export default function App() {
             heroSlides: getHeroSlides(),
             testimonials: getTestimonials(),
             faqItems: getFaqItems(),
-            purchaseNotices: getPurchaseNotices()
+            purchaseNotices: getPurchaseNotices(),
+            purchaseNoticeMode: getPurchaseNoticeMode(),
+            realPurchaseNotices: getRealPurchaseNotices()
           }
         );
         const nextDigest = computePublicCatalogDigest(
@@ -366,7 +395,9 @@ export default function App() {
             heroSlides: remote.heroSlides ?? getHeroSlides(),
             testimonials: remote.testimonials ?? getTestimonials(),
             faqItems: remote.faqItems ?? getFaqItems(),
-            purchaseNotices: remote.purchaseNotices ?? getPurchaseNotices()
+            purchaseNotices: remote.purchaseNotices ?? getPurchaseNotices(),
+            purchaseNoticeMode: remote.purchaseNoticeMode ?? getPurchaseNoticeMode(),
+            realPurchaseNotices: remote.realPurchaseNotices ?? getRealPurchaseNotices()
           }
         );
         if (nextDigest === currentDigest && rev <= lastAppliedRevision) return;
@@ -406,6 +437,18 @@ export default function App() {
             silentEvent: true
           });
           setPurchaseNotices(savedNotices);
+        }
+        if (remote.purchaseNoticeMode) {
+          const savedMode = savePurchaseNoticeMode(remote.purchaseNoticeMode, {
+            silentEvent: true
+          });
+          setPurchaseNoticeMode(savedMode);
+        }
+        if (Array.isArray(remote.realPurchaseNotices)) {
+          const savedReal = saveRealPurchaseNotices(remote.realPurchaseNotices, {
+            silentEvent: true
+          });
+          setRealPurchaseNotices(savedReal);
         }
       },
       {
@@ -1607,10 +1650,21 @@ export default function App() {
   }
 
   function go(p: Page) {
-    if (p !== 'seo' && typeof window !== 'undefined' && isPublicSeoPathname(window.location.pathname)) {
+    if (typeof window !== 'undefined') {
       try {
-        window.history.pushState({}, '', '/');
-        setSeoLoc({ pathname: '/', search: '' });
+        const curPath = window.location.pathname;
+        if (p === 'demo') {
+          if (!isUjiCobaPathname(curPath)) {
+            window.history.pushState({}, '', '/uji-coba');
+            setSeoLoc({ pathname: '/uji-coba', search: '' });
+          }
+        } else if (
+          p !== 'seo' &&
+          (isPublicSeoPathname(curPath) || isUjiCobaPathname(curPath))
+        ) {
+          window.history.pushState({}, '', '/');
+          setSeoLoc({ pathname: '/', search: '' });
+        }
       } catch {
         // Ignore history restrictions
       }
@@ -1632,6 +1686,8 @@ export default function App() {
     setHeroSlides(getHeroSlides());
     setTestimonials(getTestimonials());
     setPurchaseNotices(getPurchaseNotices());
+    setPurchaseNoticeMode(getPurchaseNoticeMode());
+    setRealPurchaseNotices(getRealPurchaseNotices());
     if (p === 'home' || p === 'history') {
       if (profile?.enabled) run(loadDashboard);
       else setHistory(getLocalHistory());
@@ -4070,6 +4126,8 @@ export default function App() {
                   setActiveTestiIdx(0);
                 }}
                 onPurchaseNoticesUpdated={items => setPurchaseNotices(items)}
+                onPurchaseNoticeModeUpdated={nextMode => setPurchaseNoticeMode(nextMode)}
+                onRealPurchaseNoticesUpdated={items => setRealPurchaseNotices(items)}
                 onPreviewQris={() => openQrisForPackage(salesPackages[0]?.id)}
               />
             </Suspense>
@@ -4797,8 +4855,16 @@ export default function App() {
         );
       })()}
       <PurchaseNoticeToast
-        items={purchaseNotices}
+        mode={purchaseNoticeMode}
+        items={
+          purchaseNoticeMode === 'off'
+            ? []
+            : purchaseNoticeMode === 'real_orders_only'
+              ? realPurchaseNotices
+              : purchaseNotices
+        }
         visible={
+          purchaseNoticeMode !== 'off' &&
           (page === 'home' ||
             page === 'bank2027' ||
             page === 'demo' ||

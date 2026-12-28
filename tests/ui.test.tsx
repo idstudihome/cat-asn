@@ -9,6 +9,7 @@ import { ALL_2027_QUESTIONS } from '../src/data/bank2027';
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  window.history.replaceState({}, '', '/');
 });
 
 describe('Learner walkthrough', () => {

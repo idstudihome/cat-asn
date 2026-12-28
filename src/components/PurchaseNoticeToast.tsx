@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
-import type { PurchaseNoticeItem } from '../types';
+import type { PurchaseNoticeItem, PurchaseNoticeMode } from '../types';
 import {
   buildShuffledNoticeQueue,
   getNextNoticeTiming
@@ -9,6 +9,7 @@ import {
 export interface PurchaseNoticeToastProps {
   items: PurchaseNoticeItem[];
   visible: boolean;
+  mode?: PurchaseNoticeMode;
 }
 
 const DISMISS_COOLDOWN_MS = 90_000;
@@ -22,13 +23,16 @@ const DISMISS_COOLDOWN_MS = 90_000;
  */
 export default function PurchaseNoticeToast({
   items,
-  visible
+  visible,
+  mode
 }: PurchaseNoticeToastProps) {
+  const isDisabledByMode = mode === 'off';
+  const effectiveVisible = visible && !isDisabledByMode;
   const [activeNotice, setActiveNotice] = useState<PurchaseNoticeItem | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
 
-  const itemsRef = useRef<PurchaseNoticeItem[]>(items);
+  const itemsRef = useRef<PurchaseNoticeItem[]>(isDisabledByMode ? [] : items);
   const queueRef = useRef<PurchaseNoticeItem[]>([]);
   const showTimerRef = useRef<number | null>(null);
   const hideTimerRef = useRef<number | null>(null);
@@ -38,10 +42,11 @@ export default function PurchaseNoticeToast({
   const dismissedUntilRef = useRef(0);
 
   useEffect(() => {
-    itemsRef.current = items;
-    // Rebuild queue cleanly when admin updates names/packages
-    queueRef.current = buildShuffledNoticeQueue(items);
-  }, [items]);
+    const activePool = isDisabledByMode ? [] : items;
+    itemsRef.current = activePool;
+    // Rebuild queue cleanly when admin updates names/packages or mode
+    queueRef.current = buildShuffledNoticeQueue(activePool);
+  }, [items, isDisabledByMode]);
 
   useEffect(() => {
     isPausedRef.current = isPaused;
@@ -63,7 +68,7 @@ export default function PurchaseNoticeToast({
   };
 
   useEffect(() => {
-    if (!visible || itemsRef.current.length === 0) {
+    if (!effectiveVisible || itemsRef.current.length === 0) {
       clearAllTimers();
       setActiveNotice(null);
       setIsLeaving(false);
@@ -125,7 +130,7 @@ export default function PurchaseNoticeToast({
       cancelled = true;
       clearAllTimers();
     };
-  }, [visible, items.length]);
+  }, [effectiveVisible, items.length, isDisabledByMode]);
 
   const handleDismiss = () => {
     clearAllTimers();
@@ -135,7 +140,7 @@ export default function PurchaseNoticeToast({
       setActiveNotice(null);
       setIsLeaving(false);
       // Re-schedule after cooldown if still visible
-      if (visible && itemsRef.current.length > 0) {
+      if (effectiveVisible && itemsRef.current.length > 0) {
         const timing = getNextNoticeTiming(false);
         showTimerRef.current = window.setTimeout(() => {
           if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -159,7 +164,7 @@ export default function PurchaseNoticeToast({
     }, 280);
   };
 
-  if (!visible || !activeNotice) return null;
+  if (!effectiveVisible || !activeNotice) return null;
 
   return (
     <aside

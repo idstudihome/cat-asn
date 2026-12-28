@@ -1,4 +1,77 @@
-import type { PurchaseNoticeItem } from '../types';
+import type {
+  OrderRecord2027,
+  PurchaseNoticeItem,
+  PurchaseNoticeMode
+} from '../types';
+
+export const DEFAULT_PURCHASE_NOTICE_MODE: PurchaseNoticeMode = 'off';
+
+const VALID_NOTICE_MODES = new Set<PurchaseNoticeMode>([
+  'off',
+  'real_orders_only',
+  'custom_list'
+]);
+
+export function sanitizePurchaseNoticeMode(raw: unknown): PurchaseNoticeMode {
+  if (typeof raw === 'string' && VALID_NOTICE_MODES.has(raw as PurchaseNoticeMode)) {
+    return raw as PurchaseNoticeMode;
+  }
+  return DEFAULT_PURCHASE_NOTICE_MODE;
+}
+
+const PAID_ORDER_STATUSES = new Set(['approved', 'paid', 'active']);
+
+/**
+ * Builds anonymized purchase notices strictly from paid/approved/active real orders.
+ * Never includes unpaid/pending/rejected orders, emails, or WhatsApp numbers.
+ */
+export function buildRealOrderPurchaseNotices(
+  orders: readonly Partial<OrderRecord2027>[],
+  maxItems = 50
+): PurchaseNoticeItem[] {
+  if (!Array.isArray(orders) || orders.length === 0) return [];
+  const cap = Math.max(1, Math.min(MAX_PURCHASE_NOTICES, Math.floor(maxItems)));
+  const eligible = orders
+    .filter(order => {
+      if (!order || typeof order !== 'object') return false;
+      const status = String(order.status ?? '').trim().toLowerCase();
+      if (!PAID_ORDER_STATUSES.has(status)) return false;
+      const name = String(order.buyerName ?? '').trim();
+      const pkg = String(order.packageTitle ?? '').trim();
+      return name.length > 0 && pkg.length > 0;
+    })
+    .slice()
+    .sort((a, b) => {
+      const ta = Date.parse(String(a.createdAt ?? '')) || 0;
+      const tb = Date.parse(String(b.createdAt ?? '')) || 0;
+      return tb - ta;
+    });
+
+  const out: PurchaseNoticeItem[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < eligible.length && out.length < cap; i += 1) {
+    const order = eligible[i];
+    const buyerName = maskBuyerName(String(order.buyerName ?? ''));
+    const packageName = stripControlChars(String(order.packageTitle ?? ''))
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, 64);
+    if (!buyerName || !packageName) continue;
+    // Never leak emails or phone numbers if a buyer entered one as their name
+    if (buyerName.includes('@') || /\d{8,}/.test(buyerName.replace(/\D/g, ''))) {
+      continue;
+    }
+    const rawId = stripControlChars(String(order.id ?? ''))
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 32);
+    const id = `real-${rawId || String(i + 1).padStart(2, '0')}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, buyerName, packageName });
+  }
+  return out;
+}
 
 export const PURCHASE_NOTICE_PACKAGE_OPTIONS: readonly string[] = [
   'SKD CPNS 2027',

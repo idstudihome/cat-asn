@@ -393,3 +393,5 @@ export type PurchaseNoticeItem = {
   buyerName: string;
   packageName: string;
 };
+
+export type PurchaseNoticeMode = 'off' | 'real_orders_only' | 'custom_list';

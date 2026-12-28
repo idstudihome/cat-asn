@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BellRing, RotateCcw, Save, ShieldCheck } from 'lucide-react';
-import type { PurchaseNoticeItem } from '../../types';
+import type { PurchaseNoticeItem, PurchaseNoticeMode } from '../../types';
 import {
+  DEFAULT_PURCHASE_NOTICE_MODE,
   PURCHASE_NOTICE_PACKAGE_OPTIONS,
   classifyNoticePackageGroup,
   cloneDefaultPurchaseNotices,
@@ -15,18 +16,64 @@ type FilterGroup = 'all' | NoticePackageGroup;
 export interface AdminPurchaseNoticesPanelProps {
   items: PurchaseNoticeItem[];
   onSave: (next: PurchaseNoticeItem[]) => Promise<void> | void;
+  mode?: PurchaseNoticeMode;
+  realOrderCount?: number;
+  onModeChange?: (nextMode: PurchaseNoticeMode) => Promise<void> | void;
 }
+
+const MODE_OPTIONS: Array<{
+  value: PurchaseNoticeMode;
+  label: string;
+  desc: string;
+}> = [
+  {
+    value: 'off',
+    label: 'Nonaktif (Sembunyikan)',
+    desc: 'Tidak ada pop-up notice pembelian yang tampil di Beranda, Modul, Uji Coba, maupun halaman SEO.'
+  },
+  {
+    value: 'real_orders_only',
+    label: 'Hanya Order Lunas Nyata',
+    desc: 'Menampilkan nama tersensor hanya dari order berstatus paid/approved/active. Jika belum ada order lunas, pop-up otomatis tidak tampil.'
+  },
+  {
+    value: 'custom_list',
+    label: 'Daftar Manual Admin',
+    desc: 'Menampilkan daftar manual yang tersimpan di bawah ini (65 data default tetap tersimpan aman).'
+  }
+];
 
 export default function AdminPurchaseNoticesPanel({
   items,
-  onSave
+  onSave,
+  mode = DEFAULT_PURCHASE_NOTICE_MODE,
+  realOrderCount = 0,
+  onModeChange
 }: AdminPurchaseNoticesPanelProps) {
   const [draft, setDraft] = useState<PurchaseNoticeItem[]>(() =>
     items.map(item => ({ ...item }))
   );
   const [filter, setFilter] = useState<FilterGroup>('all');
   const [saving, setSaving] = useState(false);
+  const [switchingMode, setSwitchingMode] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+
+  const handleSelectMode = async (nextMode: PurchaseNoticeMode) => {
+    if (!onModeChange || switchingMode || nextMode === mode) return;
+    setSwitchingMode(true);
+    setStatusMessage('');
+    try {
+      await onModeChange(nextMode);
+      const selected = MODE_OPTIONS.find(m => m.value === nextMode);
+      setStatusMessage(
+        `Mode notice pembelian diubah ke "${selected?.label ?? nextMode}" & langsung disinkronkan.`
+      );
+    } catch {
+      setStatusMessage('Gagal mengubah mode notice pembelian. Silakan coba kembali.');
+    } finally {
+      setSwitchingMode(false);
+    }
+  };
 
   useEffect(() => {
     setDraft(items.map(item => ({ ...item })));
@@ -152,6 +199,92 @@ export default function AdminPurchaseNoticesPanel({
           </button>
         </div>
       </div>
+
+      {onModeChange && (
+        <div
+          className="adm-notice-mode-box"
+          data-testid="admin-purchase-notice-mode-panel"
+          style={{
+            border: '1px solid #cbd5e1',
+            borderRadius: 12,
+            padding: 14,
+            marginBottom: 14,
+            background: '#f8fafc'
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginBottom: 10
+            }}
+          >
+            <strong style={{ color: '#0f172a', fontSize: 13 }}>
+              Transparansi Pop-up Notice Pembelian
+            </strong>
+            <span style={{ fontSize: 12, color: '#334155', fontWeight: 600 }}>
+              Order lunas nyata terdeteksi: {realOrderCount}
+            </span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Mode tampilan notice pembelian"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: 8
+            }}
+          >
+            {MODE_OPTIONS.map(opt => {
+              const active = mode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={switchingMode}
+                  data-testid={`admin-notice-mode-${opt.value}`}
+                  onClick={() => void handleSelectMode(opt.value)}
+                  style={{
+                    textAlign: 'left',
+                    border: active ? '2px solid #0f294a' : '1px solid #cbd5e1',
+                    borderRadius: 10,
+                    padding: '10px 12px',
+                    background: active ? '#e8f0fe' : '#ffffff',
+                    color: '#0f172a',
+                    cursor: switchingMode ? 'wait' : 'pointer',
+                    minHeight: 44
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
+                    {active ? '● ' : '○ '}
+                    {opt.label}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#475569', lineHeight: 1.4 }}>
+                    {opt.desc}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          {mode !== 'custom_list' && (
+            <p
+              style={{
+                margin: '10px 0 0',
+                fontSize: 12,
+                color: '#475569'
+              }}
+            >
+              Catatan: {draft.length} daftar manual di bawah tetap tersimpan utuh dan tidak dihapus,
+              namun tidak ditampilkan ke publik selama mode bukan &ldquo;Daftar Manual Admin&rdquo;.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="adm-notice-filters" role="tablist" aria-label="Filter paket notice pembeli">
         {filterOptions.map(opt => (

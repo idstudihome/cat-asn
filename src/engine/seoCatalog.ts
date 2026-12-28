@@ -13,7 +13,7 @@ export const SEO_PARENT_ECOSYSTEM_URL = 'https://studihome.id';
 export const SEO_OG_IMAGE_URL = `${SEO_SITE_ORIGIN}/icon-512.png?v=2027f`;
 export const SEO_DEFAULT_DATE_MODIFIED = '2026-12-25';
 /** 1 beranda + 3 hub (/paket, /kisi-kisi, /soal) + 6 /paket/:slug + 6 /kisi-kisi/:bidang + 6 /soal/:bidang */
-export const SEO_STATIC_CORE_PAGE_COUNT = 22;
+export const SEO_STATIC_CORE_PAGE_COUNT = 23;
 
 export type SeoBidangSlug =
   | 'skd-cpns'
@@ -960,6 +960,7 @@ export function buildPagesSitemapXml(
 
   const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
     { loc: `${base}/`, priority: '1.0', changefreq: 'daily' },
+    { loc: `${base}/uji-coba`, priority: '0.95', changefreq: 'weekly' },
     { loc: `${base}/paket`, priority: '0.95', changefreq: 'weekly' },
     { loc: `${base}/kisi-kisi`, priority: '0.95', changefreq: 'weekly' },
     { loc: `${base}/soal`, priority: '0.9', changefreq: 'daily' },

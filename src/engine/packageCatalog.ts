@@ -227,7 +227,6 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
     demoTrackId: 'PPPK_GURU',
     regulationLabel: 'PPPK Guru & SKB CPNS Guru · PermenPANRB 7/2026',
     examPackageIds: [
-      'pppk-resmi-145',
       'pppk-guru-2027',
       'pppk-guru-paket-2',
       'pppk-guru-paket-b-2027',
@@ -278,7 +277,6 @@ export const SIX_SALES_PACKAGES_2027: SalesPackage2027[] = [
     demoTrackId: 'PPPK_NAKES',
     regulationLabel: 'SKB & PPPK Nakes · UU 17/2023 & PMK 19/2024',
     examPackageIds: [
-      'pppk-resmi-145',
       'pppk-nakes-2027',
       'pppk-nakes-paket-2',
       'pppk-nakes-2024-2026-set',
