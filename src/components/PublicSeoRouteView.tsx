@@ -10,8 +10,10 @@ import {
 } from 'lucide-react';
 import {
   SEO_PACKAGE_ROUTES,
+  SEO_PARENT_ECOSYSTEM_URL,
   SEO_PILLAR_ROUTES,
   SEO_QUESTIONS_PER_PAGE,
+  SEO_SOAL_HUB_PER_PAGE,
   buildOfficialAnalysisFramework,
   buildPublicQuestionContextSummary,
   buildQuestionPath,
@@ -47,7 +49,7 @@ const clientSeoCache = new Map<string, PublicSeoHydrationPayload>();
 
 function normalizeRouteKey(pathname: string, search: string): string {
   const clean = (String(pathname || '/').replace(/\/+$/, '') || '/').toLowerCase();
-  if (/^\/kisi-kisi\/[^/]+$/i.test(clean)) {
+  if (/^\/(?:kisi-kisi|soal)\/[^/]+$/i.test(clean)) {
     const sp = new URLSearchParams(search || '');
     const pageNum = Math.floor(Number(sp.get('page') || '1') || 1);
     return pageNum > 1 ? `${clean}?page=${pageNum}` : clean;
@@ -170,6 +172,34 @@ function buildLocalSeedPayload(
       }))
     };
   }
+  const soalBidangMatch = /^\/soal\/([^/]+)$/i.exec(clean);
+  if (soalBidangMatch) {
+    const pillar = getPillarBySlug(soalBidangMatch[1]);
+    if (!pillar) return null;
+    const sp = new URLSearchParams(search || '');
+    const pageNum = Number(sp.get('page') || '1') || 1;
+    const paged = getPublicQuestionsPage(pillar.slug, pageNum, SEO_SOAL_HUB_PER_PAGE);
+    if (!paged) return null;
+    return {
+      kind: 'soalBidang',
+      path:
+        paged.page > 1
+          ? `/soal/${pillar.slug}?page=${paged.page}`
+          : `/soal/${pillar.slug}`,
+      slug: pillar.slug,
+      page: paged.page,
+      total: paged.total,
+      totalPages: paged.totalPages,
+      items: paged.items.map(q => ({
+        code: q.code,
+        bidangSlug: pillar.slug,
+        topic: q.topic,
+        category: q.category,
+        regulationRef: q.regulationRef,
+        isFreeSample: q.isFreeSample
+      }))
+    };
+  }
   const soalMatch = /^\/soal\/([^/]+)\/([^/]+)$/i.exec(clean);
   if (soalMatch) {
     const pillar = getPillarBySlug(soalMatch[1]);
@@ -222,6 +252,12 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
       const sp = new URLSearchParams(search || '');
       const page = Number(sp.get('page') || '1') || 1;
       return { kind: 'kisi' as const, slug: pillarMatch[1], page };
+    }
+    const soalBidangMatch = /^\/soal\/([^/]+)$/i.exec(clean);
+    if (soalBidangMatch) {
+      const sp = new URLSearchParams(search || '');
+      const page = Number(sp.get('page') || '1') || 1;
+      return { kind: 'soalBidang' as const, slug: soalBidangMatch[1], page };
     }
     const soalMatch = /^\/soal\/([^/]+)\/([^/]+)$/i.exec(clean);
     if (soalMatch) {
@@ -608,12 +644,18 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
             {SEO_PILLAR_ROUTES.map(pillar => (
               <li key={pillar.slug}>
                 <a
-                  href={`/kisi-kisi/${pillar.slug}`}
-                  onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
+                  href={`/soal/${pillar.slug}`}
+                  onClick={e => handleInternalLink(e, `/soal/${pillar.slug}`)}
                 >
                   <strong>{pillar.shortName}</strong>
                 </a>
-                : {(countsByBidang[pillar.slug] || 0).toLocaleString('id-ID')} soal aktif
+                : {(countsByBidang[pillar.slug] || 0).toLocaleString('id-ID')} soal aktif ·{' '}
+                <a
+                  href={`/kisi-kisi/${pillar.slug}`}
+                  onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
+                >
+                  Kisi-Kisi
+                </a>
               </li>
             ))}
           </ul>
@@ -960,6 +1002,164 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     );
   }
 
+  if (routeMeta.kind === 'soalBidang') {
+    const pillar = getPillarBySlug(routeMeta.slug);
+    if (!pillar) {
+      return renderNotFoundCard(
+        '404 — Bank Soal Tidak Ditemukan',
+        'Jalur bank soal yang Anda cari tidak tersedia di CAT — Cetak ASN Terbaik.'
+      );
+    }
+    const fallbackPaged =
+      activePayload?.kind === 'soalBidang'
+        ? null
+        : getPublicQuestionsPage(pillar.slug, routeMeta.page, SEO_SOAL_HUB_PER_PAGE)!;
+    const paged =
+      activePayload?.kind === 'soalBidang'
+        ? {
+            page: activePayload.page,
+            total: activePayload.total,
+            totalPages: activePayload.totalPages,
+            items: activePayload.items
+          }
+        : {
+            page: fallbackPaged!.page,
+            total: fallbackPaged!.total,
+            totalPages: fallbackPaged!.totalPages,
+            items: fallbackPaged!.items.map(q => ({
+              code: q.code,
+              bidangSlug: pillar.slug,
+              topic: q.topic,
+              category: q.category,
+              regulationRef: q.regulationRef,
+              isFreeSample: q.isFreeSample
+            }))
+          };
+    const startNum = (paged.page - 1) * SEO_SOAL_HUB_PER_PAGE + 1;
+    const prevPath =
+      paged.page > 1
+        ? paged.page === 2
+          ? `/soal/${pillar.slug}`
+          : `/soal/${pillar.slug}?page=${paged.page - 1}`
+        : null;
+    const nextPath =
+      paged.page < paged.totalPages
+        ? `/soal/${pillar.slug}?page=${paged.page + 1}`
+        : null;
+
+    return (
+      <section className="public-seo-shell" data-testid="seo-soal-bidang-page">
+        {renderDashboardReturnBar()}
+        <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
+          <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
+          <span>›</span>
+          <a href="/soal" onClick={e => handleInternalLink(e, '/soal')}>Soal</a>
+          <span>›</span>
+          <span>{pillar.shortName}</span>
+        </nav>
+
+        <article className="public-seo-card">
+          <span className="public-seo-badge">{pillar.regulationRef}</span>
+          <h1>
+            Bank Soal {pillar.shortName} 2026/2027
+            {paged.page > 1 ? ` — Halaman ${paged.page}` : ''}
+          </h1>
+          <p className="public-seo-lead">
+            {pillar.answerFirstSummary} Total{' '}
+            <strong>{paged.total.toLocaleString('id-ID')} butir soal aktif</strong>{' '}
+            dengan navigasi terstruktur per nomor dan subtes.
+          </p>
+
+          <div className="public-seo-cta-row">
+            <a
+              href={`/kisi-kisi/${pillar.slug}`}
+              className="btn secondary"
+              onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
+            >
+              <BookOpen size={16} aria-hidden="true" />
+              <span>Kisi-Kisi {pillar.shortName}</span>
+            </a>
+            <a
+              href={`/paket/${pillar.packageSlug}`}
+              className="btn primary"
+              onClick={e => handleInternalLink(e, `/paket/${pillar.packageSlug}`)}
+            >
+              <ShoppingBag size={16} aria-hidden="true" />
+              <span>Paket Tryout {pillar.shortName}</span>
+            </a>
+            <a
+              href={SEO_PARENT_ECOSYSTEM_URL}
+              className="btn secondary"
+              rel="noopener noreferrer"
+            >
+              Studihome ID
+            </a>
+          </div>
+
+          <div className="public-seo-divider" />
+
+          <h2>
+            Daftar Soal {pillar.shortName} (Halaman {paged.page} / {paged.totalPages})
+          </h2>
+          <ol start={startNum} className="public-seo-q-list">
+            {paged.items.map(q => (
+              <li key={q.code}>
+                <a
+                  href={buildQuestionPath(pillar.slug, q.code)}
+                  onClick={e => handleInternalLink(e, buildQuestionPath(pillar.slug, q.code))}
+                >
+                  <strong>{q.code}</strong> — {q.topic}
+                </a>
+                {q.isFreeSample && <span className="public-seo-free-chip">Sampel Gratis</span>}
+              </li>
+            ))}
+          </ol>
+
+          <nav className="public-seo-pagination" aria-label="Paginasi soal">
+            {prevPath ? (
+              <a
+                rel="prev"
+                href={prevPath}
+                onClick={e => handleInternalLink(e, prevPath)}
+              >
+                <ArrowLeft size={15} aria-hidden="true" /> Sebelumnya
+              </a>
+            ) : (
+              <span />
+            )}
+            <span>
+              Halaman {paged.page} dari {paged.totalPages}
+            </span>
+            {nextPath ? (
+              <a
+                rel="next"
+                href={nextPath}
+                onClick={e => handleInternalLink(e, nextPath)}
+              >
+                Berikutnya <ArrowRight size={15} aria-hidden="true" />
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
+        </article>
+
+        <nav className="public-seo-crosslinks" aria-label="Bank soal bidang lainnya">
+          {SEO_PILLAR_ROUTES.map(p => (
+            <a
+              key={p.slug}
+              href={`/soal/${p.slug}`}
+              className={p.slug === pillar.slug ? 'is-active' : undefined}
+              onClick={e => handleInternalLink(e, `/soal/${p.slug}`)}
+            >
+              {p.shortName}
+            </a>
+          ))}
+        </nav>
+      </section>
+    );
+  }
+
   if (routeMeta.kind === 'soal') {
     const pillar = getPillarBySlug(routeMeta.slug);
     const hydratedQuestion = activePayload?.kind === 'soal' ? activePayload : null;
@@ -995,6 +1195,13 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
     const contextSummary = buildPublicQuestionContextSummary(q, pillar);
     const framework = buildOfficialAnalysisFramework(q, pillar);
     const cleanStem = cleanVerbatimStemText(q.stem);
+    const subCatUpper = String(q.subTrack || q.category || '').toUpperCase();
+    const isWeightedSubtest =
+      subCatUpper === 'TKP' ||
+      subCatUpper === 'MANAJERIAL' ||
+      subCatUpper === 'SOSIOKULTURAL' ||
+      subCatUpper === 'WAWANCARA' ||
+      (pillar.slug === 'pppk-guru' && subCatUpper === 'TEKNIS');
 
     return (
       <section className="public-seo-shell" data-testid="seo-question-page">
@@ -1002,13 +1209,13 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
         <nav className="public-seo-breadcrumb" aria-label="Breadcrumb">
           <a href="/" onClick={e => handleInternalLink(e, '/')}>Beranda</a>
           <span>›</span>
-          <a href="/kisi-kisi" onClick={e => handleInternalLink(e, '/kisi-kisi')}>Kisi-Kisi</a>
+          <a href="/soal" onClick={e => handleInternalLink(e, '/soal')}>Soal</a>
           <span>›</span>
           <a
-            href={`/kisi-kisi/${pillar.slug}`}
-            onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
+            href={`/soal/${pillar.slug}`}
+            onClick={e => handleInternalLink(e, `/soal/${pillar.slug}`)}
           >
-            Kisi-Kisi {pillar.shortName}
+            {pillar.shortName}
           </a>
           <span>›</span>
           <span>{q.code}</span>
@@ -1018,6 +1225,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
           <div className="public-seo-q-meta">
             <span className="public-seo-badge">{q.regulationRef}</span>
             <span className="public-seo-cat-tag">{q.category}</span>
+            <span className="public-seo-cat-tag">Indikator: {q.subTrack || q.category}</span>
             {q.isFreeSample && <span className="public-seo-free-chip">Sampel Gratis</span>}
           </div>
 
@@ -1081,6 +1289,39 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
                   <strong>Trik Cepat:</strong> {q.tip}
                 </p>
               )}
+              {isWeightedSubtest && q.optionScores && Object.keys(q.optionScores).length > 0 ? (
+                <div className="public-seo-table-wrap" style={{ marginTop: 12 }}>
+                  <h3>Analisis Bobot Opsi (Skala Resmi)</h3>
+                  <table className="public-seo-table">
+                    <thead>
+                      <tr>
+                        <th>Opsi</th>
+                        <th>Ringkasan Pilihan</th>
+                        <th>Bobot</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {q.options.map(opt => (
+                        <tr key={opt.id}>
+                          <td><strong>{opt.id}</strong></td>
+                          <td>{opt.text.length > 120 ? `${opt.text.slice(0, 117)}…` : opt.text}</td>
+                          <td><strong>{Number(q.optionScores?.[opt.id] ?? 0)}</strong></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ marginTop: 12 }}>
+                  <h3>Prinsip Eliminasi Opsi &amp; Cek Cepat</h3>
+                  <p>
+                    Bandingkan tiap pengecoh terhadap konsep kunci pada soal, eliminasi
+                    pernyataan yang bertentangan dengan definisi atau regulasi{' '}
+                    {q.regulationRef || pillar.regulationRef}, dan pastikan jawaban akhir
+                    konsisten dengan konteks pertanyaan.
+                  </p>
+                </div>
+              )}
             </section>
           ) : (
             <section className="paywall-locked-explanation" data-nosnippet>
@@ -1141,7 +1382,7 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
           </nav>
 
           <div className="public-seo-divider" />
-          <h2>5 Soal Terkait</h2>
+          <h2>Soal Terkait di Submateri Ini</h2>
           <ul className="public-seo-q-list">
             {related.map(r => (
               <li key={r.code}>
@@ -1154,6 +1395,28 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
               </li>
             ))}
           </ul>
+
+          <div className="public-seo-divider" />
+          <p style={{ fontSize: 13.5, color: '#475569', margin: 0 }}>
+            Jelajahi{' '}
+            <a
+              href={`/soal/${pillar.slug}`}
+              onClick={e => handleInternalLink(e, `/soal/${pillar.slug}`)}
+            >
+              Hub Soal {pillar.shortName}
+            </a>
+            {' · '}
+            <a
+              href={`/kisi-kisi/${pillar.slug}`}
+              onClick={e => handleInternalLink(e, `/kisi-kisi/${pillar.slug}`)}
+            >
+              Kisi-Kisi {pillar.shortName}
+            </a>
+            {' · '}
+            <a href={SEO_PARENT_ECOSYSTEM_URL} rel="noopener noreferrer">
+              Studihome ID
+            </a>
+          </p>
         </article>
       </section>
     );

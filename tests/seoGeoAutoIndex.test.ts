@@ -264,7 +264,7 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     expect(robots).toContain(`Sitemap: ${SEO_SITE_ORIGIN}/feed-soal.xml`);
 
     const sitemapIndex = buildSitemapIndexXml(new Date().toISOString(), SEO_SITE_ORIGIN);
-    expect(sitemapIndex).toContain('/sitemap-pages.xml');
+    expect(sitemapIndex).toContain('/sitemap-hub.xml');
     let totalQuestionLocs = 0;
     for (const pillar of SEO_PILLAR_ROUTES) {
       expect(sitemapIndex).toContain(`/sitemap-soal-${pillar.slug}.xml`);
@@ -798,7 +798,7 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
         '/Kisi-Kisi/SKD-CPNS/?page=2&utm_source=fb',
         `${SEO_SITE_ORIGIN}/kisi-kisi/skd-cpns?page=2`
       ],
-      ['/soal/skd-cpns', `${SEO_SITE_ORIGIN}/kisi-kisi/skd-cpns`],
+      ['/soal/skd-cpns/', `${SEO_SITE_ORIGIN}/soal/skd-cpns`],
       [
         `/soal/cpns-pppk-nakes/${ukomSeedSample.code}`,
         `${SEO_SITE_ORIGIN}/soal/ukom-nakes/${ukomSeedSample.code}`
@@ -1599,7 +1599,7 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
     expect(paidHtml).toContain('property="og:site_name"');
     expect(paidHtml).toContain('property="og:locale" content="id_ID"');
     expect(paidHtml).toContain('property="og:image"');
-    expect(paidHtml).toContain('/favicon-192x192.png');
+    expect(paidHtml).toContain('/icon-512.png');
     expect(paidHtml).toContain('name="twitter:card"');
     expect(paidHtml).toContain('class="question-stem"');
     expect(paidHtml).toContain('class="official-framework-box"');
@@ -1725,6 +1725,212 @@ describe('SEO, GEO & Full Auto-Indexing Push', () => {
       expect(waveJson.wave.nextCursor).toBe(200);
       expect(waveJson.wave.done).toBe(false);
       expect(waveSentSizes[0]).toBe(200);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('enforces Tahap 2 canonical Link header, standalone /soal/:bidang hub, chunked YYYY-MM-DD sitemaps, quality gate noindex, FAQPage JSON-LD, ClaudeBot robots, and RPC fallback', async () => {
+    const idx = buildPublicQuestionIndex();
+    const env = { SITE_URL: SEO_SITE_ORIGIN };
+    const baseTemplate = async () =>
+      '<!doctype html><html lang="id"><head><title>Base</title><meta name="description" content="Base"><link rel="canonical" href="https://cat.studihome.id/"></head><body><div id="root"></div></body></html>';
+
+    // 1. Canonical Link HTTP header on core, hub, and question routes
+    const sampleFree = idx.byBidang['skd-cpns'].find(q => q.isFreeSample)!;
+    const samplePaid = idx.byBidang['skd-cpns'].find(q => !q.isFreeSample)!;
+    const canonicalChecks: Array<[string, string]> = [
+      ['/', SEO_SITE_ORIGIN + '/'],
+      ['/kisi-kisi', `${SEO_SITE_ORIGIN}/kisi-kisi`],
+      ['/soal/skd-cpns', `${SEO_SITE_ORIGIN}/soal/skd-cpns`],
+      [`/soal/skd-cpns/${sampleFree.code}`, `${SEO_SITE_ORIGIN}/soal/skd-cpns/${sampleFree.code}`]
+    ];
+    for (const [path, expectedCanonical] of canonicalChecks) {
+      const res = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}${path}`), env, baseTemplate);
+      expect(res?.status, path).toBe(200);
+      expect(res?.headers.get('Link'), path).toBe(`<${expectedCanonical}>; rel="canonical"`);
+      const body = await res!.text();
+      expect(body, path).toContain(`<link rel="canonical" href="${expectedCanonical}" />`);
+    }
+
+    // 2. Standalone /soal/skd-cpns hub renders paginated 20-item Hub + ecosystem backlink
+    const hubRes = await handleSeoEdgeRequest(new Request(`${SEO_SITE_ORIGIN}/soal/skd-cpns`), env, baseTemplate);
+    expect(hubRes?.status).toBe(200);
+    const hubHtml = await hubRes!.text();
+    expect(hubHtml).toContain('data-ssr-route="soal-bidang"');
+    expect(hubHtml).toContain('https://studihome.id');
+    expect(hubHtml).toContain('/kisi-kisi/skd-cpns');
+
+    // 3. Chunked sitemap index & YYYY-MM-DD <lastmod> format
+    const chunkedIndex = buildSitemapIndexXml('2026-12-28T08:00:00Z', SEO_SITE_ORIGIN, {
+      'skd-cpns': 850,
+      'pppk-guru': 120
+    });
+    expect(chunkedIndex).toContain('/sitemap-hub.xml');
+    expect(chunkedIndex).toContain('/sitemap-soal-skd-cpns-1.xml');
+    expect(chunkedIndex).toContain('/sitemap-soal-skd-cpns-2.xml');
+    expect(chunkedIndex).toContain('/sitemap-soal-skd-cpns-3.xml');
+    expect(chunkedIndex).toContain('/sitemap-soal-pppk-guru.xml');
+    const lastmods = Array.from(chunkedIndex.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)).map(m => m[1]);
+    expect(lastmods.length).toBeGreaterThan(0);
+    for (const lm of lastmods) {
+      expect(lm).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+
+    // 4. Question JSON-LD: FAQPage on free sample + BreadcrumbList (Beranda > Soal > ...) + zero paid leak
+    const freeRes = await handleSeoEdgeRequest(
+      new Request(`${SEO_SITE_ORIGIN}/soal/skd-cpns/${sampleFree.code}`),
+      env,
+      baseTemplate
+    );
+    const freeHtml = await freeRes!.text();
+    expect(freeHtml).toContain('"@type":"FAQPage"');
+    expect(freeHtml).toContain('"@type":"BreadcrumbList"');
+    expect(freeHtml).toContain('"name":"Soal"');
+
+    const paidRes = await handleSeoEdgeRequest(
+      new Request(`${SEO_SITE_ORIGIN}/soal/skd-cpns/${samplePaid.code}`),
+      env,
+      baseTemplate
+    );
+    const paidHtml = await paidRes!.text();
+    expect(paidHtml).toContain('"@type":"BreadcrumbList"');
+    expect(paidHtml).toContain('"name":"Soal"');
+    expect(paidHtml).not.toContain('"acceptedAnswer"');
+    expect(paidHtml).not.toContain('"optionScores"');
+    expect(paidHtml).toContain('https://studihome.id');
+
+    // 5. Quality Gate: question with explanationLen < 80 gets X-Robots-Tag: noindex, follow and is excluded from sitemap
+    const thinCode = sampleFree.code;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      const u = String(input);
+      if (u.includes('cat_public_seo_question_by_code')) {
+        return new Response(
+          JSON.stringify({
+            found: true,
+            question: {
+              code: thinCode,
+              effective_track: 'SKD_CPNS',
+              bidang_slug: 'skd-cpns',
+              category: 'TWK',
+              subTrack: 'TWK',
+              topic: 'Tes Kualitas Tipis',
+              regulationRef: 'KepmenPANRB 674/2026',
+              stem: 'Pertanyaan uji quality gate dengan penjelasan sangat singkat untuk memastikan noindex otomatis.',
+              options: [
+                { id: 'A', text: 'Opsi A', score: 5 },
+                { id: 'B', text: 'Opsi B', score: 0 }
+              ],
+              answer_key: 'A',
+              explanation: 'Singkat.',
+              explanation_len: 8,
+              tip: '',
+              is_free_sample: true,
+              updated_at: '2026-12-28T00:00:00Z'
+            },
+            prev: null,
+            next: null,
+            related: []
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (u.includes('cat_public_seo_sitemap_slice')) {
+        return new Response(
+          JSON.stringify([
+            {
+              code: 'THIN-1',
+              effective_track: 'SKD_CPNS',
+              bidang_slug: 'skd-cpns',
+              category: 'TWK',
+              topic: 'Tipis',
+              regulationRef: 'KepmenPANRB 674/2026',
+              is_free_sample: false,
+              explanation_len: 25,
+              updated_at: '2026-12-28T00:00:00Z'
+            },
+            {
+              code: 'VALID-1',
+              effective_track: 'SKD_CPNS',
+              bidang_slug: 'skd-cpns',
+              category: 'TWK',
+              topic: 'Lengkap',
+              regulationRef: 'KepmenPANRB 674/2026',
+              is_free_sample: true,
+              explanation_len: 180,
+              updated_at: '2026-12-28T00:00:00Z'
+            }
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (u.includes('cat_public_seo_summary')) {
+        return new Response(
+          JSON.stringify({
+            total_questions: 2,
+            counts_by_bidang: { 'skd-cpns': 2 },
+            free_samples: [],
+            latest_updated_at: '2026-12-28T00:00:00Z'
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('err', { status: 500 });
+    });
+    try {
+      const thinEnv = {
+        SITE_URL: SEO_SITE_ORIGIN,
+        SUPABASE_URL: 'https://example.supabase.co',
+        SUPABASE_ANON_KEY: 'anon-test'
+      };
+      const thinRes = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}/soal/skd-cpns/${thinCode}`),
+        thinEnv,
+        baseTemplate
+      );
+      expect(thinRes?.status).toBe(200);
+      expect(thinRes?.headers.get('X-Robots-Tag')).toBe('noindex, follow');
+      const thinHtml = await thinRes!.text();
+      expect(thinHtml).toContain('content="noindex, follow"');
+
+      const smRes = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}/sitemap-soal-skd-cpns.xml`),
+        thinEnv,
+        baseTemplate
+      );
+      expect(smRes?.status).toBe(200);
+      const smXml = await smRes!.text();
+      expect(smXml).toContain('/soal/skd-cpns/VALID-1');
+      expect(smXml).not.toContain('/soal/skd-cpns/THIN-1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    // 6. robots.txt includes ClaudeBot, Allow /soal/ & /kisi-kisi/, Disallow private routes
+    const robots = buildRobotsTxt(SEO_SITE_ORIGIN);
+    expect(robots).toContain('User-agent: ClaudeBot');
+    expect(robots).toContain('Allow: /soal/');
+    expect(robots).toContain('Allow: /kisi-kisi/');
+    for (const priv of ['/login', '/dashboard', '/tryout', '/pembayaran']) {
+      expect(robots).toContain(`Disallow: ${priv}`);
+    }
+
+    // 7. Resilient fallback: rejected Supabase RPC never triggers HTTP 500
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('simulated RPC timeout');
+    });
+    try {
+      const fallbackRes = await handleSeoEdgeRequest(
+        new Request(`${SEO_SITE_ORIGIN}/soal/skd-cpns/${sampleFree.code}`),
+        {
+          SITE_URL: SEO_SITE_ORIGIN,
+          SUPABASE_URL: 'https://timeout-test.supabase.co',
+          SUPABASE_ANON_KEY: 'anon-test'
+        },
+        baseTemplate
+      );
+      expect(fallbackRes?.status).toBe(200);
+      expect(fallbackRes?.headers.get('Link')).toContain(`rel="canonical"`);
     } finally {
       vi.unstubAllGlobals();
     }

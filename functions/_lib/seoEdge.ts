@@ -7,12 +7,19 @@ import {
 import {
   HTML_NO_STORE_CACHE_HEADER,
   SEO_DEFAULT_DATE_MODIFIED,
+  SEO_MIN_EXPLANATION_LENGTH,
+  SEO_OG_IMAGE_URL,
   SEO_PACKAGE_ROUTES,
+  SEO_PARENT_ECOSYSTEM_URL,
   SEO_PILLAR_ROUTES,
   SEO_QUESTIONS_PER_PAGE,
   SEO_SITE_NAME,
   SEO_SITE_ORIGIN,
+  SEO_SITEMAP_CHUNK_SIZE,
+  SEO_SOAL_HUB_PER_PAGE,
+  SSR_SEO_DATA_SCRIPT_ID,
   buildAtomFeedXml,
+  buildCanonicalLinkHeader,
   buildCanonicalUrl,
   buildCleanPaginationSearch,
   buildDomainQuestionsSitemapXml,
@@ -32,6 +39,7 @@ import {
   buildQuestionTitle,
   buildRobotsTxt,
   buildSitemapIndexXml,
+  buildSoalBidangHubJsonLd,
   buildSoalHubJsonLd,
   cleanVerbatimStemText,
   escapeHtml,
@@ -41,11 +49,15 @@ import {
   isBotProbePath,
   isPrivateSeoPath,
   normalizeCanonicalPath,
+  passesSeoExplanationQualityGate,
   resolveEffectiveBidangSlug,
   sanitizePublicSeoQuestionForHydration,
   sanitizeQuestionForPublicSeo,
+  serializeSafeJsonForScript,
   stripTrailingUjiLive,
+  truncateAtWordBoundary,
   truncateText,
+  type EdgeSeoInjectionInput,
   type PublicSeoHydrationItem,
   type PublicSeoHydrationPayload,
   type PublicSeoQuestion,
@@ -79,6 +91,159 @@ export interface SeoEdgeEnv {
 export const EDGE_SEO_CACHE_HEADER = 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400';
 export const HTML_SEO_CACHE_HEADER = HTML_NO_STORE_CACHE_HEADER;
 export const SUPABASE_PAGE_SIZE = 1000;
+export const SEO_EDGE_FETCH_TIMEOUT_MS = 1500;
+
+interface CfHtmlRewriterElement {
+  setAttribute(name: string, value: string): void;
+  setInnerContent(content: string, options?: { html?: boolean }): void;
+  append(content: string, options?: { html?: boolean }): void;
+}
+interface CfHtmlRewriterInstance {
+  on(selector: string, handlers: { element?: (el: CfHtmlRewriterElement) => void }): CfHtmlRewriterInstance;
+  transform(response: Response): Response;
+}
+type CfHtmlRewriterCtor = new () => CfHtmlRewriterInstance;
+
+function buildHtmlSeoResponse(
+  baseHtml: string,
+  meta: EdgeSeoInjectionInput,
+  status = 200,
+  extraHeaders?: Record<string, string>
+): Response {
+  const headers = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': HTML_SEO_CACHE_HEADER,
+    ...(extraHeaders || {})
+  });
+  if (status === 200 && meta.canonicalUrl && !headers.has('Link')) {
+    headers.set('Link', buildCanonicalLinkHeader(meta.canonicalUrl));
+  }
+
+  const HtmlRewriterCtor = (globalThis as { HTMLRewriter?: CfHtmlRewriterCtor }).HTMLRewriter;
+  if (typeof HtmlRewriterCtor === 'function' && baseHtml) {
+    try {
+      const safeTitle = escapeHtml(truncateAtWordBoundary(meta.title, 70));
+      const safeDesc = escapeHtml(truncateAtWordBoundary(meta.description, 160));
+      const safeCanonical = escapeHtml(meta.canonicalUrl);
+      const safeRobots = escapeHtml(
+        meta.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+      );
+      const safeOgType = escapeHtml(meta.ogType || 'website');
+      const safeOgImage = escapeHtml(SEO_OG_IMAGE_URL);
+      const safeJsonLd = serializeSafeJsonForScript(meta.jsonLd);
+      const hydrationTag = meta.hydrationData
+        ? `<script id="${SSR_SEO_DATA_SCRIPT_ID}" type="application/json">${serializeSafeJsonForScript(
+            meta.hydrationData.kind === 'soal'
+              ? {
+                  ...meta.hydrationData,
+                  question: sanitizePublicSeoQuestionForHydration(meta.hydrationData.question)
+                }
+              : meta.hydrationData
+          )}</script>`
+        : '';
+      const navExtras = [
+        meta.prevUrl ? `<link rel="prev" href="${escapeHtml(meta.prevUrl)}" />` : '',
+        meta.nextUrl ? `<link rel="next" href="${escapeHtml(meta.nextUrl)}" />` : '',
+        ...(meta.extraLinks || []).map(
+          l =>
+            `<link rel="${escapeHtml(l.rel)}"${l.type ? ` type="${escapeHtml(l.type)}"` : ''} href="${escapeHtml(l.href)}"${l.title ? ` title="${escapeHtml(l.title)}"` : ''} />`
+        ),
+        hydrationTag
+      ]
+        .filter(Boolean)
+        .join('\n    ');
+
+      let sawJsonLd = false;
+      const normalizedBase = baseHtml.replace(/%VITE_SITE_URL%/g, SEO_SITE_ORIGIN);
+      const baseRes = new Response(normalizedBase, { status, headers });
+      const rewriter = new HtmlRewriterCtor()
+        .on('title', {
+          element(el) {
+            el.setInnerContent(safeTitle, { html: true });
+          }
+        })
+        .on('meta[name="description"]', {
+          element(el) {
+            el.setAttribute('content', safeDesc);
+          }
+        })
+        .on('meta[name="robots"]', {
+          element(el) {
+            el.setAttribute('content', safeRobots);
+          }
+        })
+        .on('link[rel="canonical"]', {
+          element(el) {
+            el.setAttribute('href', safeCanonical);
+          }
+        })
+        .on('meta[property="og:type"]', {
+          element(el) {
+            el.setAttribute('content', safeOgType);
+          }
+        })
+        .on('meta[property="og:title"]', {
+          element(el) {
+            el.setAttribute('content', safeTitle);
+          }
+        })
+        .on('meta[property="og:description"]', {
+          element(el) {
+            el.setAttribute('content', safeDesc);
+          }
+        })
+        .on('meta[property="og:url"]', {
+          element(el) {
+            el.setAttribute('content', safeCanonical);
+          }
+        })
+        .on('meta[property="og:image"]', {
+          element(el) {
+            el.setAttribute('content', safeOgImage);
+          }
+        })
+        .on('meta[name="twitter:title"]', {
+          element(el) {
+            el.setAttribute('content', safeTitle);
+          }
+        })
+        .on('meta[name="twitter:description"]', {
+          element(el) {
+            el.setAttribute('content', safeDesc);
+          }
+        })
+        .on('script[type="application/ld+json"]', {
+          element(el) {
+            if (!sawJsonLd) {
+              sawJsonLd = true;
+              el.setInnerContent(safeJsonLd, { html: true });
+            }
+          }
+        })
+        .on('head', {
+          element(el) {
+            if (navExtras) {
+              el.append(`\n    ${navExtras}\n  `, { html: true });
+            }
+          }
+        });
+      if (meta.bodyHtml) {
+        const bodyHtml = meta.bodyHtml;
+        rewriter.on('#root', {
+          element(el) {
+            el.setInnerContent(bodyHtml, { html: true });
+          }
+        });
+      }
+      return rewriter.transform(baseRes);
+    } catch {
+      // Fall back to deterministic regex injector below
+    }
+  }
+
+  const html = injectEdgeSeoIntoHtml(baseHtml, meta);
+  return new Response(html, { status, headers });
+}
 
 export function buildPublicCatalogCacheKey(fnUrl: string): string {
   return `public-catalog:${fnUrl.trim().replace(/\/+$/, '')}`;
@@ -144,8 +309,8 @@ async function fetchRemotePublicCatalog(env: SeoEdgeEnv): Promise<RemoteSeoCatal
             headers,
             body: JSON.stringify({ action: 'public_get_catalog', data: {} })
           },
-          12_000,
-          1
+          SEO_EDGE_FETCH_TIMEOUT_MS,
+          0
         );
         if (!res.ok) return null;
         const json = (await res.json().catch(() => null)) as {
@@ -286,6 +451,7 @@ export interface SeoThinItem {
   regulationRef: string;
   isFreeSample: boolean;
   updatedAt: string;
+  explanationLen?: number;
 }
 
 export interface SeoSummaryData {
@@ -359,6 +525,8 @@ function mapRawRowToThinItem(r: Record<string, unknown>): SeoThinItem {
   const updatedAt = Number.isFinite(Date.parse(updatedRaw))
     ? new Date(updatedRaw).toISOString()
     : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+  const rawExpLen = Number(r.explanation_len ?? r.explanationLen);
+  const explanationLen = Number.isFinite(rawExpLen) && rawExpLen >= 0 ? Math.floor(rawExpLen) : undefined;
   return {
     code: String(r.code || '').trim(),
     effectiveTrack: String(r.effective_track || ''),
@@ -367,7 +535,8 @@ function mapRawRowToThinItem(r: Record<string, unknown>): SeoThinItem {
     topic: String(r.topic || ''),
     regulationRef: String(r.regulationRef || r.regulation_ref || ''),
     isFreeSample: Boolean(r.is_free_sample ?? r.isFreeSample ?? false),
-    updatedAt
+    updatedAt,
+    ...(explanationLen !== undefined ? { explanationLen } : {})
   };
 }
 
@@ -444,8 +613,8 @@ export async function fetchSeoSummary(
               },
               body: '{}'
             },
-            12_000,
-            1
+            SEO_EDGE_FETCH_TIMEOUT_MS,
+            0
           );
           if (!res.ok) return null;
           const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
@@ -542,8 +711,8 @@ export async function fetchSeoQuestionByCode(
               },
               body: JSON.stringify({ p_code: cleanCode })
             },
-            12_000,
-            1
+            SEO_EDGE_FETCH_TIMEOUT_MS,
+            0
           );
           if (!res.ok) return null;
           const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
@@ -730,8 +899,8 @@ export async function fetchSeoSitemapSlice(
                 p_offset: safeOffset
               })
             },
-            12_000,
-            1
+            SEO_EDGE_FETCH_TIMEOUT_MS,
+            0
           );
           if (!res.ok) return null;
           const data = await res.json().catch(() => null);
@@ -913,6 +1082,7 @@ function renderSeoFooter(): string {
   return `<footer class="seo-ssr-footer" style="max-width:960px;margin:32px auto 24px;padding:18px 20px;border-top:1px solid #dbe4f0;font-size:13px;color:#475569;line-height:1.8;text-align:center;">
     <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;"><strong>Paket:</strong> ${pkgLinks}</div>
     <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;"><strong>Kisi-Kisi:</strong> ${pillarLinks}</div>
+    <div style="margin-top:6px;"><a href="${SEO_PARENT_ECOSYSTEM_URL}" rel="noopener noreferrer" style="color:#0F294A;font-weight:600;text-decoration:none;">Ekosistem Belajar Studihome ID ↗</a></div>
   </footer>`;
 }
 
@@ -1544,6 +1714,43 @@ export function buildHydrationPayloadForRoute(
   return { status: 404, payload: { kind: 'notfound', path: normPath } };
 }
 
+function buildFreeSampleAnalysisHtml(q: PublicSeoQuestion, pillar: SeoPillarMeta): string {
+  const cat = String(q.subTrack || q.category || '').toUpperCase();
+  const isWeighted =
+    cat === 'TKP' ||
+    cat === 'MANAJERIAL' ||
+    cat === 'SOSIOKULTURAL' ||
+    cat === 'WAWANCARA' ||
+    (pillar.slug === 'pppk-guru' && cat === 'TEKNIS');
+
+  const scoreRows =
+    isWeighted && q.optionScores && Object.keys(q.optionScores).length > 0
+      ? `<div style="margin-top:12px;">
+          <h3>Analisis Bobot Opsi (Skala Resmi)</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead><tr style="background:#dcfce7;"><th style="text-align:left;padding:6px 8px;border:1px solid #86efac;">Opsi</th><th style="text-align:left;padding:6px 8px;border:1px solid #86efac;">Ringkasan Pilihan</th><th style="text-align:center;padding:6px 8px;border:1px solid #86efac;">Bobot</th></tr></thead>
+            <tbody>${q.options
+              .map(
+                opt =>
+                  `<tr><td style="padding:6px 8px;border:1px solid #86efac;"><strong>${escapeHtml(opt.id)}</strong></td><td style="padding:6px 8px;border:1px solid #86efac;">${escapeHtml(truncateText(opt.text, 120))}</td><td style="padding:6px 8px;border:1px solid #86efac;text-align:center;"><strong>${Number(q.optionScores?.[opt.id] ?? 0)}</strong></td></tr>`
+              )
+              .join('')}</tbody>
+          </table>
+        </div>`
+      : `<div style="margin-top:12px;">
+          <h3>Prinsip Eliminasi Opsi &amp; Cek Cepat</h3>
+          <p style="font-size:13.5px;margin:4px 0 0;">Bandingkan tiap pengecoh terhadap konsep kunci pada soal, eliminasi pernyataan yang bertentangan dengan definisi atau regulasi ${escapeHtml(q.regulationRef || pillar.regulationRef)}, dan pastikan jawaban akhir konsisten dengan konteks pertanyaan.</p>
+        </div>`;
+
+  return `<section class="free-sample-explanation" style="margin-top:18px;padding:16px;border:1px solid #86efac;background:#f0fdf4;border-radius:10px;">
+        <h2>Kunci &amp; Pembahasan Sampel Gratis</h2>
+        <p><strong>Jawaban Terbaik: ${escapeHtml(q.answerKey || '')}</strong></p>
+        ${q.explanation ? `<p>${escapeHtml(q.explanation)}</p>` : ''}
+        ${q.tip ? `<p><strong>Trik Cepat / Rumus Praktis:</strong> ${escapeHtml(q.tip)}</p>` : ''}
+        ${scoreRows}
+      </section>`;
+}
+
 function buildQuestionSsrFromBundle(
   bundle: SeoQuestionByCodeResult,
   origin = SEO_SITE_ORIGIN
@@ -1554,6 +1761,7 @@ function buildQuestionSsrFromBundle(
   jsonLd: Record<string, unknown>;
   canonicalUrl: string;
   isFreeSample: boolean;
+  passesQualityGate: boolean;
   hydrationPayload: PublicSeoHydrationPayload;
 } | null {
   if (!bundle.found || !bundle.question) return null;
@@ -1562,6 +1770,7 @@ function buildQuestionSsrFromBundle(
   const pillar = getPillarBySlug(q.bidangSlug);
   if (!pillar) return null;
 
+  const passesQualityGate = passesSeoExplanationQualityGate(q);
   const contextSummary = buildPublicQuestionContextSummary(q, pillar);
   const framework = buildOfficialAnalysisFramework(q, pillar);
   const cleanStem = cleanVerbatimStemText(q.stem);
@@ -1572,12 +1781,7 @@ function buildQuestionSsrFromBundle(
 
   // STRICT PAYWALL BOUNDARY: paid questions NEVER include answerKey, scores, explanation, or tip
   const explanationSection = q.isFreeSample
-    ? `<section class="free-sample-explanation" style="margin-top:18px;padding:16px;border:1px solid #86efac;background:#f0fdf4;border-radius:10px;">
-        <h2>Kunci &amp; Pembahasan Sampel Gratis</h2>
-        <p><strong>Jawaban Terbaik: ${escapeHtml(q.answerKey || '')}</strong></p>
-        ${q.explanation ? `<p>${escapeHtml(q.explanation)}</p>` : ''}
-        ${q.tip ? `<p><strong>Trik Cepat:</strong> ${escapeHtml(q.tip)}</p>` : ''}
-      </section>`
+    ? buildFreeSampleAnalysisHtml(q, pillar)
     : `<section class="paywall-locked-explanation" data-nosnippet style="margin-top:18px;padding:18px;border:1px solid #cbd5e1;background:#eef5ff;border-radius:10px;">
         <h2>Kunci Jawaban &amp; Pembahasan Lengkap Terkunci</h2>
         <p>Masuk dengan akun Google atau aktifkan paket <strong>${escapeHtml(pillar.shortName)}</strong> untuk membuka kunci jawaban, bobot penilaian resmi, pembahasan mendalam, dan trik cepat untuk soal <strong>${escapeHtml(q.code)}</strong>.</p>
@@ -1602,9 +1806,9 @@ function buildQuestionSsrFromBundle(
     .join('');
 
   const html = `${renderMinimalNavHeader()}<main data-ssr-route="question" data-question-code="${escapeHtml(q.code)}" data-free-sample="${q.isFreeSample ? 'true' : 'false'}" style="max-width:960px;margin:0 auto;padding:24px 20px;font-family:system-ui,-apple-system,sans-serif;color:#0F172A;line-height:1.6;">
-    <nav aria-label="Breadcrumb"><a href="/">Beranda</a> › <a href="/kisi-kisi">Kisi-Kisi</a> › <a href="/kisi-kisi/${pillar.slug}">Kisi-Kisi ${escapeHtml(pillar.shortName)}</a> › <span>${escapeHtml(q.code)}</span></nav>
+    <nav aria-label="Breadcrumb"><a href="/">Beranda</a> › <a href="/soal">Soal</a> › <a href="/soal/${pillar.slug}">${escapeHtml(pillar.shortName)}</a> › <span>${escapeHtml(q.code)}</span></nav>
     <h1>Soal ${escapeHtml(pillar.shortName)} ${escapeHtml(q.code)}: ${escapeHtml(truncateText(q.topic, 80))}</h1>
-    <p><span style="display:inline-block;padding:4px 10px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:13px;font-weight:600;">${escapeHtml(q.regulationRef)}</span> · <span>${escapeHtml(q.category)}</span>${q.isFreeSample ? ' · <strong>Sampel Gratis</strong>' : ''}</p>
+    <p><span style="display:inline-block;padding:4px 10px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:13px;font-weight:600;">${escapeHtml(q.regulationRef)}</span> · <span>${escapeHtml(q.category)}</span> · <span>Indikator: ${escapeHtml(truncateText(q.topic, 60))}</span>${q.isFreeSample ? ' · <strong>Sampel Gratis</strong>' : ''}</p>
     <article>
       <div class="question-stem"><p>${escapeHtml(cleanStem)}</p></div>
       <ol type="A">${optionsHtml}</ol>
@@ -1614,12 +1818,14 @@ function buildQuestionSsrFromBundle(
     ${explanationSection}
     <nav aria-label="Navigasi antar soal" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:24px;padding-top:16px;border-top:1px solid #e2e8f0;">
       ${bundle.prev ? `<a rel="prev" href="${buildQuestionPath(pillar.slug, bundle.prev.code)}">← Soal Sebelumnya (${escapeHtml(bundle.prev.code)})</a>` : '<span></span>'}
+      <a href="/soal/${pillar.slug}">Hub Soal ${escapeHtml(pillar.shortName)}</a>
       <a href="/kisi-kisi/${pillar.slug}">Kisi-Kisi ${escapeHtml(pillar.shortName)}</a>
       ${bundle.next ? `<a rel="next" href="${buildQuestionPath(pillar.slug, bundle.next.code)}">Soal Berikutnya (${escapeHtml(bundle.next.code)}) →</a>` : '<span></span>'}
     </nav>
     <section style="margin-top:20px;">
-      <h2>5 Soal Terkait</h2>
+      <h2>Soal Terkait di Submateri Ini</h2>
       <ul>${relatedHtml}</ul>
+      <p style="font-size:13px;color:#475569;margin-top:12px;">Bagian dari ekosistem belajar <a href="${SEO_PARENT_ECOSYSTEM_URL}" rel="noopener noreferrer" style="color:#0F294A;font-weight:600;">Studihome ID</a> · Kembali ke <a href="/soal/${pillar.slug}">Hub ${escapeHtml(pillar.shortName)}</a> atau <a href="/kisi-kisi/${pillar.slug}">Panduan Kisi-Kisi ${escapeHtml(pillar.shortName)}</a>.</p>
     </section>
   </main>${renderSeoFooter()}`;
 
@@ -1641,6 +1847,98 @@ function buildQuestionSsrFromBundle(
     jsonLd: buildQuestionJsonLd(q, pillar, baseOrigin),
     canonicalUrl,
     isFreeSample: q.isFreeSample,
+    passesQualityGate,
+    hydrationPayload
+  };
+}
+
+function buildSoalBidangSsrFromSlice(
+  pillar: SeoPillarMeta,
+  summary: SeoSummaryData,
+  pageItems: SeoThinItem[],
+  pageNum: number,
+  origin = SEO_SITE_ORIGIN
+): {
+  title: string;
+  description: string;
+  html: string;
+  jsonLd: Record<string, unknown>;
+  canonicalPath: string;
+  prevUrl?: string;
+  nextUrl?: string;
+  hydrationPayload: PublicSeoHydrationPayload;
+} {
+  const baseOrigin = (origin || SEO_SITE_ORIGIN).trim().replace(/\/+$/, '');
+  const total = summary.countsByBidang[pillar.slug] || pageItems.length;
+  const totalPages = Math.max(1, Math.ceil(total / SEO_SOAL_HUB_PER_PAGE));
+  const safePage = Math.max(1, Math.min(totalPages, Math.floor(pageNum) || 1));
+  const start = (safePage - 1) * SEO_SOAL_HUB_PER_PAGE;
+
+  const canonicalPath =
+    safePage > 1 ? `/soal/${pillar.slug}?page=${safePage}` : `/soal/${pillar.slug}`;
+  const prevUrl =
+    safePage > 1
+      ? safePage === 2
+        ? buildCanonicalUrl(`/soal/${pillar.slug}`, baseOrigin)
+        : `${baseOrigin}/soal/${pillar.slug}?page=${safePage - 1}`
+      : undefined;
+  const nextUrl =
+    safePage < totalPages
+      ? `${baseOrigin}/soal/${pillar.slug}?page=${safePage + 1}`
+      : undefined;
+
+  const itemsHtml = pageItems
+    .map(
+      q =>
+        `<li><a href="${buildQuestionPath(pillar.slug, q.code)}"><strong>${escapeHtml(q.code)}</strong> — ${escapeHtml(q.topic)}</a>${q.isFreeSample ? ' <span>(Sampel Gratis)</span>' : ''}</li>`
+    )
+    .join('');
+
+  const html = `${renderMinimalNavHeader()}<main data-ssr-route="soal-bidang" data-bidang="${escapeHtml(pillar.slug)}" style="max-width:960px;margin:0 auto;padding:24px 20px;font-family:system-ui,-apple-system,sans-serif;color:#0F172A;line-height:1.6;">
+    <nav aria-label="Breadcrumb"><a href="/">Beranda</a> › <a href="/soal">Soal</a> › <span>${escapeHtml(pillar.shortName)}</span></nav>
+    <h1>Bank Soal ${escapeHtml(pillar.shortName)} 2026/2027${safePage > 1 ? ` — Halaman ${safePage}` : ''}</h1>
+    <p>${escapeHtml(pillar.answerFirstSummary)} Total <strong>${total.toLocaleString('id-ID')} butir soal</strong> mengacu ${escapeHtml(pillar.regulationRef)}.</p>
+    <p><a href="/kisi-kisi/${pillar.slug}">Lihat Kisi-Kisi ${escapeHtml(pillar.shortName)}</a> · <a href="/paket/${pillar.packageSlug}">Paket Tryout ${escapeHtml(pillar.shortName)}</a> · <a href="${SEO_PARENT_ECOSYSTEM_URL}" rel="noopener noreferrer">Studihome ID</a></p>
+    <h2>Daftar Soal (Halaman ${safePage} dari ${totalPages})</h2>
+    <ol start="${start + 1}">${itemsHtml}</ol>
+    <nav aria-label="Paginasi soal" style="display:flex;gap:14px;margin-top:16px;">
+      ${prevUrl ? `<a rel="prev" href="${escapeHtml(prevUrl)}">← Halaman Sebelumnya</a>` : ''}
+      <span>Halaman ${safePage} / ${totalPages}</span>
+      ${nextUrl ? `<a rel="next" href="${escapeHtml(nextUrl)}">Halaman Berikutnya →</a>` : ''}
+    </nav>
+  </main>${renderSeoFooter()}`;
+
+  const hydrationPayload: PublicSeoHydrationPayload = {
+    kind: 'soalBidang',
+    path: canonicalPath,
+    slug: pillar.slug,
+    page: safePage,
+    total,
+    totalPages,
+    items: pageItems.map(q => ({
+      code: q.code,
+      bidangSlug: pillar.slug,
+      topic: q.topic,
+      category: q.category,
+      regulationRef: q.regulationRef,
+      isFreeSample: q.isFreeSample
+    }))
+  };
+
+  return {
+    title:
+      safePage > 1
+        ? `Bank Soal ${pillar.shortName} (Hal. ${safePage}) | CAT`
+        : `Bank Soal ${pillar.shortName} 2026/2027 | CAT`,
+    description: truncateText(
+      `Kumpulan ${total.toLocaleString('id-ID')} soal latihan ${pillar.shortName} sesuai ${pillar.regulationRef} dengan navigasi per subtes.`,
+      155
+    ),
+    html,
+    jsonLd: buildSoalBidangHubJsonLd(pillar, total, summary.updatedAt, baseOrigin),
+    canonicalPath,
+    prevUrl,
+    nextUrl,
     hydrationPayload
   };
 }
@@ -1822,6 +2120,24 @@ export async function resolvePublicSeoPageResponse(
     };
   }
 
+  // Standalone /soal/:bidang hub pagination -> summary + thin slice (20/page)
+  const soalDirMatch = /^\/soal\/([^/]+)$/i.exec(lower);
+  if (soalDirMatch) {
+    const pillar = getPillarBySlug(soalDirMatch[1]);
+    if (!pillar) {
+      return { status: 404, payload: { kind: 'notfound', path: normPath } };
+    }
+    const summary = await fetchSeoSummary(env);
+    const total = summary.countsByBidang[pillar.slug] || 0;
+    const totalPages = Math.max(1, Math.ceil(total / SEO_SOAL_HUB_PER_PAGE));
+    const pageParam = Number(searchParams.get('page') || '1') || 1;
+    const safePage = Math.max(1, Math.min(totalPages, Math.floor(pageParam)));
+    const start = (safePage - 1) * SEO_SOAL_HUB_PER_PAGE;
+    const slice = await fetchSeoSitemapSlice(env, pillar.slug, SEO_SOAL_HUB_PER_PAGE, start);
+    const rendered = buildSoalBidangSsrFromSlice(pillar, summary, slice.items, safePage);
+    return { status: 200, payload: rendered.hydrationPayload };
+  }
+
   // Hubs (/kisi-kisi, /paket, /soal) -> summary only
   if (lower === '/kisi-kisi' || lower === '/paket' || lower === '/soal') {
     const summary = await fetchSeoSummary(env);
@@ -1876,19 +2192,22 @@ export async function handleSeoEdgeRequest(
     });
   }
 
-  // 3. Dynamic Sitemap Index & 7 Sub-Sitemaps (summary / thin slice + Edge Data Cache)
+  // 3. Dynamic Sitemap Index & Chunked Sub-Sitemaps (Quality Gate + Edge Data Cache)
   if (pathname === '/sitemap.xml') {
     const summary = await fetchSeoSummary(env);
-    return new Response(buildSitemapIndexXml(summary.updatedAt, origin), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/xml; charset=utf-8',
-        'Cache-Control': EDGE_SEO_CACHE_HEADER
+    return new Response(
+      buildSitemapIndexXml(summary.updatedAt, origin, summary.countsByBidang),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': EDGE_SEO_CACHE_HEADER
+        }
       }
-    });
+    );
   }
 
-  if (pathname === '/sitemap-pages.xml') {
+  if (pathname === '/sitemap-hub.xml' || pathname === '/sitemap-pages.xml') {
     const summary = await fetchSeoSummary(env);
     return new Response(buildPagesSitemapXml(summary.updatedAt, origin), {
       status: 200,
@@ -1899,7 +2218,7 @@ export async function handleSeoEdgeRequest(
     });
   }
 
-  const subSitemapMatch = /^\/sitemap-soal-([a-z0-9-]+)\.xml$/i.exec(pathname);
+  const subSitemapMatch = /^\/sitemap-soal-([a-z0-9-]+?)(?:-(\d+))?\.xml$/i.exec(pathname);
   if (subSitemapMatch) {
     const pillar = getPillarBySlug(subSitemapMatch[1]);
     if (!pillar) {
@@ -1908,8 +2227,28 @@ export async function handleSeoEdgeRequest(
         headers: { 'X-Robots-Tag': 'noindex, nofollow' }
       });
     }
+    const chunkIndex = subSitemapMatch[2] ? Math.max(1, Math.floor(Number(subSitemapMatch[2]))) : null;
     const { items } = await fetchAllSeoThinItemsForBidang(env, pillar.slug);
-    const entries: SeoSitemapEntry[] = items.map(item => ({
+    // Quality Gate: exclude any row whose explanation_len is explicitly reported below 80 chars
+    const qualified = items.filter(item =>
+      typeof item.explanationLen === 'number'
+        ? item.explanationLen >= SEO_MIN_EXPLANATION_LENGTH
+        : true
+    );
+    const sliced =
+      chunkIndex !== null
+        ? qualified.slice(
+            (chunkIndex - 1) * SEO_SITEMAP_CHUNK_SIZE,
+            chunkIndex * SEO_SITEMAP_CHUNK_SIZE
+          )
+        : qualified;
+    if (chunkIndex !== null && sliced.length === 0 && qualified.length > 0) {
+      return new Response('Not Found', {
+        status: 404,
+        headers: { 'X-Robots-Tag': 'noindex, nofollow' }
+      });
+    }
+    const entries: SeoSitemapEntry[] = sliced.map(item => ({
       code: item.code,
       bidangSlug: pillar.slug,
       updatedAt: item.updatedAt
@@ -1982,21 +2321,42 @@ export async function handleSeoEdgeRequest(
   const lowerNormPath = normPath.toLowerCase();
   const hasTrailingSlash = pathname.length > 1 && pathname.endsWith('/');
 
-  // 6a. /soal/:bidang -> 301 /kisi-kisi/:bidang
+  // 6a. /soal/:bidang -> Standalone Hub page (paginated 20/page, self-canonical, Link header)
   const soalDirMatch = /^\/soal\/([^/]+)$/i.exec(normPath);
   if (soalDirMatch) {
     const pillar = getPillarBySlug(soalDirMatch[1]);
-    if (pillar) {
-      const qs = buildCleanPaginationSearch(url.searchParams, true);
-      return buildRedirect301(`${origin}/kisi-kisi/${pillar.slug}${qs}`);
+    if (!pillar) {
+      const baseHtml = await loadBaseHtml();
+      return new Response(renderNotFoundHtml(baseHtml, normPath), {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow'
+        }
+      });
     }
-    const baseHtml = await loadBaseHtml();
-    return new Response(renderNotFoundHtml(baseHtml, normPath), {
-      status: 404,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'X-Robots-Tag': 'noindex, nofollow'
-      }
+    if (hasTrailingSlash || normPath !== lowerNormPath) {
+      const qs = buildCleanPaginationSearch(url.searchParams, true);
+      return buildRedirect301(`${origin}/soal/${pillar.slug}${qs}`);
+    }
+    const pageParam = Number(url.searchParams.get('page') || '1') || 1;
+    const [baseHtml, summary] = await Promise.all([loadBaseHtml(), fetchSeoSummary(env)]);
+    const total = summary.countsByBidang[pillar.slug] || 0;
+    const totalPages = Math.max(1, Math.ceil(total / SEO_SOAL_HUB_PER_PAGE));
+    const safePage = Math.max(1, Math.min(totalPages, Math.floor(pageParam)));
+    const start = (safePage - 1) * SEO_SOAL_HUB_PER_PAGE;
+    const slice = await fetchSeoSitemapSlice(env, pillar.slug, SEO_SOAL_HUB_PER_PAGE, start);
+    const rendered = buildSoalBidangSsrFromSlice(pillar, summary, slice.items, safePage, origin);
+    return buildHtmlSeoResponse(baseHtml, {
+      title: rendered.title,
+      description: rendered.description,
+      canonicalUrl: `${origin}${rendered.canonicalPath}`,
+      ogType: 'website',
+      jsonLd: rendered.jsonLd,
+      bodyHtml: rendered.html,
+      prevUrl: rendered.prevUrl,
+      nextUrl: rendered.nextUrl,
+      hydrationData: rendered.hydrationPayload
     });
   }
 
@@ -2036,27 +2396,32 @@ export async function handleSeoEdgeRequest(
         }
       });
     }
-    const html = injectEdgeSeoIntoHtml(baseHtml, {
-      title: rendered.title,
-      description: rendered.description,
-      canonicalUrl: rendered.canonicalUrl,
-      ogType: 'article',
-      jsonLd: rendered.jsonLd,
-      bodyHtml: rendered.html,
-      hydrationData: rendered.hydrationPayload
-    });
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': HTML_SEO_CACHE_HEADER
-      }
-    });
+    const robotsDirective = rendered.passesQualityGate
+      ? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+      : 'noindex, follow';
+    const extraHeaders: Record<string, string> = rendered.passesQualityGate
+      ? {}
+      : { 'X-Robots-Tag': 'noindex, follow' };
+    return buildHtmlSeoResponse(
+      baseHtml,
+      {
+        title: rendered.title,
+        description: rendered.description,
+        canonicalUrl: rendered.canonicalUrl,
+        robots: robotsDirective,
+        ogType: 'article',
+        jsonLd: rendered.jsonLd,
+        bodyHtml: rendered.html,
+        hydrationData: rendered.hydrationPayload
+      },
+      200,
+      extraHeaders
+    );
   }
 
   // 6c. Trailing slash / uppercase normalization for all other public routes
   if (normPath !== '/' && (hasTrailingSlash || normPath !== lowerNormPath)) {
-    const allowPage = /^\/kisi-kisi\/[^/]+$/i.test(lowerNormPath);
+    const allowPage = /^\/(?:kisi-kisi|soal)\/[^/]+$/i.test(lowerNormPath);
     const qs = buildCleanPaginationSearch(url.searchParams, allowPage);
     return buildRedirect301(`${origin}${lowerNormPath}${qs}`);
   }
@@ -2069,7 +2434,7 @@ export async function handleSeoEdgeRequest(
       fetchRemotePublicCatalog(env)
     ]);
     const dataset = buildEmptyMergedFromSummary(summary);
-    const html = injectEdgeSeoIntoHtml(baseHtml, {
+    return buildHtmlSeoResponse(baseHtml, {
       title: 'CAT — Cetak ASN Terbaik | Tryout CAT BKN 2026/2027',
       description:
         'Tryout CAT BKN 2026/2027 CPNS, PPPK Guru, Nakes, Teknis, UKOM Nakes CBT & Kedinasan dengan uji coba 10 soal diagnostik dan evaluasi passing grade otomatis.',
@@ -2078,13 +2443,6 @@ export async function handleSeoEdgeRequest(
       jsonLd: buildHomeJsonLd(catalog?.salesPackages, catalog?.faqItems, origin),
       bodyHtml: renderHomeSsrBody(dataset, catalog?.salesPackages, catalog?.faqItems)
     });
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': HTML_SEO_CACHE_HEADER
-      }
-    });
   }
 
   if (lowerNormPath === '/kisi-kisi') {
@@ -2092,7 +2450,7 @@ export async function handleSeoEdgeRequest(
     const dataset = buildEmptyMergedFromSummary(summary);
     const rendered = renderKisiKisiHubSsrBody(dataset);
     const hydration = buildHydrationPayloadForRoute('/kisi-kisi', url.searchParams, dataset);
-    const html = injectEdgeSeoIntoHtml(baseHtml, {
+    return buildHtmlSeoResponse(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl('/kisi-kisi', origin),
@@ -2100,13 +2458,6 @@ export async function handleSeoEdgeRequest(
       jsonLd: rendered.jsonLd,
       bodyHtml: rendered.html,
       hydrationData: hydration.payload
-    });
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': HTML_SEO_CACHE_HEADER
-      }
     });
   }
 
@@ -2119,7 +2470,7 @@ export async function handleSeoEdgeRequest(
     const dataset = buildEmptyMergedFromSummary(summary);
     const rendered = renderPaketHubSsrBody(dataset, catalog?.salesPackages);
     const hydration = buildHydrationPayloadForRoute('/paket', url.searchParams, dataset);
-    const html = injectEdgeSeoIntoHtml(baseHtml, {
+    return buildHtmlSeoResponse(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl('/paket', origin),
@@ -2128,13 +2479,6 @@ export async function handleSeoEdgeRequest(
       bodyHtml: rendered.html,
       hydrationData: hydration.payload
     });
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': HTML_SEO_CACHE_HEADER
-      }
-    });
   }
 
   if (lowerNormPath === '/soal') {
@@ -2142,7 +2486,7 @@ export async function handleSeoEdgeRequest(
     const dataset = buildEmptyMergedFromSummary(summary);
     const rendered = renderSoalHubSsrBody(dataset);
     const hydration = buildHydrationPayloadForRoute('/soal', url.searchParams, dataset);
-    const html = injectEdgeSeoIntoHtml(baseHtml, {
+    return buildHtmlSeoResponse(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl('/soal', origin),
@@ -2150,13 +2494,6 @@ export async function handleSeoEdgeRequest(
       jsonLd: rendered.jsonLd,
       bodyHtml: rendered.html,
       hydrationData: hydration.payload
-    });
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': HTML_SEO_CACHE_HEADER
-      }
     });
   }
 
@@ -2206,7 +2543,7 @@ export async function handleSeoEdgeRequest(
         isFreeSample: q.isFreeSample
       }))
     };
-    const html = injectEdgeSeoIntoHtml(baseHtml, {
+    return buildHtmlSeoResponse(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: buildCanonicalUrl(lowerNormPath, origin),
@@ -2214,13 +2551,6 @@ export async function handleSeoEdgeRequest(
       jsonLd: rendered.jsonLd,
       bodyHtml: rendered.html,
       hydrationData: hydrationPayload
-    });
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': HTML_SEO_CACHE_HEADER
-      }
     });
   }
 
@@ -2245,7 +2575,7 @@ export async function handleSeoEdgeRequest(
     const start = (safePage - 1) * SEO_QUESTIONS_PER_PAGE;
     const slice = await fetchSeoSitemapSlice(env, pillar.slug, SEO_QUESTIONS_PER_PAGE, start);
     const rendered = buildPillarSsrFromSlice(pillar, summary, slice.items, safePage, origin);
-    const html = injectEdgeSeoIntoHtml(baseHtml, {
+    return buildHtmlSeoResponse(baseHtml, {
       title: rendered.title,
       description: rendered.description,
       canonicalUrl: `${origin}${rendered.canonicalPath}`,
@@ -2255,13 +2585,6 @@ export async function handleSeoEdgeRequest(
       prevUrl: rendered.prevUrl,
       nextUrl: rendered.nextUrl,
       hydrationData: rendered.hydrationPayload
-    });
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': HTML_SEO_CACHE_HEADER
-      }
     });
   }
 

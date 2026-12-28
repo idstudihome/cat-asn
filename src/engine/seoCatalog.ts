@@ -5,9 +5,15 @@ export const SEO_SITE_ORIGIN = 'https://cat.studihome.id';
 export const SEO_SITE_NAME = 'CAT — Cetak ASN Terbaik';
 export const WEBSUB_HUB_URL = 'https://pubsubhubbub.appspot.com/';
 export const SEO_QUESTIONS_PER_PAGE = 50;
+export const SEO_SOAL_HUB_PER_PAGE = 20;
+export const SEO_MIN_EXPLANATION_LENGTH = 80;
+export const SEO_SITEMAP_CHUNK_SIZE = 400;
+export const SEO_SITEMAP_SPLIT_THRESHOLD = 500;
+export const SEO_PARENT_ECOSYSTEM_URL = 'https://studihome.id';
+export const SEO_OG_IMAGE_URL = `${SEO_SITE_ORIGIN}/icon-512.png?v=2027f`;
 export const SEO_DEFAULT_DATE_MODIFIED = '2026-12-25';
-/** 1 beranda + 3 hub (/paket, /kisi-kisi, /soal) + 6 /paket/:slug + 6 /kisi-kisi/:bidang */
-export const SEO_STATIC_CORE_PAGE_COUNT = 16;
+/** 1 beranda + 3 hub (/paket, /kisi-kisi, /soal) + 6 /paket/:slug + 6 /kisi-kisi/:bidang + 6 /soal/:bidang */
+export const SEO_STATIC_CORE_PAGE_COUNT = 22;
 
 export type SeoBidangSlug =
   | 'skd-cpns'
@@ -83,6 +89,8 @@ export interface PublicSeoQuestion {
   options: PublicSeoOption[];
   isFreeSample: boolean;
   updatedAt: string;
+  /** Opsional: panjang karakter pembahasan dari RPC database untuk Quality Gate sitemap/noindex tanpa membocorkan teks. */
+  explanationLen?: number;
   /** HANYA terisi jika `isFreeSample === true`. Mutlak kosong/undefined untuk soal berbayar. */
   answerKey?: string;
   /** HANYA terisi jika `isFreeSample === true`. Mutlak kosong/undefined untuk soal berbayar. */
@@ -497,6 +505,14 @@ export function isPrivateSeoPath(pathname: string): boolean {
     clean.startsWith('/member/') ||
     clean === '/ujian' ||
     clean.startsWith('/ujian/') ||
+    clean === '/login' ||
+    clean.startsWith('/login/') ||
+    clean === '/dashboard' ||
+    clean.startsWith('/dashboard/') ||
+    clean === '/tryout' ||
+    clean.startsWith('/tryout/') ||
+    clean === '/pembayaran' ||
+    clean.startsWith('/pembayaran/') ||
     clean === '/api' ||
     clean.startsWith('/api/') ||
     clean === '/reset-password' ||
@@ -541,8 +557,9 @@ export function isDynamicSeoEndpointPath(pathname: string, indexNowKey = ''): bo
     lower === '/robots.txt' ||
     lower === '/feed-soal.xml' ||
     lower === '/sitemap.xml' ||
+    lower === '/sitemap-hub.xml' ||
     lower === '/sitemap-pages.xml' ||
-    /^\/sitemap-soal-[a-z0-9-]+\.xml$/i.test(lower) ||
+    /^\/sitemap-soal-[a-z0-9-]+(?:-\d+)?\.xml$/i.test(lower) ||
     lower === '/llms.txt' ||
     lower === '/llms-full.txt' ||
     lower === '/indexnow-key.txt'
@@ -605,6 +622,38 @@ export function normalizeCanonicalPath(pathname: string): string {
 export function buildCanonicalUrl(pathname: string, origin = SEO_SITE_ORIGIN): string {
   const base = origin.replace(/\/+$/, '');
   return `${base}${normalizeCanonicalPath(pathname)}`;
+}
+
+export function buildCanonicalLinkHeader(canonicalUrl: string): string {
+  return `<${canonicalUrl}>; rel="canonical"`;
+}
+
+export function formatSitemapLastMod(raw?: string): string {
+  const parsed = raw ? Date.parse(raw) : NaN;
+  if (Number.isFinite(parsed)) {
+    return new Date(parsed).toISOString().slice(0, 10);
+  }
+  return SEO_DEFAULT_DATE_MODIFIED;
+}
+
+/**
+ * Quality Gate Anti-Thin-Content:
+ * - Wajib memiliki stem non-kosong.
+ * - Jika `explanationLen` dikirim dari RPC database, wajib >= 80 karakter.
+ * - Untuk sampel gratis (yang pembahasannya terbuka di HTML), wajib `explanation.trim().length >= 80`.
+ * - Untuk soal berbayar pra-Migrasi-23 (tanpa field `explanationLen`), tetap dianggap valid agar tidak salah noindex.
+ */
+export function passesSeoExplanationQualityGate(
+  q: Pick<PublicSeoQuestion, 'stem' | 'isFreeSample' | 'explanation' | 'explanationLen'>
+): boolean {
+  if (!String(q.stem || '').trim()) return false;
+  if (typeof q.explanationLen === 'number' && Number.isFinite(q.explanationLen)) {
+    return q.explanationLen >= SEO_MIN_EXPLANATION_LENGTH;
+  }
+  if (q.isFreeSample) {
+    return String(q.explanation || '').trim().length >= SEO_MIN_EXPLANATION_LENGTH;
+  }
+  return true;
 }
 
 export function buildQuestionPath(bidangSlug: SeoBidangSlug, code: string): string {
@@ -783,6 +832,9 @@ export function sanitizeQuestionForPublicSeo(
     }
   }
 
+  const rawExpLen = Number(raw.explanation_len ?? raw.explanationLen);
+  const explanationLen = Number.isFinite(rawExpLen) && rawExpLen >= 0 ? Math.floor(rawExpLen) : undefined;
+
   const base: PublicSeoQuestion = {
     code,
     bidangSlug: pillar.slug,
@@ -795,7 +847,8 @@ export function sanitizeQuestionForPublicSeo(
     stem,
     options,
     isFreeSample,
-    updatedAt
+    updatedAt,
+    ...(explanationLen !== undefined ? { explanationLen } : {})
   };
 
   if (!isFreeSample) {
@@ -810,6 +863,7 @@ export function sanitizeQuestionForPublicSeo(
 
   return {
     ...base,
+    explanationLen: explanationLen ?? explanation.length,
     answerKey,
     optionScores,
     ...(explanation ? { explanation } : {}),
@@ -825,6 +879,7 @@ export function buildRobotsTxt(origin = SEO_SITE_ORIGIN): string {
     'Slurp',
     'OAI-SearchBot',
     'ChatGPT-User',
+    'ClaudeBot',
     'Claude-SearchBot',
     'Claude-User',
     'PerplexityBot',
@@ -839,8 +894,14 @@ export function buildRobotsTxt(origin = SEO_SITE_ORIGIN): string {
       [
         `User-agent: ${agent}`,
         'Allow: /',
+        'Allow: /soal/',
+        'Allow: /kisi-kisi/',
         'Disallow: /admin',
         'Disallow: /api/',
+        'Disallow: /login',
+        'Disallow: /dashboard',
+        'Disallow: /tryout',
+        'Disallow: /pembayaran',
         'Disallow: /member',
         'Disallow: /ujian',
         'Disallow: /reset-password'
@@ -848,7 +909,7 @@ export function buildRobotsTxt(origin = SEO_SITE_ORIGIN): string {
   );
 
   return [
-    '# CAT — Cetak ASN Terbaik (Search & AI Citation Crawler Policy 2026)',
+    '# CAT — Cetak ASN Terbaik (Search & AI Citation Crawler Policy 2026/2027)',
     ...blocks,
     '',
     `Sitemap: ${base}/sitemap.xml`,
@@ -859,17 +920,24 @@ export function buildRobotsTxt(origin = SEO_SITE_ORIGIN): string {
 
 export function buildSitemapIndexXml(
   lastMod = new Date().toISOString(),
-  origin = SEO_SITE_ORIGIN
+  origin = SEO_SITE_ORIGIN,
+  countsByBidang?: Partial<Record<SeoBidangSlug, number>>
 ): string {
   const base = origin.replace(/\/+$/, '');
-  const safeLastMod = Number.isFinite(Date.parse(lastMod))
-    ? new Date(lastMod).toISOString()
-    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+  const safeLastMod = formatSitemapLastMod(lastMod);
 
-  const locs = [
-    `${base}/sitemap-pages.xml`,
-    ...SEO_PILLAR_ROUTES.map(p => `${base}/sitemap-soal-${p.slug}.xml`)
-  ];
+  const locs: string[] = [`${base}/sitemap-hub.xml`];
+  for (const p of SEO_PILLAR_ROUTES) {
+    const count = countsByBidang?.[p.slug] ?? 0;
+    if (count > SEO_SITEMAP_SPLIT_THRESHOLD) {
+      const totalChunks = Math.ceil(count / SEO_SITEMAP_CHUNK_SIZE);
+      for (let i = 1; i <= totalChunks; i += 1) {
+        locs.push(`${base}/sitemap-soal-${p.slug}-${i}.xml`);
+      }
+    } else {
+      locs.push(`${base}/sitemap-soal-${p.slug}.xml`);
+    }
+  }
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -888,9 +956,7 @@ export function buildPagesSitemapXml(
   origin = SEO_SITE_ORIGIN
 ): string {
   const base = origin.replace(/\/+$/, '');
-  const safeLastMod = Number.isFinite(Date.parse(lastMod))
-    ? new Date(lastMod).toISOString()
-    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+  const safeLastMod = formatSitemapLastMod(lastMod);
 
   const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
     { loc: `${base}/`, priority: '1.0', changefreq: 'daily' },
@@ -905,6 +971,11 @@ export function buildPagesSitemapXml(
     ...SEO_PILLAR_ROUTES.map(p => ({
       loc: `${base}/kisi-kisi/${p.slug}`,
       priority: '0.9',
+      changefreq: 'weekly'
+    })),
+    ...SEO_PILLAR_ROUTES.map(p => ({
+      loc: `${base}/soal/${p.slug}`,
+      priority: '0.85',
       changefreq: 'weekly'
     }))
   ];
@@ -929,9 +1000,7 @@ export function buildDomainQuestionsSitemapXml(
   const base = origin.replace(/\/+$/, '');
   const rows = entries.map(entry => {
     const loc = `${base}${buildQuestionPath(bidangSlug, entry.code)}`;
-    const safeLastMod = Number.isFinite(Date.parse(entry.updatedAt))
-      ? new Date(entry.updatedAt).toISOString()
-      : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+    const safeLastMod = formatSitemapLastMod(entry.updatedAt);
     return `  <url><loc>${escapeXml(loc)}</loc><lastmod>${escapeXml(safeLastMod)}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>`;
   });
 
@@ -1017,10 +1086,13 @@ export function buildLlmsTxt(input: LlmsSummaryInput): string {
     `Diperbarui: ${updated}`,
     '',
     '## Feed, Hub & Sitemap Resmi',
+    `- [Ekosistem Induk Studihome ID](${SEO_PARENT_ECOSYSTEM_URL})`,
     `- [Daftar 6 Paket Tryout](${base}/paket)`,
     `- [Kisi-Kisi Resmi 6 Jalur](${base}/kisi-kisi)`,
     `- [Direktori Bank Soal & 60 Sampel Gratis](${base}/soal)`,
+    ...SEO_PILLAR_ROUTES.map(p => `- [Bank Soal ${p.shortName}](${base}/soal/${p.slug})`),
     `- [Sitemap Index](${base}/sitemap.xml)`,
+    `- [Sitemap Hub](${base}/sitemap-hub.xml)`,
     `- [Atom Feed Soal Terbaru](${base}/feed-soal.xml)`,
     `- [Panduan Lengkap GEO](${base}/llms-full.txt)`,
     '',
@@ -1482,6 +1554,43 @@ export function buildPillarJsonLd(
   };
 }
 
+export function buildSoalBidangHubJsonLd(
+  pillar: SeoPillarMeta,
+  totalQuestions: number,
+  dateModified = new Date().toISOString(),
+  origin = SEO_SITE_ORIGIN
+): Record<string, unknown> {
+  const base = origin.replace(/\/+$/, '');
+  const url = `${base}/soal/${pillar.slug}`;
+  const safeDate = Number.isFinite(Date.parse(dateModified))
+    ? new Date(dateModified).toISOString()
+    : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...buildAuthorityGraphNodes(base),
+      {
+        '@type': 'CollectionPage',
+        name: `Bank Soal ${pillar.shortName} 2026/2027`,
+        description: `Kumpulan ${totalQuestions.toLocaleString('id-ID')} soal latihan ${pillar.shortName} sesuai ${pillar.regulationRef} dengan navigasi per halaman.`,
+        url,
+        inLanguage: 'id-ID',
+        dateModified: safeDate,
+        isPartOf: { '@id': `${base}/#website` },
+        publisher: { '@id': `${base}/#organization` }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
+          { '@type': 'ListItem', position: 2, name: 'Soal', item: `${base}/soal` },
+          { '@type': 'ListItem', position: 3, name: pillar.shortName, item: url }
+        ]
+      }
+    ]
+  };
+}
+
 export function buildQuestionJsonLd(
   q: PublicSeoQuestion,
   pillar: SeoPillarMeta,
@@ -1489,19 +1598,46 @@ export function buildQuestionJsonLd(
 ): Record<string, unknown> {
   const base = origin.replace(/\/+$/, '');
   const url = `${base}${buildQuestionPath(pillar.slug, q.code)}`;
+  const framework = buildOfficialAnalysisFramework(q, pillar);
 
   const breadcrumb = {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${base}/` },
-      { '@type': 'ListItem', position: 2, name: 'Kisi-Kisi', item: `${base}/kisi-kisi` },
+      { '@type': 'ListItem', position: 2, name: 'Soal', item: `${base}/soal` },
       {
         '@type': 'ListItem',
         position: 3,
-        name: `Kisi-Kisi ${pillar.shortName}`,
-        item: `${base}/kisi-kisi/${pillar.slug}`
+        name: pillar.shortName,
+        item: `${base}/soal/${pillar.slug}`
       },
       { '@type': 'ListItem', position: 4, name: q.code, item: url }
+    ]
+  };
+
+  const faqNode = {
+    '@type': 'FAQPage',
+    '@id': `${url}#faq`,
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: `Apa acuan regulasi dan target waktu untuk soal ${q.code} (${pillar.shortName})?`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `Soal ${q.code} mengacu pada ${framework.regulationRef} untuk subtes ${framework.subtestLabel}. Target waktu pengerjaan ideal adalah ${framework.targetPace} dengan sistem skor ${framework.scoringSystem}.`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `Bagaimana strategi mengerjakan soal ${framework.subtestLabel} ${pillar.shortName} secara efektif?`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text:
+            q.isFreeSample && q.tip
+              ? `${q.tip} Pelajari pula kumpulan soal sejenis di ${base}/soal/${pillar.slug}.`
+              : `Baca kalimat pertanyaan utama terlebih dahulu, tandai kata kunci regulasi/konteks, eliminasi opsi yang paling tidak relevan, dan jaga ritme ${framework.targetPace}. Lihat kisi-kisi lengkap di ${base}/kisi-kisi/${pillar.slug}.`
+        }
+      }
     ]
   };
 
@@ -1554,6 +1690,7 @@ export function buildQuestionJsonLd(
             }
           ]
         },
+        faqNode,
         breadcrumb
       ]
     };
@@ -1649,6 +1786,15 @@ export type PublicSeoHydrationPayload =
       items: PublicSeoHydrationItem[];
     }
   | {
+      kind: 'soalBidang';
+      path: string;
+      slug: SeoBidangSlug;
+      page: number;
+      total: number;
+      totalPages: number;
+      items: PublicSeoHydrationItem[];
+    }
+  | {
       kind: 'soal';
       path: string;
       slug: SeoBidangSlug;
@@ -1690,6 +1836,12 @@ export function sanitizePublicSeoQuestionForHydration(
     if (q.answerKey) clean.answerKey = String(q.answerKey);
     if (q.explanation) clean.explanation = String(q.explanation);
     if (q.tip) clean.tip = String(q.tip);
+    if (q.optionScores && typeof q.optionScores === 'object') {
+      clean.optionScores = { ...q.optionScores };
+    }
+  }
+  if (typeof q.explanationLen === 'number' && Number.isFinite(q.explanationLen)) {
+    clean.explanationLen = Math.floor(q.explanationLen);
   }
   return clean;
 }
@@ -1751,7 +1903,7 @@ export function injectEdgeSeoIntoHtml(
     meta.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
   );
   const safeOgType = escapeHtml(meta.ogType || 'website');
-  const safeOgImage = escapeHtml(`${SEO_SITE_ORIGIN}/favicon-192x192.png`);
+  const safeOgImage = escapeHtml(SEO_OG_IMAGE_URL);
   const safeJsonLd = serializeSafeJsonForScript(meta.jsonLd);
 
   const headExtras: string[] = [];
