@@ -40,6 +40,13 @@ import { matchesLatihanSourceFilter } from '../data/frRecallCpns2025Bank';
 import { subscribeQuestionsUpdated } from '../engine/localCatStorage';
 import { resolvePackageDomainId } from '../engine/bankDomains';
 import {
+  RichOptionVisualPreview,
+  RichStemAndStimulus,
+  RichTextBlock,
+  hasRichOptionVisuals,
+  resolveOptionVisual
+} from './RichQuestionRenderer';
+import {
   checkServerTtsConfigured,
   fetchGeminiTtsAudio,
   pauseBrowserSpeech,
@@ -1037,32 +1044,56 @@ export default function MemberLatihanView({
             )}
           </div>
 
-          <p className="clean-stem" data-testid="latihan-question-stem">
-            {currentQ.stem}
-          </p>
+          {currentQ.richContent ? (
+            <RichStemAndStimulus
+              stem={currentQ.stem}
+              richContent={currentQ.richContent}
+              legacyVisual={currentQ.visual}
+              imageUrl={currentQ.imageUrl}
+              imageAlt={currentQ.imageAlt}
+              code={currentQ.code}
+              stemClassName="clean-stem"
+              stemTestId="latihan-question-stem"
+            />
+          ) : (
+            <>
+              <p className="clean-stem" data-testid="latihan-question-stem">
+                {currentQ.stem}
+              </p>
 
-          {currentQ.imageUrl && (
-            <figure className="figural-image-frame" data-testid="figural-image-frame">
-              <img
-                src={currentQ.imageUrl}
-                alt={currentQ.imageAlt || `Diagram figural ${currentQ.code}`}
-                className="figural-image-asset"
-                loading="lazy"
-                decoding="async"
-              />
-            </figure>
+              {currentQ.imageUrl && (
+                <figure className="figural-image-frame" data-testid="figural-image-frame">
+                  <img
+                    src={currentQ.imageUrl}
+                    alt={currentQ.imageAlt || `Diagram figural ${currentQ.code}`}
+                    className="figural-image-asset"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              )}
+
+              {currentQ.visual && <FiguralDiagram visual={currentQ.visual} />}
+            </>
           )}
 
-          {currentQ.visual && <FiguralDiagram visual={currentQ.visual} />}
-
           <div
-            className="options clean-radio-options"
+            className={`options clean-radio-options ${
+              hasRichOptionVisuals(currentQ.options, currentQ.richContent)
+                ? 'rich-opt-grid'
+                : ''
+            }`.trim()}
             role="radiogroup"
             aria-label={`Pilihan jawaban soal ${currentIdx + 1}`}
           >
             {currentQ.options.map(opt => {
               const isSelected = picked === opt.id;
               const isBest = bestOption?.id === opt.id;
+              const useRichOpt = hasRichOptionVisuals(currentQ.options, currentQ.richContent);
+              const resolvedVisual = resolveOptionVisual(opt, currentQ.richContent);
+              const hasLegacyTileOnly = Boolean(
+                opt.visualTile && !opt.visual && !currentQ.richContent?.option_visuals?.[opt.id.toUpperCase()]
+              );
               const stateCls = checked
                 ? isBest
                   ? 'correct correct-opt'
@@ -1080,22 +1111,36 @@ export default function MemberLatihanView({
                   role="radio"
                   aria-checked={isSelected}
                   disabled={checked}
-                  className={`opt clean-radio-opt ${opt.visualTile ? 'opt-has-visual' : ''} ${stateCls}`.trim()}
+                  className={`opt clean-radio-opt ${resolvedVisual ? 'opt-has-visual' : ''} ${useRichOpt ? 'rich-opt-card' : ''} ${stateCls}`.trim()}
                   onClick={() => setPicked(opt.id)}
                 >
                   <span className="clean-radio-circle" aria-hidden="true">
                     <span className="clean-radio-dot" />
                   </span>
-                  {opt.visualTile && (
-                    <span className="opt-visual-preview">
-                      <FiguralTileSvg
-                        tile={opt.visualTile}
-                        size={60}
-                        label={`Gambar opsi ${opt.id}`}
-                      />
+                  {useRichOpt && (
+                    <span className="rich-opt-letter-badge" aria-hidden="true">
+                      {opt.id}
                     </span>
                   )}
-                  <span className="opt-text">{opt.text}</span>
+                  {resolvedVisual && (
+                    hasLegacyTileOnly && opt.visualTile ? (
+                      <span className="opt-visual-preview">
+                        <FiguralTileSvg
+                          tile={opt.visualTile}
+                          size={60}
+                          label={`Gambar opsi ${opt.id}`}
+                        />
+                      </span>
+                    ) : (
+                      <RichOptionVisualPreview
+                        visual={resolvedVisual}
+                        alt={`Gambar opsi ${opt.id}: ${opt.text || ''}`.trim()}
+                      />
+                    )
+                  )}
+                  <span className="opt-text">
+                    {currentQ.richContent ? <RichTextBlock text={opt.text} inline /> : opt.text}
+                  </span>
                   {checked && typeof opt.score === 'number' && (
                     <span className="opt-score-note tabular-num">
                       {opt.score === 5

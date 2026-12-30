@@ -45,6 +45,7 @@ import {
   type PackageFilterValue
 } from './components/AdminQuestionOrganizer';
 import { AdminXlsImportModal } from './components/AdminXlsImportModal';
+import { AdminRichQuestionEditor } from './components/admin/AdminRichQuestionEditor';
 import AdminChatInbox from './components/AdminChatInbox';
 import {
   Activity,
@@ -6991,6 +6992,10 @@ export default function Admin({
                   />
                 </figure>
               )}
+              <AdminRichQuestionEditor
+                question={edit}
+                onChange={next => setEdit(next)}
+              />
               {edit.options.every(o => o.text.trim().length > 0) &&
                 !auditOptionLengthBias(edit).balanced && (
                   <p className="admin-bias-warning" role="status">

@@ -15,6 +15,20 @@ import {
   computeStemHash
 } from './questionClassifier';
 
+import {
+  getRichPresetTemplates,
+  healQuestionTypography,
+  parseAutoStructuredStem,
+  parseStructuredBlockShorthand,
+  sanitizeRichContentForPublicSeo,
+  toPlainReadableText,
+  validateRichQuestionContent,
+  type RichOptionVisual,
+  type RichQuestionContent,
+  type RichStructuredBlock,
+  type RichVisualType
+} from '../engine/richQuestionContent';
+
 export type QuestionPoolKind = 'practice' | 'tryout' | 'both';
 
 export const XLS_QUESTION_HEADERS = [
@@ -36,6 +50,29 @@ export const XLS_QUESTION_HEADERS = [
   'score_e',
   'explanation',
   'tip'
+] as const;
+
+export const XLS_RICH_OPTIONAL_HEADERS = [
+  'stimulus_text',
+  'structured_block',
+  'visual_type',
+  'visual_payload',
+  'visual_alt',
+  'opt_a_visual',
+  'opt_b_visual',
+  'opt_c_visual',
+  'opt_d_visual',
+  'opt_e_visual',
+  'opt_a_score',
+  'opt_b_score',
+  'opt_c_score',
+  'opt_d_score',
+  'opt_e_score'
+] as const;
+
+export const XLS_ALL_RICH_HEADERS = [
+  ...XLS_QUESTION_HEADERS,
+  ...XLS_RICH_OPTIONAL_HEADERS
 ] as const;
 
 export type XlsHeaderKey = (typeof XLS_QUESTION_HEADERS)[number];
@@ -400,8 +437,8 @@ function rowsMatrixToRecords(matrix: string[][]): Record<string, string>[] {
     throw new Error('File .xls minimal berisi 1 baris header dan 1 baris data soal.');
   }
   const headers = cleanRows[0].map(normalizeHeaderName);
-  const hasStem = headers.includes('stem');
-  const hasOptA = headers.includes('option_a');
+  const hasStem = headers.includes('stem') || headers.includes('question');
+  const hasOptA = headers.includes('option_a') || headers.includes('opt_a_visual');
   if (!hasStem || !hasOptA) {
     throw new Error(
       'Header .xls tidak lengkap. Gunakan Template .xls resmi (kolom wajib: stem, option_a..e, score_a..e, explanation).'
@@ -550,6 +587,18 @@ export interface ImportPreviewItem {
   reason?: string;
 }
 
+export interface ImportDetectionCounts {
+  textOnly: number;
+  matrix3x3: number;
+  figuralOther: number;
+  chart: number;
+  table: number;
+  comparePq: number;
+  vitals: number;
+  visualOptions: number;
+  stimulus: number;
+}
+
 export interface XlsImportDryRunPreview {
   totalRows: number;
   readyNewCount: number;
@@ -558,6 +607,7 @@ export interface XlsImportDryRunPreview {
   errorCount: number;
   errors: ImportRowValidationError[];
   items: ImportPreviewItem[];
+  detectionCounts: ImportDetectionCounts;
 }
 
 export function parseSpreadsheetBufferToRows(
@@ -593,7 +643,13 @@ export function parseSpreadsheetBufferToRows(
       const k = o.id.toLowerCase();
       optMap[`option_${k}`] = o.text || '';
       optMap[`score_${k}`] = String(o.score ?? 0);
+      if (o.visual) {
+        optMap[`opt_${k}_visual`] = JSON.stringify(o.visual);
+      } else if (q.richContent?.option_visuals?.[o.id.toUpperCase()]) {
+        optMap[`opt_${k}_visual`] = JSON.stringify(q.richContent.option_visuals[o.id.toUpperCase()]);
+      }
     });
+    const rc = q.richContent;
     return {
       code: q.code || '',
       category: q.category || 'TWK',
@@ -612,9 +668,66 @@ export function parseSpreadsheetBufferToRows(
       option_e: optMap.option_e || '',
       score_e: optMap.score_e || '0',
       explanation: q.explanation || '',
-      tip: q.tip || ''
+      tip: q.tip || '',
+      ...(rc?.stimulus_text ? { stimulus_text: rc.stimulus_text } : {}),
+      ...(rc?.structured_block ? { structured_block: JSON.stringify(rc.structured_block) } : {}),
+      ...(rc?.visual_type ? { visual_type: rc.visual_type } : {}),
+      ...(rc?.visual_payload !== undefined
+        ? {
+            visual_payload:
+              typeof rc.visual_payload === 'string'
+                ? rc.visual_payload
+                : JSON.stringify(rc.visual_payload)
+          }
+        : {}),
+      ...(rc?.visual_alt ? { visual_alt: rc.visual_alt } : {}),
+      ...(optMap.opt_a_visual ? { opt_a_visual: optMap.opt_a_visual } : {}),
+      ...(optMap.opt_b_visual ? { opt_b_visual: optMap.opt_b_visual } : {}),
+      ...(optMap.opt_c_visual ? { opt_c_visual: optMap.opt_c_visual } : {}),
+      ...(optMap.opt_d_visual ? { opt_d_visual: optMap.opt_d_visual } : {}),
+      ...(optMap.opt_e_visual ? { opt_e_visual: optMap.opt_e_visual } : {})
     };
   });
+}
+
+function parseOptionVisualCell(raw: string): { visual?: RichOptionVisual; error?: string } {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return {};
+  if (trimmed.startsWith('/figural/')) {
+    return { visual: { type: 'image_path', path: trimmed } };
+  }
+  if (/^<\s*svg\b/i.test(trimmed)) {
+    return { visual: { type: 'svg_inline', svg: trimmed } };
+  }
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object') {
+        if ('type' in parsed && (parsed.type === 'tile' || parsed.type === 'svg_inline' || parsed.type === 'image_path')) {
+          return { visual: parsed as unknown as RichOptionVisual };
+        }
+        return { visual: { type: 'tile', tile: parsed as never } };
+      }
+    } catch {
+      return { error: 'JSON visual opsi tidak valid.' };
+    }
+  }
+  return { error: 'Format visual opsi tidak dikenali (gunakan JSON tile, <svg>, atau /figural/*.webp|svg|png).' };
+}
+
+function isValidRichVisualType(v: string): v is RichVisualType {
+  return [
+    'matrix_3x3',
+    'figural_series',
+    'figural_analogy',
+    'chart_bar',
+    'chart_line',
+    'chart_pie',
+    'venn',
+    'flowchart',
+    'svg_inline',
+    'image_path'
+  ].includes(v);
 }
 
 function parseScoreInt(raw: string | undefined): number {
@@ -669,6 +782,18 @@ export function buildXlsImportDryRunPreview(
   let readyUpdateCount = 0;
   let duplicateSkippedCount = 0;
 
+  const detectionCounts: ImportDetectionCounts = {
+    textOnly: 0,
+    matrix3x3: 0,
+    figuralOther: 0,
+    chart: 0,
+    table: 0,
+    comparePq: 0,
+    vitals: 0,
+    visualOptions: 0,
+    stimulus: 0
+  };
+
   rawRows.forEach((raw, idx) => {
     const excelRow = idx + 2; // Row 1 = header
     const norm: Record<string, string> = {};
@@ -676,18 +801,18 @@ export function buildXlsImportDryRunPreview(
       norm[normalizeHeaderName(k)] = unescapeExcelLeadingQuote(String(v ?? ''));
     });
 
-    const stem = (norm.stem || '').trim();
+    const rawStemCell = healQuestionTypography(norm.stem || norm.question || '');
     const rawCode = (norm.code || '').trim();
     const rawCategory = (norm.category || 'TWK').trim().toUpperCase();
     const subTrackRaw = (norm.sub_track || norm.subtrack || rawCategory)
       .trim()
       .toUpperCase();
-    const topic = (norm.topic || 'Bank Soal CAT').trim();
-    const regulationRef = (norm.regulation_ref || norm.regulationref || '').trim();
-    const explanation = (norm.explanation || '').trim();
-    const tip = (norm.tip || '').trim();
+    const topic = healQuestionTypography(norm.topic || 'Bank Soal CAT');
+    const regulationRef = healQuestionTypography(norm.regulation_ref || norm.regulationref || '');
+    const explanation = healQuestionTypography(norm.explanation || '');
+    const tip = healQuestionTypography(norm.tip || '');
 
-    if (!stem) {
+    if (!rawStemCell) {
       errors.push({
         excelRow,
         code: rawCode || `BARIS-${excelRow}`,
@@ -705,21 +830,116 @@ export function buildXlsImportDryRunPreview(
       return;
     }
 
+    // Parse optional explicit structured block or auto-detect shorthand inside stem
+    let explicitBlock: RichStructuredBlock | null = null;
+    const rawBlockCell = (norm.structured_block || '').trim();
+    if (rawBlockCell) {
+      explicitBlock = parseStructuredBlockShorthand(rawBlockCell);
+      if (!explicitBlock) {
+        const reason = 'Kolom structured_block tidak valid (gunakan JSON, Markdown table, [[COMPARE:...]], atau [[VITALS:...]]).';
+        errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+        items.push({
+          excelRow,
+          status: 'error',
+          question: null,
+          targetPackage: 'UNMAPPED',
+          canonicalCode: '',
+          stemHash: computeStemHash(toPlainReadableText(rawStemCell)),
+          reason
+        });
+        return;
+      }
+    }
+    const { cleanStem: stem, detectedBlock } = parseAutoStructuredStem(rawStemCell, explicitBlock);
+    const finalBlock = explicitBlock || detectedBlock;
+
+    // Parse optional visual_type / visual_payload / visual_alt
+    const rawVisualType = (norm.visual_type || '').trim().toLowerCase();
+    const rawVisualPayload = (norm.visual_payload || '').trim();
+    const visualAlt = healQuestionTypography(norm.visual_alt || '');
+    const stimulusText = healQuestionTypography(norm.stimulus_text || '');
+    let visualType: RichVisualType | null = null;
+    let visualPayload: unknown;
+
+    if (rawVisualType) {
+      if (!isValidRichVisualType(rawVisualType)) {
+        const reason = `visual_type "${rawVisualType}" tidak dikenali.`;
+        errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+        items.push({
+          excelRow,
+          status: 'error',
+          question: null,
+          targetPackage: 'UNMAPPED',
+          canonicalCode: '',
+          stemHash: computeStemHash(toPlainReadableText(stem)),
+          reason
+        });
+        return;
+      }
+      visualType = rawVisualType;
+      if (rawVisualType === 'svg_inline' || rawVisualType === 'image_path') {
+        visualPayload = rawVisualPayload;
+      } else {
+        try {
+          visualPayload = JSON.parse(rawVisualPayload);
+        } catch {
+          const reason = `JSON tidak valid pada kolom visual_payload (${rawVisualType}).`;
+          errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+          items.push({
+            excelRow,
+            status: 'error',
+            question: null,
+            targetPackage: 'UNMAPPED',
+            canonicalCode: '',
+            stemHash: computeStemHash(toPlainReadableText(stem)),
+            reason
+          });
+          return;
+        }
+      }
+    }
+
     const allowNoE = allowsEmptyOptionE(subTrackRaw, rawCategory);
     const optLetters = ['A', 'B', 'C', 'D', 'E'] as const;
+    let optVisErr: string | null = null;
+    const optionVisualsMap: Record<string, RichOptionVisual> = {};
+
     const rawOptions = optLetters
       .map(id => {
         const lower = id.toLowerCase();
+        const optVisCell = (norm[`opt_${lower}_visual`] || '').trim();
+        const parsedVis = parseOptionVisualCell(optVisCell);
+        if (parsedVis.error && !optVisErr) {
+          optVisErr = `Kolom opt_${lower}_visual: ${parsedVis.error}`;
+        }
+        if (parsedVis.visual) optionVisualsMap[id] = parsedVis.visual;
+        const scoreCell = norm[`score_${lower}`] ?? norm[`opt_${lower}_score`];
+        const rawOptText = healQuestionTypography(norm[`option_${lower}`] || '');
         return {
           id,
-          text: (norm[`option_${lower}`] || '').trim(),
-          score: parseScoreInt(norm[`score_${lower}`])
+          text: rawOptText || (parsedVis.visual ? `Gambar ${id}` : ''),
+          score: parseScoreInt(scoreCell),
+          ...(parsedVis.visual ? { visual: parsedVis.visual } : {})
         };
       })
       .filter(opt => {
-        if (opt.id === 'E' && allowNoE && !opt.text) return false;
-        return Boolean(opt.text);
+        if (opt.id === 'E' && allowNoE && !opt.text && !opt.visual) return false;
+        return Boolean(opt.text || opt.visual);
       });
+
+    if (optVisErr) {
+      errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason: optVisErr });
+      items.push({
+        excelRow,
+        status: 'error',
+        question: null,
+        targetPackage: 'UNMAPPED',
+        canonicalCode: '',
+        stemHash: computeStemHash(toPlainReadableText(stem)),
+        reason: optVisErr
+      });
+      return;
+    }
 
     if (rawOptions.length < 4) {
       const reason = allowNoE
@@ -732,7 +952,7 @@ export function buildXlsImportDryRunPreview(
         question: null,
         targetPackage: 'UNMAPPED',
         canonicalCode: '',
-        stemHash: computeStemHash(stem),
+        stemHash: computeStemHash(toPlainReadableText(stem)),
         reason
       });
       return;
@@ -748,31 +968,101 @@ export function buildXlsImportDryRunPreview(
         question: null,
         targetPackage: 'UNMAPPED',
         canonicalCode: '',
-        stemHash: computeStemHash(stem),
+        stemHash: computeStemHash(toPlainReadableText(stem)),
         reason
       });
       return;
     }
 
-    const normalizedTexts = rawOptions.map(o =>
-      o.text.toLowerCase().replace(/\s+/g, ' ')
-    );
-    if (new Set(normalizedTexts).size !== normalizedTexts.length) {
-      const reason = 'Terdapat teks opsi jawaban yang ganda pada baris ini.';
-      errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
-      items.push({
-        excelRow,
-        status: 'error',
-        question: null,
-        targetPackage: 'UNMAPPED',
-        canonicalCode: '',
-        stemHash: computeStemHash(stem),
-        reason
-      });
-      return;
+    const optVisCount = Object.keys(optionVisualsMap).length;
+    const isVisualOptions = optVisCount > 0 && optVisCount === rawOptions.length;
+    if (!isVisualOptions) {
+      const normalizedTexts = rawOptions.map(o =>
+        o.text.toLowerCase().replace(/\s+/g, ' ')
+      );
+      if (new Set(normalizedTexts).size !== normalizedTexts.length) {
+        const reason = 'Terdapat teks opsi jawaban yang ganda pada baris ini.';
+        errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+        items.push({
+          excelRow,
+          status: 'error',
+          question: null,
+          targetPackage: 'UNMAPPED',
+          canonicalCode: '',
+          stemHash: computeStemHash(toPlainReadableText(stem)),
+          reason
+        });
+        return;
+      }
     }
 
-    const stemHash = computeStemHash(stem);
+    const builtRich: RichQuestionContent | undefined =
+      stimulusText || finalBlock || visualType || optVisCount > 0
+        ? sanitizeRichContentForPublicSeo({
+            ...(stimulusText ? { stimulus_text: stimulusText } : {}),
+            ...(finalBlock ? { structured_block: finalBlock } : {}),
+            ...(visualType ? { visual_type: visualType, visual_payload: visualPayload } : {}),
+            ...(visualAlt ? { visual_alt: visualAlt } : {}),
+            ...(optVisCount > 0 ? { option_visuals: optionVisualsMap } : {}),
+            ...(isVisualOptions ? { is_visual_options: true } : {})
+          })
+        : undefined;
+
+    if (builtRich || optVisCount > 0) {
+      const richToValidate: RichQuestionContent = {
+        ...(stimulusText ? { stimulus_text: stimulusText } : {}),
+        ...(finalBlock ? { structured_block: finalBlock } : {}),
+        ...(visualType ? { visual_type: visualType, visual_payload: visualPayload } : {}),
+        ...(visualAlt ? { visual_alt: visualAlt } : {}),
+        ...(optVisCount > 0 ? { option_visuals: optionVisualsMap } : {}),
+        ...(isVisualOptions ? { is_visual_options: true } : {})
+      };
+      const richIssues = validateRichQuestionContent(richToValidate, rawOptions);
+      if (richIssues.length > 0) {
+        const reason = richIssues.map(i => `${i.field}: ${i.message}`).join(' | ');
+        errors.push({ excelRow, code: rawCode || `BARIS-${excelRow}`, reason });
+        items.push({
+          excelRow,
+          status: 'error',
+          question: null,
+          targetPackage: 'UNMAPPED',
+          canonicalCode: '',
+          stemHash: computeStemHash(toPlainReadableText(stem)),
+          reason
+        });
+        return;
+      }
+    }
+
+    // Track detection counts for dry-run summary
+    if (!builtRich) {
+      detectionCounts.textOnly += 1;
+    } else {
+      if (builtRich.visual_type === 'matrix_3x3') detectionCounts.matrix3x3 += 1;
+      else if (
+        builtRich.visual_type === 'figural_series' ||
+        builtRich.visual_type === 'figural_analogy' ||
+        builtRich.visual_type === 'svg_inline' ||
+        builtRich.visual_type === 'image_path'
+      ) {
+        detectionCounts.figuralOther += 1;
+      } else if (
+        builtRich.visual_type === 'chart_bar' ||
+        builtRich.visual_type === 'chart_line' ||
+        builtRich.visual_type === 'chart_pie' ||
+        builtRich.visual_type === 'venn' ||
+        builtRich.visual_type === 'flowchart'
+      ) {
+        detectionCounts.chart += 1;
+      }
+      if (builtRich.structured_block?.kind === 'table') detectionCounts.table += 1;
+      if (builtRich.structured_block?.kind === 'compare_pq') detectionCounts.comparePq += 1;
+      if (builtRich.structured_block?.kind === 'vitals') detectionCounts.vitals += 1;
+      if (builtRich.is_visual_options) detectionCounts.visualOptions += 1;
+      if (builtRich.stimulus_text) detectionCounts.stimulus += 1;
+    }
+
+    const stemHash = computeStemHash(toPlainReadableText(stem));
     const smart =
       options.targetMode === 'AUTO'
         ? classifyQuestionSmart({
@@ -780,7 +1070,7 @@ export function buildXlsImportDryRunPreview(
             category: rawCategory,
             subTrack: subTrackRaw,
             topic,
-            stem,
+            stem: toPlainReadableText(stem),
             regulationRef
           })
         : {
@@ -836,6 +1126,7 @@ export function buildXlsImportDryRunPreview(
       topic,
       regulationRef,
       stem,
+      ...(builtRich ? { richContent: builtRich } : {}),
       explanation,
       tip,
       options: rawOptions
@@ -893,7 +1184,105 @@ export function buildXlsImportDryRunPreview(
     duplicateSkippedCount,
     errorCount: errors.length,
     errors,
-    items
+    items,
+    detectionCounts
   };
 }
+
+/**
+ * Generates real 6-example Rich & Figural template (.xlsx binary buffer).
+ */
+export function buildRichQuestionsXlsxTemplateBuffer(): ArrayBuffer {
+  const presets = getRichPresetTemplates().map(p => p.question);
+  const rows: string[][] = [Array.from(XLS_ALL_RICH_HEADERS)];
+  for (const q of presets) {
+    const rc = q.richContent;
+    const byId = new Map((q.options || []).map(o => [o.id.toUpperCase(), o]));
+    const optVisStr = (id: string) => {
+      const o = byId.get(id);
+      const v = o?.visual || rc?.option_visuals?.[id];
+      return v ? JSON.stringify(v) : '';
+    };
+    rows.push([
+      q.code,
+      q.category,
+      q.subTrack || q.category,
+      q.topic,
+      q.regulationRef || '',
+      q.stem,
+      byId.get('A')?.text || '',
+      String(byId.get('A')?.score ?? 0),
+      byId.get('B')?.text || '',
+      String(byId.get('B')?.score ?? 0),
+      byId.get('C')?.text || '',
+      String(byId.get('C')?.score ?? 0),
+      byId.get('D')?.text || '',
+      String(byId.get('D')?.score ?? 0),
+      byId.get('E')?.text || '',
+      String(byId.get('E')?.score ?? 0),
+      q.explanation || '',
+      q.tip || '',
+      rc?.stimulus_text || '',
+      rc?.structured_block ? JSON.stringify(rc.structured_block) : '',
+      rc?.visual_type || '',
+      rc?.visual_payload !== undefined
+        ? typeof rc.visual_payload === 'string'
+          ? rc.visual_payload
+          : JSON.stringify(rc.visual_payload)
+        : '',
+      rc?.visual_alt || '',
+      optVisStr('A'),
+      optVisStr('B'),
+      optVisStr('C'),
+      optVisStr('D'),
+      optVisStr('E'),
+      String(byId.get('A')?.score ?? 0),
+      String(byId.get('B')?.score ?? 0),
+      String(byId.get('C')?.score ?? 0),
+      String(byId.get('D')?.score ?? 0),
+      String(byId.get('E')?.score ?? 0)
+    ]);
+  }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, 'TemplateRich');
+  return XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+}
+
+export function buildRichQuestionsJsonTemplate(): string {
+  return JSON.stringify(
+    getRichPresetTemplates().map(p => p.question),
+    null,
+    2
+  );
+}
+
+export function downloadRichQuestionsXlsxTemplate(): string {
+  const filename = 'template-soal-rich-figural-cat-2027.xlsx';
+  const buffer = buildRichQuestionsXlsxTemplateBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return filename;
+}
+
+export function downloadRichQuestionsJsonTemplate(): string {
+  const filename = 'template-soal-rich-figural-cat-2027.json';
+  const json = buildRichQuestionsJsonTemplate();
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return filename;
+}
+
 

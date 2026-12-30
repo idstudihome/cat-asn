@@ -31,6 +31,12 @@ import {
   getPublicQuestionsPage
 } from '../engine/publicQuestionIndex';
 import { LegalIdentityStrip } from './LegalIdentityStrip';
+import {
+  RichOptionVisualPreview,
+  RichStemAndStimulus,
+  RichTextBlock,
+  hasRichOptionVisuals
+} from './RichQuestionRenderer';
 import type { SalesPackage2027 } from '../types';
 
 export interface PublicSeoRouteViewProps {
@@ -1237,15 +1243,44 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
           </h1>
 
           <div className="public-seo-stem-box">
-            <div className="question-stem">
-              <p>{cleanStem}</p>
-            </div>
-            <ol type="A" className="public-seo-options">
-              {q.options.map(opt => (
-                <li key={opt.id}>
-                  <strong>{opt.id}.</strong> {opt.text}
-                </li>
-              ))}
+            {q.richContent ? (
+              <RichStemAndStimulus
+                stem={q.stem}
+                richContent={q.richContent}
+                code={q.code}
+                stemClassName="question-stem"
+              />
+            ) : (
+              <div className="question-stem">
+                <p>{cleanStem}</p>
+              </div>
+            )}
+            <ol
+              type="A"
+              className={`public-seo-options ${
+                hasRichOptionVisuals(q.options, q.richContent) ? 'rich-opt-grid' : ''
+              }`.trim()}
+            >
+              {q.options.map(opt => {
+                const optVis =
+                  opt.visual || q.richContent?.option_visuals?.[opt.id.toUpperCase()];
+                return (
+                  <li key={opt.id} className={optVis ? 'rich-opt-card' : undefined}>
+                    <strong>{opt.id}.</strong>{' '}
+                    {optVis && (
+                      <RichOptionVisualPreview
+                        visual={optVis}
+                        alt={`Gambar opsi ${opt.id}: ${opt.text}`.trim()}
+                      />
+                    )}
+                    {q.richContent ? (
+                      <RichTextBlock text={opt.text} inline />
+                    ) : (
+                      opt.text
+                    )}
+                  </li>
+                );
+              })}
             </ol>
           </div>
 

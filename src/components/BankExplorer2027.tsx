@@ -30,6 +30,13 @@ import type {
   SalesPackage2027
 } from '../types';
 import { FiguralDiagram } from './FiguralDiagram';
+import {
+  RichOptionVisualPreview,
+  RichStemAndStimulus,
+  RichTextBlock,
+  hasRichOptionVisuals,
+  resolveOptionVisual
+} from './RichQuestionRenderer';
 
 type ExplorerProps = {
   participant: ParticipantProfile2027;
@@ -679,50 +686,80 @@ export default function BankExplorer2027({
                   </summary>
 
                   <div className="review-body">
-                    {item.imageUrl && (
-                      <figure className="figural-image-frame">
-                        <img
-                          src={item.imageUrl}
-                          alt={item.imageAlt || `Diagram figural ${item.code}`}
-                          className="figural-image-asset"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </figure>
+                    {item.richContent ? (
+                      <RichStemAndStimulus
+                        stem={item.stem}
+                        richContent={item.richContent}
+                        legacyVisual={item.visual}
+                        imageUrl={item.imageUrl}
+                        imageAlt={item.imageAlt}
+                        code={item.code}
+                      />
+                    ) : (
+                      <>
+                        {item.imageUrl && (
+                          <figure className="figural-image-frame">
+                            <img
+                              src={item.imageUrl}
+                              alt={item.imageAlt || `Diagram figural ${item.code}`}
+                              className="figural-image-asset"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </figure>
+                        )}
+                        {item.visual && <FiguralDiagram visual={item.visual} />}
+                      </>
                     )}
-                    {item.visual && <FiguralDiagram visual={item.visual} />}
-                    <div className="options explorer-options-grid">
-                      {item.options.map(o => (
-                        <div
-                          key={o.id}
-                          className={`option locked explorer-opt-card ${
-                            o.score === 5 ? 'selected' : ''
-                          }`}
-                        >
-                          <div className="explorer-opt-top-row">
-                            <span className="option-letter">{o.id}</span>
-                            <span
-                              className={`pill explorer-opt-weight ${
-                                o.score === 5
-                                  ? 'pg-pass'
-                                  : (o.score || 0) >= 3
-                                    ? ''
-                                    : 'pg-fail'
-                              }`}
-                            >
-                              Bobot {o.score ?? 0}/5
-                            </span>
+                    <div
+                      className={`options explorer-options-grid ${
+                        hasRichOptionVisuals(item.options, item.richContent)
+                          ? 'rich-opt-grid'
+                          : ''
+                      }`.trim()}
+                    >
+                      {item.options.map(o => {
+                        const resolvedVis = resolveOptionVisual(o, item.richContent);
+                        return (
+                          <div
+                            key={o.id}
+                            className={`option locked explorer-opt-card ${
+                              o.score === 5 ? 'selected' : ''
+                            }`}
+                          >
+                            <div className="explorer-opt-top-row">
+                              <span className="option-letter">{o.id}</span>
+                              <span
+                                className={`pill explorer-opt-weight ${
+                                  o.score === 5
+                                    ? 'pg-pass'
+                                    : (o.score || 0) >= 3
+                                      ? ''
+                                      : 'pg-fail'
+                                }`}
+                              >
+                                Bobot {o.score ?? 0}/5
+                              </span>
+                            </div>
+                            <div className="explorer-opt-content">
+                              {resolvedVis && (
+                                <RichOptionVisualPreview
+                                  visual={resolvedVis}
+                                  alt={`Gambar opsi ${o.id}`}
+                                />
+                              )}
+                              <span>
+                                {item.richContent ? <RichTextBlock text={o.text} inline /> : o.text}
+                              </span>
+                              {o.reason && (
+                                <small className="explorer-opt-reason">
+                                  {o.reason}
+                                </small>
+                              )}
+                            </div>
                           </div>
-                          <div className="explorer-opt-content">
-                            <span>{o.text}</span>
-                            {o.reason && (
-                              <small className="explorer-opt-reason">
-                                {o.reason}
-                              </small>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     <section className="explanation">

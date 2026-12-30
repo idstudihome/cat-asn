@@ -1,3 +1,5 @@
+import type { RichOptionVisual, RichQuestionContent } from './engine/richQuestionContent';
+
 export type QuestionCategory =
   | 'TWK'
   | 'TIU'
@@ -67,6 +69,7 @@ export type Option = {
   score?: number;
   reason?: string;
   visualTile?: FiguralTileSpec;
+  visual?: RichOptionVisual;
 };
 
 export type TrialTrackId =
@@ -116,6 +119,7 @@ export type Question = {
   visual?: FiguralVisualSpec;
   imageUrl?: string;
   imageAlt?: string;
+  richContent?: RichQuestionContent;
   options: Option[];
   explanation?: string;
   tip?: string;

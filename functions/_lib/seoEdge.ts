@@ -5,6 +5,12 @@ import {
   type PublicQuestionIndexData
 } from '../../src/engine/publicQuestionIndex';
 import {
+  renderInlineRichTextToSafeHtml,
+  renderOptionVisualToSafeHtml,
+  renderRichQuestionSsrHtml,
+  renderRichTextToSafeHtml
+} from '../../src/engine/richQuestionContent';
+import {
   HTML_NO_STORE_CACHE_HEADER,
   SEO_DEFAULT_DATE_MODIFIED,
   SEO_MIN_EXPLANATION_LENGTH,
@@ -1280,10 +1286,17 @@ export function renderQuestionSsrBody(
 
   const contextSummary = buildPublicQuestionContextSummary(q, pillar);
   const framework = buildOfficialAnalysisFramework(q, pillar);
-  const cleanStem = cleanVerbatimStemText(q.stem);
+  const richSsr = renderRichQuestionSsrHtml({
+    stem: q.stem,
+    richContent: q.richContent
+  });
   const canonicalUrl = buildCanonicalUrl(buildQuestionPath(pillar.slug, q.code), baseOrigin);
   const optionsHtml = q.options
-    .map(opt => `<li><strong>${escapeHtml(opt.id)}.</strong> ${escapeHtml(opt.text)}</li>`)
+    .map(opt => {
+      const vis = opt.visual || q.richContent?.option_visuals?.[opt.id.toUpperCase()];
+      const visHtml = vis ? `<div>${renderOptionVisualToSafeHtml(vis, `Opsi ${opt.id}`)}</div>` : '';
+      return `<li><strong>${escapeHtml(opt.id)}.</strong> ${visHtml}${q.richContent ? renderInlineRichTextToSafeHtml(opt.text) : escapeHtml(opt.text)}</li>`;
+    })
     .join('');
 
   // STRICT PAYWALL BOUNDARY: paid questions NEVER include answerKey, scores, explanation, or tip
@@ -1291,8 +1304,8 @@ export function renderQuestionSsrBody(
     ? `<section class="free-sample-explanation" style="margin-top:18px;padding:16px;border:1px solid #86efac;background:#f0fdf4;border-radius:10px;">
         <h2>Kunci &amp; Pembahasan Sampel Gratis</h2>
         <p><strong>Jawaban Terbaik: ${escapeHtml(q.answerKey || '')}</strong></p>
-        ${q.explanation ? `<p>${escapeHtml(q.explanation)}</p>` : ''}
-        ${q.tip ? `<p><strong>Trik Cepat:</strong> ${escapeHtml(q.tip)}</p>` : ''}
+        ${q.explanation ? `<div>${q.richContent ? renderRichTextToSafeHtml(q.explanation) : `<p>${escapeHtml(q.explanation)}</p>`}</div>` : ''}
+        ${q.tip ? `<p><strong>Trik Cepat:</strong> ${q.richContent ? renderInlineRichTextToSafeHtml(q.tip) : escapeHtml(q.tip)}</p>` : ''}
       </section>`
     : `<section class="paywall-locked-explanation" data-nosnippet style="margin-top:18px;padding:18px;border:1px solid #cbd5e1;background:#eef5ff;border-radius:10px;">
         <h2>Kunci Jawaban &amp; Pembahasan Lengkap Terkunci</h2>
@@ -1322,7 +1335,9 @@ export function renderQuestionSsrBody(
     <h1>Soal ${escapeHtml(pillar.shortName)} ${escapeHtml(q.code)}: ${escapeHtml(truncateText(q.topic, 80))}</h1>
     <p><span style="display:inline-block;padding:4px 10px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:13px;font-weight:600;">${escapeHtml(q.regulationRef)}</span> · <span>${escapeHtml(q.category)}</span>${q.isFreeSample ? ' · <strong>Sampel Gratis</strong>' : ''}</p>
     <article>
-      <div class="question-stem"><p>${escapeHtml(cleanStem)}</p></div>
+      <div class="question-stem">${q.richContent ? richSsr.stemHtml : `<p>${escapeHtml(richSsr.plainStem)}</p>`}</div>
+      ${richSsr.richBlocksHtml}
+      ${richSsr.visualHtml}
       <ol type="A">${optionsHtml}</ol>
       <p data-nosnippet style="color:#475569;font-size:14px;">${escapeHtml(contextSummary)}</p>
     </article>
@@ -1375,6 +1390,7 @@ function isKnownStaticAssetPath(pathname: string): boolean {
   return (
     lower.startsWith('/assets/') ||
     lower.startsWith('/images/') ||
+    lower.startsWith('/figural/') ||
     lower === '/sw.js' ||
     lower === '/manifest.webmanifest' ||
     lower === '/favicon.ico' ||
@@ -1773,10 +1789,17 @@ function buildQuestionSsrFromBundle(
   const passesQualityGate = passesSeoExplanationQualityGate(q);
   const contextSummary = buildPublicQuestionContextSummary(q, pillar);
   const framework = buildOfficialAnalysisFramework(q, pillar);
-  const cleanStem = cleanVerbatimStemText(q.stem);
+  const richSsr = renderRichQuestionSsrHtml({
+    stem: q.stem,
+    richContent: q.richContent
+  });
   const canonicalUrl = buildCanonicalUrl(buildQuestionPath(pillar.slug, q.code), baseOrigin);
   const optionsHtml = q.options
-    .map(opt => `<li><strong>${escapeHtml(opt.id)}.</strong> ${escapeHtml(opt.text)}</li>`)
+    .map(opt => {
+      const vis = opt.visual || q.richContent?.option_visuals?.[opt.id.toUpperCase()];
+      const visHtml = vis ? `<div>${renderOptionVisualToSafeHtml(vis, `Opsi ${opt.id}`)}</div>` : '';
+      return `<li><strong>${escapeHtml(opt.id)}.</strong> ${visHtml}${q.richContent ? renderInlineRichTextToSafeHtml(opt.text) : escapeHtml(opt.text)}</li>`;
+    })
     .join('');
 
   // STRICT PAYWALL BOUNDARY: paid questions NEVER include answerKey, scores, explanation, or tip
@@ -1810,7 +1833,9 @@ function buildQuestionSsrFromBundle(
     <h1>Soal ${escapeHtml(pillar.shortName)} ${escapeHtml(q.code)}: ${escapeHtml(truncateText(q.topic, 80))}</h1>
     <p><span style="display:inline-block;padding:4px 10px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:13px;font-weight:600;">${escapeHtml(q.regulationRef)}</span> · <span>${escapeHtml(q.category)}</span> · <span>Indikator: ${escapeHtml(truncateText(q.topic, 60))}</span>${q.isFreeSample ? ' · <strong>Sampel Gratis</strong>' : ''}</p>
     <article>
-      <div class="question-stem"><p>${escapeHtml(cleanStem)}</p></div>
+      <div class="question-stem">${q.richContent ? richSsr.stemHtml : `<p>${escapeHtml(richSsr.plainStem)}</p>`}</div>
+      ${richSsr.richBlocksHtml}
+      ${richSsr.visualHtml}
       <ol type="A">${optionsHtml}</ol>
       <p data-nosnippet style="color:#475569;font-size:14px;">${escapeHtml(contextSummary)}</p>
     </article>

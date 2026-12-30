@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
+  Eye,
   FileSpreadsheet,
   Upload,
   X
@@ -9,9 +11,18 @@ import {
 import { PACKAGE_CODES, PACKAGE_CODE_META } from '../engine/packageCatalog';
 import {
   buildXlsImportDryRunPreview,
+  downloadRichQuestionsJsonTemplate,
+  downloadRichQuestionsXlsxTemplate,
   parseSpreadsheetBufferToRows,
   type XlsImportDryRunPreview
 } from '../utils/xlsQuestions';
+import {
+  RichOptionVisualPreview,
+  RichStemAndStimulus,
+  RichTextBlock,
+  hasRichOptionVisuals,
+  resolveOptionVisual
+} from './RichQuestionRenderer';
 import type { PackageCode, Question } from '../types';
 
 export interface AdminXlsImportModalProps {
@@ -31,6 +42,7 @@ export const AdminXlsImportModal: React.FC<AdminXlsImportModalProps> = ({
   const [fileName, setFileName] = useState('');
   const [parseError, setParseError] = useState('');
   const [committing, setCommitting] = useState(false);
+  const [previewRowIdx, setPreviewRowIdx] = useState<number>(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -163,21 +175,41 @@ export const AdminXlsImportModal: React.FC<AdminXlsImportModalProps> = ({
           <input
             ref={inputRef}
             type="file"
-            accept=".xlsx,.xls,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+            accept=".xlsx,.xls,.csv,.tsv,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
             hidden
             onChange={handleFileChange}
             data-testid="admin-smart-import-file-input"
           />
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => inputRef.current?.click()}
-          >
-            <Upload size={16} aria-hidden="true" />
-            <span>{fileName ? `Ganti File (${fileName})` : 'Pilih File .xlsx / .xls / .csv'}</span>
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => inputRef.current?.click()}
+            >
+              <Upload size={16} aria-hidden="true" />
+              <span>{fileName ? `Ganti File (${fileName})` : 'Pilih File .xlsx / .xls / .csv / .json'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn secondary small"
+              data-testid="admin-download-rich-xlsx-btn"
+              onClick={() => downloadRichQuestionsXlsxTemplate()}
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>Template Rich .xlsx (6 Contoh)</span>
+            </button>
+            <button
+              type="button"
+              className="btn secondary small"
+              data-testid="admin-download-rich-json-btn"
+              onClick={() => downloadRichQuestionsJsonTemplate()}
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>Template Rich .json</span>
+            </button>
+          </div>
           <small>
-            Toleransi otomatis: opsi E boleh kosong khusus Manajerial, Sosial Kultural &amp; Wawancara.
+            Mendukung 18 kolom standar + kolom opsional Rich/Figural (<code>stimulus_text</code>, <code>structured_block</code>, <code>visual_type</code>, <code>visual_payload</code>, <code>visual_alt</code>, <code>opt_a_visual..e</code>). Toleransi opsi E kosong untuk ManSosWaw.
           </small>
         </div>
 
@@ -211,6 +243,33 @@ export const AdminXlsImportModal: React.FC<AdminXlsImportModalProps> = ({
               </div>
             </div>
 
+            <div className="admin-xls-detect-row" data-testid="admin-import-detection-summary">
+              {preview.detectionCounts.textOnly > 0 && (
+                <span className="admin-xls-detect-chip">Teks: {preview.detectionCounts.textOnly}</span>
+              )}
+              {preview.detectionCounts.matrix3x3 > 0 && (
+                <span className="admin-xls-detect-chip">Matriks 3×3: {preview.detectionCounts.matrix3x3}</span>
+              )}
+              {preview.detectionCounts.figuralOther > 0 && (
+                <span className="admin-xls-detect-chip">Figural: {preview.detectionCounts.figuralOther}</span>
+              )}
+              {preview.detectionCounts.chart > 0 && (
+                <span className="admin-xls-detect-chip">Grafik/Diagram: {preview.detectionCounts.chart}</span>
+              )}
+              {preview.detectionCounts.table > 0 && (
+                <span className="admin-xls-detect-chip">Tabel: {preview.detectionCounts.table}</span>
+              )}
+              {preview.detectionCounts.comparePq > 0 && (
+                <span className="admin-xls-detect-chip">P vs Q: {preview.detectionCounts.comparePq}</span>
+              )}
+              {preview.detectionCounts.vitals > 0 && (
+                <span className="admin-xls-detect-chip">Tanda Vital: {preview.detectionCounts.vitals}</span>
+              )}
+              {preview.detectionCounts.visualOptions > 0 && (
+                <span className="admin-xls-detect-chip">Opsi Visual A–E: {preview.detectionCounts.visualOptions}</span>
+              )}
+            </div>
+
             {preview.errors.length > 0 && (
               <div className="admin-xls-error-list">
                 <strong>Rincian Baris Bermasalah:</strong>
@@ -236,10 +295,11 @@ export const AdminXlsImportModal: React.FC<AdminXlsImportModalProps> = ({
                     <th>Paket</th>
                     <th>Kode Rapi</th>
                     <th>Pertanyaan</th>
+                    <th>Pratinjau</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {preview.items.slice(0, 20).map(item => (
+                  {preview.items.slice(0, 20).map((item, idx) => (
                     <tr key={`${item.excelRow}-${item.canonicalCode}`}>
                       <td className="tabular-num">{item.excelRow}</td>
                       <td>
@@ -260,11 +320,74 @@ export const AdminXlsImportModal: React.FC<AdminXlsImportModalProps> = ({
                           ? item.reason
                           : (item.question?.stem || '').slice(0, 90)}
                       </td>
+                      <td>
+                        {item.question ? (
+                          <button
+                            type="button"
+                            className="btn secondary small"
+                            onClick={() => setPreviewRowIdx(idx)}
+                          >
+                            <Eye size={13} aria-hidden="true" />
+                            <span>Lihat</span>
+                          </button>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+
+            {(() => {
+              const targetItem =
+                preview.items[previewRowIdx]?.question
+                  ? preview.items[previewRowIdx]
+                  : preview.items.find(it => it.question !== null);
+              const pq = targetItem?.question;
+              if (!pq) return null;
+              const useVisualOpts = hasRichOptionVisuals(pq.options, pq.richContent);
+              return (
+                <div className="admin-xls-preview-card" data-testid="admin-import-visual-preview">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+                    <strong>Pratinjau Visual Dry-Run: {pq.code}</strong>
+                    <span className="admin-xls-detect-chip">{pq.topic}</span>
+                  </div>
+                  <RichStemAndStimulus
+                    stem={pq.stem}
+                    richContent={pq.richContent}
+                    code={pq.code}
+                    stemClassName="clean-stem"
+                  />
+                  <div
+                    className={`options ${useVisualOpts ? 'rich-opt-grid' : ''}`.trim()}
+                    style={{ marginTop: 10 }}
+                  >
+                    {pq.options.map(opt => {
+                      const vis = resolveOptionVisual(opt, pq.richContent);
+                      return (
+                        <div
+                          key={opt.id}
+                          className={`option locked ${useVisualOpts ? 'rich-opt-card' : ''} ${(opt.score ?? 0) >= 5 ? 'selected' : ''}`.trim()}
+                        >
+                          <span className={useVisualOpts ? 'rich-opt-letter-badge' : 'option-letter'}>{opt.id}</span>
+                          {vis && (
+                            <RichOptionVisualPreview
+                              visual={vis}
+                              alt={`Opsi ${opt.id}`}
+                            />
+                          )}
+                          <span className="option-text-body">
+                            <RichTextBlock text={opt.text} inline />
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
 

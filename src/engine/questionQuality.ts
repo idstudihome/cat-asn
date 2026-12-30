@@ -58,12 +58,35 @@ export function shuffleQuestionOptionsFairly(
     return structuredClone(q);
   }
   const rand = createRng(seed);
-  const shuffledOpts = fisherYates(q.options, rand).map((opt, idx) => ({
-    ...structuredClone(opt),
+  const rcOptVis = q.richContent?.option_visuals;
+  const enrichedOpts = q.options.map(opt => {
+    const origId = String(opt.id || '').toUpperCase();
+    const attachedVisual = opt.visual ?? (rcOptVis ? rcOptVis[origId] : undefined);
+    return {
+      ...structuredClone(opt),
+      ...(attachedVisual !== undefined ? { visual: structuredClone(attachedVisual) } : {})
+    };
+  });
+  const shuffledOpts = fisherYates(enrichedOpts, rand).map((opt, idx) => ({
+    ...opt,
     id: OPTION_LETTERS[idx] || String.fromCharCode(65 + idx)
   }));
+  const nextRichContent = q.richContent
+    ? (() => {
+        const cloned = structuredClone(q.richContent);
+        if (cloned.option_visuals) {
+          const remapped: NonNullable<typeof cloned.option_visuals> = {};
+          for (const opt of shuffledOpts) {
+            if (opt.visual) remapped[opt.id] = structuredClone(opt.visual);
+          }
+          cloned.option_visuals = remapped;
+        }
+        return cloned;
+      })()
+    : undefined;
   return {
     ...structuredClone(q),
+    ...(nextRichContent ? { richContent: nextRichContent } : {}),
     options: shuffledOpts
   };
 }
@@ -119,13 +142,29 @@ export function rehydrateShuffledQuestion(
   authoritative: Question
 ): Question {
   const norm = (s?: string) => (s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const visSig = (o: Option) => {
+    const v = o.visual ?? o.visualTile;
+    return v ? JSON.stringify(v) : '';
+  };
   const usedAuthIdx = new Set<number>();
 
   const hydratedOptions: Option[] = displayQuestion.options.map((dispOpt, idx) => {
     const targetText = norm(dispOpt.text);
-    let matchIdx = authoritative.options.findIndex(
-      (ao, aIdx) => !usedAuthIdx.has(aIdx) && norm(ao.text) === targetText
-    );
+    const targetVis = visSig(dispOpt);
+    let matchIdx = -1;
+    if (targetVis) {
+      matchIdx = authoritative.options.findIndex(
+        (ao, aIdx) =>
+          !usedAuthIdx.has(aIdx) &&
+          (visSig(ao) === targetVis ||
+            JSON.stringify(authoritative.richContent?.option_visuals?.[ao.id.toUpperCase()] || '') === targetVis)
+      );
+    }
+    if (matchIdx === -1 && targetText) {
+      matchIdx = authoritative.options.findIndex(
+        (ao, aIdx) => !usedAuthIdx.has(aIdx) && norm(ao.text) === targetText
+      );
+    }
     if (matchIdx === -1) {
       matchIdx = authoritative.options.findIndex(
         (ao, aIdx) => !usedAuthIdx.has(aIdx) && ao.id === dispOpt.id
@@ -136,18 +175,32 @@ export function rehydrateShuffledQuestion(
     }
     usedAuthIdx.add(matchIdx);
     const authOpt = authoritative.options[matchIdx];
+    const resolvedVisual =
+      dispOpt.visual ??
+      authOpt?.visual ??
+      (authOpt ? authoritative.richContent?.option_visuals?.[authOpt.id.toUpperCase()] : undefined);
     return {
       ...dispOpt,
       id: dispOpt.id,
       text: dispOpt.text,
       score: authOpt?.score ?? dispOpt.score ?? 0,
       reason: authOpt?.reason ?? dispOpt.reason,
-      visualTile: dispOpt.visualTile ?? authOpt?.visualTile
+      visualTile: dispOpt.visualTile ?? authOpt?.visualTile,
+      ...(resolvedVisual !== undefined ? { visual: structuredClone(resolvedVisual) } : {})
     };
   });
 
+  const clonedAuth = structuredClone(authoritative);
+  if (clonedAuth.richContent?.option_visuals) {
+    const remapped: NonNullable<typeof clonedAuth.richContent.option_visuals> = {};
+    for (const o of hydratedOptions) {
+      if (o.visual) remapped[o.id.toUpperCase()] = structuredClone(o.visual);
+    }
+    clonedAuth.richContent.option_visuals = remapped;
+  }
+
   return {
-    ...structuredClone(authoritative),
+    ...clonedAuth,
     options: hydratedOptions
   };
 }

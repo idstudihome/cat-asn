@@ -1,5 +1,13 @@
-import type { SalesPackage2027 } from '../types';
+import type { FiguralTileSpec, SalesPackage2027 } from '../types';
 import { HOME_FAQ_ITEMS, type HomeFaqItem } from '../data/homeFaq';
+import {
+  countRichQuestionWords,
+  sanitizeRichContentForPublicSeo,
+  toPlainReadableText,
+  validateLocalFiguralPath,
+  type RichOptionVisual,
+  type RichQuestionContent
+} from './richQuestionContent';
 
 export const SEO_SITE_ORIGIN = 'https://cat.studihome.id';
 export const SEO_SITE_NAME = 'CAT — Cetak ASN Terbaik';
@@ -74,6 +82,8 @@ export interface SeoPackageMeta {
 export interface PublicSeoOption {
   id: string;
   text: string;
+  visual?: RichOptionVisual;
+  visualTile?: FiguralTileSpec;
 }
 
 export interface PublicSeoQuestion {
@@ -87,6 +97,7 @@ export interface PublicSeoQuestion {
   regulationRef: string;
   stem: string;
   options: PublicSeoOption[];
+  richContent?: RichQuestionContent;
   isFreeSample: boolean;
   updatedAt: string;
   /** Opsional: panjang karakter pembahasan dari RPC database untuk Quality Gate sitemap/noindex tanpa membocorkan teks. */
@@ -644,14 +655,21 @@ export function formatSitemapLastMod(raw?: string): string {
  * - Untuk soal berbayar pra-Migrasi-23 (tanpa field `explanationLen`), tetap dianggap valid agar tidak salah noindex.
  */
 export function passesSeoExplanationQualityGate(
-  q: Pick<PublicSeoQuestion, 'stem' | 'isFreeSample' | 'explanation' | 'explanationLen'>
+  q: Pick<PublicSeoQuestion, 'stem' | 'isFreeSample' | 'explanation' | 'explanationLen' | 'richContent'>
 ): boolean {
   if (!String(q.stem || '').trim()) return false;
+  const richWords = q.richContent
+    ? countRichQuestionWords({ stem: q.stem, explanation: q.explanation, richContent: q.richContent })
+    : 0;
   if (typeof q.explanationLen === 'number' && Number.isFinite(q.explanationLen)) {
-    return q.explanationLen >= SEO_MIN_EXPLANATION_LENGTH;
+    if (q.explanationLen >= SEO_MIN_EXPLANATION_LENGTH) return true;
+    // Allow rich/figural/table/stimulus questions with substantial structured content
+    return Boolean(q.richContent && richWords >= 28 && q.explanationLen >= 40);
   }
   if (q.isFreeSample) {
-    return String(q.explanation || '').trim().length >= SEO_MIN_EXPLANATION_LENGTH;
+    const expLen = String(q.explanation || '').trim().length;
+    if (expLen >= SEO_MIN_EXPLANATION_LENGTH) return true;
+    return Boolean(q.richContent && richWords >= 28 && expLen >= 40);
   }
   return true;
 }
@@ -661,9 +679,7 @@ export function buildQuestionPath(bidangSlug: SeoBidangSlug, code: string): stri
 }
 
 export function cleanVerbatimStemText(rawStem: string): string {
-  return String(rawStem || '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return toPlainReadableText(String(rawStem || ''));
 }
 
 export function truncateAtWordBoundary(text: string, maxLen: number): string {
@@ -803,8 +819,15 @@ export function sanitizeQuestionForPublicSeo(
       const opt = rawOptions[i] as Record<string, unknown>;
       const id = String(opt?.id || String.fromCharCode(65 + i)).trim().toUpperCase();
       const text = String(opt?.text || '').trim();
-      if (!text) continue;
-      options.push({ id, text });
+      const optVis = (opt?.visual && typeof opt.visual === 'object' ? opt.visual : undefined) as RichOptionVisual | undefined;
+      const optTile = (opt?.visualTile && typeof opt.visualTile === 'object' ? opt.visualTile : undefined) as FiguralTileSpec | undefined;
+      if (!text && !optVis && !optTile) continue;
+      options.push({
+        id,
+        text: text || `Gambar ${id}`,
+        ...(optVis ? { visual: optVis } : {}),
+        ...(optTile ? { visualTile: optTile } : {})
+      });
       if (isFreeSample) {
         const sc = typeof opt?.score === 'number' && Number.isFinite(opt.score) ? opt.score : 0;
         optionScores[id] = sc;
@@ -834,6 +857,8 @@ export function sanitizeQuestionForPublicSeo(
 
   const rawExpLen = Number(raw.explanation_len ?? raw.explanationLen);
   const explanationLen = Number.isFinite(rawExpLen) && rawExpLen >= 0 ? Math.floor(rawExpLen) : undefined;
+  const rawRich = (raw.rich_content ?? raw.richContent) as RichQuestionContent | null | undefined;
+  const safeRich = sanitizeRichContentForPublicSeo(rawRich);
 
   const base: PublicSeoQuestion = {
     code,
@@ -846,6 +871,7 @@ export function sanitizeQuestionForPublicSeo(
     regulationRef,
     stem,
     options,
+    ...(safeRich ? { richContent: safeRich } : {}),
     isFreeSample,
     updatedAt,
     ...(explanationLen !== undefined ? { explanationLen } : {})
@@ -1658,6 +1684,22 @@ export function buildQuestionJsonLd(
     : `${SEO_DEFAULT_DATE_MODIFIED}T00:00:00.000Z`;
   const cleanStem = cleanVerbatimStemText(q.stem);
   const metaDesc = buildQuestionMetaDescription(q, pillar);
+  const imageNode = (() => {
+    if (q.richContent?.visual_type !== 'image_path') return null;
+    const rawPath =
+      typeof q.richContent.visual_payload === 'string'
+        ? q.richContent.visual_payload
+        : String((q.richContent.visual_payload as { path?: unknown })?.path || '');
+    const check = validateLocalFiguralPath(rawPath);
+    if (!check.valid || !check.path) return null;
+    return {
+      '@type': 'ImageObject',
+      '@id': `${url}#image`,
+      url: `${base}${check.path}`,
+      contentUrl: `${base}${check.path}`,
+      caption: toPlainReadableText(q.richContent.visual_alt || `Diagram soal ${q.code}`)
+    };
+  })();
 
   if (q.isFreeSample && q.answerKey) {
     const accepted = q.options.find(o => o.id === q.answerKey);
@@ -1665,7 +1707,7 @@ export function buildQuestionJsonLd(
       .filter(o => o.id !== q.answerKey)
       .map(o => ({
         '@type': 'Answer',
-        text: `${o.id}. ${o.text}`
+        text: `${o.id}. ${toPlainReadableText(o.text)}`
       }));
 
     return {
@@ -1683,6 +1725,7 @@ export function buildQuestionJsonLd(
           isAccessibleForFree: true,
           isPartOf: { '@id': `${base}/#website` },
           publisher: { '@id': `${base}/#organization` },
+          ...(imageNode ? { image: { '@id': `${url}#image` } } : {}),
           educationalAlignment: {
             '@type': 'AlignmentObject',
             alignmentType: 'teaches',
@@ -1696,12 +1739,13 @@ export function buildQuestionJsonLd(
               eduQuestionType: 'Multiple choice',
               acceptedAnswer: {
                 '@type': 'Answer',
-                text: `${q.answerKey}. ${accepted?.text || ''}${q.explanation ? ` — ${q.explanation}` : ''}`
+                text: `${q.answerKey}. ${toPlainReadableText(accepted?.text || '')}${q.explanation ? ` — ${toPlainReadableText(q.explanation)}` : ''}`
               },
               suggestedAnswer: suggested
             }
           ]
         },
+        ...(imageNode ? [imageNode] : []),
         faqNode,
         breadcrumb
       ]
@@ -1734,6 +1778,7 @@ export function buildQuestionJsonLd(
             text: `${o.id}. ${o.text}`
           }))
         },
+        ...(imageNode ? { image: { '@id': `${url}#image` } } : {}),
         hasPart: [
           {
             '@type': 'WebPageElement',
@@ -1742,6 +1787,7 @@ export function buildQuestionJsonLd(
           }
         ]
       },
+      ...(imageNode ? [imageNode] : []),
       breadcrumb
     ]
   };
@@ -1828,8 +1874,11 @@ export function sanitizePublicSeoQuestionForHydration(
   const pillar = getPillarBySlug(q.bidangSlug);
   const safeOptions = (q.options || []).map(opt => ({
     id: String(opt.id || ''),
-    text: String(opt.text || '')
+    text: String(opt.text || ''),
+    ...(opt.visual ? { visual: opt.visual } : {}),
+    ...(opt.visualTile ? { visualTile: opt.visualTile } : {})
   }));
+  const safeRich = sanitizeRichContentForPublicSeo(q.richContent);
   const clean: PublicSeoQuestion = {
     code: String(q.code || ''),
     bidangSlug: q.bidangSlug,
@@ -1841,6 +1890,7 @@ export function sanitizePublicSeoQuestionForHydration(
     regulationRef: String(q.regulationRef || pillar?.regulationRef || ''),
     stem: String(q.stem || ''),
     options: safeOptions,
+    ...(safeRich ? { richContent: safeRich } : {}),
     isFreeSample: isFree,
     updatedAt: String(q.updatedAt || '')
   };

@@ -56,8 +56,14 @@ export function toServerValidatedQuestion(q: Question): Question {
     serverCategory = 'TEKNIS';
   }
 
+  const sanitizedRich =
+    enriched.richContent && typeof enriched.richContent === 'object'
+      ? enriched.richContent
+      : undefined;
+
   return {
     ...enriched,
+    ...(sanitizedRich ? { richContent: sanitizedRich } : {}),
     subTrack: (enriched.subTrack || serverCategory) as QuestionCategory,
     category: serverCategory as Question['category']
   };
@@ -115,6 +121,7 @@ export function normalizeQuestionFromServer(
     examEdition: rawPayload.examEdition || curatedMatch?.examEdition,
     questionPool: rawPayload.questionPool || curatedMatch?.questionPool || 'both',
     visual: rawPayload.visual || curatedMatch?.visual,
+    richContent: rawPayload.richContent || curatedMatch?.richContent,
     imageUrl: rawPayload.imageUrl || curatedMatch?.imageUrl,
     imageAlt: rawPayload.imageAlt || curatedMatch?.imageAlt,
     regulationRef: rawPayload.regulationRef || curatedMatch?.regulationRef,

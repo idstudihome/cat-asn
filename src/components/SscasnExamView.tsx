@@ -41,6 +41,13 @@ import type {
   Question
 } from '../types';
 import { FiguralDiagram, FiguralTileSvg } from './FiguralDiagram';
+import {
+  RichOptionVisualPreview,
+  RichStemAndStimulus,
+  RichTextBlock,
+  hasRichOptionVisuals,
+  resolveOptionVisual
+} from './RichQuestionRenderer';
 import QuestionCountdownBar, {
   getTimerTier,
   resolveTryoutTotalDurationSeconds
@@ -99,29 +106,52 @@ export function SscasnQuestionBody({
   onPick: (s: string) => void;
 }) {
   const maxScore = getQuestionMaxScore(q);
+  const useRichOptions = hasRichOptionVisuals(q.options, q.richContent);
+  const hasRichContent = Boolean(q.richContent);
 
   return (
     <fieldset
       className={`question-field eye-comfort-field scale-${textScale}`}
       data-text-scale={textScale}
     >
-      <legend className="eye-comfort-stem">{q.stem}</legend>
-      {q.imageUrl && (
-        <figure className="figural-image-frame" data-testid="figural-image-frame">
-          <img
-            src={q.imageUrl}
-            alt={q.imageAlt || `Diagram figural ${q.code}`}
-            className="figural-image-asset"
-            loading="lazy"
-            decoding="async"
-          />
-        </figure>
+      {hasRichContent ? (
+        <RichStemAndStimulus
+          stem={q.stem}
+          richContent={q.richContent}
+          legacyVisual={q.visual}
+          imageUrl={q.imageUrl}
+          imageAlt={q.imageAlt}
+          code={q.code}
+          asLegend
+          stemClassName="eye-comfort-stem"
+        />
+      ) : (
+        <>
+          <legend className="eye-comfort-stem">{q.stem}</legend>
+          {q.imageUrl && (
+            <figure className="figural-image-frame" data-testid="figural-image-frame">
+              <img
+                src={q.imageUrl}
+                alt={q.imageAlt || `Diagram figural ${q.code}`}
+                className="figural-image-asset"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+          )}
+          {q.visual && <FiguralDiagram visual={q.visual} />}
+        </>
       )}
-      {q.visual && <FiguralDiagram visual={q.visual} />}
-      <div className="options eye-comfort-options">
+      <div
+        className={`options eye-comfort-options ${
+          useRichOptions ? 'rich-opt-grid' : ''
+        }`.trim()}
+      >
         {q.options.map(o => {
           const isSelected = picked === o.id;
           const isBestOption = (o.score ?? -1) === maxScore;
+          const resolvedVisual = resolveOptionVisual(o, q.richContent);
+          const hasLegacyTileOnly = Boolean(o.visualTile && !o.visual && !q.richContent?.option_visuals?.[o.id.toUpperCase()]);
           const reviewClass = reviewMode
             ? isBestOption
               ? 'review-correct'
@@ -134,10 +164,10 @@ export function SscasnQuestionBody({
             <label
               key={o.id}
               className={`option eye-comfort-option ${
-                o.visualTile ? 'opt-has-visual' : ''
-              } ${isSelected ? 'selected' : ''} ${
-                disabled ? 'locked' : ''
-              } ${reviewClass}`.trim()}
+                resolvedVisual ? 'opt-has-visual' : ''
+              } ${useRichOptions ? 'rich-opt-card' : ''} ${
+                isSelected ? 'selected' : ''
+              } ${disabled ? 'locked' : ''} ${reviewClass}`.trim()}
             >
               <input
                 aria-label={`${o.id} ${o.text}`}
@@ -149,16 +179,25 @@ export function SscasnQuestionBody({
                 onChange={() => onPick(o.id)}
               />
               <span className="option-letter eye-comfort-letter">{o.id}</span>
-              {o.visualTile && (
-                <span className="opt-visual-preview">
-                  <FiguralTileSvg
-                    tile={o.visualTile}
-                    size={58}
-                    label={`Gambar opsi ${o.id}`}
+              {resolvedVisual && (
+                hasLegacyTileOnly && o.visualTile ? (
+                  <span className="opt-visual-preview">
+                    <FiguralTileSvg
+                      tile={o.visualTile}
+                      size={58}
+                      label={`Gambar opsi ${o.id}`}
+                    />
+                  </span>
+                ) : (
+                  <RichOptionVisualPreview
+                    visual={resolvedVisual}
+                    alt={`Gambar opsi ${o.id}: ${o.text || ''}`.trim()}
                   />
-                </span>
+                )
               )}
-              <span className="option-text-body">{o.text}</span>
+              <span className="option-text-body">
+                {hasRichContent ? <RichTextBlock text={o.text} inline /> : o.text}
+              </span>
               {reviewMode && isBestOption ? (
                 <span className="option-state-pill correct-pill">
                   <Check size={14} strokeWidth={2.5} aria-hidden="true" />

@@ -1,4 +1,9 @@
 import type { Question } from '../types';
+import {
+  isValidRichVisualQuestion,
+  toPlainReadableText,
+  validateRichQuestionContent
+} from './richQuestionContent';
 import { detectHallucinatedClaim } from './provenance';
 
 export type QualityDefectCategory =
@@ -241,14 +246,28 @@ export function auditSingleQuestionQuality(
     });
   }
 
+  const isVisualOptionsValid = isValidRichVisualQuestion(q);
   const normalizedOptTexts = opts.map(o => normalizeAuditText(o.text || ''));
-  if (opts.length >= 2 && new Set(normalizedOptTexts.filter(Boolean)).size !== opts.length) {
+  if (!isVisualOptionsValid && opts.length >= 2 && new Set(normalizedOptTexts.filter(Boolean)).size !== opts.length) {
     issues.push({
       category: 'INTEGRITY_ERROR',
       severity: 'error',
       code: 'DUPLICATE_OPTIONS',
       message: 'Ada teks opsi jawaban yang kosong atau kembar dalam satu soal.'
     });
+  }
+
+  // Visual & Rich Content Quality Audit (zero impact on legacy text questions)
+  if (q.richContent || opts.some(o => Boolean(o.visual))) {
+    const richIssues = validateRichQuestionContent(q.richContent, opts);
+    for (const ri of richIssues) {
+      issues.push({
+        category: 'INTEGRITY_ERROR',
+        severity: 'error',
+        code: ri.code,
+        message: ri.message
+      });
+    }
   }
 
   for (const o of opts) {
@@ -359,7 +378,7 @@ export function auditSingleQuestionQuality(
     maxDistractorWords = distractors.length > 0 ? Math.max(...distractors) : bestWords;
     lengthRatio = avgDistractorWords > 0 ? Number((bestWords / avgDistractorWords).toFixed(2)) : 1;
 
-    if (avgDistractorWords >= proseMinAvg) {
+    if (!isVisualOptionsValid && avgDistractorWords >= proseMinAvg) {
       isProse = true;
       if (lengthRatio > maxRatio || lengthRatio < minRatio) {
         issues.push({
@@ -420,7 +439,12 @@ export function auditSingleQuestionQuality(
     const topicBlob = `${q.topic || ''} ${q.regulationRef || ''}`;
     const stemBlob = `${q.stem || ''}`;
     const combinedBlob = `${topicBlob} ${stemBlob}`;
-    const isFigural = FIGURAL_INDICATOR_RE.test(topicBlob) || Boolean(q.visual);
+    const isFigural =
+      FIGURAL_INDICATOR_RE.test(topicBlob) ||
+      Boolean(q.visual) ||
+      q.richContent?.visual_type === 'matrix_3x3' ||
+      q.richContent?.visual_type === 'figural_series' ||
+      q.richContent?.visual_type === 'figural_analogy';
     if (OBSOLETE_FIGURAL_RE.test(combinedBlob)) {
       issues.push({
         category: 'OBSOLETE_TOPIC',
@@ -542,7 +566,7 @@ export function auditQuestionBankQuality(
       seenCodes.set(codeKey, idx);
     }
 
-    const stemNorm = normalizeAuditText(q.stem || '');
+    const stemNorm = normalizeAuditText(q.richContent ? toPlainReadableText(q.stem || '') : (q.stem || ''));
     if (stemNorm.length >= 20) {
       if (seenStems.has(stemNorm)) {
         duplicateStems.push({ code: report.code, matches: seenStems.get(stemNorm) as string });
