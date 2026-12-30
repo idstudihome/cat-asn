@@ -12,7 +12,8 @@ export interface VerifiedActorIdentity {
 export const ORDER_MANAGER_ACTIONS: ReadonlySet<string> = new Set<string>([
   'admin_orders_sync',
   'admin_approve_order',
-  'admin_reject_order'
+  'admin_reject_order',
+  'admin_delete_rejected_order'
 ]);
 
 /**

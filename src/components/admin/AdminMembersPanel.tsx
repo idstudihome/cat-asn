@@ -7,6 +7,7 @@ import {
   UserCheck,
   UserX
 } from 'lucide-react';
+import { sanitizeDeviceLabel } from '../../api';
 import type { ManagedUser2027, SalesPackage2027 } from '../../types';
 
 export interface AdminMembersPanelProps {
@@ -144,8 +145,8 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({
           )}
         </div>
       ) : (
-        <div className="table-wrap">
-          <table className="adm2-compact-table">
+        <div className="table-wrap admin-members-table-wrap">
+          <table className="adm2-compact-table admin-members-table">
             <thead>
               <tr>
                 <th>Member</th>
@@ -193,7 +194,7 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({
                     <td data-label="Perangkat" className="tabular-num">
                       <span className="adm2-device-meta">
                         <Smartphone size={13} aria-hidden="true" />
-                        {user.activeDeviceLabel || 'Siap masuk'}
+                        <span>{sanitizeDeviceLabel(user.activeDeviceLabel) || 'Siap masuk'}</span>
                       </span>
                       {remainingSwitches !== null && (
                         <small className="adm2-muted-block tabular-num">

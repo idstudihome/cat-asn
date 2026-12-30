@@ -89,6 +89,8 @@ const messages: Record<string, string> = {
     'Konfigurasi autentikasi server belum lengkap. Hubungi administrator.',
   INVALID_QUESTION:
     'Format soal belum valid. Periksa opsi, bobot, dan pembahasan.',
+  ORDER_NOT_REJECTED:
+    'Hanya order berstatus ditolak yang dapat dihapus permanen.',
   DEVICE_LIMIT_REACHED:
     'Kuota pindah perangkat (3x dalam 30 hari) untuk akun ini sudah habis. Hubungi Admin melalui WhatsApp untuk reset perangkat.',
   SESSION_REVOKED_OTHER_DEVICE:
@@ -161,6 +163,27 @@ export function getOrCreateDeviceId(): string {
     memoryDeviceId = safeRandomUUID();
   }
   return memoryDeviceId;
+}
+
+export function sanitizeDeviceLabel(raw?: string | null): string {
+  const input = typeof raw === 'string' ? raw : '';
+  const cleaned = input
+    .replace(/(\s*(?:Ã¯Â¿Â½|ï¿½|Â·|\uFFFD)+\s*)+/g, ' · ')
+    .replace(/\s+-\s+/g, ' · ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return cleaned.slice(0, 120);
+}
+
+function toAsciiDeviceHeader(label: string): string {
+  return (
+    label
+      .replace(/[^\x20-\x7E]/g, '-')
+      .replace(/\s*-+\s*/g, ' - ')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .slice(0, 120) || 'Perangkat Web'
+  );
 }
 
 export function getDeviceLabel(): string {
@@ -559,7 +582,7 @@ export async function signInWithServerGuard(
         apikey: key,
         Authorization: `Bearer ${key}`,
         'X-Device-Id': deviceId,
-        'X-Device-Label': deviceLabel
+        'X-Device-Label': toAsciiDeviceHeader(deviceLabel)
       },
       {
         action: 'auth_login',
@@ -702,10 +725,14 @@ export async function api<T>(
   const deviceId = getOrCreateDeviceId();
   const deviceLabel = getDeviceLabel();
 
-  const scopedData =
-    SESSION_BOUND_ACTIONS.has(action) && !('session_token' in data)
+  const scopedData = {
+    ...(SESSION_BOUND_ACTIONS.has(action) && !('session_token' in data)
       ? { ...data, session_token: activeTok }
-      : data;
+      : data),
+    ...(action === 'oauth_complete_login' && !('device_label' in data)
+      ? { device_id: deviceId, device_label: deviceLabel }
+      : {})
+  };
 
   const executeRequest = async (accessToken: string): Promise<Response> => {
     try {
@@ -715,7 +742,7 @@ export async function api<T>(
           apikey: key,
           Authorization: `Bearer ${accessToken}`,
           'X-Device-Id': deviceId,
-          'X-Device-Label': deviceLabel,
+          'X-Device-Label': toAsciiDeviceHeader(deviceLabel),
           'X-Session-Token': activeTok
         },
         { action, data: scopedData },

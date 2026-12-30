@@ -169,7 +169,9 @@ import {
   getLocalHistory,
   getManagedUsers,
   toggleManagedUserEnabled,
+  deleteRejectedOrder,
   getOrders,
+  replaceOrdersFromServer,
   getPromoConfig,
   getPublicContent,
   getPurchaseNoticeMode,
@@ -745,7 +747,7 @@ export default function Admin({
     id: string;
   } | null>(null);
   const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
-  const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null);
+  const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | 'delete' | null>(null);
   const [syncingOrders, setSyncingOrders] = useState(false);
   const ordersApiPausedRef = useRef(false);
   const [packageJson, setPackageJson] = useState(() =>
@@ -970,7 +972,13 @@ export default function Admin({
         }>('admin_orders_sync');
         ordersApiPausedRef.current = false;
         setOrdersSyncWarning('');
-        setOrders(remote.orders || []);
+        const syncedOrders = remote.orders || [];
+        setOrders(syncedOrders);
+        try {
+          replaceOrdersFromServer(syncedOrders);
+        } catch {
+          // ignore local cache quota errors
+        }
         setManagedUsers(isOrderOnlyAdmin ? [] : remote.users || []);
       } catch (err) {
         const msg =
@@ -1774,6 +1782,43 @@ export default function Admin({
         ? `Order #${orderId} DITOLAK. Paket lain yang sudah disetujui tetap aktif untuk peserta ini.`
         : `Order #${orderId} telah DITOLAK & akses peserta dinonaktifkan.`
     );
+  }
+
+  function handleDeleteRejectedOrder(orderId: string) {
+    if (processingOrderId) return;
+    if (useRemoteAdminApi) {
+      setProcessingOrderId(orderId);
+      setProcessingAction('delete');
+      void task(async () => {
+        try {
+          await api<{ ok?: boolean; deletedOrderId?: string }>(
+            'admin_delete_rejected_order',
+            { order_id: orderId }
+          );
+          setOrders(prev => {
+            const next = prev.filter(o => o.id !== orderId);
+            try {
+              replaceOrdersFromServer(next);
+            } catch {
+              // ignore local cache quota errors
+            }
+            return next;
+          });
+          setNote(`Order #${orderId} berhasil dihapus permanen.`);
+        } finally {
+          setProcessingOrderId(null);
+          setProcessingAction(null);
+        }
+      });
+      return;
+    }
+    try {
+      const res = deleteRejectedOrder(orderId);
+      setOrders(res.orders);
+      setNote(`Order #${orderId} berhasil dihapus permanen.`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Gagal menghapus order.');
+    }
   }
 
   function handleCreateManualOrder(e: React.FormEvent) {
@@ -3004,6 +3049,7 @@ export default function Admin({
           onRefreshOrders={() => void syncOrdersAndUsers(false, true)}
           onApproveOrder={handleApproveOrder}
           onRejectOrder={handleRejectOrder}
+          onDeleteRejectedOrder={handleDeleteRejectedOrder}
           onDismissApprovedBanner={() => setLastApprovedOrder(null)}
           onNotify={msg => setNote(msg)}
         />
@@ -3237,6 +3283,7 @@ export default function Admin({
           onRefreshOrders={() => void syncOrdersAndUsers(false, true)}
           onApproveOrder={handleApproveOrder}
           onRejectOrder={handleRejectOrder}
+          onDeleteRejectedOrder={handleDeleteRejectedOrder}
           onDismissApprovedBanner={() => setLastApprovedOrder(null)}
           onToggleManualUserForm={() => setShowManualUserForm(v => !v)}
           onChangeManualField={(field, value) => {

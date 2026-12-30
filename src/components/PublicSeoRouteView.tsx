@@ -30,6 +30,7 @@ import {
   getPublicQuestionBySlugAndCode,
   getPublicQuestionsPage
 } from '../engine/publicQuestionIndex';
+import { LegalIdentityStrip } from './LegalIdentityStrip';
 import type { SalesPackage2027 } from '../types';
 
 export interface PublicSeoRouteViewProps {
@@ -786,6 +787,8 @@ export const PublicSeoRouteView: React.FC<PublicSeoRouteViewProps> = ({
               </button>
             </div>
           </div>
+
+          <LegalIdentityStrip variant="paket" />
 
           <h2>Keunggulan Paket</h2>
           <ul className="public-seo-feature-list">

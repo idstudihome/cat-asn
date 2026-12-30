@@ -13,6 +13,7 @@ import {
   Search,
   ShoppingBag,
   Smartphone,
+  Trash2,
   Wallet,
   X,
   XCircle
@@ -35,7 +36,7 @@ export interface AdminOrderWorkspaceProps {
   busy: boolean;
   syncing?: boolean;
   processingOrderId: string | null;
-  processingAction: 'approve' | 'reject' | null;
+  processingAction: 'approve' | 'reject' | 'delete' | null;
   orderStatusFilter: 'all' | 'pending' | 'approved' | 'rejected';
   orderSearchQuery: string;
   lastApprovedOrder: {
@@ -56,6 +57,7 @@ export interface AdminOrderWorkspaceProps {
   onRefreshOrders: () => void;
   onApproveOrder: (orderId: string) => void;
   onRejectOrder: (orderId: string) => void;
+  onDeleteRejectedOrder?: (orderId: string) => void;
   onDismissApprovedBanner?: () => void;
   onToggleManualUserForm?: () => void;
   onChangeManualField?: (
@@ -158,6 +160,7 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
   onRefreshOrders,
   onApproveOrder,
   onRejectOrder,
+  onDeleteRejectedOrder,
   onDismissApprovedBanner,
   onToggleManualUserForm,
   onChangeManualField,
@@ -171,26 +174,31 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
   const [detailOrder, setDetailOrder] = useState<OrderRecord2027 | null>(null);
   const [confirmRejectOrder, setConfirmRejectOrder] =
     useState<OrderRecord2027 | null>(null);
+  const [confirmDeleteOrder, setConfirmDeleteOrder] =
+    useState<OrderRecord2027 | null>(null);
   const [copiedId, setCopiedId] = useState<string>('');
 
   useEffect(() => {
-    if (!detailOrder && !confirmRejectOrder) return;
+    if (!detailOrder && !confirmRejectOrder && !confirmDeleteOrder) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (confirmRejectOrder) setConfirmRejectOrder(null);
+        if (confirmDeleteOrder) setConfirmDeleteOrder(null);
+        else if (confirmRejectOrder) setConfirmRejectOrder(null);
         else setDetailOrder(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [detailOrder, confirmRejectOrder]);
+  }, [detailOrder, confirmRejectOrder, confirmDeleteOrder]);
 
-  // Keep detail modal synced with latest order state after approve/reject
+  // Keep detail modal synced with latest order state after approve/reject/delete
   useEffect(() => {
     if (!detailOrder) return;
     const latest = orders.find(o => o.id === detailOrder.id);
-    if (latest && latest.status !== detailOrder.status) {
+    if (!latest) {
+      setDetailOrder(null);
+    } else if (latest.status !== detailOrder.status) {
       setDetailOrder(latest);
     }
   }, [orders, detailOrder]);
@@ -706,6 +714,8 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
                       isRowProcessing && processingAction === 'approve';
                     const isRejecting =
                       isRowProcessing && processingAction === 'reject';
+                    const isDeleting =
+                      isRowProcessing && processingAction === 'delete';
 
                     return (
                       <tr
@@ -819,6 +829,29 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
                               </button>
                             )}
 
+                            {ord.status === 'rejected' &&
+                              onDeleteRejectedOrder && (
+                                <button
+                                  type="button"
+                                  className="admin-ow-act-btn is-delete"
+                                  data-testid={`delete-order-${ord.id}`}
+                                  disabled={isRowProcessing}
+                                  aria-label={`Hapus permanen order ${ord.buyerName}`}
+                                  onClick={() => setConfirmDeleteOrder(ord)}
+                                >
+                                  {isDeleting ? (
+                                    <Loader2
+                                      size={14}
+                                      className="admin-ow-spin"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Trash2 size={14} aria-hidden="true" />
+                                  )}
+                                  <span>{isDeleting ? 'Hapus…' : 'Hapus'}</span>
+                                </button>
+                              )}
+
                             {ord.status === 'approved' && (
                               <a
                                 href={buildOrderWaUrl(ord)}
@@ -854,6 +887,8 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
                   isRowProcessing && processingAction === 'approve';
                 const isRejecting =
                   isRowProcessing && processingAction === 'reject';
+                const isDeleting =
+                  isRowProcessing && processingAction === 'delete';
 
                 return (
                   <article
@@ -941,6 +976,28 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
                         </button>
                       )}
 
+                      {ord.status === 'rejected' && onDeleteRejectedOrder && (
+                        <button
+                          type="button"
+                          className="admin-ow-m-btn is-delete"
+                          data-testid={`delete-order-mobile-${ord.id}`}
+                          disabled={isRowProcessing}
+                          aria-label={`Hapus permanen order ${ord.buyerName}`}
+                          onClick={() => setConfirmDeleteOrder(ord)}
+                        >
+                          {isDeleting ? (
+                            <Loader2
+                              size={15}
+                              className="admin-ow-spin"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Trash2 size={15} aria-hidden="true" />
+                          )}
+                          <span>{isDeleting ? 'Hapus…' : 'Hapus'}</span>
+                        </button>
+                      )}
+
                       {ord.status === 'approved' && (
                         <a
                           href={buildOrderWaUrl(ord)}
@@ -971,6 +1028,7 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
           : undefined;
         const isRowProcessing = processingOrderId === detailOrder.id;
         const isApproving = isRowProcessing && processingAction === 'approve';
+        const isDeleting = isRowProcessing && processingAction === 'delete';
         return (
           <div
             className="admin-ow-modal-backdrop"
@@ -1138,6 +1196,27 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
                   </button>
                 )}
 
+                {detailOrder.status === 'rejected' && onDeleteRejectedOrder && (
+                  <button
+                    type="button"
+                    className="admin-ow-btn is-danger-outline"
+                    data-testid={`delete-order-modal-${detailOrder.id}`}
+                    disabled={isRowProcessing}
+                    onClick={() => setConfirmDeleteOrder(detailOrder)}
+                  >
+                    {isDeleting ? (
+                      <Loader2
+                        size={15}
+                        className="admin-ow-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Trash2 size={15} aria-hidden="true" />
+                    )}
+                    <span>{isDeleting ? 'Menghapus…' : 'Hapus Permanen'}</span>
+                  </button>
+                )}
+
                 {(detailOrder.status === 'pending' ||
                   detailOrder.status === 'rejected') && (
                   <button
@@ -1215,6 +1294,73 @@ export const AdminOrderWorkspace: React.FC<AdminOrderWorkspaceProps> = ({
               >
                 <XCircle size={15} aria-hidden="true" />
                 <span>Ya, Tolak Order</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Hapus Permanen Order Ditolak */}
+      {confirmDeleteOrder && onDeleteRejectedOrder && (
+        <div
+          className="admin-ow-modal-backdrop is-top"
+          role="presentation"
+          onClick={e => {
+            if (e.target === e.currentTarget) setConfirmDeleteOrder(null);
+          }}
+        >
+          <div
+            className="admin-ow-modal is-confirm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="admin-ow-delete-title"
+            data-testid="admin-delete-order-dialog"
+          >
+            <div className="admin-ow-confirm-icon" aria-hidden="true">
+              <Trash2 size={22} />
+            </div>
+            <h3 id="admin-ow-delete-title">Hapus Permanen Order Ditolak?</h3>
+            <p>
+              Pesanan <strong className="tabular-num">{confirmDeleteOrder.id}</strong>{' '}
+              atas nama <strong>{confirmDeleteOrder.buyerName}</strong> (
+              {confirmDeleteOrder.packageTitle || confirmDeleteOrder.packageId}).
+              <br />
+              Order yang ditolak akan dihapus permanen dari daftar pengelola dan
+              riwayat akun member.
+            </p>
+            <div className="admin-ow-confirm-actions">
+              <button
+                type="button"
+                className="admin-ow-btn is-secondary"
+                onClick={() => setConfirmDeleteOrder(null)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="admin-ow-btn is-danger"
+                data-testid="confirm-delete-order-btn"
+                disabled={processingOrderId === confirmDeleteOrder.id}
+                onClick={() => {
+                  const targetId = confirmDeleteOrder.id;
+                  setConfirmDeleteOrder(null);
+                  setDetailOrder(prev =>
+                    prev && prev.id === targetId ? null : prev
+                  );
+                  onDeleteRejectedOrder(targetId);
+                }}
+              >
+                {processingOrderId === confirmDeleteOrder.id &&
+                processingAction === 'delete' ? (
+                  <Loader2
+                    size={15}
+                    className="admin-ow-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Trash2 size={15} aria-hidden="true" />
+                )}
+                <span>Hapus Permanen</span>
               </button>
             </div>
           </div>

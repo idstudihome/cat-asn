@@ -1191,6 +1191,17 @@ export function buildAuthorityGraphNodes(origin = SEO_SITE_ORIGIN): Array<Record
         '@type': 'ImageObject',
         url: `${base}/icon-512.png`
       },
+      identifier: {
+        '@type': 'PropertyValue',
+        name: 'NIB',
+        value: '0802220000648'
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressRegion: 'Jawa Timur',
+        addressCountry: 'ID'
+      },
+      telephone: '+62-851-1158-1115',
       sameAs: ['https://studihome.id'],
       description:
         'Platform simulasi CAT BKN 2026/2027 untuk SKD CPNS, PPPK Guru, Nakes, Teknis, UKOM Nakes CBT, dan Sekolah Kedinasan.'

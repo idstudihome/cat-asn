@@ -43,6 +43,7 @@ export interface MemberHomeDashboardProps {
   history: Partial<Attempt>[];
   bankCount?: number;
   checkingStatus?: boolean;
+  accountDisabled?: boolean;
   onRefreshStatus?: () => void;
   onSaveContactInfo?: (info: {
     fullName: string;
@@ -81,6 +82,7 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
   history,
   bankCount,
   checkingStatus = false,
+  accountDisabled = false,
   onRefreshStatus,
   onSaveContactInfo,
   onSignOut,
@@ -264,21 +266,30 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
               Halo, {firstName}
             </span>
             <h1 className="mhd-hero-title">
-              {activeSalesPkg
-                ? activeSalesPkg.title
-                : primaryLocked
-                  ? primaryLocked.package_title
-                  : 'Ruang Belajar CAT Siap ASN'}
+              {accountDisabled
+                ? 'Akun Dinonaktifkan oleh Pengelola'
+                : activeSalesPkg
+                  ? activeSalesPkg.title
+                  : primaryLocked
+                    ? primaryLocked.package_title
+                    : 'Ruang Belajar CAT Siap ASN'}
             </h1>
             <p className="mhd-hero-desc">
-              {activeSalesPkg
-                ? `Paket aktifmu: ${verifiedSalesPackages.map(sp => sp.title).join(', ')}. Mau pemanasan latihan dulu atau langsung tryout berwaktu?`
-                : primaryLocked
-                  ? 'Paket yang kamu pesan sudah masuk di beranda dan masih terkunci sampai Admin cek pembayaran.'
-                  : 'Kamu sudah masuk ke dashboard. Pilih paket belajar dulu atau coba latihan ringan sambil menunggu aktivasi.'}
+              {accountDisabled
+                ? 'Akses akun ini sedang dinonaktifkan sementara oleh pengelola. Silakan hubungi Admin melalui WhatsApp jika memerlukan bantuan.'
+                : activeSalesPkg
+                  ? `Paket aktifmu: ${verifiedSalesPackages.map(sp => sp.title).join(', ')}. Mau pemanasan latihan dulu atau langsung tryout berwaktu?`
+                  : primaryLocked
+                    ? 'Paket yang kamu pesan sudah masuk di beranda dan masih terkunci sampai Admin cek pembayaran.'
+                    : 'Akun Google kamu sudah aktif! Pilih paket belajar atau bayar lewat QRIS untuk membuka seluruh modul, atau coba Uji Coba gratis dulu.'}
             </p>
             <div className="mhd-hero-pills">
-              {activeSalesPkg ? (
+              {accountDisabled ? (
+                <span className="mhd-pill is-locked-pill">
+                  <Lock size={13} aria-hidden="true" />
+                  Akun Dinonaktifkan
+                </span>
+              ) : activeSalesPkg ? (
                 <>
                   <span className="mhd-pill">
                     <FileText size={13} aria-hidden="true" />
@@ -302,11 +313,13 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
                 <>
                   <span className="mhd-pill is-locked-pill">
                     <Lock size={13} aria-hidden="true" />
-                    {primaryLocked ? 'Terkunci · Menunggu Verifikasi' : 'Belum Ada Paket Aktif'}
+                    {primaryLocked
+                      ? 'Order Menunggu Persetujuan Admin'
+                      : 'Akun Aktif · Belum Ada Paket Terbuka'}
                   </span>
                   <span className="mhd-pill">
                     <BookOpen size={13} aria-hidden="true" />
-                    Latihan Uji Coba Tersedia
+                    Uji Coba Gratis Tersedia
                   </span>
                 </>
               )}
@@ -314,7 +327,7 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
           </div>
 
           <div className="mhd-hero-actions">
-            {activeSalesPkg ? (
+            {accountDisabled ? null : activeSalesPkg ? (
               <>
                 <button
                   type="button"
@@ -380,10 +393,11 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
           </div>
         )}
 
-      {/* 1B. KOLOM WAITING MODERN (JIKA MEMBER BELUM PUNYA PAKET TERVERIFIKASI) */}
-      {!activeSalesPkg && (
+      {/* 1B. KOLOM STATUS AKUN (BELUM ADA PAKET TERBUKA / ORDER PENDING / DINONAKTIFKAN) */}
+      {(accountDisabled || !activeSalesPkg) && (
         <PendingApprovalCard
           embedded
+          accountDisabled={accountDisabled}
           email={memberEmail}
           fullName={participantName}
           whatsappNumber={memberWhatsapp}
@@ -393,7 +407,7 @@ const MemberHomeDashboard: React.FC<MemberHomeDashboardProps> = ({
           onRefresh={() => onRefreshStatus?.()}
           onOrderPackage={onOrderPackage}
           onTryDemo={handleLatihanShortcut}
-          onSaveContactInfo={onSaveContactInfo}
+          onSaveContactInfo={accountDisabled ? undefined : onSaveContactInfo}
           onSignOut={() => onSignOut?.()}
         />
       )}

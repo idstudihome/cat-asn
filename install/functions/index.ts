@@ -60,7 +60,8 @@ interface VerifiedActor {
 const ORDER_MANAGER_ACTIONS = new Set<string>([
   'admin_orders_sync',
   'admin_approve_order',
-  'admin_reject_order'
+  'admin_reject_order',
+  'admin_delete_rejected_order'
 ]);
 
 function normalizeVerifiedRole(rawRole: unknown): VerifiedActorRole {
@@ -238,6 +239,7 @@ function mapRpcError(
     'REVISION_CONFLICT',
     'WRITER_CONFLICT',
     'REQUEST_CONFLICT',
+    'ORDER_NOT_REJECTED',
     'ANSWER_LOCKED',
     'INVALID_OPTION',
     'INVALID_REQUEST',
@@ -279,7 +281,8 @@ function mapRpcError(
   if (
     code.includes('CONFLICT') ||
     code === 'ACTIVE_EXISTS' ||
-    code === 'BLOCK_LOCKED'
+    code === 'BLOCK_LOCKED' ||
+    code === 'ORDER_NOT_REJECTED'
   ) {
     return { code, status: 409 };
   }
@@ -305,6 +308,15 @@ function isSafeServerImageUrl(raw: unknown): boolean {
   }
 }
 
+function sanitizeDeviceLabel(raw: string): string {
+  const cleaned = raw
+    .replace(/(\s*(?:Ã¯Â¿Â½|ï¿½|Â·|\uFFFD)+\s*)+/g, ' · ')
+    .replace(/\s+-\s+/g, ' · ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return cleaned.slice(0, 120) || 'Perangkat Web';
+}
+
 function extractDeviceContext(
   req: Request,
   data: Record<string, unknown>
@@ -312,15 +324,20 @@ function extractDeviceContext(
   const rawId =
     req.headers.get('x-device-id') ||
     (typeof data.device_id === 'string' ? data.device_id : '');
+  // Utamakan payload JSON UTF-8 (data.device_label) agar karakter non-ASCII seperti '·'
+  // tidak pernah rusak oleh batas Latin-1 pada HTTP request header.
   const rawLabel =
+    (typeof data.device_label === 'string' && data.device_label.trim()
+      ? data.device_label
+      : '') ||
     req.headers.get('x-device-label') ||
-    (typeof data.device_label === 'string' ? data.device_label : '');
+    '';
   const rawTok =
     req.headers.get('x-session-token') ||
     (typeof data.session_token === 'string' ? data.session_token : '');
   return {
     deviceId: rawId.trim().slice(0, 120),
-    deviceLabel: rawLabel.trim().slice(0, 120) || 'Perangkat Web',
+    deviceLabel: sanitizeDeviceLabel(rawLabel),
     sessionToken: rawTok.trim().slice(0, 128)
   };
 }
@@ -743,7 +760,8 @@ Deno.serve(async (req: Request) => {
         deviceCtx.deviceId || `web-${crypto.randomUUID().slice(0, 16)}`;
       const loginSessionToken = crypto.randomUUID();
 
-      // Pastikan baris profil ada dulu (enabled = false untuk user baru)
+      // Pastikan baris profil ada (user baru otomatis role='participant', enabled=true, 0 paket).
+      // Anti-bypass ban: jika akun sudah ada & dinonaktifkan Owner (enabled=false), status tetap false.
       const { data: profileData, error: profErr } = await client.rpc(
         'cat_orders_rpc',
         {
@@ -774,7 +792,8 @@ Deno.serve(async (req: Request) => {
       const profObj = profileData as { enabled?: boolean; role?: string };
       let deviceData: unknown = null;
 
-      // Kunci perangkat tunggal hanya diikat saat akun benar-benar aktif
+      // Kunci perangkat tunggal hanya diikat saat akun aktif (enabled === true).
+      // Akun yang dinonaktifkan Owner (enabled === false) TIDAK mengikat sesi & tetap diblokir.
       if (profObj.enabled === true) {
         const { data: devRes, error: devErr } = await client.rpc('cat_api', {
           p_actor: user.id,
@@ -1008,6 +1027,70 @@ Deno.serve(async (req: Request) => {
         return reply({ error: mapped.code }, mapped.status);
       }
       return reply({ data: rejData });
+    }
+
+    // 4D2. Admin/Owner Delete Rejected Order Permanently (HTTP 409 bila bukan rejected)
+    if (body.action === 'admin_delete_rejected_order') {
+      const orderId = String(
+        body.data.order_id || body.data.orderId || body.data.orderCode || ''
+      ).trim();
+      if (!orderId) return reply({ error: 'INVALID_REQUEST' }, 422);
+
+      const { data: ord, error: ordErr } = await client.rpc('cat_orders_rpc', {
+        p_actor: user.id,
+        p_action: 'admin_get_order',
+        p_data: { order_id: orderId }
+      });
+      if (ordErr || !ord) {
+        const mapped = mapRpcError(ordErr?.message || 'NOT_FOUND', ordErr?.code);
+        return reply({ error: mapped.code }, mapped.status);
+      }
+
+      const row = ord as { id?: string; status?: string };
+      const resolvedId = String(row.id || orderId).trim();
+      const liveStatus = String(row.status || '').trim().toLowerCase();
+      if (liveStatus !== 'rejected') {
+        return reply(
+          {
+            error: 'ORDER_NOT_REJECTED',
+            code: 'ORDER_NOT_REJECTED',
+            message: 'Hanya order berstatus ditolak yang dapat dihapus.'
+          },
+          409
+        );
+      }
+
+      const { data: delData, error: delErr } = await client.rpc(
+        'cat_delete_rejected_order',
+        {
+          p_actor: user.id,
+          p_order_id: resolvedId
+        }
+      );
+      if (delErr) {
+        const mapped = mapRpcError(delErr.message, delErr.code);
+        return reply(
+          {
+            error: mapped.code,
+            code: mapped.code,
+            ...(mapped.code === 'ORDER_NOT_REJECTED'
+              ? { message: 'Hanya order berstatus ditolak yang dapat dihapus.' }
+              : {})
+          },
+          mapped.status
+        );
+      }
+      const payload =
+        delData && typeof delData === 'object'
+          ? (delData as Record<string, unknown>)
+          : {};
+      return reply({
+        data: {
+          ok: true,
+          deletedOrderId: String(payload.deletedOrderId || resolvedId),
+          deletedOrderCode: String(payload.deletedOrderCode || resolvedId)
+        }
+      });
     }
 
     // 4E. Admin Manual Create Approved Member (langsung aktif + kode 8 angka)

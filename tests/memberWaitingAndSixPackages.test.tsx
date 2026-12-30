@@ -172,7 +172,7 @@ describe('MemberHomeDashboard: Paket Terkunci Sebelum Verifikasi & Order Baru Ak
     expect(screen.getByTestId('pending-approval-gate')).toBeTruthy();
     expect(screen.getAllByText(/Lengkap Guru/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByTestId('pending-wa-confirm-btn')).toBeTruthy();
-    expect(screen.getByText(/Terkunci · Menunggu Verifikasi/i)).toBeTruthy();
+    expect(screen.getAllByText(/Order Menunggu Persetujuan Admin/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('menjaga paket aktif tetap bisa diakses dan menampilkan order baru sebagai terkunci', () => {

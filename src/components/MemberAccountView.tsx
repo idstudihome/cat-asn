@@ -22,7 +22,7 @@ import { loadPracticeProgress } from './MemberLatihanView';
 import PWAInstallButton from './PWAInstallButton';
 import MemberLiveChatbox from './MemberLiveChatbox';
 import MemberPackageCatalog from './MemberPackageCatalog';
-import { getDeviceLabel, type ServerProfile } from '../api';
+import { getDeviceLabel, sanitizeDeviceLabel, type ServerProfile } from '../api';
 import type { ExamTextScale } from './SscasnExamView';
 import type {
   Attempt,
@@ -364,7 +364,7 @@ const MemberAccountView: React.FC<MemberAccountViewProps> = ({
               <dd data-testid="account-device-status">
                 {isAdmin || serverProfile?.device_unlimited
                   ? 'Bebas Batas Perangkat (Admin/Owner)'
-                  : serverProfile?.active_device_label || getDeviceLabel()}
+                  : sanitizeDeviceLabel(serverProfile?.active_device_label) || getDeviceLabel()}
               </dd>
             </div>
             {!(isAdmin || serverProfile?.device_unlimited) && (

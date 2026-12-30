@@ -29,6 +29,7 @@ type PendingApprovalCardProps = {
   whatsappAdmin: string;
   busy?: boolean;
   embedded?: boolean;
+  accountDisabled?: boolean;
   onRefresh: () => void;
   onOrderPackage: () => void;
   onTryDemo: () => void;
@@ -48,6 +49,7 @@ export default function PendingApprovalCard({
   whatsappAdmin,
   busy = false,
   embedded = false,
+  accountDisabled = false,
   onRefresh,
   onOrderPackage,
   onTryDemo,
@@ -89,25 +91,70 @@ export default function PendingApprovalCard({
     effectiveName.length >= 2 && normalizeWhatsappPhone(effectiveWa).length >= 9;
 
   const pendingOrders = orders.filter(o => o.status === 'pending');
+  const hasPendingOrder = pendingOrders.length > 0;
   const latestPending = pendingOrders[0] || null;
   const latestOrder = latestPending || orders[0] || null;
   const hasRejectedOnly =
     orders.length > 0 && orders.every(o => o.status === 'rejected');
 
+  const cardKicker = accountDisabled
+    ? 'Akses Dibatasi'
+    : hasRejectedOnly
+      ? 'Perlu Cek Ulang'
+      : 'Akun Aktif';
+
+  const cardTitle = accountDisabled
+    ? 'Akun Dinonaktifkan oleh Pengelola'
+    : hasPendingOrder
+      ? 'Order Menunggu Persetujuan Admin'
+      : hasRejectedOnly
+        ? 'Pesanan Perlu Dicek Ulang'
+        : 'Akun Aktif · Belum Ada Paket Terbuka';
+
+  const cardSubtitle = accountDisabled
+    ? 'Akses akun ini sedang dinonaktifkan oleh pengelola. Hubungi Admin lewat WhatsApp bila Anda memerlukan bantuan.'
+    : hasPendingOrder
+      ? 'Pesananmu sudah masuk dan paket masih terkunci sampai Admin cek pembayaran. Klik tombol WA di bawah biar cepat diaktifkan.'
+      : hasRejectedOnly
+        ? 'Pesanan terakhirmu belum cocok saat dicek. Chat Admin lewat WA atau pesan ulang ya.'
+        : 'Akun Google kamu sudah aktif! Pilih paket belajar dulu atau coba Uji Coba gratis sambil menentukan paket terbaikmu.';
+
+  const waHeroLabel = accountDisabled
+    ? 'Hubungi Admin via WhatsApp'
+    : hasPendingOrder
+      ? 'Konfirmasi Admin via WhatsApp'
+      : 'Bantuan Pilih Paket via WhatsApp';
+
+  const waHeroSmall = accountDisabled
+    ? 'Tanyakan status akun atau ajukan pengaktifan kembali'
+    : latestOrder
+      ? `${latestOrder.package_title} · ${formatRupiah(latestOrder.amount)}`
+      : 'Tanya paket, cara bayar QRIS, atau aktivasi cepat';
+
   const buildOrderWaHref = (ord: ServerUserOrderSummary | null) => {
-    const waText = [
-      'Halo Admin CAT Siap ASN,',
-      'Saya ingin konfirmasi pembelian & verifikasi akses paket untuk akun Google saya:',
-      `Nama: ${effectiveName || '-'}`,
-      `WhatsApp: ${effectiveWa || '-'}`,
-      `Email: ${email || '-'}`,
-      ...(ord
-        ? [
-            `Paket: ${ord.package_title} (${ord.id})`,
-            `Nominal: ${formatRupiah(ord.amount)}`
-          ]
-        : ['Status: Belum memilih paket'])
-    ].join('\n');
+    const waText = accountDisabled
+      ? [
+          'Halo Admin CAT Siap ASN,',
+          'Akun Google saya saat ini berstatus dinonaktifkan oleh pengelola. Mohon bantuannya untuk pengecekan status akun:',
+          `Nama: ${effectiveName || '-'}`,
+          `WhatsApp: ${effectiveWa || '-'}`,
+          `Email: ${email || '-'}`
+        ].join('\n')
+      : [
+          'Halo Admin CAT Siap ASN,',
+          hasPendingOrder
+            ? 'Saya ingin konfirmasi pembelian & verifikasi akses paket untuk akun Google saya:'
+            : 'Saya sudah masuk dengan akun Google aktif dan butuh bantuan memilih / mengaktifkan paket:',
+          `Nama: ${effectiveName || '-'}`,
+          `WhatsApp: ${effectiveWa || '-'}`,
+          `Email: ${email || '-'}`,
+          ...(ord
+            ? [
+                `Paket: ${ord.package_title} (${ord.id})`,
+                `Nominal: ${formatRupiah(ord.amount)}`
+              ]
+            : ['Status: Belum memilih paket'])
+        ].join('\n');
     return `https://wa.me/${adminPhone}?text=${encodeURIComponent(waText)}`;
   };
 
@@ -153,23 +200,21 @@ export default function PendingApprovalCard({
       <div className="pending-approval-card">
         <div className="pending-card-head-row">
           <div className="pending-approval-icon-wrap" aria-hidden="true">
-            {hasRejectedOnly ? (
+            {accountDisabled || hasRejectedOnly ? (
               <Lock size={24} strokeWidth={2} />
-            ) : (
+            ) : hasPendingOrder ? (
               <Clock3 size={24} strokeWidth={2} />
+            ) : (
+              <CheckCircle2 size={24} strokeWidth={2} />
             )}
           </div>
           <div className="pending-head-copy">
             <span className="pending-approval-kicker">
               <ShieldCheck size={13} aria-hidden="true" />
-              {hasRejectedOnly
-                ? 'Perlu Cek Ulang'
-                : 'Sudah Masuk'}
+              {cardKicker}
             </span>
             <h1 id="pending-approval-title" className="pending-approval-title">
-              {hasRejectedOnly
-                ? 'Pesanan Perlu Dicek Ulang'
-                : 'Menunggu Persetujuan Admin'}
+              {cardTitle}
             </h1>
           </div>
         </div>
@@ -177,12 +222,10 @@ export default function PendingApprovalCard({
         <p className="pending-approval-subtitle">
           Hai <strong>{effectiveName || email}</strong> (
           <span className="pending-approval-email">{email}</span>).{' '}
-          {hasRejectedOnly
-            ? 'Pesanan terakhirmu belum cocok saat dicek. Chat Admin lewat WA atau pesan ulang ya.'
-            : 'Paketmu masih terkunci sampai Admin cek pembayaran. Klik tombol WA di bawah biar cepat diaktifkan.'}
+          {cardSubtitle}
         </p>
 
-        {/* FOKUS UTAMA: TOMBOL KONFIRMASI PEMBELIAN VIA WHATSAPP ADMIN */}
+        {/* FOKUS UTAMA: TOMBOL KONFIRMASI PEMBELIAN / BANTUAN VIA WHATSAPP ADMIN */}
         <a
           href={primaryWaHref}
           target="_blank"
@@ -194,18 +237,14 @@ export default function PendingApprovalCard({
             <MessageCircle size={22} strokeWidth={2.2} />
           </span>
           <span className="pending-wa-hero-copy">
-            <strong>Konfirmasi Admin via WhatsApp</strong>
-            <small>
-              {latestOrder
-                ? `${latestOrder.package_title} · ${formatRupiah(latestOrder.amount)}`
-                : 'Kirim bukti transfer & aktifkan akses paket'}
-            </small>
+            <strong>{waHeroLabel}</strong>
+            <small>{waHeroSmall}</small>
           </span>
           <ArrowRight size={19} className="pending-wa-hero-arrow" aria-hidden="true" />
         </a>
 
         {/* TAHAP LANJUTAN: LENGKAPI NAMA & NOMOR WHATSAPP SETELAH MASUK */}
-        {onSaveContactInfo && (
+        {onSaveContactInfo && !accountDisabled && (
           <div
             className={`pending-contact-panel${contactOpen ? ' is-open' : ''}`}
             data-testid="pending-contact-panel"
@@ -360,19 +399,21 @@ export default function PendingApprovalCard({
           </div>
         )}
 
-        {/* NAVIGASI CEPAT SEKUNDER: LATIHAN, DASHBOARD, CEK STATUS, PESAN PAKET */}
+        {/* NAVIGASI CEPAT SEKUNDER: UJI COBA, DASHBOARD, CEK STATUS, PESAN PAKET */}
         <div className="pending-secondary-grid">
-          <button
-            type="button"
-            className="pending-feature-btn is-latihan"
-            onClick={onTryDemo}
-            data-testid="pending-latihan-btn"
-          >
-            <BookOpen size={16} aria-hidden="true" />
-            <span>Latihan</span>
-          </button>
+          {!accountDisabled && (
+            <button
+              type="button"
+              className="pending-feature-btn is-latihan"
+              onClick={onTryDemo}
+              data-testid="pending-latihan-btn"
+            >
+              <BookOpen size={16} aria-hidden="true" />
+              <span>Uji Coba Gratis</span>
+            </button>
+          )}
 
-          {onGoDashboard ? (
+          {onGoDashboard && !accountDisabled ? (
             <button
               type="button"
               className="pending-feature-btn is-dashboard"
@@ -395,7 +436,7 @@ export default function PendingApprovalCard({
             </button>
           )}
 
-          {onGoDashboard && (
+          {onGoDashboard && !accountDisabled && (
             <button
               type="button"
               className="pending-feature-btn"
@@ -408,20 +449,24 @@ export default function PendingApprovalCard({
             </button>
           )}
 
-          <button
-            type="button"
-            className="pending-feature-btn"
-            onClick={onOrderPackage}
-            data-testid="pending-order-pkg-btn"
-          >
-            <QrCode size={15} aria-hidden="true" />
-            <span>{orders.length > 0 ? 'Pesan Paket' : 'Pilih Paket'}</span>
-          </button>
+          {!accountDisabled && (
+            <button
+              type="button"
+              className="pending-feature-btn"
+              onClick={onOrderPackage}
+              data-testid="pending-order-pkg-btn"
+            >
+              <QrCode size={15} aria-hidden="true" />
+              <span>{orders.length > 0 ? 'Pesan Paket' : 'Pilih Paket'}</span>
+            </button>
+          )}
         </div>
 
         <div className="pending-approval-footer">
           <span className="pending-trust-caption">
-            Paket langsung kebuka begitu Admin cek pembayaranmu.
+            {accountDisabled
+              ? 'Akses dapat dibuka kembali oleh pengelola setelah pemeriksaan.'
+              : 'Paket langsung kebuka begitu Admin cek pembayaranmu.'}
           </span>
           <button
             type="button"

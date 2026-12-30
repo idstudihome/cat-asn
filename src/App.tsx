@@ -39,6 +39,7 @@ import {
   CatApiError,
   clearActiveSessionToken,
   fetchPublicCatalogFromServer,
+  sanitizeDeviceLabel,
   setActiveSessionToken,
   supabase,
   configured,
@@ -90,6 +91,7 @@ import BrandLogoMark from './components/BrandLogoMark';
 import AnimatedBrandWordmark from './components/AnimatedBrandWordmark';
 import PWAInstallButton from './components/PWAInstallButton';
 import BackToTopButton from './components/BackToTopButton';
+import FloatingWhatsAppButton from './components/FloatingWhatsAppButton';
 import PurchaseNoticeToast from './components/PurchaseNoticeToast';
 import HomeFaqSection from './components/HomeFaqSection';
 import ExamDetailPrepareView from './components/ExamDetailPrepareView';
@@ -134,6 +136,7 @@ import {
   isStaleLegacyTestimonialsSeed,
   isPendingApprovalUser,
   isValidLoginIdentifier,
+  pruneMemberLocalOrdersFromServer,
   resumeLocalAttemptWithRemainingSeconds,
   saveFaqItems,
   saveHeroSlides,
@@ -152,6 +155,7 @@ import {
   startLocalAttempt,
   updateMemberContactInfo
 } from './engine/localCatStorage';
+import { LegalIdentityStrip } from './components/LegalIdentityStrip';
 import {
   computePublicCatalogDigest,
   subscribeRemotePublicCatalog
@@ -805,13 +809,28 @@ export default function App() {
   ) {
     setProfile(p);
     setError('');
+    if (Array.isArray(p.pending_orders)) {
+      const targetEmail = (p.email || activeSession?.user.email || '')
+        .trim()
+        .toLowerCase();
+      if (targetEmail) {
+        try {
+          setMemberLocalOrders(
+            pruneMemberLocalOrdersFromServer(targetEmail, p.pending_orders)
+          );
+        } catch {
+          setMemberLocalOrders([]);
+        }
+      }
+    }
     if (
       deviceStatus &&
       !deviceStatus.unlimited &&
       deviceStatus.switched
     ) {
       const prevDev =
-        deviceStatus.previous_device_label || 'perangkat sebelumnya';
+        sanitizeDeviceLabel(deviceStatus.previous_device_label) ||
+        'perangkat sebelumnya';
       const rem = deviceStatus.remaining_switches ?? 0;
       const lim = deviceStatus.switch_limit ?? 3;
       setConfirmNotice(
@@ -2288,11 +2307,25 @@ export default function App() {
       return;
     }
     try {
-      setMemberLocalOrders(getLocalOrdersByEmail(activeMemberEmail));
+      if (
+        configured &&
+        session &&
+        profile &&
+        Array.isArray(profile.pending_orders)
+      ) {
+        setMemberLocalOrders(
+          pruneMemberLocalOrdersFromServer(
+            activeMemberEmail,
+            profile.pending_orders
+          )
+        );
+      } else {
+        setMemberLocalOrders(getLocalOrdersByEmail(activeMemberEmail));
+      }
     } catch {
       setMemberLocalOrders([]);
     }
-  }, [activeMemberEmail, isSignedInParticipant, showQris]);
+  }, [activeMemberEmail, isSignedInParticipant, showQris, session, profile]);
 
   const combinedMemberOrders: ServerUserOrderSummary[] = (() => {
     const merged: ServerUserOrderSummary[] = [];
@@ -2314,17 +2347,22 @@ export default function App() {
       merged.push({ ...ord, package_id: canonicalPkg });
     };
 
+    const serverOrdersAuthoritative = Boolean(
+      configured && session && profile && Array.isArray(profile.pending_orders)
+    );
     (profile?.pending_orders || []).forEach(pushOrder);
-    memberLocalOrders.forEach(localOrd => {
-      pushOrder({
-        id: localOrd.id,
-        package_id: localOrd.packageId,
-        package_title: localOrd.packageTitle,
-        amount: localOrd.amount,
-        status: localOrd.status,
-        created_at: localOrd.createdAt
+    if (!serverOrdersAuthoritative) {
+      memberLocalOrders.forEach(localOrd => {
+        pushOrder({
+          id: localOrd.id,
+          package_id: localOrd.packageId,
+          package_title: localOrd.packageTitle,
+          amount: localOrd.amount,
+          status: localOrd.status,
+          created_at: localOrd.createdAt
+        });
       });
-    });
+    }
 
     return merged;
   })();
@@ -2584,18 +2622,33 @@ export default function App() {
               </button>
               <button
                 className={
-                  page === 'latihan' || (isPendingApproval && page === 'demo')
+                  page === 'latihan' ||
+                  ((isPendingApproval || !activeMemberSalesPkg) && page === 'demo')
                     ? 'active'
                     : ''
                 }
-                onClick={() => go(isPendingApproval ? 'demo' : 'latihan')}
+                onClick={() =>
+                  go(
+                    isPendingApproval
+                      ? 'home'
+                      : !activeMemberSalesPkg
+                        ? 'demo'
+                        : 'latihan'
+                  )
+                }
               >
                 <BookOpen size={19} />
                 Latihan
               </button>
               <button
                 className={page === 'simulasi' ? 'active' : ''}
-                onClick={() => go(isPendingApproval ? 'home' : 'simulasi')}
+                onClick={() =>
+                  go(
+                    isPendingApproval || !activeMemberSalesPkg
+                      ? 'home'
+                      : 'simulasi'
+                  )
+                }
               >
                 <Target size={19} />
                 Tryout
@@ -2824,11 +2877,21 @@ export default function App() {
                   <button
                     type="button"
                     className={
-                      page === 'latihan' || (isPendingApproval && page === 'demo')
+                      page === 'latihan' ||
+                      ((isPendingApproval || !activeMemberSalesPkg) &&
+                        page === 'demo')
                         ? 'active'
                         : ''
                     }
-                    onClick={() => go(isPendingApproval ? 'demo' : 'latihan')}
+                    onClick={() =>
+                      go(
+                        isPendingApproval
+                          ? 'home'
+                          : !activeMemberSalesPkg
+                            ? 'demo'
+                            : 'latihan'
+                      )
+                    }
                   >
                     <BookOpen size={16} />
                     <span>Latihan</span>
@@ -2836,7 +2899,13 @@ export default function App() {
                   <button
                     type="button"
                     className={page === 'simulasi' ? 'active' : ''}
-                    onClick={() => go(isPendingApproval ? 'home' : 'simulasi')}
+                    onClick={() =>
+                      go(
+                        isPendingApproval || !activeMemberSalesPkg
+                          ? 'home'
+                          : 'simulasi'
+                      )
+                    }
                   >
                     <Target size={16} />
                     <span>Tryout</span>
@@ -2980,14 +3049,29 @@ export default function App() {
                   history={history}
                   bankCount={ALL_2027_QUESTIONS.length}
                   checkingStatus={busy}
+                  accountDisabled={isPendingApproval}
                   onRefreshStatus={() => {
                     void run(() => refreshCurrentServerProfile(true));
                   }}
                   onSaveContactInfo={handleSaveMemberContact}
                   onSignOut={handleMemberSignOut}
-                  onGoLatihan={() => go(isPendingApproval ? 'demo' : 'latihan')}
-                  onGoTryout={() => go(isPendingApproval ? 'home' : 'simulasi')}
-                  onTryDemo={() => go('demo')}
+                  onGoLatihan={() =>
+                    go(
+                      isPendingApproval
+                        ? 'home'
+                        : !activeMemberSalesPkg
+                          ? 'demo'
+                          : 'latihan'
+                    )
+                  }
+                  onGoTryout={() =>
+                    go(
+                      isPendingApproval || !activeMemberSalesPkg
+                        ? 'home'
+                        : 'simulasi'
+                    )
+                  }
+                  onTryDemo={() => go(isPendingApproval ? 'home' : 'demo')}
                   onStartModule={pkgId => {
                     const target = scopedMemberExamPackages.find(m => m.id === pkgId);
                     if (target) setPendingPackage(target);
@@ -3977,6 +4061,41 @@ export default function App() {
             </div>
           )}
 
+          {(page === 'latihan' || page === 'simulasi') &&
+            isPremiumUser &&
+            !activeMemberSalesPkg &&
+            !isAdminUser && (
+              <MemberHomeDashboard
+                participantName={activeMemberName}
+                memberEmail={activeMemberEmail}
+                memberWhatsapp={activeMemberWhatsapp}
+                whatsappAdmin={
+                  publicContent.whatsappAdmin || promo.whatsappNumber || ''
+                }
+                activeSalesPkg={undefined}
+                verifiedSalesPackages={verifiedSalesPackages}
+                pendingOrders={combinedMemberOrders}
+                scopedModules={[]}
+                history={history}
+                bankCount={ALL_2027_QUESTIONS.length}
+                checkingStatus={busy}
+                accountDisabled={isPendingApproval}
+                onRefreshStatus={() => {
+                  void run(() => refreshCurrentServerProfile(true));
+                }}
+                onSaveContactInfo={handleSaveMemberContact}
+                onSignOut={handleMemberSignOut}
+                onGoLatihan={() => go(isPendingApproval ? 'home' : 'demo')}
+                onGoTryout={() => go('home')}
+                onTryDemo={() => go(isPendingApproval ? 'home' : 'demo')}
+                onStartModule={() => {}}
+                onOpenHistory={() => go(isPendingApproval ? 'home' : 'account')}
+                onOrderPackage={() => openQrisForPackage(salesPackages[0]?.id)}
+                allSalesPackages={salesPackages}
+                onOrderPackageById={pkgId => openQrisForPackage(pkgId)}
+              />
+            )}
+
           {page === 'latihan' && isPremiumUser && activeMemberSalesPkg && (
             <MemberLatihanView
               orderedPackage={activeMemberSalesPkg}
@@ -3996,17 +4115,19 @@ export default function App() {
             />
           )}
 
-          {page === 'simulasi' && isPremiumUser && (
-            <MemberSimulasiView
-              orderedPackage={activeMemberSalesPkg}
-              allSalesPackages={salesPackages}
-              isAdmin={isAdminUser}
-              packages={PACKAGES_2027}
-              busy={busy}
-              onStartPackage={pkg => setPendingPackage(pkg)}
-              onGoLatihan={() => go('latihan')}
-            />
-          )}
+          {page === 'simulasi' &&
+            isPremiumUser &&
+            (Boolean(activeMemberSalesPkg) || isAdminUser) && (
+              <MemberSimulasiView
+                orderedPackage={activeMemberSalesPkg}
+                allSalesPackages={salesPackages}
+                isAdmin={isAdminUser}
+                packages={PACKAGES_2027}
+                busy={busy}
+                onStartPackage={pkg => setPendingPackage(pkg)}
+                onGoLatihan={() => go('latihan')}
+              />
+            )}
 
           {(page === 'account' || page === 'history') && isPremiumUser && (
             <MemberAccountView
@@ -4235,6 +4356,7 @@ export default function App() {
                     })}
                   </div>
                 </nav>
+                <LegalIdentityStrip variant="footer" />
               </div>
             </footer>
           )}
@@ -4305,11 +4427,21 @@ export default function App() {
                   type="button"
                   aria-label="Navigasi Latihan"
                   className={`dock-item ${
-                    page === 'latihan' || (isPendingApproval && page === 'demo')
+                    page === 'latihan' ||
+                    ((isPendingApproval || !activeMemberSalesPkg) &&
+                      page === 'demo')
                       ? 'active'
                       : ''
                   }`}
-                  onClick={() => go(isPendingApproval ? 'demo' : 'latihan')}
+                  onClick={() =>
+                    go(
+                      isPendingApproval
+                        ? 'home'
+                        : !activeMemberSalesPkg
+                          ? 'demo'
+                          : 'latihan'
+                    )
+                  }
                 >
                   <BookOpen size={20} />
                   <span>Latihan</span>
@@ -4318,7 +4450,13 @@ export default function App() {
                   type="button"
                   aria-label="Navigasi Tryout"
                   className={`dock-item ${page === 'simulasi' ? 'active' : ''}`}
-                  onClick={() => go(isPendingApproval ? 'home' : 'simulasi')}
+                  onClick={() =>
+                    go(
+                      isPendingApproval || !activeMemberSalesPkg
+                        ? 'home'
+                        : 'simulasi'
+                    )
+                  }
                 >
                   <Target size={20} />
                   <span>Tryout</span>
@@ -4876,6 +5014,7 @@ export default function App() {
         }
       />
       <BackToTopButton hidden={isExamFullscreen} />
+      <FloatingWhatsAppButton hidden={isExamFullscreen} />
     </div>
   );
 }

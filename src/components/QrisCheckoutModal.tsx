@@ -27,6 +27,7 @@ import {
   isSafeCatalogImageUrl,
   normalizeCatalogImageUrl
 } from '../engine/publicCatalogSync';
+import { LegalIdentityStrip } from './LegalIdentityStrip';
 import type {
   OrderRecord2027,
   PromoConfig2027,
@@ -639,6 +640,7 @@ export default function QrisCheckoutModal({
                   </button>
                 </>
               )}
+              <LegalIdentityStrip variant="checkout" />
             </div>
           ) : (
             <div className="qris-clean-step2 qris-exec-step2">
@@ -858,6 +860,7 @@ export default function QrisCheckoutModal({
               >
                 <ArrowLeft size={14} /> Ubah Data
               </button>
+              <LegalIdentityStrip variant="checkout" />
             </div>
           )}
         </div>

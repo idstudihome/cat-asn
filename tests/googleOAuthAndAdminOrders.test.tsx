@@ -143,7 +143,7 @@ describe('Layar Menunggu Persetujuan Admin (PendingApprovalCard)', () => {
     );
 
     expect(screen.getByTestId('pending-approval-gate')).toBeTruthy();
-    expect(screen.getByText('Menunggu Persetujuan Admin')).toBeTruthy();
+    expect(screen.getByText('Order Menunggu Persetujuan Admin')).toBeTruthy();
     expect(screen.getByText('peserta.baru@gmail.com')).toBeTruthy();
     expect(screen.getByText('Lengkap Guru')).toBeTruthy();
     expect(screen.getByText('Menunggu Verifikasi')).toBeTruthy();

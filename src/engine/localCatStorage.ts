@@ -1542,6 +1542,80 @@ export function rejectOrder(orderId: string): {
   return { orders: state.orders, users: state.managedUsers, keptActive };
 }
 
+/**
+ * Hapus permanen satu order berstatus 'rejected' dari cache/storage lokal.
+ * Tidak pernah menghapus akun member maupun order lain yang disetujui.
+ */
+export function deleteRejectedOrder(orderId: string): {
+  deletedOrderId: string;
+  orders: OrderRecord2027[];
+} {
+  const cleanId = (orderId || '').trim();
+  const state = loadLocalCatState();
+  const target = state.orders.find(o => o.id === cleanId);
+  if (!target) {
+    throw new Error('Data order tidak ditemukan.');
+  }
+  if (target.status !== 'rejected') {
+    throw new Error('Hanya order berstatus ditolak yang dapat dihapus.');
+  }
+  state.orders = state.orders.filter(o => o.id !== cleanId);
+  saveLocalCatState(state);
+  return { deletedOrderId: cleanId, orders: state.orders };
+}
+
+/**
+ * Ganti cache order lokal secara otoritatif dengan daftar dari server
+ * agar order yang telah dihapus permanen tidak hidup kembali.
+ */
+export function replaceOrdersFromServer(
+  serverOrders: OrderRecord2027[]
+): OrderRecord2027[] {
+  const state = loadLocalCatState();
+  const deduped = new Map<string, OrderRecord2027>();
+  for (const ord of serverOrders || []) {
+    if (ord && typeof ord.id === 'string' && ord.id.trim()) {
+      deduped.set(ord.id.trim(), { ...ord, id: ord.id.trim() });
+    }
+  }
+  state.orders = Array.from(deduped.values());
+  saveLocalCatState(state);
+  return state.orders;
+}
+
+/**
+ * Pangkas order lokal milik email member tertentu yang tidak lagi ada di server
+ * (mencegah "zombie order" muncul kembali di riwayat akun member).
+ */
+export function pruneMemberLocalOrdersFromServer(
+  emailInput: string,
+  serverOrders: ReadonlyArray<{ id?: string | null }>
+): OrderRecord2027[] {
+  const cleanEmail = (emailInput || '').trim().toLowerCase();
+  if (!cleanEmail) return [];
+  const serverIds = new Set(
+    (serverOrders || [])
+      .map(o => String(o?.id || '').trim())
+      .filter(Boolean)
+  );
+  const state = loadLocalCatState();
+  let changed = false;
+  state.orders = state.orders.filter(o => {
+    if ((o.buyerEmail || '').trim().toLowerCase() !== cleanEmail) {
+      return true;
+    }
+    const keep = serverIds.has(o.id);
+    if (!keep) changed = true;
+    return keep;
+  });
+  if (changed) {
+    saveLocalCatState(state);
+  }
+  return state.orders.filter(
+    o => (o.buyerEmail || '').trim().toLowerCase() === cleanEmail
+  );
+}
+
 export function toggleManagedUserEnabled(
   userId: string,
   enabled: boolean
