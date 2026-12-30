@@ -6,8 +6,9 @@ export interface FloatingWhatsAppButtonProps {
 }
 
 /**
- * Tombol ikon WhatsApp melayang di pojok kanan bawah.
- * Menggunakan SVG vektor inline ringan (0 dependensi eksternal).
+ * Tombol ikon WhatsApp melayang di pojok kanan bawah dengan palet resmi
+ * Deep Navy -> Royal Navy (#0F172A -> #1E3A8A), ikon putih bersih (#FFFFFF),
+ * dan aksen halus Gold Amber (#F59E0B). SVG vektor inline ringan (0 dependensi).
  */
 export const FloatingWhatsAppButton: React.FC<FloatingWhatsAppButtonProps> = ({
   hidden = false
@@ -19,11 +20,13 @@ export const FloatingWhatsAppButton: React.FC<FloatingWhatsAppButtonProps> = ({
       href={LEGAL_IDENTITY.waUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="floating-wa-btn"
+      className="floating-wa-btn floating-wa-btn--brand-navy"
       aria-label={`Chat WhatsApp ${LEGAL_IDENTITY.name} di ${LEGAL_IDENTITY.waDisplay}`}
       title={`WhatsApp ${LEGAL_IDENTITY.name} (${LEGAL_IDENTITY.waDisplay})`}
       data-testid="floating-wa-btn"
+      data-theme="navy-gold"
     >
+      <span className="floating-wa-accent-dot" aria-hidden="true" />
       <svg
         width="26"
         height="26"
@@ -33,12 +36,14 @@ export const FloatingWhatsAppButton: React.FC<FloatingWhatsAppButtonProps> = ({
         focusable="false"
       >
         <path
-          d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.85 9.85 0 0 0 12.04 2Z"
-          fill="currentColor"
+          d="M12.04 2.4c-5.26 0-9.52 4.26-9.52 9.51 0 1.68.44 3.31 1.27 4.75L2.45 21.55l5.03-1.32a9.48 9.48 0 0 0 4.56 1.16h.01c5.25 0 9.51-4.26 9.51-9.51 0-2.54-.99-4.93-2.79-6.72a9.46 9.46 0 0 0-6.73-2.76Z"
+          stroke="#FFFFFF"
+          strokeWidth="1.75"
+          strokeLinejoin="round"
         />
         <path
-          d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"
-          fill="#ffffff"
+          d="M17.28 14.32c-.29-.14-1.7-.84-1.96-.93-.26-.1-.45-.14-.64.14-.19.29-.74.93-.91 1.12-.17.19-.34.21-.62.07-.29-.14-1.22-.45-2.32-1.43-.86-.76-1.44-1.71-1.6-1.99-.17-.29-.02-.44.12-.58.13-.13.29-.34.43-.5.14-.17.19-.29.29-.48.1-.19.05-.36-.02-.5-.07-.14-.64-1.56-.88-2.13-.23-.56-.47-.48-.64-.49h-.55c-.19 0-.5.07-.76.36-.26.29-1 .98-1 2.4s1.03 2.79 1.17 2.98c.14.19 2.02 3.09 4.9 4.33.68.29 1.22.47 1.63.6.69.22 1.31.19 1.8.11.55-.08 1.7-.7 1.94-1.37.24-.67.24-1.25.17-1.37-.07-.12-.26-.19-.55-.33Z"
+          fill="#FFFFFF"
         />
       </svg>
     </a>

@@ -102,12 +102,31 @@ describe('Identitas Legalitas, Floating WA & Back-to-Top Bawah Tengah', () => {
     expect(LEGAL_IDENTITY.waUrl).toBe(EXPECTED_WA_URL);
   });
 
-  it('merender FloatingWhatsAppButton pojok kanan bawah dengan nomor 0851-1158-1115', () => {
-    const { rerender } = render(<FloatingWhatsAppButton />);
+  it('merender FloatingWhatsAppButton pojok kanan bawah bertema Navy-Gold Siap ASN dengan nomor 0851-1158-1115', () => {
+    const { rerender, container } = render(<FloatingWhatsAppButton />);
     const link = screen.getByTestId('floating-wa-btn');
     expect(link.getAttribute('href')).toBe(EXPECTED_WA_URL);
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.classList.contains('floating-wa-btn--brand-navy')).toBe(true);
+    expect(link.getAttribute('data-theme')).toBe('navy-gold');
+    expect(container.querySelector('.floating-wa-accent-dot')).toBeTruthy();
+
+    const paths = link.querySelectorAll('svg path');
+    expect(paths.length).toBe(2);
+    expect(paths[0].getAttribute('stroke')).toBe('#FFFFFF');
+    expect(paths[1].getAttribute('fill')).toBe('#FFFFFF');
+
+    const css = readFileSync(resolve('src/style.css'), 'utf8');
+    const waRuleMatch = css.match(/\.floating-wa-btn\{[^}]*\}/);
+    const waHoverMatch = css.match(/\.floating-wa-btn:hover\{[^}]*\}/);
+    expect(waRuleMatch?.[0]).toBeTruthy();
+    expect(waRuleMatch?.[0]).not.toMatch(/#25d366/i);
+    expect(waRuleMatch?.[0]).toMatch(/#0f172a/i);
+    expect(waRuleMatch?.[0]).toMatch(/#1e3a8a/i);
+    expect(waHoverMatch?.[0]).not.toMatch(/#1fbd5a/i);
+    expect(waHoverMatch?.[0]).toMatch(/#1e40af/i);
+    expect(css).not.toMatch(/\.floating-wa-btn[^{]*\{[^}]*#25d366/i);
 
     rerender(<FloatingWhatsAppButton hidden />);
     expect(screen.queryByTestId('floating-wa-btn')).toBeNull();

@@ -9809,25 +9809,39 @@ body.cat-exam-immersive-mode{
   right:22px;
   bottom:22px;
   z-index:50;
-  width:50px;
-  height:50px;
+  width:52px;
+  height:52px;
   border-radius:999px;
-  background:#25d366;
-  color:#25d366;
-  border:2px solid rgba(255, 255, 255, 0.92);
+  background:linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color:#ffffff;
+  border:1.5px solid rgba(245, 158, 11, 0.45);
   display:inline-flex;
   align-items:center;
   justify-content:center;
   text-decoration:none;
-  box-shadow:0 8px 24px rgba(37, 211, 102, 0.34), 0 4px 12px rgba(15, 23, 42, 0.14);
-  transition:transform .2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .2s ease, background-color .2s ease, opacity .24s ease;
+  box-shadow:0 10px 24px rgba(15, 23, 42, 0.28), 0 4px 12px rgba(30, 58, 138, 0.2);
+  transition:transform .2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .2s ease, background .2s ease, border-color .2s ease, opacity .24s ease;
+}
+
+.floating-wa-accent-dot{
+  position:absolute;
+  top:2px;
+  right:2px;
+  width:10px;
+  height:10px;
+  border-radius:999px;
+  background:#f59e0b;
+  border:2px solid #0f172a;
+  box-shadow:0 0 0 1px rgba(255, 255, 255, 0.55);
+  pointer-events:none;
 }
 
 .floating-wa-btn:hover{
-  background:#1fbd5a;
-  color:#1fbd5a;
-  transform:translate3d(0, -3px, 0) scale(1.05);
-  box-shadow:0 12px 28px rgba(37, 211, 102, 0.42), 0 6px 14px rgba(15, 23, 42, 0.16);
+  background:linear-gradient(135deg, #172554 0%, #1e40af 100%);
+  color:#ffffff;
+  border-color:rgba(245, 158, 11, 0.75);
+  transform:translate3d(0, -3px, 0) scale(1.04);
+  box-shadow:0 14px 30px rgba(15, 23, 42, 0.36), 0 6px 16px rgba(30, 64, 175, 0.28);
 }
 
 .floating-wa-btn:active{
@@ -9835,8 +9849,9 @@ body.cat-exam-immersive-mode{
 }
 
 .floating-wa-btn:focus-visible{
-  outline:2px solid #0f172a;
+  outline:2px solid #f59e0b;
   outline-offset:3px;
+  box-shadow:0 0 0 5px rgba(15, 23, 42, 0.28), 0 10px 24px rgba(15, 23, 42, 0.32);
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -9904,8 +9919,8 @@ body.cat-exam-immersive-mode{
   .floating-wa-btn{
     right:14px;
     bottom:calc(76px + env(safe-area-inset-bottom, 0px));
-    width:46px;
-    height:46px;
+    width:48px;
+    height:48px;
   }
 }
 
@@ -10534,8 +10549,8 @@ body.cat-exam-immersive-mode{
     height:17px;
   }
   .floating-wa-btn{
-    width:46px!important;
-    height:46px!important;
+    width:48px!important;
+    height:48px!important;
     right:14px!important;
     bottom:calc(76px + env(safe-area-inset-bottom, 0px))!important;
   }
